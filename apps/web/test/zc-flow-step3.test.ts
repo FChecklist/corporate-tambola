@@ -95,6 +95,7 @@ test("at least one prize must be ticked, and 'Other' needs the words", () => {
 test("Save and continue sends tickets and prizes to the game; step 4 opens", async () => {
   calls.length = 0;
   const win = page();
+  win.document.querySelector('[data-tix="1"]').click(); // 1.15.0: the count is sent only when it was loaded or chosen; this page cannot read a saved count, so the Host chooses 1
   win.document.getElementById("zf-save3").click(); await wait();
   const put = calls.find((c) => c.method === "PATCH");
   expect(put.url).toBe("/api/z/EABCDEF/settings");

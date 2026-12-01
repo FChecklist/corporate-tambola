@@ -96,6 +96,25 @@ describe("2. how it plays: every question has numbered choices and a recommendat
     const sm = await j(await call("GET", `/ai/${o.key}/z/DIWALI-1002/summary`));
     expect(sm).toMatchObject({ callSeconds: 12, callMode: "host", rounds: 3, ties: "share", tickets: 1 });
   });
+  test("1.15.0: the guided path offers 1, 2 or 3 tickets (never more), shows the number, and saves it", async () => {
+    const o = await organizer();
+    let t = await toPlay(o.base); expect(t).toMatch(/1 ticket per person/);
+    expect(choicesOf(t).map((c) => c.label).filter((l) => /^Give each person/.test(l))).toEqual(["Give each person 2 tickets (more chances)", "Give each person 3 tickets (more chances)"]);
+    t = await pick(t, /^Give each person 3 tickets/); expect(t).toMatch(/3 tickets per person/);
+    expect(choicesOf(t).map((c) => c.label).filter((l) => /^Give each person/.test(l))).toEqual(["Give each person 1 ticket", "Give each person 2 tickets (more chances)"]);
+    t = await pick(t, /^Give each person 2 tickets/); expect(t).toMatch(/2 tickets per person/);
+    expect(choicesOf(t).map((c) => c.label).filter((l) => /^Give each person/.test(l))).toEqual(["Give each person 1 ticket", "Give each person 3 tickets (more chances)"]);
+    t = await pick(t, /^Give each person 3 tickets/);
+    expect(choicesOf(t).every((c) => !/[4-9] tickets/.test(c.label))).toBe(true);
+    // a link that asks for more than 3 is read as 1: nothing above 3 can be saved
+    const u = choicesOf(t).find((c) => /^Looks good/.test(c.label))!.url; expect(u).toMatch(/k=3/);
+    const big = await open(u.replace("k=3", "k=4")); expect(big.text).not.toMatch(/4 tickets per person/);
+    t = await pick(t, /Looks good/); t = await pick(t, /^Simple/); t = await pick(t, /^1 Full House winner$/); t = await pick(t, /No brand moment/);
+    expect(t).toMatch(/- 3 tickets per person, a number every 12 seconds/);
+    t = await pick(t, /Yes, save/); expect(t).toMatch(/Your draft is saved/);
+    expect(t).toContain("code is DIWALI-1002"); const id = "DIWALI-1002";
+    const sm = await j(await call("GET", `/ai/${o.key}/z/${id}/summary`)); expect(sm.tickets).toBe(3);
+  });
   test("a game larger than 1,000 people is told plainly that the software calls the numbers, and the Host choice is not offered", async () => {
     const o = await organizer(); const t = await toPlay(o.base, /Up to 5000/); const s = await pick(t, /Who calls the numbers/); const st = await pick(t, /How does it start/); expect(choicesOf(st).map((c) => c.label)).toEqual(["It starts by itself at the start time", "I press Start"]); // pressing Start works at every size
     expect(s).toMatch(/Your game is larger, so the software calls them/); expect(choicesOf(s).map((c) => c.label)).toEqual(["The software calls the numbers"]);
