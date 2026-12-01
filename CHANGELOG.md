@@ -8,6 +8,7 @@ Owner order 1 Dec 2026: everything in the games goes through the console, all wi
 - `pages/wrangler.toml` `[vars]`: `CONSOLE_PUBKEYS` (the console's PUBLIC key, from its `/auth/pubkey`) and `PAY_VIA_CONSOLE = "0"` (free path only; no payment route changes).
 - `apps/web/public/signin.js`: the console hand-off for `e=_new_` no longer opens a game called `_new_`: it opens `/zc.html?flow=new` (or `?new=1` for a person who chose the previous screens), and with `free=1` it opens `/zc.html?new=1&demo=1`, which makes the free game for up to 10 people. An unpublished free game opens with `&demo=1`.
 - `apps/web/public/keep.js`: a tab opened by the console (`ctz-tab`) reads and writes its own key in that tab only. Before, an older key kept on the device was read first (the console's game then answered "not yours"), and otherwise the short-lived console key was copied onto the device.
+- `apps/web/storage-registry.json`: lists the new tab mark `ctz-tab`.
 - `apps/edge/src/console-adapter.ts`: without `PUBLIC_ORIGIN` the expected audience is the site's own address (it was empty, so every console note was refused).
 - `apps/edge/src/console-origin.ts` (new) and `admin.ts`: `GET /api/status/health` has `go_live` (with `free_only`); a half switch makes `ok` false.
 ### Not changed
