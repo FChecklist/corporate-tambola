@@ -10,7 +10,8 @@
       "A game that does not choose 3 tickets is unchanged: the same ticket numbers, the same prizes and the same words, checked against the last release",
       "Prizes for one ticket and the Super Bumper stay for 2 tickets only. Brand moments follow the same rule as before: 5 for each ticket (15 with 3 tickets)",
       "Once guests have joined, the number of tickets cannot be changed to or from 3, so nobody's tickets move after they have seen them. Make a new game for 3 tickets",
-      "Not in this release: the strip of six tickets, payments and prices (nothing about money changed)"
+      "Not in this release: payments and prices (nothing about money changed). 3 tickets is the most; there is no strip of six",
+      "The organizer setup screens and the AI assistant now offer 1, 2 or 3 tickets, and a saved game keeps its number of tickets when you save a step"
     ]
   },
   {

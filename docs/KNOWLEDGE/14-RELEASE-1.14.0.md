@@ -7,4 +7,5 @@
 - Server: `PATCH /api/z/{id}/settings` answers 409 `tickets-locked` when anybody has joined and the change is to or from 3 tickets. The seat layout depends on it.
 - Old phones: a phone running an older saved copy of the game script refuses `tickets: 3`, falls back to 1 ticket and the default prizes. The page reloads itself on a new version (not in the middle of a running game), and nobody can join a 3-ticket game before it is deployed, so this only matters if someone keeps an old tab open across the deploy.
 - Pricing: nothing changes. Price and the people limit do not read the number of tickets.
-- Not built: the strip of 6 (`generateStrip`), the per-ticket prize keys `@3`..`@6`, the AI assistant and the newer setup flow still offer 1 or 2 only.
+- Setup screens: the default organizer screens (`pack/zc-flow.js`, `zc-flow-game.js`, `zc-flow-prizes.js`, `prize-planner.js`) and the old `zc.js` screens both offer 1, 2 or 3. With 3 there is no Super Bumper and no one-ticket prizes; a reopened game keeps its saved count. The AI assistant texts say 1, 2 or 3.
+- Not built, and not planned: the strip of 6 (`generateStrip`) and the per-ticket prize keys `@3`..`@6`. 3 tickets is the most (owner decision).

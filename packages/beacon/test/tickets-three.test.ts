@@ -1,4 +1,4 @@
-// 1.14.0 - three tickets per participant (first slice of H-tickets; the strip of six is a later release).
+// 1.14.0 - three tickets per participant (first slice of H-tickets; 3 is the most; there is no strip of six).
 // Config rules, ticket generation (valid, different, unique across a whole game), prizes and winners with 3 tickets (checked against a plain, independent
 // calculation), claims, the 100-player load, and the lock the server relies on.
 import { describe, expect, test } from "bun:test";

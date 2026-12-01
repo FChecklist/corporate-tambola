@@ -9,7 +9,7 @@ Written by BOSS for every repository, so any session knows what is done and what
 - Runs at: corporate-tambola.pages.dev (Cloudflare Pages + D1)
 
 - Payments (1.12.0, not yet live): with the Pages variable `PAY_VIA_CONSOLE=1` the game takes no payment itself; the console calls `POST /api/console/payable` and `/api/console/paid`; rollback = unset the flag.
-- Tickets per person (1.14.0, not deployed): the organizer may choose 1, 2 or 3 (`tickets` in `packages/beacon/src/config.ts`). A 3-ticket game gives each seat 3 consecutive places in the unique-ticket list (`positionOf(seat, which, 3)`), and the settings route refuses a change to or from 3 once anyone has joined. A strip of 6 is not built yet.
+- Tickets per person (1.14.0, not deployed): the organizer may choose 1, 2 or 3 (`tickets` in `packages/beacon/src/config.ts`). A 3-ticket game gives each seat 3 consecutive places in the unique-ticket list (`positionOf(seat, which, 3)`), and the settings route refuses a change to or from 3 once anyone has joined. Both organizer setup screens (the default `pack/zc-flow.js` flow and the old `zc.js`) offer 3. 3 is the most: a strip of 6 is not planned.
 - Status: Live. The exact live commit is in /version.json on the site.
 
 ## All products and repositories

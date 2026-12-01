@@ -17,7 +17,7 @@
   const catalogue = (tickets) => {
     const out = [], add = (ticket, pattern, n, of) => { for (let o = 1; o <= n; o++) out.push({ id: ticket + ":" + pattern + ":" + o, label: P.label(pattern, o, of, ticket) }); };
     const per = (ticket) => { add(ticket, "top", 1, 1); add(ticket, "mid", 1, 1); add(ticket, "bot", 1, 1); add(ticket, "corners", 1, 1); add(ticket, "full", 4, 4); };
-    if (tickets === 1) { per(0); add(0, "early5", 2, 2); } else { per(1); add(1, "early5", 2, 2); per(2); add(0, "full2", 4, 4); }
+    if (tickets !== 2) { per(0); add(0, "early5", 2, 2); } else { per(1); add(1, "early5", 2, 2); per(2); add(0, "full2", 4, 4); }
     return out;
   };
   const labelOf = (id, tickets) => (catalogue(tickets).find((c) => c.id === id) || { label: id }).label;
@@ -68,12 +68,13 @@
 
   Z.registry[3] = (box, ctx) => {
     if (S.old && ORIG3) return ORIG3(box, ctx);
+    if (Z.prizes && Z.prizes.saved && !S.picked && S.tickets !== Z.prizes.saved) { S.tickets = Z.prizes.saved; S.count = P.DEFAULT_COUNT[S.tickets]; S.manual = []; } // an opened game keeps the number of tickets it holds
     if (!S.count) S.count = P.DEFAULT_COUNT[S.tickets];
     const msg = el("p", { class: "zf-msg", role: "status", id: "zp-msg", text: S.note });
     box.append(el("h2", { class: "zp-h", text: "Prizes for your team" }));
     // how many tickets each participant holds
     const tx = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Tickets per participant" });
-    for (const n of [1, 2]) tx.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (S.tickets === n ? " on" : ""), "aria-checked": String(S.tickets === n), "data-tix": String(n), onclick: () => { S.tickets = n; S.count = P.DEFAULT_COUNT[n]; S.manual = []; ctx.redraw(); } }, n + (n === 1 ? " ticket" : " tickets") + " for each participant"));
+    for (const n of [1, 2, 3]) tx.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (S.tickets === n ? " on" : ""), "aria-checked": String(S.tickets === n), "data-tix": String(n), onclick: () => { S.tickets = n; S.picked = true; Z.prizes.touched = true; S.count = P.DEFAULT_COUNT[n]; S.manual = []; ctx.redraw(); } }, n + (n === 1 ? " ticket" : " tickets") + " for each participant"));
     box.append(tx);
     // the two cards
     const cards = el("div", { class: "zf-cards", role: "radiogroup", "aria-label": "How to plan the prizes" });
