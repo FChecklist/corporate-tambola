@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.15.0",
+    "date": "2026-12-01",
+    "releasedAtIST": "1 Dec 2026, not deployed; time set at deploy",
+    "commit": "this release",
+    "title": "Housie for companies in India: the home page, pricing page and llms.txt say so; a saved 3-ticket game is never reset to 1 by a late page; the AI guided setup offers 1, 2 or 3 tickets",
+    "changes": [
+      "The home page title and descriptions, the pricing page descriptions and llms.txt now say the game is made for companies in India (an HR team, an office party or an annual day event are given as examples), with rupee prices taken from the real price list, from ₹2,399",
+      "Buyers outside India are still billed in US dollars at checkout, so the dollar column stays on the pricing page and is said plainly; nothing about money, prices or payment changed",
+      "The home page now says 1, 2 or 3 tickets for each person (it still said 1 or 2)",
+      "Fix: saving a setup step, or making a copy, no longer sets a 3-ticket game back to 1 when the saved number of tickets cannot be read or is read late. The number is read again at each save; it changes only when the Host chooses it on the Prizes step",
+      "The AI guided setup now offers 1, 2 or 3 tickets for each person (never more), and the AI manual says the same",
+      "Housekeeping: the report log type knows the claim time (a type error), and a test counts the 10 plain sentences on the start screen (4 belong to the claim time choice added in 1.13.0)"
+    ]
+  },
+  {
     "version": "1.14.0",
     "date": "2026-12-01",
     "releasedAtIST": "1 Dec 2026, not deployed; time set at deploy",

@@ -4,7 +4,7 @@
 // The ONE sanctioned exception, and the manual says the same: to NAME the prizes (free text) or to place brand moments, the AI may build the settings address itself,
 // exactly as the manual's examples show. Everything else: only the links it was given.
 //
-//   d day (YYYY-MM-DD, India)  t time (HHMM)  o occasion  c people limit  k tickets (1|2)  s speed (6|9|12|15)  r rounds (1-5)  j join (o open | c invite-only)
+//   d day (YYYY-MM-DD, India)  t time (HHMM)  o occasion  c people limit  k tickets (1|2|3)  s speed (6|9|12|15)  r rounds (1-5)  j join (o open | c invite-only)
 //   v invitations per guest (0 = off)  cm who calls (a software | h a Host presses a button)  sm how it starts (a by itself | m I press Start)  ti tie rule (n next | s share)  p prize bundle (c classic | s simple | r rich)
 //   f Full House winners (1|2|3|5)  l winners per line prize (1|2)  x brand moments (n none | s speech break | o opening message | b both | l lucky draw)
 //   id game code  m message number  w day page (1 = the next 7 days, 2 = the 7 after, ...; never carried forward)
@@ -101,7 +101,7 @@ const timeRows = (ctx: GoCtx, q: URLSearchParams, next: string): [string, string
 };
 /** The settings read from the link, with the recommended value wherever the organizer has not chosen. */
 const settingsOf = (q: URLSearchParams) => ({
-  k: q.get("k") === "2" ? 2 : 1, s: SPEEDS.includes(Number(q.get("s"))) ? Number(q.get("s")) : 12, r: Math.min(5, Math.max(1, Number(q.get("r")) || 1)), j: q.get("j") === "c", v: Number(q.get("v")) || 0,
+  k: (q.get("k") === "3" ? 3 : q.get("k") === "2" ? 2 : 1) as 1 | 2 | 3, s: SPEEDS.includes(Number(q.get("s"))) ? Number(q.get("s")) : 12, r: Math.min(5, Math.max(1, Number(q.get("r")) || 1)), j: q.get("j") === "c", v: Number(q.get("v")) || 0,
   host: q.get("cm") === "h" && Number(q.get("c")) <= MANUAL_MAX_PARTICIPANTS, manual: q.get("sm") === "m", share: q.get("ti") === "s", p: BUNDLES[q.get("p") || "c"] ?? BUNDLES.c!, f: FULL_HOUSE_WINNERS.includes(Number(q.get("f"))) ? Number(q.get("f")) : 1, l: q.get("l") === "2" ? 2 : 1, x: MOMENTS[q.get("x") || "n"] ? (q.get("x") || "n") : "n", c: Number(q.get("c")),
 });
 const prizeLines = (st: ReturnType<typeof settingsOf>): string => `${st.p.label}; ${st.f} Full House winner${st.f === 1 ? "" : "s"}${st.p.houses.some((h) => LINES.has(h)) ? `, ${st.l} winner${st.l === 1 ? "" : "s"} for each line` : ""}`;
@@ -131,7 +131,7 @@ export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Pr
     case "size": return { say: "How many people at most? Choose a little above your headcount (people invited by your guests count too). The price follows the size and is paid only when you are ready, before the start.", choices: choices(PACKS.map(([n]) => [`Up to ${n} people: ${money(n)}`, L("play", { c: String(n) }), n === 250] as [string, string, boolean?])), ifWrong: WRONG };
     case "play": {
       const lines = `Here is how it will play: ${st.k} ticket${st.k === 1 ? "" : "s"} per person, a number every ${st.s} seconds, ${st.r} round${st.r === 1 ? "" : "s"}. ${st.host ? "A Host presses a button for each number." : "The software calls the numbers."} ${st.manual ? "You press Start at the start time." : "It starts by itself at the start time."} ${st.share ? "On a tie, people share the prize." : "On a tie, people take the next prizes one after the other."} ${st.j ? "Invite-only." : "Open to anyone with the link."} ${st.v ? `Guests may invite up to ${st.v} more people each.` : "Guests may not invite others."}`;
-      return { say: `${lines} These are the recommended choices. Change anything, or continue.`, choices: choices([["Looks good, continue", L("prizes"), true], [st.k === 1 ? "Give each person 2 tickets (more chances)" : "Give each person 1 ticket", L("play", { k: st.k === 1 ? "2" : "1" })],
+      return { say: `${lines} These are the recommended choices. Change anything, or continue.`, choices: choices([["Looks good, continue", L("prizes"), true], ...([1, 2, 3] as const).filter((n) => n !== st.k).map((n) => [n === 1 ? "Give each person 1 ticket" : `Give each person ${n} tickets (more chances)`, L("play", { k: String(n) })] as [string, string, boolean?]),
         [`Change the speed (now a number every ${st.s} seconds)`, L("speed")], [`How does it start (now: ${st.manual ? "I press Start" : "by itself at the time"})`, L("starter")], [`Who calls the numbers (now: ${st.host ? "a Host presses a button" : "the software"})`, L("caller")], [`Rounds (now ${st.r})`, L("rounds")], [`What happens on a tie (now: ${st.share ? "share the prize" : "the next prizes"})`, L("tie")],
         [st.j ? "Open to anyone with the link" : "Invite-only (only people on my list)", L("play", { j: st.j ? "o" : "c" })], [st.v ? "Guests may not invite others" : "Let each guest invite up to 4 more (family, colleagues)", L("play", { v: st.v ? "0" : "4" })]]), ifWrong: WRONG };
     }

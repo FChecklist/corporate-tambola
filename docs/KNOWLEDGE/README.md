@@ -26,6 +26,7 @@ One question was the owner's and is now decided (14 Nov 2026): a winner's name, 
 | [12-RELEASE-1.12.0.md](12-RELEASE-1.12.0.md) | Release 1.12.0: payments through the console only (PAY_VIA_CONSOLE, payable/paid, rollback = flag off) |
 | [13-RELEASE-1.13.0.md](13-RELEASE-1.13.0.md) | Release 1.13.0: claim time option (1 to 10 numbers), default unchanged |
 | [14-RELEASE-1.14.0.md](14-RELEASE-1.14.0.md) | Release 1.14.0: 3 tickets per person, the most (no strip of 6), 1 and 2 tickets unchanged |
+| [15-RELEASE-1.15.0.md](15-RELEASE-1.15.0.md) | Release 1.15.0: Housie for companies in India (words, rupees; dollars stay because checkout bills them abroad), no reset of a 3-ticket game, AI offers 1, 2 or 3 |
 | [OWNER-NOTE.md](OWNER-NOTE.md) | The note written for the owner, in plain words |
 | [HANDOVER.md](HANDOVER.md) | The builder's hand-over note |
 

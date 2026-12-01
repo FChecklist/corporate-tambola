@@ -82,7 +82,13 @@ describe("the console: how does it start", () => {
     expect(Array.from(c.win.document.querySelectorAll("#rg-start .zc-radio b")).map((e: any) => e.textContent.trim())).toEqual(["The game starts by itself", "You start the game"]);
     expect(Array.from(c.win.document.querySelectorAll("#rg-mode .zc-radio b")).map((e: any) => e.textContent.trim())).toEqual(["Numbers come by themselves", "You call the numbers"]);
     for (const n of ["start", "mode"]) { expect(radio(n).filter((e) => e.checked).length).toBe(1); expect(radio(n)[0].checked).toBe(true); expect(radio(n).every((e) => !!e.closest("label"))).toBe(true); } // exactly one chosen; the label wraps the input, so a tap anywhere on it chooses it
-    expect(c.win.document.querySelector("#rg-start [role=radiogroup]")).toBeTruthy(); expect(c.win.document.querySelectorAll(".zc-rdesc").length).toBe(6); // one plain sentence under each option (start, calls, when every prize is won)
+    expect(c.win.document.querySelector("#rg-start [role=radiogroup]")).toBeTruthy(); { // one plain sentence under each option: start 2, calls 2, when every prize is won 2, and (1.13.0, claim time) 4 = 10 in all
+      const descs = (g: string) => Array.from(c.win.document.querySelectorAll(`#rg-${g} .zc-rdesc`)).map((e: any) => e.textContent.trim());
+      expect(Object.fromEntries(["start", "mode", "after", "cw"].map((g) => [g, descs(g).length]))).toEqual({ start: 2, mode: 2, after: 2, cw: 4 });
+      expect(c.win.document.querySelectorAll(".zc-rdesc").length).toBe(10);
+      for (const g of ["start", "mode", "after", "cw"]) for (const d of descs(g)) expect(d.length).toBeGreaterThan(20);
+      expect(Array.from(c.win.document.querySelectorAll("#rg-cw .zc-radio b")).map((e: any) => e.textContent.trim())).toEqual(["Right away", "A little more time", "More time", "Plenty of time"]);
+    }
     expect(c.$("#modesummary")!.textContent).toMatch(/Your game: starts by itself at .*\. The game calls the numbers\./);
     c.click('[data-ck="start"][data-v="manual"]'); await wait(50);
     expect(radio("start").filter((e) => e.checked).map((e) => e.value)).toEqual(["manual"]); expect(radio("start").length).toBe(2);

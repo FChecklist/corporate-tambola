@@ -57,7 +57,7 @@ test("the company name is made safe for a ticket; a logo needs a name", () => {
 
 test("Save sends the strip and the breaks; the opening and closing are left empty", async () => {
   calls.length = 0;
-  const win = page(1), d = win.document;
+  const win = page(1), d = win.document; win.ZFLOW.prizes.known = true; // 1.15.0: the saved count is sent only when it was loaded or chosen; here it counts as loaded (1)
   type(win, "zf-bname", "Acme & Sons");
   d.querySelector('[data-color="#1A7A46"]').click();
   d.getElementById("zf-badd").click();
@@ -81,4 +81,12 @@ test("Skip this step sends nothing and still opens step 5", async () => {
 test("words on this step follow the language guide", () => {
   const win = page(1);
   expect(win.ZFLOW.badWords(win.document.getElementById("zf-sec4").textContent)).toEqual([]);
+});
+
+test("1.15.0: when the saved ticket count was never loaded or chosen, saving the strip does not send a ticket count", async () => {
+  calls.length = 0;
+  const win = page(1), d = win.document;
+  d.getElementById("zf-save4").click(); await wait();
+  const put = calls.find((c) => c.method === "PATCH");
+  expect(put).toBeTruthy(); expect("tickets" in put.body).toBe(false);
 });
