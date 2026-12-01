@@ -1,0 +1,6 @@
+# Release 1.15.0 (1 Dec 2026): Housie for companies in India, no reset of a 3-ticket game (not deployed)
+
+- Words: the home page, the pricing page descriptions and `llms.txt` say the game is made for companies in India. Rupee amounts come from `packages/shared/src/pricing.ts` (from ₹2,399). Occasions (HR team, office party, annual day, Diwali) are examples only.
+- Dollars: checkout bills a payer from outside India in US dollars (`payfirst.ts` `currencyForCountry`; `pay.ts`), and refuses it unless `RAZORPAY_INTERNATIONAL=1`. So the dollar column on the pricing page stays and the pages say so. Owner decision: sell only in rupees? That is a payment-code change for its own release.
+- Tickets: the default setup screens (`pack/zc-flow.js`, `zc-flow-prizes.js`) send the ticket count only when it was read from the game, chosen by the Host, or the game was made on that screen. A failed or late read can no longer reset a 3-ticket game to 1. The AI guided create (`ai-go.ts`) and the AI manual (`ai-link.ts`) offer 1, 2 or 3. `apps/server/src/ai-link.ts` (older server, `single|double`) is unchanged.
+- CI: the `report-layout.ts` log type has `claimWindow`; `modes-pages.test.ts` counts the 10 option sentences (4 from the 1.13.0 claim time); `owner-test-free.test.ts` fails because the free test account ended 1 Dec 2026: not changed, owner to decide.
