@@ -25,6 +25,7 @@
   { const pt = (q.get("pass") || "").toLowerCase(); if (/^[0-9a-f]{32}$/.test(pt)) { ls.set("ctz-pass", JSON.stringify({ t: pt, at: Date.now() })); q.delete("pass"); try { const rest = q.toString(); history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); } catch { /* the address stays */ } } }
   // A browser AI may open this page in a new tab, and a tab holds the key only for itself: another open tab of the same browser can hand it over (same site, same browser, never stored).
   const bc = typeof BroadcastChannel === "function" ? new BroadcastChannel("ctz-org-key") : null;
+  const consoleTab = () => { try { return sessionStorage.getItem("ctz-tab") === "1"; } catch { return false; } }; // a tab the console opened never gives its key to another tab (which would keep it), and asks for none
   const OLD_HOUSES = [{ id: "early5", label: "Early Five", how: "Be the first to mark any 5 of your numbers.", max: 5 }, { id: "top", label: "Top Line", how: "Mark all 5 numbers of the top line.", max: 5 }, { id: "mid", label: "Middle Line", how: "Mark all 5 numbers of the middle line.", max: 5 }, { id: "bot", label: "Bottom Line", how: "Mark all 5 numbers of the bottom line.", max: 5 }, { id: "corners", label: "Four Corners", how: "Mark the first and last number of the top and bottom lines.", max: 5 }, { id: "star", label: "Star", how: "Mark the four corners and the centre number of the middle line.", max: 5 }, { id: "full", label: "Full House", how: "Mark all 15 numbers of your ticket.", max: 5 }, { id: "full2", label: "Super Bumper House", how: "Mark all 30 numbers of your two tickets together.", max: 5 }];
   const HOUSES = ZG && Array.isArray(ZG.PRIZE_HOUSES) && ZG.PRIZE_HOUSES.length ? ZG.PRIZE_HOUSES : OLD_HOUSES;
   const NAMES = Object.fromEntries(HOUSES.map((h) => [h.id, h.label]));
@@ -2364,11 +2365,12 @@
     else refreshHome();
   }
   if (bc) bc.onmessage = async (e) => { // another tab offers its key: use it only if it really works (an old or foreign key is ignored)
+    if (consoleTab()) return;
     const d = e.data || {};
     if (d.ask && secret && (S.kind === "" || S.kind === "master" || S.kind === "ai")) bc.postMessage({ key: secret });
     else if (d.key && !secret && !inited) { try { const r = await fetch(BASE + "/api/whoami", { headers: { "x-organizer": String(d.key) } }); if (r.ok && !secret && !inited) { secret = String(d.key); ss.set("ctz-org", secret); bootstrap(); } } catch { /* offline: ignore */ } }
   };
-  (async () => { if (!secret && bc) { bc.postMessage({ ask: true }); await new Promise((r) => setTimeout(r, 350)); } if (!inited) bootstrap(); })();
+  (async () => { if (!secret && bc && !consoleTab()) { bc.postMessage({ ask: true }); await new Promise((r) => setTimeout(r, 350)); } if (!inited) bootstrap(); })();
   let tickBusy = false, tickAt = 0; setInterval(() => { if (tickBusy && Date.now() - tickAt < 60000) return; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; /* never wipe what the organizer is typing */ if (!secret || document.hidden) return; if (role() === "host" && S.setup && S.setup.ready === false) return; let p = null; if (eid) p = refreshEng(); else if (QUICK || S.screen === "quick") return; else if (isOrg()) p = refreshHome(); if (p && typeof p.finally === "function") { tickBusy = true; tickAt = Date.now(); p.finally(() => { tickBusy = false; }); } }, 5000);
   // ---- the claim signal in the Organizer's console (1.6.0): a few digits asked every 2 s while the Game day view is in front; when it moves, new claims show as calm pop-ups (ticket numbers only)
   { const BEAT = { cv: -1, init: false, seen: new Set() };

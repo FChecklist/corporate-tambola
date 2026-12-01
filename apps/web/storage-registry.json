@@ -77,7 +77,7 @@
     {
       "id": "organizer-tab",
       "store": "sessionStorage",
-      "say": "In an organizer's browser tab, until the tab is closed: the sign-in, the e-mail and mobile number typed, the page to open next, and a note that the page already updated itself to the newest version.",
+      "say": "In an organizer's browser tab, until the tab is closed: the sign-in, the e-mail and mobile number typed, the page to open next, a note that the page already updated itself to the newest version, and a mark that the tab was opened from the console.",
       "keys": [
         "ctz-org",
         "ctz-alt",
@@ -91,7 +91,8 @@
         "ctz-phone",
         "ctz-pl",
         "ctz-shield",
-        "ct-auto-done"
+        "ct-auto-done",
+        "ctz-tab"
       ]
     },
     {

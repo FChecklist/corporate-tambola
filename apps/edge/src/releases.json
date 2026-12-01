@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.16.0",
+    "date": "2026-12-02",
+    "releasedAtIST": "2 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "Housie can be used through the console: sign in at the console, start a game or a free try, and Housie opens its own screens. Payment is not changed",
+    "changes": [
+      "The console can now open Housie: the console's public key is set for this site, so a person signed in at the console can see their Housie games, start a new one or a free try for up to 10 people, and open a game they have",
+      "Start a new game from the console opens Housie's own first setup step. A free try makes the free game for up to 10 people at once. Before, the console's link opened a game that did not exist",
+      "A free game that is not published yet opens, from the console, on the screens that know it is free, so it is not saved as a paid size by mistake",
+      "A page opened from the console uses its own short-lived sign-in in that tab only. An older sign-in kept on the same phone or laptop is neither used in that tab nor replaced",
+      "Payment is not changed and is not moved to the console. Housie's own sign-in, payment, payment links, Co-hosts and credit work as before. Tickets stay at 3 for each person at the most",
+      "The console takes only a key it made itself: a Host, Co-host, Help Desk (publish-only) or organizer key, or a key whose name was typed as console, can no longer be turned into a console sign-in. A person invited through the console is removed from the console's own team screen, not from Housie's Your team list",
+      "While PAY_VIA_CONSOLE is 0 the console is told there is nothing to pay in this game and a signed paid notice is refused with nothing unlocked and no payment row. A paid notice, when allowed, is saved as one piece or not at all",
+      "After a game ends the organizer who opened it from the console can see its results, winners and log, read only, for the report period, by opening the game again from the console. Nothing can be changed with that sign-in",
+      "A reload of a free try stays on the free screens. Sign out in a console tab no longer takes away the key kept on the device, and a console key is not passed to another tab",
+      "The console's Pause and start-from-an-earlier-number routes answer plainly that Housie does not have them here; pause stays with the organizer's own screen",
+      "Because the console's public key is now set, the invitation and paid-notice routes the console uses are live on this site: invitations by mail work, and the paid-notice route is live but refuses every notice while payment is 0",
+      "The health check now says whether the console is open for free games only, and fails if the console settings are half set"
+    ]
+  },
+  {
     "version": "1.15.0",
     "date": "2026-12-01",
     "releasedAtIST": "1 Dec 2026, not deployed; time set at deploy",
