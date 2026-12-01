@@ -2,6 +2,25 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.16.0 - 2026-12-01
+Owner order 1 Dec 2026: everything in the games goes through the console, all with the same process (the one Lucky Draw uses). This release ADDS the console path to Housie. Branch `feat/console-path-2026-12-01`. Needs a different session's audit before deploy.
+### Added / changed
+- `pages/wrangler.toml` `[vars]`: `CONSOLE_PUBKEYS` (the console's PUBLIC key, from its `/auth/pubkey`) and `PAY_VIA_CONSOLE = "0"` (free path only; no payment route changes).
+- `apps/web/public/signin.js`: the console hand-off for `e=_new_` no longer opens a game called `_new_`: it opens `/zc.html?flow=new` (or `?new=1` for a person who chose the previous screens), and with `free=1` it opens `/zc.html?new=1&demo=1`, which makes the free game for up to 10 people. An unpublished free game opens with `&demo=1`.
+- `apps/web/public/keep.js`: a tab opened by the console (`ctz-tab`) reads and writes its own key in that tab only. Before, an older key kept on the device was read first (the console's game then answered "not yours"), and otherwise the short-lived console key was copied onto the device.
+- `apps/edge/src/console-adapter.ts`: without `PUBLIC_ORIGIN` the expected audience is the site's own address (it was empty, so every console note was refused).
+- `apps/edge/src/console-origin.ts` (new) and `admin.ts`: `GET /api/status/health` has `go_live` (with `free_only`); a half switch makes `ok` false.
+### Not changed
+Payments, prices, sign-in at Housie itself, pay links, Co-hosts, credit, the game engine, tickets (3 at the most), the database schema, security headers, the vendored bridge and the shared organizer pack.
+### Known limits
+- An unpublished free game reopened by its plain address (a reload, not through the console) opens the new setup steps, where saving the size step makes it a paid size (older behaviour, also for the website's own demo link).
+- "Pay now" in the new setup screens opens a new tab, which does not get the console tab's key: a person with no Housie sign-in on that device is asked to sign in there.
+- The console's wish for a particular page (`to=publish`, `pay`, `big`, `host`) is still not used: the organizer screens open.
+- A game for up to 10 people that is NOT marked as a free game is told to the console as ready and free, but the engine holds it until it is paid (this is older behaviour and is pinned by a test; owner to decide).
+### Tests
+- New `apps/web/test/console-free-path.test.ts` (5): the whole free path (console sign-in, hand-off, the pages, publish, join, console list, start time), new game, `keep.js`, audience default, settings and health. Each of the three changed source files put back to 1.15.0 makes at least one of them fail.
+- `release-1-11-2.test.ts`: the list moved down by one; expects 1.16.0.
+
 ## 1.15.0 - 2026-12-01
 Owner order 1 Dec 2026, "Housie - India" (Housie is aimed at companies in India), the audit fix of 1.14.0, and the CI repairs. Branch `housie-india-1.15.0`, built on 1.14.0. Not deployed; needs a different session's audit. Payments (`PAY_VIA_CONSOLE`), prices, charged amounts, the database schema, sign-in, security headers, the game and the ticket code of 1.14.0 are not touched.
 ### Added / changed

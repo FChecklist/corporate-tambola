@@ -13,6 +13,7 @@ import { testFlag } from "./mode";
 import { hostKeyStatus } from "./hostsetup";
 import { activeCreditSummary } from "./credit";
 import RELEASES from "./releases.json";
+import { BRAND } from "./brand";
 
 /** the biggest game that is published at Rs 0 in this game (0 = this game has none yet) */
 const FREE_DEMO: number = DEMO_CAP;
@@ -50,7 +51,7 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
   const ad: Adapter<Env> = {
     game: "tambola", gameName: "Corporate Tambola", gameVersion: String((RELEASES as Array<{ version: string }>)[0]?.version ?? "0.0.0"),
     nowMs: () => clock,
-    origin: (env) => ((env as PayEnv).PUBLIC_ORIGIN ?? "").replace(/\/$/, ""),
+    origin: (env) => ((env as PayEnv).PUBLIC_ORIGIN || BRAND.defaultOrigin).replace(/\/$/, ""), // what every console assertion must be addressed to
     pubkeys: (env) => (env as any).CONSOLE_PUBKEYS,
     db,
 
