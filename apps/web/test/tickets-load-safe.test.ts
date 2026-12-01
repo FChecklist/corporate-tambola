@@ -124,3 +124,56 @@ test("a game made on this page (count 1 is true) and a normal read both still se
   expect(settingsBodies(b.calls).some((s) => s.tickets === 1)).toBe(true);
   expect((await row(w, eid)).tickets).toBe(1);
 });
+
+/* Second audit: the count a step was DRAWN with must never be what is sent. */
+const downOnce = () => { let n = 0; return async (m: string, p: string) => (m === "GET" && infoPath(p) && n++ === 0 ? new Response("{}", { status: 503 }) : null); };
+const goStep4 = async (win: any) => { const s = win.ZFLOW.state; s.done[1] = true; s.done[2] = true; s.done[3] = true; s.open = 4; s.view = "steps"; win.ZFLOW.draw(); await wait(60); };
+const saveStep4 = async (win: any) => { click(win, "#zf-save4"); for (let i = 0; i < 60 && !win.ZFLOW.state.done[4]; i++) await wait(); expect(win.ZFLOW.state.done[4]).toBe(true); };
+const keeps3 = async (w: World, eid: string, calls: any[]) => { const sent = settingsBodies(calls); expect(sent.length).toBeGreaterThan(0); for (const s of sent) if ("tickets" in s) expect(s.tickets).toBe(3); expect((await row(w, eid)).tickets).toBe(3); };
+
+test("Brand step: the first read fails, the read at Save works: the 1 the step was drawn with is not sent", async () => {
+  const w = await newWorld(); const eid = await threeTicketGame(w);
+  const b = open(w, TAMBOLA, eid, downOnce()); await wait(150); await goStep4(b.win);
+  await saveStep4(b.win);
+  await keeps3(w, eid, b.calls);
+});
+
+test("Brand step: a slow read that arrives after the step is drawn: Save does not send the drawn 1", async () => {
+  const w = await newWorld(); const eid = await threeTicketGame(w);
+  let release = () => {}; const held = new Promise<void>((r) => { release = r; }); let n = 0;
+  const slow = async (m: string, p: string) => { if (m === "GET" && infoPath(p) && n++ === 0) await held; return null; };
+  const b = open(w, TAMBOLA, eid, slow); await wait(100); await goStep4(b.win);
+  release(); await wait(150);
+  await saveStep4(b.win);
+  await keeps3(w, eid, b.calls);
+});
+
+test("Make a copy after a failed first read: saving the default Prizes step keeps the copy at 3", async () => {
+  const w = await newWorld(); const eid = await threeTicketGame(w);
+  const b = open(w, TAMBOLA, eid, downOnce()); await wait(150);
+  const s = b.win.ZFLOW.state; // a cancelled game's dashboard offers Make a copy
+  s.raw = await (await w.api("GET", `/api/z/${eid}/info`, undefined, w.token)).json(); s.raw.cancelled = true; s.info = { published: true, paid: true, startMs: w.now + 86400000 }; s.view = "dash"; b.win.ZFLOW.draw(); await wait(60);
+  click(b.win, "#zf-copygame");
+  for (let i = 0; i < 80 && s.eid === eid; i++) await wait();
+  const copy = s.eid as string; expect(copy).not.toBe(eid); expect((await row(w, copy)).tickets).toBe(3);
+  await pickAndSave(b.win, null);
+  if (!s.done[3]) await pickAndSave(b.win, null);
+  expect(s.done[3]).toBe(true);
+  await keeps3(w, copy, b.calls.filter((c: any) => c.path.includes(copy)));
+});
+
+test("Brand step: a count changed elsewhere after this page read it is not put back", async () => {
+  const w = await newWorld(); const eid = await threeTicketGame(w);
+  const b = open(w, TAMBOLA, eid); await wait(150); await goStep4(b.win);
+  expect((await w.api("PATCH", `/api/z/${eid}/settings`, { tickets: 2 }, w.token)).status).toBe(200);
+  await saveStep4(b.win);
+  expect((await row(w, eid)).tickets).toBe(2);
+});
+
+test("Brand step: a ticket chip pressed but not saved on the Prizes step does not change the game", async () => {
+  const w = await newWorld(); const eid = await threeTicketGame(w);
+  const down = async (m: string, p: string) => (m === "GET" && infoPath(p) ? new Response("{}", { status: 503 }) : null);
+  const b = open(w, TAMBOLA, eid, down); await wait(150); await goStep3(b.win); click(b.win, '[data-tix="2"]'); await wait(30); await goStep4(b.win);
+  await saveStep4(b.win);
+  expect((await row(w, eid)).tickets).toBe(3);
+});

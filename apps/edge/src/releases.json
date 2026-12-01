@@ -9,7 +9,7 @@
       "The home page title and descriptions, the pricing page descriptions and llms.txt now say the game is made for companies in India (an HR team, an office party or an annual day event are given as examples), with rupee prices taken from the real price list, from ₹2,399",
       "Buyers outside India are still billed in US dollars at checkout, so the dollar column stays on the pricing page and is said plainly; nothing about money, prices or payment changed",
       "The home page now says 1, 2 or 3 tickets for each person (it still said 1 or 2)",
-      "Fix: if the organizer's setup screen cannot read the saved number of tickets (or reads it late), saving a step no longer sends 1 ticket and no longer resets a 3-ticket game; the number is sent only when it was read, chosen by the Host or the game was made on that screen",
+      "Fix: saving a setup step, or making a copy, no longer sets a 3-ticket game back to 1 when the saved number of tickets cannot be read or is read late. The number is read again at each save; it changes only when the Host chooses it on the Prizes step",
       "The AI guided setup now offers 1, 2 or 3 tickets for each person (never more), and the AI manual says the same",
       "Housekeeping: the report log type knows the claim time (a type error), and a test counts the 10 plain sentences on the start screen (4 belong to the claim time choice added in 1.13.0)"
     ]

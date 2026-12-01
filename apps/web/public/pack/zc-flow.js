@@ -436,7 +436,7 @@
         const z = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, ms = wallToMs(form.date, form.time, z), name = gameName(form.occ, form.oname);
         const startRound = window.ZG.roundAt(ms);
         if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound });
-        else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }); state.eid = id; prizes.known = true; /* a game made here starts with 1 ticket, so 1 is true */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
+        else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
         done(1);
       } catch (e) { go.disabled = false; msg.textContent = e.message; }
@@ -512,10 +512,18 @@
   /* ---- Step 3 ---- */
   const prizes = { tix: 1, known: false, cur: "INR", sel: null, bumper: defaultBumper(), lucky: defaultBumper() };
   api.prizes = prizes;
-  /** 1.15.0 audit fix. A game that offers 3 tickets must not send tickets:1 just because the saved count has not been read (the read failed or is late): that would reset a 3-ticket game. The count is sent only when it was loaded, the Host chose it, or the game was made on this page. Other games always know it, as before. */
-  const loadTickets = () => call("GET", `/api/z/${state.eid}/info`).then((i) => { const t = Number(i && i.tickets); if (G.tickets.indexOf(t) >= 0) { if (!prizes.touched) { prizes.tix = t; prizes.saved = t; } prizes.known = true; } return prizes.known; });
-  const ticketsKnown = async () => { if (G.tickets.indexOf(3) < 0 || prizes.known || prizes.touched) return true; if (state.eid && secret()) { try { await loadTickets(); } catch { /* still not known */ } } return prizes.known || !!prizes.touched; };
-  api.ticketsKnown = ticketsKnown;
+  /** 1.15.0 audit fix: ONE source of truth for the ticket count, resolved at the moment of saving. prizes.saved = what the game holds; prizes.tix = what the screen shows (a chip the Host pressed and has not saved yet: prizes.touched).
+      No step may send a count it only drew earlier. A count is sent only when the Host chose it on the Prizes step, or it is the count the game holds; if that cannot be read, none is sent and the game keeps its own. */
+  let heldRev = 0; // an answer that started before a newer save, or for another game, is ignored
+  function holdTickets(n) { heldRev++; prizes.tix = prizes.saved = n; prizes.known = true; prizes.touched = false; }
+  const loadTickets = () => { const eid = state.eid, rev = heldRev; return call("GET", `/api/z/${eid}/info`).then((i) => { const t = Number(i && i.tickets); if (eid === state.eid && rev === heldRev && G.tickets.indexOf(t) >= 0) { prizes.saved = t; prizes.known = true; if (!prizes.touched) prizes.tix = t; } }); };
+  /** The count the game holds, read again now for a game that offers 3 tickets (it may have been changed elsewhere). null = not known: send no count. Other games make no extra call. */
+  async function resolveTickets() {
+    if (G.tickets.indexOf(3) < 0) return prizes.saved || prizes.tix;
+    if (state.eid && secret()) { try { await loadTickets(); } catch { return null; } }
+    return prizes.known ? prizes.saved || prizes.tix : null;
+  }
+  api.holdTickets = holdTickets; api.resolveTickets = resolveTickets;
   registry[3] = (box) => {
     const houses = housesOf(window.ZG);
     if (!prizes.sel) prizes.sel = defaultPrizes(houses); // the usual prizes are already ticked for you
@@ -563,7 +571,7 @@
       if (bad.length) { msg.textContent = bad[0]; return; }
       if (!state.eid) { msg.textContent = "Please save step 1 first."; return; }
       go.disabled = true; msg.textContent = "Saving…";
-      try { const knownT = await ticketsKnown(); await call("PATCH", `/api/z/${state.eid}/settings`, { ...(knownT ? { tickets: prizes.tix } : {}), rewards: buildRewards(prizes.sel, prizes.bumper, prizes.tix, prizes.cur), ...(G.lucky ? { breaks: buildBrandPatch(brandForm, prizes.tix).breaks.concat(luckyBreaks()) } : {}) }); done(3); }
+      try { const send = prizes.touched ? prizes.tix : await resolveTickets(); await call("PATCH", `/api/z/${state.eid}/settings`, { ...(send ? { tickets: send } : {}), rewards: buildRewards(prizes.sel, prizes.bumper, prizes.tix, prizes.cur), ...(G.lucky ? { breaks: buildBrandPatch(brandForm, prizes.tix).breaks.concat(luckyBreaks()) } : {}) }); if (send) holdTickets(send); done(3); }
       catch (e) { go.disabled = false; msg.textContent = e.message; }
     } }, "Save and continue");
     box.append(msg, go);
@@ -592,7 +600,7 @@
   }
   const LOGO_WORDS = { small: "That picture is too small. Please use one at least 64 x 64 pixels.", thin: "That picture is too wide or too tall. Please use a square or slightly wide one.", big: "We could not make that picture small enough. Please try another one.", bad: "We could not read that picture. Please use a PNG, JPEG or WebP." };
   registry[4] = (box) => {
-    const tix = prizes.tix, luckyOn = G.lucky && prizes.lucky.on, max = breakMax(tix, luckyOn), b = brandForm.brand;
+    const tix = prizes.saved || prizes.tix, luckyOn = G.lucky && prizes.lucky.on, max = breakMax(tix, luckyOn), b = brandForm.brand;
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg4" });
     box.append(el("p", { class: "zf-lead", text: "This step is optional. Add your company name and message breaks, or skip it." }));
     box.append(el("h3", { text: "Your company" }));
@@ -618,13 +626,13 @@
     if (brandForm.breaks.length < max) box.append(el("button", { type: "button", class: "zf-add", id: "zf-badd", onclick: () => { brandForm.breaks.push({ title: "", link: "" }); draw(); } }, "Add a message break"));
     else box.append(el("p", { class: "zf-small", text: "That is the most you can add for a " + (tix === 3 ? "3-ticket" : tix === 2 ? "2-ticket" : "1-ticket") + " game." }));
     const save = async (skip) => {
-      const bad = skip ? [] : [...brandProblems(b), ...breakProblems(brandForm.breaks, tix, luckyOn)];
-      if (bad.length) { msg.textContent = bad[0]; return; }
+      const early = skip ? [] : brandProblems(b);
+      if (early.length) { msg.textContent = early[0]; return; }
       if (!state.eid) { msg.textContent = "Please save step 1 first."; return; }
       const cleaned = brandNameClean(b.name);
       msg.textContent = "Saving…";
       try {
-        if (!skip) { const patch = buildBrandPatch(brandForm, tix); if (!(await ticketsKnown())) delete patch.tickets; patch.breaks = patch.breaks.concat(luckyBreaks()); await call("PATCH", `/api/z/${state.eid}/settings`, patch); }
+        if (!skip) { const now = await resolveTickets(), count = now || tix; /* never the number this step was drawn with */ const bad = breakProblems(brandForm.breaks, count, luckyOn); if (bad.length) { msg.textContent = bad[0]; return; } const patch = buildBrandPatch(brandForm, count); if (!now) delete patch.tickets; patch.breaks = patch.breaks.concat(luckyBreaks()); await call("PATCH", `/api/z/${state.eid}/settings`, patch); }
         if (!skip && cleaned !== String(b.name).trim()) b.name = cleaned;
         done(4);
       } catch (e) { msg.textContent = e.message; }
@@ -856,7 +864,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     try {
       await call("POST", "/api/z", { id, name: i.name, startRound: window.ZG.roundAt(Date.now() + 2 * 3600000), callSeconds: i.callSeconds || G.callSeconds, cap: i.cap || 10, tickets: i.tickets || 1, rewards: i.rewards || [] });
     } catch (e) { dash.note = e.message; return draw(); }
-    state.eid = id; state.raw = null; state.info = null; state.done = {}; state.open = 1; state.view = "steps"; state.when = null; dash.waiting = []; dash.claims = []; dash.prizes = []; dash.facts = {}; prizes.tix = Number(i.tickets) >= 1 && Number(i.tickets) <= 3 ? Number(i.tickets) : 1; prizes.known = true; prizes.touched = false;
+    state.eid = id; state.raw = null; state.info = null; state.done = {}; state.open = 1; state.view = "steps"; state.when = null; dash.waiting = []; dash.claims = []; dash.prizes = []; dash.facts = {}; holdTickets(Number(i.tickets) >= 1 && Number(i.tickets) <= 3 ? Number(i.tickets) : 1);
     try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch { /* the address stays */ }
     draw();
   }
@@ -992,6 +1000,6 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   document.title = "Organizer console | " + G.brand;
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
-  if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { loadTickets().then(() => { if (state.view === "steps" && state.open === 3) draw(); }).catch(() => {}); }
+  if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
   if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } }).catch(() => {}); }
 })();

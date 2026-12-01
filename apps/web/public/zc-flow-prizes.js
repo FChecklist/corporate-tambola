@@ -42,7 +42,14 @@
     for (const r of rows) { const [t, p, o] = r.id.split(":"); if (Number(o) > 1 && !have.has(t + ":" + p + ":" + (Number(o) - 1))) return "Add the " + P.label(p, Number(o) - 1, 2, Number(t)) + " before the " + P.label(p, Number(o), 2, Number(t)) + "."; }
     return "";
   };
+  /** The screen follows the count the game holds unless the Host pressed a chip for THIS game (a copy is another game). True = the shown count changed. */
+  const follow = () => {
+    if (S.game !== st.eid) { S.game = st.eid; S.picked = false; S.old = false; }
+    if (!Z.prizes.saved || S.picked || S.tickets === Z.prizes.saved) return false;
+    S.tickets = Z.prizes.saved; S.count = P.DEFAULT_COUNT[S.tickets]; S.manual = []; return true;
+  };
   const save = async (ctx, msg) => {
+    const was = S.tickets; follow(); if (S.tickets !== was) { ctx.redraw(); return; }
     const rows = rowsNow(), c = S.currency;
     if (S.mode === "auto" && (!/^[\d,.\s]*$/.test(String(S.budget == null ? "" : S.budget)) || !(num(S.budget) > 0))) { msg.textContent = BLANK; return; } // a currency sign or any other non-digit blocks too
     if (tooSmall()) { msg.textContent = tooSmall(); return; }
@@ -51,11 +58,11 @@
     msg.textContent = "Saving…";
     const budget = S.mode === "auto" ? bud() : rows.reduce((s, r) => s + r.amount, 0);
     try {
-      const knownT = !Z.ticketsKnown || await Z.ticketsKnown(); // 1.15.0: the count is sent only when it was loaded, chosen, or the game was made here; never a guessed 1
-      if (knownT && Z.prizes && Z.prizes.saved && !S.picked && S.tickets !== Z.prizes.saved) { S.tickets = Z.prizes.saved; S.count = P.DEFAULT_COUNT[S.tickets]; S.manual = []; ctx.redraw(); return; } // the saved count arrived late: show the prizes for it, nothing is sent yet
-      await Z.call("PATCH", `/api/z/${st.eid}/settings`, { ...(knownT ? { tickets: S.tickets } : {}), ties: "share", rewards: rewardsOf(rows, S.tickets), prizePlan: { mode: S.mode, currency: c, budget, count: rows.length, prizes: rows.map((r) => ({ id: r.id, amount: r.amount, ...(r.gift ? { gift: r.gift } : {}) })) } });
+      const send = S.picked ? S.tickets : await Z.resolveTickets(); // 1.15.0: the Host's own choice, or the count the game holds now; never a guessed 1
+      follow(); if (S.tickets !== was) { ctx.redraw(); return; } // the saved count arrived late: show the prizes for it, nothing is sent yet
+      await Z.call("PATCH", `/api/z/${st.eid}/settings`, { ...(send ? { tickets: send } : {}), ties: "share", rewards: rewardsOf(rows, S.tickets), prizePlan: { mode: S.mode, currency: c, budget, count: rows.length, prizes: rows.map((r) => ({ id: r.id, amount: r.amount, ...(r.gift ? { gift: r.gift } : {}) })) } });
       Z.prizes.plan = { currency: c, rows: rows.map((r) => ({ label: r.label, amount: r.amount, gift: r.gift || "" })) }; // Step 5 shows each prize with its amount
-      if (knownT) Z.prizes.tix = S.tickets; // the Step 5 preview and read-back show the right tickets and prize names
+      if (send) { Z.holdTickets(send); S.picked = false; } // the Step 5 preview and read-back show the right tickets and prize names
       { const sel = Z.prizes.sel || (Z.prizes.sel = {}), count = {}; let sb = 0;
         for (const r of rows) { const [, pattern, o] = r.id.split(":"); if (pattern === "full2") sb = Math.max(sb, Number(o)); else count[pattern] = Math.max(count[pattern] || 0, Number(o)); }
         for (const h of Object.keys(sel)) sel[h].on = false;
@@ -69,8 +76,8 @@
   };
 
   Z.registry[3] = (box, ctx) => {
+    follow(); // an opened or copied game keeps the number of tickets it holds
     if (S.old && ORIG3) return ORIG3(box, ctx);
-    if (Z.prizes && Z.prizes.saved && !S.picked && S.tickets !== Z.prizes.saved) { S.tickets = Z.prizes.saved; S.count = P.DEFAULT_COUNT[S.tickets]; S.manual = []; } // an opened game keeps the number of tickets it holds
     if (!S.count) S.count = P.DEFAULT_COUNT[S.tickets];
     const msg = el("p", { class: "zf-msg", role: "status", id: "zp-msg", text: S.note });
     box.append(el("h2", { class: "zp-h", text: "Prizes for your team" }));
