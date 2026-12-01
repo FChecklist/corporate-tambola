@@ -40,7 +40,7 @@ describe("engagement settings", () => {
     expect(keysInPlay(two.rewards)).toEqual(["full", "full2"]);
     const back = ok({ tickets: 1 }, two);
     expect(keysInPlay(back.rewards)).toEqual(["full"]);
-    bad({ tickets: 3 });
+    bad({ tickets: 4 }); // 1.14.0: 3 is now allowed (see tickets-three.test.ts); the first number still out of range is 4
   });
   test("brand breaks: at most 3, 15 to 600 seconds in steps of 3, a kind, a title, a safe https link", () => {
     const b = (o: any = {}) => ({ after: 30, seconds: 30, kind: "speech", title: "CEO message", ...o });

@@ -2385,6 +2385,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       if (roundMs(next.start_round) > cap) return json({ error: end ? AFTER_PAID_WINDOW(cap + 1) : TOO_FAR, code: end ? "after-paid-window" : "too-far" }, 400);
     }
     const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM participant WHERE eid=?").bind(eid).first<{ c: number }>();
+    if ((vc.cfg.tickets === 3) !== (cfgNow.tickets === 3) && (have?.c ?? 0) > 0) return json({ error: "People have already joined, so the number of tickets cannot be changed to or from 3. Make a new game for 3 tickets each.", code: "tickets-locked" }, 409); // 1.14.0: a 3-ticket game lays its tickets out three to a seat; changing it after seats exist would change everybody's tickets
     const kindChanged = (vc.cfg.idKind === "email") !== (cfgNow.idKind === "email"), verifyChanged = (vc.cfg.verify ?? "mobile") !== (cfgNow.verify ?? "mobile");
     if (kindChanged || verifyChanged) { // D: a changed kind of Employee or Email ID (or way of checking it) would orphan the stored hashes of everybody listed or joined
       const listed = (await env.DB.prepare("SELECT COUNT(*) AS c FROM person WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0;

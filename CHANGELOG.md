@@ -2,6 +2,27 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.14.0 - 2026-12-01
+Corporate Housie gap closing, H-tickets, FIRST SLICE ONLY (3 tickets per person; the strip of 6 is a later release). Branch `hs-tickets`, built on 1.13.0. Not deployed; needs a different session's audit. Payments (`PAY_VIA_CONSOLE`), prices and the people limit are not touched.
+### Added
+- **3 tickets per person** (`tickets: 1 | 2 | 3`). **What:** the organizer may give every guest three different tickets; any of them can win. **Where:** `packages/beacon/src/config.ts` (`validateCfg`, type), `game.ts` (`ticketsFor`, `threeTicketsFor`), `unique-ticket.ts` (`positionOf(seat, which, per)`), `apps/edge/src/worker.ts` (settings lock), the phone page (`z.js`: Ticket C label) and the organizer page (`zc.js`: the third choice, kept when a saved game is opened again, Super Bumper switched off for 1 or 3).
+- **Rules for 3 tickets.** Prizes for one ticket, the Ticket B prize text and the Super Bumper are for 2 tickets only: refused with 3, dropped when a 2-ticket game becomes 3 (as already happened for 1). Brand moments keep 5 for each ticket (15). The houses, claims, Unlucky and both engines use the best of the three tickets; no engine change was needed (they already looped over every ticket).
+- **Lock.** Once anyone has joined, `PATCH settings` refuses a change to or from 3 tickets (409, `tickets-locked`): a 3-ticket game gives each seat three places in the unique-ticket list, the 1- and 2-ticket layout gives two, and changing after seats exist would move guests' tickets. 1 <-> 2 is allowed as before.
+### Checked in code before building
+- Every place that assumes 1 or 2 tickets was read: config (type, `validateCfg`, allowances `maxMidFor`/`maxEdgeFor`/`brandMomentsFor`, `ticketOfKey`, `PatternKey` `@1`/`@2`, `scope` `ticket_1`/`ticket_2`/`two_ticket`, plan ids `0:..`..`2:..`), `game.ts`, `prize-engine.ts` (`full2` only for 2; per-ticket keys only for 2), `ticket-prize.ts` (Ticket A/B text, 2 only), `phone-runtime.ts` (generic), worker routes (create, settings, join answer, claims), report and e-mail (print the number only), the clone and rehearsal copies (copy the number), the console bridge (no ticket field), AI assistant texts and the newer setup flow (`zc-flow*.js`, 1 or 2 only, left alone). Price and people limit do not read the number of tickets (`pricing.ts`, `credit.ts`, `paylink.ts`).
+### Changed on purpose (three older tests, one guide entry)
+- `packages/beacon/test/config.test.ts`, `apps/edge/test/usecases.test.ts` and `apps/edge/test/param-config.test.ts` used `tickets: 3` as their example of a number that is refused. 3 is now allowed, so they use 4, which is still refused; `param-config` also gains 3 tickets accepted and 9 / 10 moments with 3 tickets. In that file the moments' start numbers were spaced 1, 11, 21... instead of 10, 20, 30... so that 9 moments fit before number 90; the checks are the same.
+- `apps/web/public/guide.js`: one new entry for the new lock message (the guide test requires every server message to have one).
+- The one message that names the allowed numbers changed with the feature: "Each participant gets 1, 2 or 3 tickets."
+### Not done (reported)
+- The strip of 6 (`generateStrip`, 6-ticket prizes, the `@3`..`@6` keys) and the 7-12 and 24-card sets. The AI assistant and the newer setup flow still offer 1 or 2.
+- Phones with an older saved copy of the game script do not know 3 tickets: they fall back to 1 ticket with the default prizes (shown by running the 1.13.0 `validateCfg` on `tickets: 3`). Phones reload on a new version except in the middle of a running game; a 3-ticket game cannot exist before the deploy.
+- The generated `zgame.js` was rebuilt with `bun run build:zgame`'s command using bun 1.3.14 (the version CI pins): that build of the 1.13.0 tree is byte-identical to the committed file, so the new file differs only by this change. (bun 1.4.4, on the build machine, renames things differently and the storage-notice test cannot follow its output.) `control.js` and `reportgen.js` were NOT rebuilt: they already differ from a fresh build of 1.13.0 (older builds) and contain no changed code.
+### Tests
+- New: `packages/beacon/test/tickets-regression.test.ts` (5, 1 and 2 tickets identical to 1.13.0), `tickets-three.test.ts` (beacon, config, property over many seeds, winners against a plain calculation for 12 games, claims, 100 players x 3 tickets), `apps/edge/test/tickets-three.test.ts` (3, server and lock), `apps/web/test/tickets-three-page.test.ts` (1, the phone page shows Ticket A, B and C). Mutation checks, each reverted: layout of 1 and 2 tickets changed, 3-ticket stride overlapping, 3 tickets keeping the Super Bumper, third ticket ignored, lock removed: each fails the new tests.
+### Rollback
+Do not choose 3 tickets (nothing is stored for other games), or redeploy 1.13.0. A game already made with 3 tickets would need to be made again.
+
 ## 1.13.0 - 2026-11-28
 Corporate Housie gap closing, change 1 of the games-gap plan (`marketing-ledger/plans/games-gap/CHANGE-DOCUMENT.md`, H-claimwin, plus the wording half of H-messages). Branch `housie-gaps-1`. Not deployed; needs a different session's audit.
 ### Added

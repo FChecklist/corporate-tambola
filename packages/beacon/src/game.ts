@@ -20,13 +20,28 @@ export const ticketFor = (engagementId: string, pid: string): Ticket => {
   return seat ? ticketAt(engagementId, positionOf(seat, 0)) : generateTicket(seededRand(`${engagementId}|${pid}`));
 };
 /** One or two tickets per participant; the second is always different from the first. */
-export function ticketsFor(engagementId: string, pid: string, n: 1 | 2 = 1): Ticket[] {
+export function ticketsFor(engagementId: string, pid: string, n: 1 | 2 | 3 = 1): Ticket[] {
+  if (n === 3) return threeTicketsFor(engagementId, pid);
   const a = ticketFor(engagementId, pid);
   if (n === 1) return [a];
   const seat = seatOfPid(pid);
   if (seat) return [a, ticketAt(engagementId, positionOf(seat, 1))]; // the second ticket is the next position: different from every other ticket too
   for (let i = 2; i < 40; i++) { const b = generateTicket(seededRand(`${engagementId}|${pid}|${i}`)); if (JSON.stringify(b) !== JSON.stringify(a)) return [a, b]; }
   throw new Error("Could not make a second ticket.");
+}
+
+/**
+ * 1.14.0: three tickets per participant, all different from each other and from every other ticket of the round. A seat owns THREE consecutive positions of the collision-free list
+ * (3(s-1), 3(s-1)+1, 3(s-1)+2): a game with 3 tickets uses this layout from its first seat on (the server refuses to switch to or from 3 tickets once anyone has joined), so the stride never mixes with the
+ * 1- and 2-ticket layout, which is untouched. An older plain id (no seat) gets seeded tickets, each checked against the ones before it, as the second ticket always was.
+ */
+function threeTicketsFor(engagementId: string, pid: string): Ticket[] {
+  const seat = seatOfPid(pid);
+  if (seat) return ([0, 1, 2] as const).map((i) => ticketAt(engagementId, positionOf(seat, i, 3)));
+  const out: Ticket[] = [ticketFor(engagementId, pid)];
+  for (let i = 2; i < 80 && out.length < 3; i++) { const b = generateTicket(seededRand(`${engagementId}|${pid}|${i}`)); if (!out.some((x) => JSON.stringify(x) === JSON.stringify(b))) out.push(b); }
+  if (out.length < 3) throw new Error("Could not make three tickets.");
+  return out;
 }
 
 /** Index (0-based call number) at which the ticket first completes the house, or -1 if it never does within `log`. (Unlucky is not decided on one ticket: always -1.) */

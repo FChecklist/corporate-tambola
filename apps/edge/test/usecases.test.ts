@@ -117,7 +117,7 @@ describe("B. organizer: building", () => {
     const bad: Record<string, unknown>[] = [
       eng("ab"), eng("has space"), eng("x".repeat(60)), eng("OKID1", { cap: 0 }), eng("OKID2", { cap: 100001 }), eng("OKID3", { cap: 1.5 }),
       eng("OKID4", { callSeconds: 7 }), eng("OKID5", { callSeconds: 3 }), eng("OKID6", { startRound: "soon" }), eng("OKID7", { rewards: [{ pattern: "nonsense", ordinal: 1, text: "x" }] }),
-      eng("OKID8", { breaks: [{ after: 500, seconds: 60, kind: "file", title: "x" }] }), eng("OKID9", { tickets: 3 }), eng("OKIDA", { rounds: 9 }),
+      eng("OKID8", { breaks: [{ after: 500, seconds: 60, kind: "file", title: "x" }] }), eng("OKID9", { tickets: 4 }), eng("OKIDA", { rounds: 9 }),
     ];
     for (const b of bad) expect((await call("POST", "/api/z", b, o.h)).status).toBe(400);
     expect((raw.prepare("SELECT COUNT(*) AS c FROM engagement").get() as any).c).toBe(0);

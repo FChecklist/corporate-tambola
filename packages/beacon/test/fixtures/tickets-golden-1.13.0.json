@@ -1,0 +1,1802 @@
+{
+ "tix": {
+  "G-A|1|seat": "ae98d1e8e331772a",
+  "G-A|1|plain": "7157b70c8858f391",
+  "G-A|2|seat": "752fec0f75277f64",
+  "G-A|2|plain": "a76d04a763658de1",
+  "G-B~r2|1|seat": "0cc96fec6685e0e8",
+  "G-B~r2|1|plain": "2683f3ee7c2b68e5",
+  "G-B~r2|2|seat": "0c9bde77336060b5",
+  "G-B~r2|2|plain": "fe90ca5c04eb1986",
+  "ACME-2026|1|seat": "d18e52e843669ca3",
+  "ACME-2026|1|plain": "aacf4ae65bbe7d69",
+  "ACME-2026|2|seat": "2f271b9f6625d921",
+  "ACME-2026|2|plain": "e643629f914fd8c8",
+  "x|1|seat": "0861daed83d9e3b9",
+  "x|1|plain": "9171828a065f71eb",
+  "x|2|seat": "768e43f34e389475",
+  "x|2|plain": "cc1b8dbc98721989"
+ },
+ "sample": [
+  [
+   [
+    null,
+    12,
+    null,
+    31,
+    44,
+    50,
+    null,
+    null,
+    86
+   ],
+   [
+    1,
+    null,
+    23,
+    32,
+    null,
+    56,
+    null,
+    71,
+    null
+   ],
+   [
+    3,
+    15,
+    null,
+    35,
+    null,
+    58,
+    64,
+    null,
+    null
+   ]
+  ],
+  [
+   [
+    1,
+    null,
+    null,
+    null,
+    44,
+    null,
+    63,
+    72,
+    90
+   ],
+   [
+    4,
+    14,
+    22,
+    33,
+    null,
+    null,
+    null,
+    74,
+    null
+   ],
+   [
+    9,
+    17,
+    null,
+    null,
+    null,
+    55,
+    69,
+    77,
+    null
+   ]
+  ]
+ ],
+ "cfg": {
+  "0/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 1,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "early5",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "mid",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "bot",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "corners",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "star",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "0/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "top",
+      "scope": "ticket_1",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket_2",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "two_ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A",
+      "textB": "B"
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "1/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 1,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "early5",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "mid",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "bot",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "corners",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "star",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "1/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 1,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A"
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "2/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "early5",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "mid",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "bot",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "corners",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "star",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "2/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "top",
+      "scope": "ticket_1",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket_2",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "two_ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A",
+      "textB": "B"
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "3/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "share",
+    "rewards": [
+     {
+      "pattern": "early5",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "mid",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "bot",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "corners",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "star",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "3/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "share",
+    "rewards": [
+     {
+      "pattern": "top",
+      "scope": "ticket_1",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket_2",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "two_ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A",
+      "textB": "B"
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "4/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 1,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "early5",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "mid",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "bot",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "corners",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "star",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 3,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "4/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 1,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A"
+     }
+    ],
+    "breaks": [],
+    "rounds": 3,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "5/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "early5",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "mid",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "bot",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "corners",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "star",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 5,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": [],
+    "claimWindow": 4
+   }
+  },
+  "5/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "top",
+      "scope": "ticket_1",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket_2",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "two_ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A",
+      "textB": "B"
+     }
+    ],
+    "breaks": [],
+    "rounds": 5,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": [],
+    "claimWindow": 4
+   }
+  },
+  "6/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "full",
+      "scope": "two_ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "6/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "full",
+      "scope": "two_ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "7/0": {
+   "ok": false,
+   "error": "A Super Bumper House needs two tickets per participant."
+  },
+  "7/1": {
+   "ok": false,
+   "error": "A Super Bumper House needs two tickets per participant."
+  },
+  "8/0": {
+   "ok": false,
+   "error": "A prize for one ticket needs two tickets per participant."
+  },
+  "8/1": {
+   "ok": false,
+   "error": "A prize for one ticket needs two tickets per participant."
+  },
+  "9/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "top",
+      "scope": "ticket_2",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "unlucky",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "9/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "top",
+      "scope": "ticket_2",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "unlucky",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "10/0": {
+   "ok": false,
+   "error": "A prize for one ticket needs two tickets per participant."
+  },
+  "10/1": {
+   "ok": false,
+   "error": "A prize for one ticket needs two tickets per participant."
+  },
+  "11/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 1,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A"
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "11/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A",
+      "textB": "B"
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "12/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 1,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A"
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "12/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 1,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A"
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "13/0": {
+   "ok": false,
+   "error": "At most 3 brand moments during the game with 1 ticket per person (lucky draws count too)."
+  },
+  "13/1": {
+   "ok": false,
+   "error": "At most 3 brand moments during the game with 1 ticket per person (lucky draws count too)."
+  },
+  "14/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "early5",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "mid",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "bot",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "corners",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "star",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [
+     {
+      "after": 5,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m0b"
+     },
+     {
+      "after": 15,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m1b"
+     },
+     {
+      "after": 25,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m2b"
+     },
+     {
+      "after": 35,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m3b"
+     },
+     {
+      "after": 45,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m4b"
+     },
+     {
+      "after": 55,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m5b"
+     }
+    ],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "14/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "top",
+      "scope": "ticket_1",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket_2",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "two_ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A",
+      "textB": "B"
+     }
+    ],
+    "breaks": [
+     {
+      "after": 5,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m0b"
+     },
+     {
+      "after": 15,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m1b"
+     },
+     {
+      "after": 25,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m2b"
+     },
+     {
+      "after": 35,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m3b"
+     },
+     {
+      "after": 45,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m4b"
+     },
+     {
+      "after": 55,
+      "seconds": 30,
+      "kind": "speech",
+      "title": "m5b"
+     }
+    ],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [],
+    "closing": []
+   }
+  },
+  "15/0": {
+   "ok": false,
+   "error": "At most 6 brand moments during the game with 2 tickets per person (lucky draws count too)."
+  },
+  "15/1": {
+   "ok": false,
+   "error": "At most 6 brand moments during the game with 2 tickets per person (lucky draws count too)."
+  },
+  "16/0": {
+   "ok": false,
+   "error": "At most 1 brand moment before the game starts with 1 ticket per person."
+  },
+  "16/1": {
+   "ok": false,
+   "error": "At most 1 brand moment before the game starts with 1 ticket per person."
+  },
+  "17/0": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "early5",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "mid",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "bot",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "corners",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "star",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": ""
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [
+     {
+      "kind": "speech",
+      "title": "m1o",
+      "seconds": 60
+     },
+     {
+      "kind": "speech",
+      "title": "m2o",
+      "seconds": 60
+     }
+    ],
+    "closing": []
+   }
+  },
+  "17/1": {
+   "ok": true,
+   "cfg": {
+    "tickets": 2,
+    "ties": "next",
+    "rewards": [
+     {
+      "pattern": "top",
+      "scope": "ticket_1",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "top",
+      "scope": "ticket_2",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "two_ticket",
+      "ordinal": 1,
+      "text": ""
+     },
+     {
+      "pattern": "full",
+      "scope": "ticket",
+      "ordinal": 1,
+      "text": "A",
+      "textB": "B"
+     }
+    ],
+    "breaks": [],
+    "rounds": 1,
+    "invites": {
+     "on": false,
+     "per": 4,
+     "cats": [
+      "family",
+      "colleagues"
+     ]
+    },
+    "opening": [
+     {
+      "kind": "speech",
+      "title": "m1o",
+      "seconds": 60
+     },
+     {
+      "kind": "speech",
+      "title": "m2o",
+      "seconds": 60
+     }
+    ],
+    "closing": []
+   }
+  },
+  "18/0": {
+   "ok": false,
+   "error": "At most 2 brand moments before the game starts with 2 tickets per person."
+  },
+  "18/1": {
+   "ok": false,
+   "error": "At most 2 brand moments before the game starts with 2 tickets per person."
+  },
+  "19/0": {
+   "ok": false,
+   "error": "At most 2 brand moments at the end of the game with 2 tickets per person."
+  },
+  "19/1": {
+   "ok": false,
+   "error": "At most 2 brand moments at the end of the game with 2 tickets per person."
+  },
+  "20/0": {
+   "ok": false,
+   "error": "<tickets-words>"
+  },
+  "20/1": {
+   "ok": false,
+   "error": "<tickets-words>"
+  },
+  "21/0": {
+   "ok": false,
+   "error": "<tickets-words>"
+  },
+  "21/1": {
+   "ok": false,
+   "error": "<tickets-words>"
+  },
+  "22/0": {
+   "ok": false,
+   "error": "<tickets-words>"
+  },
+  "22/1": {
+   "ok": false,
+   "error": "<tickets-words>"
+  },
+  "23/0": {
+   "ok": false,
+   "error": "<tickets-words>"
+  },
+  "23/1": {
+   "ok": false,
+   "error": "<tickets-words>"
+  },
+  "24/0": {
+   "ok": false,
+   "error": "<tickets-words>"
+  },
+  "24/1": {
+   "ok": false,
+   "error": "<tickets-words>"
+  }
+ },
+ "allowances": [
+  [
+   3,
+   1,
+   5
+  ],
+  [
+   6,
+   2,
+   10
+  ]
+ ],
+ "houses": [
+  [
+   "early5",
+   0,
+   "Early Five"
+  ],
+  [
+   "early5@1",
+   1,
+   "Ticket 1: Early Five"
+  ],
+  [
+   "early5@2",
+   2,
+   "Ticket 2: Early Five"
+  ],
+  [
+   "early5@3",
+   0,
+   "Early Five"
+  ],
+  [
+   "early7",
+   0,
+   "Early Seven"
+  ],
+  [
+   "early7@1",
+   1,
+   "Ticket 1: Early Seven"
+  ],
+  [
+   "early7@2",
+   2,
+   "Ticket 2: Early Seven"
+  ],
+  [
+   "early7@3",
+   0,
+   "Early Seven"
+  ],
+  [
+   "early10",
+   0,
+   "Early Ten"
+  ],
+  [
+   "early10@1",
+   1,
+   "Ticket 1: Early Ten"
+  ],
+  [
+   "early10@2",
+   2,
+   "Ticket 2: Early Ten"
+  ],
+  [
+   "early10@3",
+   0,
+   "Early Ten"
+  ],
+  [
+   "top",
+   0,
+   "Top Line"
+  ],
+  [
+   "top@1",
+   1,
+   "Ticket 1: Top Line"
+  ],
+  [
+   "top@2",
+   2,
+   "Ticket 2: Top Line"
+  ],
+  [
+   "top@3",
+   0,
+   "Top Line"
+  ],
+  [
+   "mid",
+   0,
+   "Middle Line"
+  ],
+  [
+   "mid@1",
+   1,
+   "Ticket 1: Middle Line"
+  ],
+  [
+   "mid@2",
+   2,
+   "Ticket 2: Middle Line"
+  ],
+  [
+   "mid@3",
+   0,
+   "Middle Line"
+  ],
+  [
+   "bot",
+   0,
+   "Bottom Line"
+  ],
+  [
+   "bot@1",
+   1,
+   "Ticket 1: Bottom Line"
+  ],
+  [
+   "bot@2",
+   2,
+   "Ticket 2: Bottom Line"
+  ],
+  [
+   "bot@3",
+   0,
+   "Bottom Line"
+  ],
+  [
+   "twolines",
+   0,
+   "Two Lines"
+  ],
+  [
+   "twolines@1",
+   1,
+   "Ticket 1: Two Lines"
+  ],
+  [
+   "twolines@2",
+   2,
+   "Ticket 2: Two Lines"
+  ],
+  [
+   "twolines@3",
+   0,
+   "Two Lines"
+  ],
+  [
+   "corners",
+   0,
+   "Four Corners"
+  ],
+  [
+   "corners@1",
+   1,
+   "Ticket 1: Four Corners"
+  ],
+  [
+   "corners@2",
+   2,
+   "Ticket 2: Four Corners"
+  ],
+  [
+   "corners@3",
+   0,
+   "Four Corners"
+  ],
+  [
+   "star",
+   0,
+   "Star"
+  ],
+  [
+   "star@1",
+   1,
+   "Ticket 1: Star"
+  ],
+  [
+   "star@2",
+   2,
+   "Ticket 2: Star"
+  ],
+  [
+   "star@3",
+   0,
+   "Star"
+  ],
+  [
+   "plus",
+   0,
+   "Plus"
+  ],
+  [
+   "plus@1",
+   1,
+   "Ticket 1: Plus"
+  ],
+  [
+   "plus@2",
+   2,
+   "Ticket 2: Plus"
+  ],
+  [
+   "plus@3",
+   0,
+   "Plus"
+  ],
+  [
+   "frame",
+   0,
+   "Frame"
+  ],
+  [
+   "frame@1",
+   1,
+   "Ticket 1: Frame"
+  ],
+  [
+   "frame@2",
+   2,
+   "Ticket 2: Frame"
+  ],
+  [
+   "frame@3",
+   0,
+   "Frame"
+  ],
+  [
+   "topbottom",
+   0,
+   "Top and Bottom"
+  ],
+  [
+   "topbottom@1",
+   1,
+   "Ticket 1: Top and Bottom"
+  ],
+  [
+   "topbottom@2",
+   2,
+   "Ticket 2: Top and Bottom"
+  ],
+  [
+   "topbottom@3",
+   0,
+   "Top and Bottom"
+  ],
+  [
+   "midcorners",
+   0,
+   "Middle and Corners"
+  ],
+  [
+   "midcorners@1",
+   1,
+   "Ticket 1: Middle and Corners"
+  ],
+  [
+   "midcorners@2",
+   2,
+   "Ticket 2: Middle and Corners"
+  ],
+  [
+   "midcorners@3",
+   0,
+   "Middle and Corners"
+  ],
+  [
+   "odd5",
+   0,
+   "Odd Five"
+  ],
+  [
+   "odd5@1",
+   1,
+   "Ticket 1: Odd Five"
+  ],
+  [
+   "odd5@2",
+   2,
+   "Ticket 2: Odd Five"
+  ],
+  [
+   "odd5@3",
+   0,
+   "Odd Five"
+  ],
+  [
+   "even5",
+   0,
+   "Even Five"
+  ],
+  [
+   "even5@1",
+   1,
+   "Ticket 1: Even Five"
+  ],
+  [
+   "even5@2",
+   2,
+   "Ticket 2: Even Five"
+  ],
+  [
+   "even5@3",
+   0,
+   "Even Five"
+  ],
+  [
+   "low5",
+   0,
+   "Low Five"
+  ],
+  [
+   "low5@1",
+   1,
+   "Ticket 1: Low Five"
+  ],
+  [
+   "low5@2",
+   2,
+   "Ticket 2: Low Five"
+  ],
+  [
+   "low5@3",
+   0,
+   "Low Five"
+  ],
+  [
+   "high5",
+   0,
+   "High Five"
+  ],
+  [
+   "high5@1",
+   1,
+   "Ticket 1: High Five"
+  ],
+  [
+   "high5@2",
+   2,
+   "Ticket 2: High Five"
+  ],
+  [
+   "high5@3",
+   0,
+   "High Five"
+  ],
+  [
+   "full",
+   0,
+   "Full House"
+  ],
+  [
+   "full@1",
+   1,
+   "Ticket 1: Full House"
+  ],
+  [
+   "full@2",
+   2,
+   "Ticket 2: Full House"
+  ],
+  [
+   "full@3",
+   0,
+   "Full House"
+  ],
+  [
+   "full2",
+   0,
+   "Super Bumper House"
+  ],
+  [
+   "full2@1",
+   1,
+   "Ticket 1: Super Bumper House"
+  ],
+  [
+   "full2@2",
+   2,
+   "Ticket 2: Super Bumper House"
+  ],
+  [
+   "full2@3",
+   0,
+   "Super Bumper House"
+  ],
+  [
+   "unlucky",
+   0,
+   "Unlucky"
+  ],
+  [
+   "unlucky@1",
+   1,
+   "Ticket 1: Unlucky"
+  ],
+  [
+   "unlucky@2",
+   2,
+   "Ticket 2: Unlucky"
+  ],
+  [
+   "unlucky@3",
+   0,
+   "Unlucky"
+  ]
+ ],
+ "keys": [
+  "top@1",
+  "top@2",
+  "early5",
+  "full2"
+ ],
+ "log": "d984e53ecf7f4ae2",
+ "games": {
+  "1|share": {
+   "settle": "dd26795d08e8c938",
+   "engine": "dd26795d08e8c938",
+   "n": 27
+  },
+  "1|next": {
+   "settle": "d3b82f09fc0bf7eb",
+   "engine": "d3b82f09fc0bf7eb",
+   "n": 27
+  },
+  "2|share": {
+   "settle": "2b4a2a4d9344e91f",
+   "engine": "2b4a2a4d9344e91f",
+   "n": 30
+  },
+  "2|next": {
+   "settle": "421a1cf70b361c9b",
+   "engine": "421a1cf70b361c9b",
+   "n": 30
+  }
+ }
+}
