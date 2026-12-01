@@ -8,8 +8,8 @@
 (function (root) {
   "use strict";
   var MAX_MANUAL = 30;
-  var COUNTS = { 1: [4, 6, 8, 10], 2: [12, 14, 16, 20] };
-  var DEFAULT_COUNT = { 1: 6, 2: 14 };
+  var COUNTS = { 1: [4, 6, 8, 10], 2: [12, 14, 16, 20], 3: [4, 6, 8, 10] }; // 3 tickets: the prizes of a one-ticket game (any of the three tickets can win them); no Super Bumper
+  var DEFAULT_COUNT = { 1: 6, 2: 14, 3: 6 };
   var LINES = [["top", "Line 1"], ["mid", "Line 2"], ["bot", "Line 3"]];
   var NAMES = { top: "Line 1", mid: "Line 2", bot: "Line 3", corners: "Corners", early5: "Early 5", full: "Full House", full2: "Super Bumper" };
   var ORD = function (k) { var n = Math.floor(k); if (!(n >= 1)) return ""; var t = n % 100, r = n % 10; return n + (t >= 11 && t <= 13 ? "th" : r === 1 ? "st" : r === 2 ? "nd" : r === 3 ? "rd" : "th"); }; // same rule as packages/shared/src/ordinal.ts
@@ -40,16 +40,16 @@
 
   /** The percent table of one split: [{id, ticket, pattern, ordinal, label, pct}], in display order. Throws nothing; an unknown count gives []. */
   function split(tickets, count) {
-    var t = tickets === 2 ? 2 : 1, c = Number(count), S = t === 2 ? TWO[c] : ONE[c];
+    var t = tickets === 3 ? 3 : tickets === 2 ? 2 : 1, c = Number(count), S = t === 2 ? TWO[c] : ONE[c];
     if (!S) return [];
     var out = [];
     var per = function (ticket) {
       LINES.forEach(function (l) { out.push(make(ticket, l[0], 1, 1, S.lines)); });
       if (S.corners) out.push(make(ticket, "corners", 1, 1, S.corners));
-      if (t === 1) S.early5.forEach(function (p, i) { out.push(make(0, "early5", i + 1, S.early5.length, p)); });
+      if (t !== 2) S.early5.forEach(function (p, i) { out.push(make(0, "early5", i + 1, S.early5.length, p)); });
       S.full.forEach(function (p, i) { out.push(make(ticket, "full", i + 1, S.full.length, p)); });
     };
-    if (t === 1) per(0);
+    if (t !== 2) per(0);
     else {
       per(1);
       S.early5.forEach(function (p, i) { out.push(make(1, "early5", i + 1, S.early5.length, p)); }); // Early 5 belongs to ticket 1 only
@@ -72,7 +72,7 @@
 
   /** The plan for a budget: prize count chosen from the approved counts of the ticket count (default 6 / 14). */
   function plan(tickets, count, budget) {
-    var t = tickets === 2 ? 2 : 1, c = COUNTS[t].indexOf(Number(count)) >= 0 ? Number(count) : DEFAULT_COUNT[t];
+    var t = tickets === 3 ? 3 : tickets === 2 ? 2 : 1, c = COUNTS[t].indexOf(Number(count)) >= 0 ? Number(count) : DEFAULT_COUNT[t];
     var rows = amounts(split(t, c), budget);
     return { tickets: t, count: c, budget: Math.floor(Number(budget)) > 0 ? Math.floor(Number(budget)) : 0, total: rows.reduce(function (s, r) { return s + r.amount; }, 0), prizes: rows };
   }

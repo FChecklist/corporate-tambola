@@ -194,7 +194,7 @@
 
   /** Builds the form from what the server holds. */
   function formFromServer() {
-    const c = S.cfg || ZG.defaultCfg(), t = c.tickets === 2 ? 2 : 1, inf = S.info || {};
+    const c = S.cfg || ZG.defaultCfg(), t = c.tickets === 2 || c.tickets === 3 ? c.tickets : 1, inf = S.info || {};
     const blank = S.cloneNew === eid && S.cloneDated !== eid; // a game made like another: the date and time are picked again
     const start = inf.startMs ? new Date(inf.startMs + 5.5 * 3600000) : new Date(Date.now() + 86400000 + 5.5 * 3600000);
     const date = istDateStr(start), time = pad2(start.getUTCHours()) + ":" + pad2(start.getUTCMinutes());
@@ -270,7 +270,7 @@
     time: { t: "Start time", does: ["The time guests should be ready, in India time. The first number comes 2 minutes later.", "Check-in opens 5 minutes before this time."], not: ["It does not delay the numbers: they start 2 minutes after this time, not at this time."] },
     start: { t: "How does it start?", does: ["By itself: the game begins at the start time you chose, with no one pressing anything.", "You press Start: at the start time the game waits. You or a Host press the big Start button on Game day. The numbers then begin together on every phone a short while later: about 40 seconds for a small game, a few minutes for a very large one, so that every phone has heard."], not: ["Start cannot be pressed before the start time. To start earlier, first change the start time.", "If nobody presses Start, the game does not begin by itself. Press Start, or change the start time.", "You can change this, and the start time, until the game starts. The links stay the same."] },
     mode: { t: "Who calls the numbers?", does: ["Auto: the software calls a new number every few seconds by itself. Nobody has to press anything.", "Host: a person presses Next number for each number, so they can speak between numbers. Phones show the number about 6 seconds after the press."], not: ["In Host mode, if nobody presses, no number comes.", "You cannot switch between Auto and Host after the game has started."] },
-    tix: { t: "Tickets for each person", does: ["How many tickets every person plays with: 1 or 2.", "With 2 tickets a person has two chances for every prize; either ticket can win."], not: ["People cannot choose their own number of tickets.", "A second ticket does not mean a second prize for the same position."] },
+    tix: { t: "Tickets for each person", does: ["How many tickets every person plays with: 1, 2 or 3.", "With 2 or 3 tickets a person has more chances for every prize; any of their tickets can win."], not: ["People cannot choose their own number of tickets.", "A second ticket does not mean a second prize for the same position."] },
     spd: { t: "Gap between two numbers", does: ["When the game calls the numbers itself, a new number comes every 12 seconds: calm enough to find it on your ticket, and a full game of 90 numbers takes about 18 minutes (about 36 minutes with two tickets). With claims, a game takes 30 to 60 minutes."], not: ["Breaks and pauses do not change the speed afterwards.", "It is locked once the game has started."] },
     rnd: { t: "Rounds", does: ["One round is one full game of up to 90 numbers. Two rounds means a second full game with new tickets and new numbers, straight after the first.", "The prizes are available again in every round."], not: ["Two rounds take about twice as long.", "Breaks and lucky draws belong to the first round."] },
     who: { t: "Who can join", does: ["Anyone with the link: whoever opens the link and types their details gets in straight away.", "Only people on a list: people you added get in; anyone else waits in a waiting room until you or a Host admits them."], not: ["It does not stop a person sharing the link, but a ticket only plays on one phone.", "The game stops accepting people when it is full."] },
@@ -448,7 +448,7 @@
       + `<span class="zc-lbl zc-sec zc-sub">How the game runs</span>` + modeQuestions(f)
       + small(f.start === "manual" ? "Start can be pressed only from the start time on. To start earlier, change the start time first." : f.mode === "host" ? "The order of the numbers still comes from the public random numbers, so nobody can choose a number." : "You pick the gap between the numbers just below.")
       + (f.mode === "host" ? small("A Host presses a button for each number, so there is no fixed gap: you decide the pace on game day.", 'id="nospeed"') : grp("spd", "Duration (gap) between two numbers", spdOpts(f.spd)))
-      + grp("tix", "Tickets for each person (participant)", [["1", "1 ticket"], ["2", "2 tickets (more chances)"]])
+      + grp("tix", "Tickets for each person (participant)", [["1", "1 ticket"], ["2", "2 tickets (more chances)"], ["3", "3 tickets (even more chances)"]])
       + hideWrap(grp("rnd", "How many full games in this event? (rounds)", [1, 2, 3, 4, 5].filter((n) => ROUNDS_VISIBLE.includes(n)).map((n) => [String(n), String(n) + (n === 1 ? " game" : " games")]))
       + small("One round is one full game of 90 numbers. With 2 rounds, guests play two games one after the other, each with new tickets and new numbers. Brand moments and lucky draws run in round 1 only."))
       + whoPanel(f)
@@ -1971,7 +1971,7 @@
     if (b.dataset.multi) { const a = (getP(path) || []).slice(), i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); setP(path, a); }
     else { setP(path, path === "brand.color" && getP(path) === v ? "" : v); if (path === "bundle") applyBundle(v); if (path === "aud") applyAud(S.f, v); }
     if (/^hs\.[a-z0-9]+\.(n|pt|pd|per\.\d+\.(pt|pd))$/.test(path)) S.f.hs[path.split(".")[1]].dirty = true;
-    if (path === "tix" && v === "1" && S.f.hs.full2) S.f.hs.full2.on = false;
+    if (path === "tix" && v !== "2" && S.f.hs.full2) S.f.hs.full2.on = false; // the Super Bumper is for 2 tickets only (1 or 3 switch it off)
     if (path === "demo" && v === "1" && Number(S.f.cap) > DEMO_CAP) S.f.cap = String(DEMO_CAP); // a demo game: at most 10 people
     S.chipNoop = JSON.stringify(S.f) === before ? b : null; /* a tap that changed nothing (the chosen chip again) is not "not saved yet" */
     redraw(); if (document.getElementById("qk-summary")) quickSummary();

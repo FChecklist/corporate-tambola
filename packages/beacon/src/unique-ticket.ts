@@ -107,5 +107,5 @@ export function ticketAt(engagementId: string, position: number): Ticket {
 
 /** A participant id made by the store carries its seat number: "<seat>x<hash>". Older ids (plain hash) have none. */
 export const seatOfPid = (pid: string): number | null => { const m = /^(\d{1,7})x[0-9a-f]{8,}$/.exec(pid); const s = m ? Number(m[1]) : 0; return s >= 1 ? s : null; };
-/** Seat s (1, 2, 3, ...) owns positions 2(s-1) (first ticket) and 2(s-1)+1 (second ticket). */
-export const positionOf = (seat: number, which: 0 | 1) => 2 * (seat - 1) + which;
+/** Seat s (1, 2, 3, ...) owns positions 2(s-1) (first ticket) and 2(s-1)+1 (second ticket). A 3-ticket game (1.14.0) gives each seat three: `per` = 3 gives 3(s-1)+which; the default (2) is the layout every earlier game uses. */
+export const positionOf = (seat: number, which: 0 | 1 | 2, per: 2 | 3 = 2) => per * (seat - 1) + which;
