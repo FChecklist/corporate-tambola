@@ -8,8 +8,9 @@
   function sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   /* A tab opened by the master console (signin.js sets ctz-tab) holds a short-lived key for itself: this tab reads that key and never the one kept on the device, and never keeps it. A new sign-in in the tab ends this. */
   var TAB = { "ctz-org": 1, "ctz-alt": 1 };
-  function tabOnly(k) { return !!TAB[k] && sget("ctz-tab") === "1"; }
-  function endTab() { try { sessionStorage.removeItem("ctz-tab"); } catch (e) {} }
+  function tabOnly(k) { return !!TAB[k] && inTab(); }
+  function endTab() { try { sessionStorage.removeItem("ctz-tab"); sessionStorage.removeItem("ctz-alt"); } catch (e) {} } // the console's key goes with the mark: it is never copied to the device later
+  function inTab() { return sget("ctz-tab") === "1"; }
   window.CTK = {
     get: function (k) {
       if (!KEEP[k] || tabOnly(k)) return sget(k);
@@ -18,9 +19,14 @@
       return v !== null ? v : s;
     },
     set: function (k, v) {
-      if (tabOnly(k)) { if (!v) { try { sessionStorage.setItem(k, v); } catch (e) {} return; } endTab(); } // clearing a console tab leaves the device's own sign-in alone
+      if (tabOnly(k)) { // only a NEW sign-in typed or chosen in this tab ends the tab mode; clearing, the key already held and the "other role" key stay in this tab
+        if (!v || k === "ctz-alt" || v === sget(k)) { try { sessionStorage.setItem(k, v); } catch (e) {} return; }
+        endTab();
+      }
       if (KEEP[k]) { try { localStorage.setItem(k, v); } catch (e) {} } try { sessionStorage.setItem(k, v); } catch (e) {} },
-    remove: function (k) { try { localStorage.removeItem(k); } catch (e) {} try { sessionStorage.removeItem(k); } catch (e) {} },
-    signOut: function () { ["ctz-org", "ctz-alt"].forEach(function (k) { window.CTK.remove(k); }); endTab(); try { localStorage.removeItem("tb_org_token"); localStorage.removeItem("ctz-last"); } catch (e) {} }
+    remove: function (k) { if (tabOnly(k)) { try { sessionStorage.removeItem(k); } catch (e) {} return; } try { localStorage.removeItem(k); } catch (e) {} try { sessionStorage.removeItem(k); } catch (e) {} },
+    signOut: function () {
+      if (inTab()) { try { sessionStorage.setItem("ctz-org", ""); sessionStorage.removeItem("ctz-alt"); } catch (e) {} return; } // Sign out of a console tab: this tab is signed out, the device's own sign-in stays
+      ["ctz-org", "ctz-alt"].forEach(function (k) { window.CTK.remove(k); }); try { localStorage.removeItem("tb_org_token"); localStorage.removeItem("ctz-last"); } catch (e) {} }
   };
 })();

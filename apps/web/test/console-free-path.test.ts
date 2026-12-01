@@ -117,7 +117,7 @@ test("keep.js: a console tab reads only its own key; a new sign-in in the tab, o
   expect(k.get("ctz-org")).toBe("console");
   expect(local["ctz-org"]).toBeUndefined(); // the console key never reaches the device's own store
   k.signOut();
-  expect([session["ctz-org"], session["ctz-tab"]]).toEqual([undefined, undefined]);
+  expect([session["ctz-org"], session["ctz-tab"]]).toEqual(["", "1"]); // Sign out ends this tab's key and keeps the tab mark (the device's own key is tested in console-audit-fixes)
 
   local = { "ctz-org": "mine" }; session = { "ctz-org": "other" }; k = boot(local, session);
   expect(k.get("ctz-org")).toBe("mine"); // not a console tab: unchanged

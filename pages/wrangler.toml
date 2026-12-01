@@ -24,7 +24,7 @@ PAY_HOP_URL = "https://itservices-rajat-agarwal.pages.dev/payframe/"   # Option 
 # Free path through the console (owner, 1 Dec 2026): the PUBLIC key the console shows at /auth/pubkey; payment stays off.
 CONSOLE_PUBKEYS = "k1:Amt4Bl1g8-Boge_iFT2-hxCVG7q0U5kwR36pubWEi60"
 PAY_VIA_CONSOLE = "0"
-# PUBLIC_ORIGIN, MAIL_FROM and OWNER_NOTIFY_EMAIL are Pages variables set in Cloudflare (a name cannot be in both places); the code defaults carry the same values.
+# PUBLIC_ORIGIN, MAIL_FROM and OWNER_NOTIFY_EMAIL are NOT set in this file. Several code paths fall back to the address of the request, and the console checks use the same fallback. If PUBLIC_ORIGIN is ever set (in the Cloudflare dashboard, not here) it must be exactly https://housie.corporatetambola.com. What the live dashboard holds was not checked when this was written.
 COMPANY_JSON = '{"email":"hello@corporatetambola.com","phone":"(+91) 96503 97480","sacDescription":"Software solutions and products"}'
 
 # Visitor analytics: this game's own tracker also copies each visit into ONE central database (apps/edge/src/analytics-core.ts).

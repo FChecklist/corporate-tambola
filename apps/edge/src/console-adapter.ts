@@ -10,7 +10,7 @@ import { GRACE_ROUNDS } from "../../../packages/beacon/src/config";
 import { pendingEmail } from "./payfirst";
 import { openText, sealText } from "./pii";
 import { testFlag } from "./mode";
-import { hostKeyStatus } from "./hostsetup";
+import { REPORT_LINK_MS } from "./lifecycle";
 import { activeCreditSummary } from "./credit";
 import RELEASES from "./releases.json";
 import { BRAND } from "./brand";
@@ -26,6 +26,10 @@ const nameOf = (config: string | null, eid: string): string => { try { const n =
 const brandOf = (config: string | null): string | null => { try { const n = JSON.parse(config || "{}").brand?.name; return typeof n === "string" && n.trim() ? n.trim().slice(0, 80) : null; } catch { return null; } };
 const PREFIX = { master: "ctk_", host: "cth_", cohost: "ctc_" } as const;
 export const CONSOLE_KEY_LABEL = "console";
+/** The key a hand-off makes for the Organizer after the game has ended: it only reads that game's results, until the organizer's report link would close (REPORT_LINK_MS). */
+export const REPORT_KEY_LABEL = "console-report";
+/** Only the bridge writes "c:<person>" and "r:<role>" as a key's creator. A label alone proves nothing: the names of Hosts, Co-hosts and game keys are typed by people. "c:<account>" is the bridge's stand-in for a key with no creator, so it is not a person either. */
+export const consoleMade = (createdBy: string | null | undefined, org: string | null): boolean => /^[cr]:./.test(String(createdBy ?? "")) && createdBy !== "c:" + org;
 
 const GAME_ROWS = "SELECT e.id, e.org, e.start_round, e.created_ms, e.cap, e.pack, e.config, e.cancelled_ms, e.unplayed_ms, " +
   "(SELECT end_ms FROM life WHERE eid=e.id) AS end_ms, " +
@@ -66,18 +70,22 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
     },
     mintKey: async (env, k) => {
       const key = PREFIX[k.kind] + randHex(24), test = await testFlag(env);
-      await env.DB.prepare("INSERT INTO organizer_key(hash,org,kind,revoked,created_ms,is_test,expires_ms,label,eid,created_by) VALUES(?,?,?,0,?,?,?,?,?,?)").bind(await sha("key|" + key), k.org, k.kind, clock, test, k.expiresMs, CONSOLE_KEY_LABEL, k.eid, k.createdBy).run();
+      let label = CONSOLE_KEY_LABEL, expires = k.expiresMs;
+      if (k.kind === "master" && k.eid && k.createdBy.startsWith("c:")) { // the Organizer opens a game that is over: a key that only reads its results
+        const until = await reportUntil(env, k.eid, clock);
+        if (until !== null) { label = REPORT_KEY_LABEL; expires = Math.min(expires, until); }
+      }
+      await env.DB.prepare("INSERT INTO organizer_key(hash,org,kind,revoked,created_ms,is_test,expires_ms,label,eid,created_by) VALUES(?,?,?,0,?,?,?,?,?,?)").bind(await sha("key|" + key), k.org, k.kind, clock, test, expires, label, k.eid, k.createdBy).run();
       return key;
     },
-    revokeKeys: async (env, createdBy) => { await env.DB.prepare("UPDATE organizer_key SET revoked=1 WHERE created_by=? AND label=?").bind(createdBy, CONSOLE_KEY_LABEL).run(); },
+    revokeKeys: async (env, createdBy) => { await env.DB.prepare("UPDATE organizer_key SET revoked=1 WHERE created_by=? AND label IN (?,?)").bind(createdBy, CONSOLE_KEY_LABEL, REPORT_KEY_LABEL).run(); },
+    // the console routes accept ONLY a key the console itself made: a Host's, Co-host's, Help Desk or approval key can never be turned into a console key (which would be wider, and would outlive its retirement)
     authOfKey: async (env, key, now): Promise<KeyAuth | null> => {
       if (!key) return null;
       if (env.ORGANIZER_SECRET && key === env.ORGANIZER_SECRET) return { org: null, kind: "platform", eid: null };
-      const kh = await sha("key|" + key);
-      const r = await env.DB.prepare("SELECT org, kind, eid, host_id, label, created_by FROM organizer_key WHERE hash=? AND revoked=0 AND scope_eid IS NULL AND (expires_ms IS NULL OR expires_ms>?)").bind(kh, now).first<any>(); // a key the game made for ONE game (scope_eid) is not a console key
-      if (!r) return null;
-      if (r.label === CONSOLE_KEY_LABEL) { if (r.eid && (await keyGameEnded(env, r.eid, now))) return null; return { org: r.org, kind: r.kind, eid: r.eid ?? null, createdBy: r.created_by }; }
-      if (r.kind === "host") { const hs = await hostKeyStatus(env.DB, kh, r.host_id, now); if (!hs.usable || !hs.ready) return null; }
+      const r = await env.DB.prepare("SELECT org, kind, eid, label, created_by FROM organizer_key WHERE hash=? AND revoked=0 AND scope_eid IS NULL AND (expires_ms IS NULL OR expires_ms>?)").bind(await sha("key|" + key), now).first<any>(); // a key the game made for ONE game (scope_eid) is not a console key
+      if (!r || r.label !== CONSOLE_KEY_LABEL || !consoleMade(r.created_by, r.org)) return null;
+      if (r.eid && (await keyGameEnded(env, r.eid, now))) return null;
       return { org: r.org, kind: r.kind, eid: r.eid ?? null, createdBy: r.created_by };
     },
     engagement: async (env, eid) => {
@@ -141,7 +149,7 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
     capabilities: async () => ({
       sizes: [...(FREE_DEMO > 0 ? [{ pack: FREE_DEMO, inrMinor: 0, usdMinor: 0, free: true }] : []), ...PACKS.map(([n, inr, usd]) => ({ pack: n, inrMinor: Math.round(inr * 100), usdMinor: Math.round(usd * 100), free: false }))],
       freeDemoCap: FREE_DEMO, currencies: ["INR", "USD"],
-      features: { roles: true, log: false, upgrade: false, preview: false, trail: false, invited: false },
+      features: { roles: true, log: false, upgrade: false, preview: false, trail: false, invited: false }, // the contract has no flag for pause or "from an earlier number": Housie has no /api/console/control or /api/console/earlier (a pause here is signed by the organizer's own browser), and the console decides those buttons from its own list
       limits: { drafts: MAX_DRAFTS }, options: {},
     }),
 
@@ -159,11 +167,12 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
       if (!owner || !g) return { owner: false, item: null, paid: false };
       const paid = Number(g.pack ?? 0) > 0 && !!(await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind(`pub/${o.eid}`).first());
       const size = PACKS.find((p) => p[0] >= Number(g.cap));
-      return { owner: true, item: paid ? String(g.pack) : size && Number(g.cap) > FREE_DEMO ? String(size[0]) : null, paid };
+      return { owner: true, item: payOff(env) ? null : paid ? String(g.pack) : size && Number(g.cap) > FREE_DEMO ? String(size[0]) : null, paid };
     },
     markPaid: async (env, o) => { // repeatable by orderRef; a definite refusal means NOTHING was changed
       const refuse = (m: string) => Object.assign(new Error(m), { definite: true });
       const db = env.DB, now = o.nowMs;
+      if (payOff(env)) throw refuse("This game does not take payment through the console yet.");
       const g = await db.prepare("SELECT org, cap, pack, start_round, cancelled_ms, unplayed_ms FROM engagement WHERE id=?").bind(o.eid).first<any>();
       const who = await db.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(o.sub).first<{ org: string }>();
       if (!g || !who || !g.org || who.org !== g.org) throw refuse("This game does not belong to the person who paid.");
@@ -175,20 +184,44 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
       if (!Number.isInteger(pack) || !size || size[0] !== pack) throw refuse("The size paid for is not the size of this game.");
       const test = await testFlag(env);
       // the pack record: no money in this game's books (amount 0, no Razorpay ids); the order id of Moneypenny is the payment id. No invoice, no commission here: those belong to IT Services and Moneypenny.
-      await db.prepare("INSERT OR IGNORE INTO payment(id,org,email,pack,currency,amount,tax,status,created_ms,paid_ms,meta,result,is_test) VALUES(?,?,?,?,?,0,0,'paid',?,?,?,?,?)").bind(o.orderRef, g.org, pendingEmail(o.orderRef), pack, "INR", now, now, JSON.stringify({ eid: o.eid, via: "console", orderRef: o.orderRef }), JSON.stringify({ ok: true, orderId: o.orderRef, pack, published: true, eid: o.eid, via: "console" }), test).run();
-      await db.prepare("INSERT OR IGNORE INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,?,?)").bind("ent_" + o.orderRef, g.org, pack, o.orderRef, o.eid, now).run();
-      await db.prepare("UPDATE engagement SET pack=?, cap=MIN(cap, ?) WHERE id=? AND org=? AND pack=0 AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(pack, pack, o.eid, g.org).run();
-      await db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`pub/${o.eid}`, String(now)).run();
-      await db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`paidby/${o.eid}`, JSON.stringify({ by: "organizer", ms: now, via: "console" })).run();
+      // ONE batch (D1 runs it as one transaction): a write that fails leaves no payment row behind, so the console's repeat does the whole thing again
+      const writes = [
+        db.prepare("INSERT OR IGNORE INTO payment(id,org,email,pack,currency,amount,tax,status,created_ms,paid_ms,meta,result,is_test) VALUES(?,?,?,?,?,0,0,'paid',?,?,?,?,?)").bind(o.orderRef, g.org, pendingEmail(o.orderRef), pack, "INR", now, now, JSON.stringify({ eid: o.eid, via: "console", orderRef: o.orderRef }), JSON.stringify({ ok: true, orderId: o.orderRef, pack, published: true, eid: o.eid, via: "console" }), test),
+        db.prepare("INSERT OR IGNORE INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,?,?)").bind("ent_" + o.orderRef, g.org, pack, o.orderRef, o.eid, now),
+        db.prepare("UPDATE engagement SET pack=?, cap=MIN(cap, ?) WHERE id=? AND org=? AND pack=0 AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(pack, pack, o.eid, g.org),
+        db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`pub/${o.eid}`, String(now)),
+        db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`paidby/${o.eid}`, JSON.stringify({ by: "organizer", ms: now, via: "console" })),
+      ];
       if ((1692803367 + (Number(g.start_round) - 1) * 3) * 1000 <= now) { // it was held because it was not paid at its start time: the first number comes 2 minutes after the payment, as for any late payment (pay.ts)
         const restart = Math.floor((now / 1000 - 1692803367) / 3) + 2 + LATE_PAY_LEAD_ROUNDS - GRACE_ROUNDS;
-        await db.prepare("UPDATE engagement SET start_round=? WHERE id=?").bind(restart, o.eid).run();
+        writes.push(db.prepare("UPDATE engagement SET start_round=? WHERE id=?").bind(restart, o.eid));
       }
+      await db.batch(writes);
     },
     seal: async (env, t) => sealText(env as any, t),
     unseal: async (env, s) => (await openText(env as any, s)) ?? "",
   };
   return ad;
+}
+
+/** With PAY_VIA_CONSOLE written and not "1" (this site's setting is "0") the console takes no payment for this game: nothing is payable and no paid notice is accepted. The same rule as Corporate Lucky Draw. */
+const payOff = (env: Env): boolean => { const f = (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE; return f !== undefined && f !== "1"; };
+
+/** Until when the results of a game that is over may still be read through the console, or null (not over, cancelled, or the report period has passed). */
+export async function reportUntil(env: Env, eid: string, now: number): Promise<number | null> {
+  const r = await env.DB.prepare("SELECT cancelled_ms, (SELECT end_ms FROM life WHERE eid=engagement.id) AS end_ms FROM engagement WHERE id=?").bind(eid).first<{ cancelled_ms: number | null; end_ms: number | null }>();
+  if (!r || r.cancelled_ms || !r.end_ms || Number(r.end_ms) > now) return null;
+  const until = Number(r.end_ms) + REPORT_LINK_MS;
+  return now < until ? until : null;
+}
+
+/** What the results key of a finished game may call: reading that game's results, log and winners. Nothing is changed with it. */
+const REPORT_READS = new Set(["info", "participants", "summary", "claims", "results", "prizes", "life", "gamelog", "changes", "control", "control/request", "names", "seats", "reportlink"]);
+export function reportKeyMayCall(eid: string, method: string, path: string): boolean {
+  if (method !== "GET") return false;
+  if (path === "/api/whoami" || path === "/api/notices") return true;
+  const m = /^\/api\/z\/([^/]+)\/(.+)$/.exec(path);
+  return !!m && decodeURIComponent(m[1] as string) === eid && REPORT_READS.has(m[2] as string);
 }
 
 /** true when the game a console key is tied to is over or cancelled: such a key stops at its very next request */

@@ -1,5 +1,5 @@
 // The two settings that decide how this game stands with the master console, and what the health check says about them (the same rule as Corporate Lucky Draw).
-// This file only REPORTS. It changes no route and no payment: the payment routes still follow PAY_VIA_CONSOLE === "1" alone (console-adapter.ts payViaConsoleBlock).
+// This file only REPORTS. It changes no route and no payment: the payment routes still follow PAY_VIA_CONSOLE === "1" alone (console-adapter.ts payViaConsoleBlock); the console's signed payable and paid routes answer nothing payable and refuse a paid notice unless PAY_VIA_CONSOLE is "1" (console-adapter.ts payOff).
 //  * neither setting: the console bridge is dark;
 //  * CONSOLE_PUBKEYS and PAY_VIA_CONSOLE="1": the console is the place to pay;
 //  * CONSOLE_PUBKEYS and PAY_VIA_CONSOLE written as "0": the FREE path only, a declared choice: the console can open games, payment is not switched;

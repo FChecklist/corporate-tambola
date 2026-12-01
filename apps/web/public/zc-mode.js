@@ -13,10 +13,13 @@
       var gid = q.get("e");
       if (!forced && gid && /^[A-Za-z0-9_-]{4,40}$/.test(gid)) {
         try {
-          var x = new XMLHttpRequest(); x.open("GET", "/api/z/" + encodeURIComponent(gid) + "/info", false); x.send(null);
+          var x = new XMLHttpRequest(); x.open("GET", "/api/z/" + encodeURIComponent(gid) + "/info", false);
+          try { var tab = sessionStorage.getItem("ctz-tab") === "1", key = tab ? sessionStorage.getItem("ctz-org") : (localStorage.getItem("ctz-org") || sessionStorage.getItem("ctz-org")); if (key) x.setRequestHeader("x-organizer", key); } catch (e) {} // a game that is not published yet answers only its own organizer
+          x.send(null);
           if (x.status === 200) {
             var j = JSON.parse(x.responseText), now = Date.now();
             if (j.startMode === "manual" || j.callMode === "host") forced = true;
+             if (j.draft && j.demo) forced = true; // a free game that is not published yet stays on the screens that know it is free (a reload included)
             if (typeof j.startMs === "number" && now >= j.startMs - 15 * 60000 && now <= j.startMs + 4 * 3600000) forced = true;
           }
         } catch (e) { /* no answer: the new screens */ }
