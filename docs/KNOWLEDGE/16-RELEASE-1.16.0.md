@@ -1,4 +1,4 @@
-# Release 1.16.0 (1 Dec 2026): Housie through the console, free path
+# Release 1.16.0 (2 Dec 2026): Housie through the console, free path
 
 - Console path: console sign-in (`/api/console/session`), hand-off (`/api/console/handoff`), `signin.html`, then Housie's own organizer screens. The console never shows a game itself.
 - Settings: `CONSOLE_PUBKEYS` (public) and `PAY_VIA_CONSOLE = "0"` in `pages/wrangler.toml`. `PUBLIC_ORIGIN` is not set in that file; if it is ever set on the Pages project it must be exactly `https://housie.corporatetambola.com`.
