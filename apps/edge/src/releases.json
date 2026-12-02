@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.16.1",
+    "date": "2026-12-02",
+    "releasedAtIST": "2 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "The games strip at the top of every page now takes Bingo and Lucky Draw through the console",
+    "changes": [
+      "In the Corporate Games strip at the top of every public page, Corporate Bingo now opens the console (with a free try of Bingo) instead of Bingo's own site",
+      "Corporate Lucky Draw is now in the strip and opens the console (with a free try of Lucky Draw)",
+      "Corporate Tambola in the strip still shows where you are. Tic Tac Toe, Snakes & Ladders and Luck by Chance keep their own links. Payment is not changed"
+    ]
+  },
+  {
     "version": "1.16.0",
     "date": "2026-12-02",
     "releasedAtIST": "2 Dec 2026; time set at deploy",

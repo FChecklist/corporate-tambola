@@ -28,6 +28,7 @@ One question was the owner's and is now decided (14 Nov 2026): a winner's name, 
 | [14-RELEASE-1.14.0.md](14-RELEASE-1.14.0.md) | Release 1.14.0: 3 tickets per person, the most (no strip of 6), 1 and 2 tickets unchanged |
 | [15-RELEASE-1.15.0.md](15-RELEASE-1.15.0.md) | Release 1.15.0: Housie for companies in India (words, rupees; dollars stay because checkout bills them abroad), no reset of a 3-ticket game, AI offers 1, 2 or 3 |
 | [16-RELEASE-1.16.0.md](16-RELEASE-1.16.0.md) | Release 1.16.0: Housie through the console (free path; payment unchanged) |
+| [16-RELEASE-1.16.1.md](16-RELEASE-1.16.1.md) | Release 1.16.1: the games strip sends Bingo and Lucky Draw through the console |
 | [OWNER-NOTE.md](OWNER-NOTE.md) | The note written for the owner, in plain words |
 | [HANDOVER.md](HANDOVER.md) | The builder's hand-over note |
 
