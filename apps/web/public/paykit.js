@@ -7,7 +7,7 @@
 (function () {
   const TB = window.TB, esc = TB.esc, F = window.PAYFIELDS || {};
   const PK = (window.PK = {});
-  PK.BRAND = { name: "Corporate Tambola", kind: "closed-group housie software", payee: "IT Services by Rajat Agarwal", payeeCaps: "IT SERVICES BY RAJAT AGARWAL" };
+  PK.BRAND = { name: "Corporate Housie (Tambola)", kind: "closed-group housie software", payee: "IT Services by Rajat Agarwal", payeeCaps: "IT SERVICES BY RAJAT AGARWAL" };
   const nf = (n) => Number(n).toLocaleString("en-IN");
   const money = (n, cur) => TB.money(n, cur || "INR");
   /** Every rule of the after-payment form is a constant here, so a later change is one line (the Worker has the same two in payfirst.ts). */

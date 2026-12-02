@@ -1,4 +1,4 @@
-/* Corporate Tambola: the page where an organizer pays to publish a draft engagement. Opens after they confirm their email and mobile number.
+/* Corporate Housie (Tambola): the page where an organizer pays to publish a draft engagement. Opens after they confirm their email and mobile number.
    The organizer key comes from this browser tab (set when the console was opened). The SERVER decides the pack and verifies the payment.
    The payer is asked for nothing but the country (it decides the currency); Razorpay asks for the mobile and the e-mail. After the payment the page shows what Razorpay gave us and a short
    optional form for the invoice (name, company, GST / Tax ID) with a Skip button. The look and the behaviour are the shared payment kit (paykit.js), the same in all six games;

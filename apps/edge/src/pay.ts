@@ -162,7 +162,7 @@ export async function sendReportMail(env: PayEnv, to: string, subject: string, t
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env.MAIL_FROM ?? "Corporate Tambola <hello@corporatetambola.com>", to: [to], subject, text, html, attachments: attachments.map((a) => ({ filename: a.filename, content: toB64(a.content) })), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
+      body: JSON.stringify({ from: env.MAIL_FROM ?? "Corporate Housie (Tambola) <hello@corporatetambola.com>", to: [to], subject, text, html, attachments: attachments.map((a) => ({ filename: a.filename, content: toB64(a.content) })), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
     });
     if (r.ok) await countSend(env.DB, Date.now(), "tx", "resend"); // a report is a transactional mail: it counts against the transactional lane
     return r.ok;
@@ -186,7 +186,7 @@ async function resendAttempt(env: PayEnv, key: string, to: string, subject: stri
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": key }, signal: AbortSignal.timeout(MAIL_FETCH_MS),
-      body: JSON.stringify({ from: env.MAIL_FROM ?? "Corporate Tambola <hello@corporatetambola.com>", to: [to], subject, text, ...(html ? { html } : {}), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
+      body: JSON.stringify({ from: env.MAIL_FROM ?? "Corporate Housie (Tambola) <hello@corporatetambola.com>", to: [to], subject, text, ...(html ? { html } : {}), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
     });
     if (r.ok) { let id = ""; try { const j: any = await r.json(); id = typeof j?.id === "string" ? j.id.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80) : ""; } catch { /* the mail is taken; only its id is missing */ } return { ok: true, why: "", again: false, quota: false, id }; }
     let name = ""; try { const j: any = await r.json(); name = String(j?.name ?? "").replace(/[^A-Za-z0-9_ -]/g, "").slice(0, 40); } catch { /* no readable reason */ }
@@ -199,7 +199,7 @@ async function cloudflareSend(env: PayEnv, cf: { token: string; account: string 
   try {
     const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.account}/email/sending/send`, {
       method: "POST", headers: { authorization: `Bearer ${cf.token}`, "content-type": "application/json", "idempotency-key": key }, signal: AbortSignal.timeout(MAIL_FETCH_MS),
-      body: JSON.stringify({ from: cfFrom(env.MAIL_FROM ?? "Corporate Tambola <hello@corporatetambola.com>"), to, subject, text, ...(html ? { html } : {}) }),
+      body: JSON.stringify({ from: cfFrom(env.MAIL_FROM ?? "Corporate Housie (Tambola) <hello@corporatetambola.com>"), to, subject, text, ...(html ? { html } : {}) }),
     });
     let j: any = null; try { j = await r.json(); } catch { /* no body */ }
     if (r.ok && j?.success !== false) return { ok: true, why: "" };
@@ -851,7 +851,7 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
     }
     if (req.method === "GET" && ix[2] === ".pdf") {
       const pdf = new PdfDoc(); pdf.footer = `${data.brand.name} · ${r.number}`;
-      pdf.logo(BADGE_PX, pdf.W - pdf.M - 52, pdf.H - 30, 52, 52); /* the Corporate Tambola badge, top right */ pdf.para(data.brand.name, { font: "F2", size: 18, color: NAVY }); pdf.gap(8);
+      pdf.logo(BADGE_PX, pdf.W - pdf.M - 52, pdf.H - 30, 52, 52); /* the Corporate Housie (Tambola) badge, top right */ pdf.para(data.brand.name, { font: "F2", size: 18, color: NAVY }); pdf.gap(8);
       for (const line of renderInvoiceText(data).split("\n").slice(1)) { if (line.trim()) pdf.para(line, { size: 10 }); else pdf.gap(7); }
       return new Response(pdf.build() as unknown as BodyInit, { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="invoice-${r.number.replace(/[^A-Za-z0-9._-]/g, "_")}.pdf"`, "cache-control": "no-store", "x-robots-tag": "noindex" } });
     }

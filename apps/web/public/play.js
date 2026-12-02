@@ -1,4 +1,4 @@
-/* Corporate Tambola: participant page (/e/CODE engagement link, /p/CODE personal pass). Vanilla JS, no build. */
+/* Corporate Housie (Tambola): participant page (/e/CODE engagement link, /p/CODE personal pass). Vanilla JS, no build. */
 (function () {
   "use strict";
   const $ = TB.$, esc = TB.esc, ic = TB.ic, enc = encodeURIComponent;
@@ -6,7 +6,7 @@
   const seg = location.pathname.split("/").filter(Boolean);
   const MODE = seg[0], LINK = seg[1] || "";
   let code = MODE === "e" ? LINK : "";
-  document.title = "Corporate Tambola";
+  document.title = "Corporate Housie (Tambola)";
   // Thin client: download the whole participant app once and keep it on the phone (see sw.js).
   TB.sw.on(() => { if ($("hd")) paintHd(); });
   TB.sw.start("participant");
@@ -37,7 +37,7 @@
   const say = (t) => { const l = $("live"); if (l) l.textContent = t; };
   let pollT = null, waitWs = null;
   function show(html) { clearInterval(pollT); if (waitWs) { waitWs.close(); waitWs = null; } app.innerHTML = `<div class="pw">${html}</div>`; window.scrollTo(0, 0); }
-  const ptop = (menu) => `<div class="ptop"><span class="mark"><img src="/logo-mark.svg?v=2" alt="" width="34" height="34"></span><span class="word">Corporate Tambola<i>.</i></span>${menu ? `<button class="av" data-act="menu" aria-label="Menu" aria-haspopup="dialog">${ic("menu")}</button>` : ""}</div>`;
+  const ptop = (menu) => `<div class="ptop"><span class="mark"><img src="/logo-mark.svg?v=2" alt="" width="34" height="34"></span><span class="word">Corporate Housie (Tambola)<i>.</i></span>${menu ? `<button class="av" data-act="menu" aria-label="Menu" aria-haspopup="dialog">${ic("menu")}</button>` : ""}</div>`;
   function errCard(k) {
     const [i, t, x] = ERRS[k] || ERRS.badlink;
     show(`${ptop()}<div class="pcard center"><div class="res no">${ic(i)}</div><h2>${t}</h2><p class="lead">${x}</p></div>`);
@@ -537,7 +537,7 @@
     out.push(`<a href="/legal.html#rules" target="_blank" rel="noopener">${ic("rules")} Rules &amp; how to play</a>`,
       `<a href="/legal.html#privacy" target="_blank" rel="noopener">${ic("shield")} Privacy &amp; your data</a>`,
       `<a href="/legal.html#disclaimer" target="_blank" rel="noopener">${ic("info")} Disclaimer</a>`,
-      `<a href="mailto:care@yourbrand.in?subject=${enc("Corporate Tambola - " + G.eng.name)}">${ic("mail")} Write to us</a>`);
+      `<a href="mailto:care@yourbrand.in?subject=${enc("Corporate Housie (Tambola) - " + G.eng.name)}">${ic("mail")} Write to us</a>`);
     TB.sheet(`<div class="eyebrow">Menu</div><h2>${esc(firstName(G.me.name) || "Your ticket")}</h2><div class="pmenu">${out.join("")}</div><button class="btn line block" data-act="close" style="margin-top:8px">Close</button>`);
   }
 

@@ -1,4 +1,4 @@
-/* Corporate Tambola V2 tools (13 Nov 2026): one small panel on the organizer / Host screen, so nothing of the existing screens had to change.
+/* Corporate Housie (Tambola) V2 tools (13 Nov 2026): one small panel on the organizer / Host screen, so nothing of the existing screens had to change.
    Receipts and payment history, winner certificates, data download, game keys and Host keys, claim review, Host hand-over, and support. Every call uses the signed-in key and the game open on the screen.
    Words go through CTLang.t, so the panel follows the person's own language. Nothing typed here is ever put into the page as HTML. */
 (function () {

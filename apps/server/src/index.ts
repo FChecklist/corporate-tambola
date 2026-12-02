@@ -1,5 +1,5 @@
 /**
- * Local development server for Corporate Tambola.
+ * Local development server for Corporate Housie (Tambola).
  * Stand-in for the Cloudflare Worker + GameRoom Durable Object: one in-memory EngagementEngine per engagement,
  * state persisted to SQLite, WebSocket push, timers instead of alarms. All rules live in @tambola/engine.
  */
@@ -120,7 +120,7 @@ function mailReport(room: Room) {
   if (!o) return;
   const r = room.engine.report();
   ai.sendEmail(o.email, `Report: ${room.engine.settings.name}`,
-    `Hello ${o.org_name},\n\nYour engagement has ended. Here is the report.\n\n${ai.summariseReport(r)}\n\nWHAT HAPPENS NEXT\n  - Tickets, phones, claims and the activity log are deleted 24 hours after the end. Copy anything you need from the console now, or ask your AI: "Give me the full report of ${room.engine.settings.name}".\n  - The names and numbers of everyone on the list are kept ${Math.round(RETAIN_MS / DAY)} days, so your next engagement takes one step: ask your AI "Set up a new engagement and reuse everyone from the last one", or open your Dashboard and tap Reuse the data.\n  - You give the rewards yourself; reward money never passes through the software.\n\nCorporate Tambola\n`, false);
+    `Hello ${o.org_name},\n\nYour engagement has ended. Here is the report.\n\n${ai.summariseReport(r)}\n\nWHAT HAPPENS NEXT\n  - Tickets, phones, claims and the activity log are deleted 24 hours after the end. Copy anything you need from the console now, or ask your AI: "Give me the full report of ${room.engine.settings.name}".\n  - The names and numbers of everyone on the list are kept ${Math.round(RETAIN_MS / DAY)} days, so your next engagement takes one step: ask your AI "Set up a new engagement and reuse everyone from the last one", or open your Dashboard and tap Reuse the data.\n  - You give the rewards yourself; reward money never passes through the software.\n\nCorporate Housie (Tambola)\n`, false);
 }
 
 function purgeRoom(room: Room) {
@@ -364,7 +364,7 @@ route_("POST", "/api/auth/email", async ({ req }) => {
   if (recent.c >= 5) fail(429, "Too many codes requested. Wait a few minutes.");
   const code = String(100000 + Math.floor(Math.random() * 900000));
   db.query("INSERT INTO email_codes(email,code_hash,expires_at) VALUES(?,?,?)").run(email, sha256(email + code), now() + 600_000);
-  sendMail(email, "Your Corporate Tambola login code", `Your code is ${code}. It works for 10 minutes.`);
+  sendMail(email, "Your Corporate Housie (Tambola) login code", `Your code is ${code}. It works for 10 minutes.`);
   return json({ ok: true, devCode: DEV ? code : undefined });
 });
 
@@ -1012,4 +1012,4 @@ const server = Bun.serve<WSData>({
   },
 });
 
-console.log(`Corporate Tambola local server on http://localhost:${server.port}  (dev=${DEV} fast=${FAST})  data=${DATA_DIR}`);
+console.log(`Corporate Housie (Tambola) local server on http://localhost:${server.port}  (dev=${DEV} fast=${FAST})  data=${DATA_DIR}`);

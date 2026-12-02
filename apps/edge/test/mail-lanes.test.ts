@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = realFetch; console.warn = realWarn; });
 
-const tx = (to = "boss@acme.com", subject = "Corporate Tambola: invoice CT/1", now = D1ST) => sendMail(env, env.DB, to, subject, "INVOICE", now);
+const tx = (to = "boss@acme.com", subject = "Corporate Housie (Tambola): invoice CT/1", now = D1ST) => sendMail(env, env.DB, to, subject, "INVOICE", now);
 const bulk = (to = "lead@acme.com", subject = "Finish your draft", now = D1ST) => sendMail(env, env.DB, to, subject, "Finish it", now, { lane: "bulk" });
 
 describe("the lane rule (pure): bulkDecision", () => {
@@ -75,7 +75,7 @@ describe("day 1 of the warm-up: only transactional mail", () => {
   test("an invoice goes out; a bulk mail does not touch the provider, it waits in the queue and the log says why", async () => {
     expect(await tx()).toBe(true);
     expect(await bulk()).toBe(false);
-    expect(by("resend").map((c) => c.subject)).toEqual(["[Tambola] Corporate Tambola: invoice CT/1"]);
+    expect(by("resend").map((c) => c.subject)).toEqual(["[Tambola] Corporate Housie (Tambola): invoice CT/1"]);
     const queued = q("SELECT to_addr, subject FROM mail_bulk_queue"); expect(queued).toEqual([{ to_addr: "lead@acme.com", subject: expect.stringContaining("Finish your draft") }]);
     expect(q("SELECT outcome FROM mail_event").map((e) => e.outcome)).toEqual(["bulk_waiting warmup day 1: transactional mail only"]);
     expect(q("SELECT COUNT(*) c FROM outbox WHERE subject LIKE '%Finish%'")[0].c).toBe(0); // never in the transactional outbox, so the transactional retry can never pick it up
@@ -315,7 +315,7 @@ describe("which mails are bulk: only the draft reminder; the Help Desk invitatio
     expect(marked.filter((f) => f === "worker.ts").length).toBe(1); // only the draft reminder
     expect(marked.filter((f) => f === "pay.ts").length).toBe(0); // no invoice, receipt or payment mail is bulk
     for (const f of ["partners.ts", "hostsetup.ts", "credit.ts", "rights.ts", "people.ts", "v2-receipts.ts", "v2-host.ts", "v2-support.ts", "owner-mail.ts", "helpdesk.ts"]) expect([f, marked.includes(f)]).toEqual([f, false]);
-    expect(src("helpdesk.ts")).toMatch(/asks to prepare Corporate Tambola games for you[\s\S]{0,900}\{ secret: true \}\)/);
+    expect(src("helpdesk.ts")).toMatch(/asks to prepare Corporate Housie \(Tambola\) games for you[\s\S]{0,900}\{ secret: true \}\)/);
   });
   test("1.11.0 audit M1: a `secret` mail that reaches the bulk lane is never queued: no address, no body, no link is kept; it is dropped and the log says why", async () => {
     // day 1: the bulk cap is 0, so a bulk mail would normally wait in the queue

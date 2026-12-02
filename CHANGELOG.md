@@ -2,6 +2,23 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.0 - 2026-12-02
+Owner rulings of 2 Dec 2026 (BOSS-PROMPT section 12, X1-X7) applied to Housie. Branch `feat/games-standard-1-17-0-2026-12-02`. Ops-register rows: G-1, G-2, G-3, G-4, G-8, G-9, G-10, B-F2. No payment code changed; payment stays OFF.
+### Added / changed
+- G-1: `consent.js` links the agreement line to this game's own `/terms` (it pointed at `home.corporatetambola.com/terms`, a 404); the three sections of `terms.html` got anchors `#terms`, `#privacy`, `#game-rules`.
+- G-2: "Corporate Tambola" became "Corporate Housie (Tambola)" in page titles, og/twitter tags, JSON-LD, manifest, llms.txt, trust page, legal pages, e-mail brand (`brand.ts`), capabilities `gameName` (`console-adapter.ts`), the games strip and "More games". Not changed: `logo*.svg` (pinned by hash to the brand kit), the two PDFs, owner-only screens (`admin.ts`, `analytics-core.ts`), wrangler names, old release notes.
+- G-3: five free-wording variants replaced by "Free up to 10 people"; menu entry 2, hero button and footer links open `console.corporatetambola.com/?from=housie&visit=first&demo=tambola`.
+- G-4: the "100,000 participants" sentence is gone from the Terms.
+- G-8: `we/our/us`, `erase`, `engagement`, `Rs`, "You must check yours", the age line and "not allowed" rewritten on the static pages (index, about, brochure, contact, fair, helpdesk, guide, partner, partner terms, pricing, trust, terms, 404, llms.txt, trust page facts).
+- G-9: `.btn`, `.btn.ghost`, `.btn.sm` are 44 px high; `app.css` has a `prefers-reduced-motion` block; `gamesbar.js?v=6` on every page.
+- B-F2: footer and home-page lists show only Housie (Tambola), Bingo, Lucky Draw, each through the console; "tell us you want it" removed; the shared bar (canonical v6) replaces the 1.7 KB bar.
+- G-10: pricing page, brochure, home page, partner example and llms.txt show the three cups Small 2,872 / Medium 4,872 (Most chosen) / Large 7,882; the old 8-pack table is gone.
+- Tests: new `apps/web/test/games-standard-1-17-0.test.ts`; `branding`, `origin`, `consent`, `report-email`, `landing`, `top-menu`, `housie-india` and the release tests follow the new words.
+### Not done (reported, not hidden)
+- Organizer and player app strings in `zc.js`, `z.js`, `play.js`, `console.js`, `guide.js` still contain we/our/engagement/"my" (about 300 strings; they are script-drawn and need an owner-voice pass).
+- Checkout price list (`common.js` PACKS, `zc.js`, `packages/shared/src/pricing.ts`) is still the old 8-pack: payment code is not touched and payment is OFF; change it together with Moneypenny.
+- `brochure.pdf` and `organizer-manual.pdf` are binary and still carry the old name and prices; terms 9.4-9.6 still describe the three hidden games.
+
 ## 1.16.1 - 2026-12-02
 Owner order 1 Dec 2026 (P6): Bingo, Housie and Lucky Draw are reached only through the console. Branch `p6-bar-console`. Games strip only; no payment, console or server change.
 ### Added / changed

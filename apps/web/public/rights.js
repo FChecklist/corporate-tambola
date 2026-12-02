@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   /*WHO-START*/
-  const GAME_NAME = "Corporate Tambola";
+  const GAME_NAME = "Corporate Housie (Tambola)";
   const EXTRA_KEYS = ["ctz:device", "ct-last-eid"]; // other things this phone keeps for the game
   const GAME_PREFIX = (eid) => "ctz:" + eid + ":";
   const WHO = () => {

@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.17.0",
+    "date": "2026-12-02",
+    "releasedAtIST": "2 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "Housie follows the Corporate Games standard: new name, one free line, plain words, three games, three cups",
+    "changes": [
+      "The game is now called Corporate Housie (Tambola) on every page, in the page titles, the app name, the games strip, llms.txt and the report e-mails",
+      "The only free offer is written as Free up to 10 people, and every free-try button and menu entry opens the console",
+      "The Terms link in the agreement line now opens this game's own Terms page (the old link went to a page that does not exist)",
+      "Pages no longer say we, our or us, and no longer use the word engagement or the old word for deleting data; the 100,000 people line and the Rs 0 line are gone; the guide asks you to check the rules of your country or state first",
+      "The games lists show only Housie (Tambola), Bingo and Lucky Draw, each opening through the console",
+      "Prices on the pricing page, brochure and home page are the three cups: Small 2,872, Medium 4,872 (Most chosen), Large 7,882. Payment is not changed and stays off",
+      "Buttons are at least 44 px high, and people who ask their device for less movement get none"
+    ]
+  },
+  {
     "version": "1.16.1",
     "date": "2026-12-02",
     "releasedAtIST": "2 Dec 2026; time set at deploy",

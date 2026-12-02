@@ -1,4 +1,4 @@
-/* Corporate Tambola big screen: for a projector or TV. Dark, large, readable from the back of a hall. */
+/* Corporate Housie (Tambola) big screen: for a projector or TV. Dark, large, readable from the back of a hall. */
 :root{--bg:#14090f;--ink:#fff7ea;--mute:#bda9a0;--gold:#e8b84a;--maroon:#5b1426;--line:#3a2630}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100%}

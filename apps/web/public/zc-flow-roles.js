@@ -1,4 +1,4 @@
-/* Corporate Tambola only (?flow=new): who lets whom in. Pure rules from the owner's note 29, written once and used for the words on every role's screen.
+/* Corporate Housie (Tambola) only (?flow=new): who lets whom in. Pure rules from the owner's note 29, written once and used for the words on every role's screen.
    The engine decides the real outcome; Hosts, Co-host approval and family approval that it cannot do yet are not drawn (see handover 194). */
 (() => {
   const FAMILY_CUTOFF_MIN = 15, WAIT_LIMIT_MIN = 30;

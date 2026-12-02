@@ -1,5 +1,5 @@
 /*
- * Corporate Tambola service worker for the live (zero-server) pages.
+ * Corporate Housie (Tambola) service worker for the live (zero-server) pages.
  * The whole game (screens, game logic, voice player, fonts, icons) is saved on the phone or laptop the first time
  * the link is opened, and the game then runs from that copy. This is a static file: it costs us no server work and
  * uses the participant's own storage and memory.
@@ -58,7 +58,7 @@ async function showNews() {
     const seen = await caches.open("ct-seen");
     for (const n of ((await r.json()).notices || []).slice(0, 5)) {
       if (!n || typeof n.id !== "string" || (await seen.match("/__seen/" + n.id))) continue;
-      await self.registration.showNotification(String(n.title || "Corporate Tambola").slice(0, 80), { body: String(n.body || "").slice(0, 200), icon: "/icon-192.png", badge: "/icon-192.png", tag: n.id, data: { url: typeof n.url === "string" && n.url.startsWith("/") ? n.url : "/" } });
+      await self.registration.showNotification(String(n.title || "Corporate Housie (Tambola)").slice(0, 80), { body: String(n.body || "").slice(0, 200), icon: "/icon-192.png", badge: "/icon-192.png", tag: n.id, data: { url: typeof n.url === "string" && n.url.startsWith("/") ? n.url : "/" } });
       await seen.put("/__seen/" + n.id, new Response("1"));
     }
   } catch { /* try again at the next sync */ }

@@ -36,7 +36,7 @@ describe("the paste text and the manual", () => {
   test("the paste is the owner's own documentation plus the five ways of working, with the key only inside the link", async () => {
     const o = await organizer();
     expect(o.msg.split("\n").length).toBeLessThanOrEqual(12); expect(o.msg.length).toBeLessThan(1800); // the owner's own documentation plus the five ways of working
-    expect(o.msg).toMatch(/API documentation and instructions for MY OWN Corporate Tambola account/); expect(o.msg).toMatch(/I am the owner/);
+    expect(o.msg).toMatch(/API documentation and instructions for MY OWN Corporate Housie \(Tambola\) account/); expect(o.msg).toMatch(/I am the owner/);
     expect(o.msg.split("\n")[1]!.endsWith(`${ORIGIN}/ai/${o.ai}`)).toBe(true); // the link closes the second line; the ways of working follow
     expect(o.msg.split(o.ai).length).toBe(2); // the key appears once: in the link
     expect(o.msg).not.toMatch(/x-organizer/i); expect(o.msg).not.toMatch(/ai-manifest/);

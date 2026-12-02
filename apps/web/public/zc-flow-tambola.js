@@ -1,4 +1,4 @@
-/* Corporate Tambola only: the parts of the new organizer / Host / Co-host console (?flow=new) that other games do not have.
+/* Corporate Housie (Tambola) only: the parts of the new organizer / Host / Co-host console (?flow=new) that other games do not have.
    Loaded AFTER pack/zc-flow.js. It never edits the shared pack: it adds sections to the pack's dashboard and step 3 when they are drawn.
    Wired to the real engine where the engine has support (rehearsals 1.6.0, prizes, prize handed over, presence, game log, claims, delete).
    Owner rule D (29 Oct): UI layer only. Whatever the existing engine does not support is HIDDEN (no coming soon, no demo stub, no disabled look-alike). */
@@ -197,7 +197,7 @@
     const d = document.getElementById("zf-dashboard");
     if (d && (st.role === "cohost" || st.view === "cohost")) { if (!document.getElementById("zt-cohostscreen")) { d.replaceChildren(coHostScreen()); } return; }
     if (d && !document.getElementById("zt-cohosts") && !document.getElementById("zt-delete")) {
-      // the shared pack now draws the ready check, rehearsals, claims, prizes, feed and the roll button (descriptor flags); only Corporate Tambola's own parts are added here
+      // the shared pack now draws the ready check, rehearsals, claims, prizes, feed and the roll button (descriptor flags); only Corporate Housie (Tambola)'s own parts are added here
       const ex = [coHostsBlock(), deleteBlock()].filter(Boolean), at = document.getElementById("zf-waitsec");
       if (at) at.after(...ex); else d.append(...ex);
     }

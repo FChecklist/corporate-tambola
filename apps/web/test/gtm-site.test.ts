@@ -11,7 +11,9 @@ const read = (f: string) => readFileSync(join(PUB, f), "utf8");
 const pages = readdirSync(PUB).filter((f) => f.endsWith(".html") && !f.startsWith("_"));
 const scripts = readdirSync(PUB).filter((f) => f.endsWith(".js") && !["zgame.js", "reportgen.js", "control.js"].includes(f));
 const textOf = (html: string) => html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&#8377;|&rupee;/g, "₹").replace(/\s+/g, " ");
-const inr = new Set(PACKS.map((p) => p[1].toLocaleString("en-IN")));
+// 1.17.0: the pages show the owner's three cups (Small 2,872 / Medium 4,872 / Large 7,882); the checkout keeps its own pack table (payment code untouched, payment stays off)
+const CUPS = ["2,872", "4,872", "7,882"];
+const inr = new Set([...PACKS.map((p) => p[1].toLocaleString("en-IN")), ...CUPS]);
 const usd = new Set(PACKS.map((p) => String(p[2])));
 
 describe("every page has the basics", () => {
@@ -28,7 +30,7 @@ describe("every page has the basics", () => {
 
 describe("prices are the price table, everywhere a rupee amount appears", () => {
   const allowedElsewhere: Record<string, Set<string>> = {
-    "partner.html": new Set([...PACKS.map((p) => (p[1] * 0.5).toLocaleString("en-IN", { minimumFractionDigits: 2 })), "4,999", "0"]),
+    "partner.html": new Set([...PACKS.map((p) => (p[1] * 0.5).toLocaleString("en-IN", { minimumFractionDigits: 2 })), "1,436", "2,436", "3,941", "4,999", "0"]),
     "legal-position.html": new Set(["50,000"]),
   };
   for (const f of pages) {
@@ -37,8 +39,8 @@ describe("prices are the price table, everywhere a rupee amount appears", () => 
       for (const a of found) expect(inr.has(a) || allowedElsewhere[f]?.has(a) === true, `${f} shows an amount that is not a pack price: ₹${a}`).toBe(true);
     });
   }
-  test("the pricing page lists all eight packs with the table prices, and the brochure does too", () => {
-    for (const f of ["pricing.html", "brochure.html"]) { const t = textOf(read(f)); for (const [pack, p] of PACKS) expect(t, `${f} ${pack}`).toContain("₹" + p.toLocaleString("en-IN")); }
+  test("the pricing page lists the three cups, and the brochure does too", () => {
+    for (const f of ["pricing.html", "brochure.html"]) { const t = textOf(read(f)); for (const c of CUPS) expect(t, `${f} ${c}`).toContain("₹" + c); }
   });
   test("no GST is added while the seller is not registered: the pricing page says so and shows no 18% line", () => {
     const t = textOf(read("pricing.html")); expect(t).not.toMatch(/\+\s?18%|plus GST|GST extra/i);
@@ -74,7 +76,7 @@ describe("contact details and the seller", () => {
     for (const f of [...pages, ...scripts, "llms.txt", "manifest.webmanifest"]) expect(read(f), f).not.toMatch(banned);
     for (const f of ["terms.html", "legal.html", "privacy.html", "dpa.html", "index.html", "brochure.html", "refund-policy.html"]) expect(textOf(read(f)), f).toMatch(/IT Services by Rajat Agarwal/);
   });
-  test("the product is always called Corporate Tambola, never a shortened or older name in a title", () => {
+  test("the product is always called Corporate Housie (Tambola), never a shortened or older name in a title", () => {
     for (const f of pages) { const t = read(f).match(/<title>([^<]*)<\/title>/i)![1]!; expect(/Tambola|Corporate/.test(t) || /^(404|Not found|Offline)/i.test(t), `${f}: ${t}`).toBe(true); }
   });
 });
@@ -126,7 +128,7 @@ describe("robots, sitemap, social cards, offline page, 404, PWA", () => {
     const h = read("404.html"); expect(textOf(h)).toMatch(/not found|could not find|no such page|isn.t here/i); expect(h).toMatch(/href="\/"/); expect(h).not.toMatch(/\.pages\.dev|stack|trace/i);
   });
   test("the manifest is complete: name, start page, icons that exist, standalone display", () => {
-    const m = JSON.parse(read("manifest.webmanifest")); expect(m.name).toBe("Corporate Tambola"); expect(m.display).toBe("standalone"); expect(existsSync(join(PUB, m.start_url.slice(1).split("?")[0]))).toBe(true);
+    const m = JSON.parse(read("manifest.webmanifest")); expect(m.name).toBe("Corporate Housie (Tambola)"); expect(m.display).toBe("standalone"); expect(existsSync(join(PUB, m.start_url.slice(1).split("?")[0]))).toBe(true);
     for (const i of m.icons) { expect(existsSync(join(PUB, i.src.slice(1))), i.src).toBe(true); expect(statSync(join(PUB, i.src.slice(1))).size).toBeGreaterThan(500); }
     expect(m.icons.some((i: any) => i.purpose === "maskable")).toBe(true); expect(m.icons.some((i: any) => i.sizes === "512x512")).toBe(true);
   });
@@ -134,7 +136,7 @@ describe("robots, sitemap, social cards, offline page, 404, PWA", () => {
     const sw = read("sw.js") + read("zsw.js"); expect(sw).toMatch(/offline\.html/);
     for (const m of (read("sw.js") + read("zsw.js")).matchAll(/["'](\/[A-Za-z0-9._-]+\.(?:html|js|css|png|svg|json|webmanifest))["']/g)) expect(existsSync(join(PUB, m[1]!.slice(1))), m[1]).toBe(true);
   });
-  test("llms.txt names the product, the support address and no wrong price", () => { const t = read("llms.txt"); expect(t).toContain("Corporate Tambola"); for (const m of t.matchAll(/(?:₹|Rs\.?\s?)([0-9][0-9,]+)/g)) expect(inr.has(m[1]!)).toBe(true); });
+  test("llms.txt names the product, the support address and no wrong price", () => { const t = read("llms.txt"); expect(t).toContain("Corporate Housie (Tambola)"); for (const m of t.matchAll(/(?:₹|Rs\.?\s?)([0-9][0-9,]+)/g)) expect(inr.has(m[1]!)).toBe(true); });
 });
 
 describe("the support and grievance path", () => {

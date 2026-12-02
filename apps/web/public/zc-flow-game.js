@@ -1,6 +1,6 @@
-/* What Corporate Tambola tells the shared new organizer flow (pack/zc-flow.js) about itself. The flow holds no game rules: the prize list comes from this game's own table (ZG.PRIZE_HOUSES). */
+/* What Corporate Housie (Tambola) tells the shared new organizer flow (pack/zc-flow.js) about itself. The flow holds no game rules: the prize list comes from this game's own table (ZG.PRIZE_HOUSES). */
 window.ZFLOW_GAME = {
-  brand: "Corporate Tambola",
+  brand: "Corporate Housie (Tambola)",
   tickets: [1, 2, 3],         // a participant can get one, two or three tickets (3 since 1.14.0: no Super Bumper, no one-ticket prizes; there is no strip of 6)
   bumper: true,               // Super Bumper House (all numbers of two tickets together)
   boardMax: 90, boardCols: 10, boardTitle: "HOUSIE", // the retro 1 to 90 board: 10 across, 9 down

@@ -27,7 +27,7 @@
 
   function render() {
     setTxt($("org"), S.orgName || "");
-    setTxt($("eng"), S.name || "Corporate Tambola");
+    setTxt($("eng"), S.name || "Corporate Housie (Tambola)");
     if (S.name) document.title = S.name + " - Big screen";
 
     // round chip

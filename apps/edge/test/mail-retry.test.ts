@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = realFetch; });
 
-const send = (to = "boss@acme.com", subject = "Corporate Tambola: invoice CT/2026-27/000001 for your game") => sendMail(env, env.DB, to, subject, "INVOICE ...", T);
+const send = (to = "boss@acme.com", subject = "Corporate Housie (Tambola): invoice CT/2026-27/000001 for your game") => sendMail(env, env.DB, to, subject, "INVOICE ...", T);
 
 describe("a busy mail service does not lose the invoice mail", () => {
   test("429 then accepted: tried again at once, ONE idempotency key for both tries, logged as sent", async () => {

@@ -29,6 +29,7 @@ One question was the owner's and is now decided (14 Nov 2026): a winner's name, 
 | [15-RELEASE-1.15.0.md](15-RELEASE-1.15.0.md) | Release 1.15.0: Housie for companies in India (words, rupees; dollars stay because checkout bills them abroad), no reset of a 3-ticket game, AI offers 1, 2 or 3 |
 | [16-RELEASE-1.16.0.md](16-RELEASE-1.16.0.md) | Release 1.16.0: Housie through the console (free path; payment unchanged) |
 | [16-RELEASE-1.16.1.md](16-RELEASE-1.16.1.md) | Release 1.16.1: the games strip sends Bingo and Lucky Draw through the console |
+| [17-RELEASE-1.17.0.md](17-RELEASE-1.17.0.md) | Release 1.17.0: Housie follows the Corporate Games standard (name, one free line, plain words, three games, three cups) |
 | [OWNER-NOTE.md](OWNER-NOTE.md) | The note written for the owner, in plain words |
 | [HANDOVER.md](HANDOVER.md) | The builder's hand-over note |
 

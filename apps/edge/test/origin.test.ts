@@ -11,14 +11,14 @@ describe("the game's own address", () => {
     expect(BRAND.defaultOrigin).toBe("https://housie.corporatetambola.com");
     expect(BRAND.support).toBe("hello@corporatetambola.com");
   });
-  test("the games bar: Tambola is housie., the home link is home., the other games keep their own addresses", () => {
+  test("the games bar lists only Housie (Tambola), Bingo and Lucky Draw; the home link is home.; the other three games are hidden", () => {
     const g = read("gamesbar.js");
-    expect(g).toContain('"https://housie.corporatetambola.com/", true'); expect(g).toContain("https://home.corporatetambola.com/"); for (const d of ["bingo", "luckydraw"]) expect(g).toContain(`"https://console.corporatetambola.com/?from=housie&visit=first&demo=${d}"`);
-    for (const h of ["tictactoe", "snakes", "luck"]) expect(g).toContain(`https://${h}.corporatetambola.com/`);
-    expect(g).not.toContain('"https://corporatetambola.com/"'); expect(g).not.toContain("https://bingo.corporatetambola.com/"); expect(g).not.toContain("https://luckydraw.corporatetambola.com/");
+    expect(g).toContain('name: "Corporate Housie (Tambola)", url: "https://housie.corporatetambola.com/"'); expect(g).toContain("https://home.corporatetambola.com/"); expect(g).toContain('var DEMO = { tambola: "tambola", bingo: "bingo", draw: "luckydraw" }'); expect(g).toContain('CONSOLE + "?from=" + f + "&visit=first&demo=" + DEMO[id]');
+    for (const h of ["tictactoe", "snakes", "luck"]) expect(g).not.toContain(`https://${h}.corporatetambola.com/`); expect(g).not.toContain("Corporate Tic Tac Toe"); expect(g).not.toContain("Corporate Luck by Chance"); expect(g).not.toMatch(/engagement|Corporate Tambola/);
+    expect(g).not.toContain('"https://corporatetambola.com/"'); expect(g).not.toContain("games.corporatetambola.com");
   });
-  test("More games: Housie is housie., the hub is home.", () => {
-    expect(MORE_GAMES.find((x) => x.id === "housie")!.url).toBe("https://housie.corporatetambola.com/"); expect(HOME).toBe("https://home.corporatetambola.com");
+  test("More games: three games, each through the console; the hub is home.", () => {
+    expect(MORE_GAMES.map((x) => x.id)).toEqual(["housie", "bingo", "luckydraw"]); expect(MORE_GAMES.find((x) => x.id === "housie")!.url).toBe("https://console.corporatetambola.com/?from=housie&visit=first&demo=tambola"); expect(HOME).toBe("https://home.corporatetambola.com");
   });
   test("no public page, sitemap, robots or llms.txt points at the bare main domain (canonical, og, sitemap, sign-in texts); only the Terms' brand line (corporatetambola.com) stays", () => {
     const bare = /(?<![.@\w-])corporatetambola\.com/g, bad: string[] = [];
@@ -27,10 +27,10 @@ describe("the game's own address", () => {
     }
     expect(bad).toEqual([]);
   });
-  test("the hero is the owner's question; its sub line says close group online engagement of employees and associates; the word 'private' is not in the hero", () => {
+  test("the hero is the owner's question; its sub line says close group online games for employees and associates; the word 'private' is not in the hero", () => {
     const h = read("index.html"), hero = h.slice(h.indexOf('<h1 id="h1">'), h.indexOf('class="acts"'));
-    expect(hero.replace(/<[^>]+>/g, "")).toContain("This week, which teams will you engage with a close group online Housie?");
-    expect(hero.replace(/<[^>]+>/g, "")).toContain("Close group online engagement of employees and associates.");
+    expect(hero.replace(/<[^>]+>/g, "")).toContain("This week, which teams will you invite to a close group online Housie?");
+    expect(hero.replace(/<[^>]+>/g, "")).toContain("Close group online games for employees and associates.");
     expect(/private/i.test(hero)).toBe(false);
     expect(h).not.toContain("Engage your company");
   });

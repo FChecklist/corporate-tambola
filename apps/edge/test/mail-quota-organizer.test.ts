@@ -32,18 +32,18 @@ describe("Resend says monthly_quota_exceeded", () => {
   test("with the Cloudflare route set: the invoice mail goes by Cloudflare, the status says so in plain words, the owner gets ONE critical alert", async () => {
     env.CF_EMAIL_TOKEN = "cf-token"; env.CF_ACCOUNT_ID = ACC;
     resend = () => ({ status: 429, body: { name: "monthly_quota_exceeded" } });
-    expect(await sendMail(env, env.DB, "boss@acme.com", "Corporate Tambola: invoice CT/1", "INVOICE", NOW)).toBe(true);
+    expect(await sendMail(env, env.DB, "boss@acme.com", "Corporate Housie (Tambola): invoice CT/1", "INVOICE", NOW)).toBe(true);
     expect(who).toEqual(["resend", "cf"]);
     const s = await status();
     expect(s.quota.providerSaysUsedUp).toBe(true); expect(s.ok).toBe(false);
     expect(s.organizer).toEqual({ degraded: "backup", note: ORGANIZER_NOTE_BACKUP });
     expect(warns.filter((w) => w.startsWith("[mail-alert] CRITICAL")).length).toBe(1);
-    await sendMail(env, env.DB, "boss2@acme.com", "Corporate Tambola: invoice CT/2", "INVOICE", NOW + 60_000);
+    await sendMail(env, env.DB, "boss2@acme.com", "Corporate Housie (Tambola): invoice CT/2", "INVOICE", NOW + 60_000);
     expect(warns.filter((w) => w.startsWith("[mail-alert] CRITICAL")).length).toBe(1); // once a month, not once a mail
   });
   test("without the Cloudflare route: the organizer is told mail can be late (never that a backup exists), the mail is not lost (it waits in the mail log for the retry)", async () => {
     resend = () => ({ status: 429, body: { name: "monthly_quota_exceeded" } });
-    expect(await sendMail(env, env.DB, "boss@acme.com", "Corporate Tambola: invoice CT/1", "INVOICE", NOW)).toBe(false);
+    expect(await sendMail(env, env.DB, "boss@acme.com", "Corporate Housie (Tambola): invoice CT/1", "INVOICE", NOW)).toBe(false);
     expect(who).toEqual(["resend"]); // a used-up quota is not asked again for the same mail
     const s = await status();
     expect(s.organizer).toEqual({ degraded: "late", note: ORGANIZER_NOTE_LATE });
@@ -69,7 +69,7 @@ describe("Resend says monthly_quota_exceeded", () => {
   });
   test("audit 1 L1: only a MONTHLY quota answer is a used-up month: a daily quota answer raises no critical alert and no organizer note", async () => {
     resend = () => ({ status: 429, body: { name: "daily_quota_exceeded" } });
-    await sendMail(env, env.DB, "boss@acme.com", "Corporate Tambola: invoice CT/1", "INVOICE", NOW);
+    await sendMail(env, env.DB, "boss@acme.com", "Corporate Housie (Tambola): invoice CT/1", "INVOICE", NOW);
     expect(warns.filter((w) => w.includes("[mail-alert] CRITICAL"))).toEqual([]);
     expect((await status()).organizer.degraded).toBe("none");
   });
@@ -79,13 +79,13 @@ describe("Resend says monthly_quota_exceeded", () => {
   });
   test("the provider's word counts for a limited time: two hours later with no new answer, the note is gone", async () => {
     resend = () => ({ status: 429, body: { name: "monthly_quota_exceeded" } });
-    await sendMail(env, env.DB, "boss@acme.com", "Corporate Tambola: invoice CT/1", "INVOICE", NOW);
+    await sendMail(env, env.DB, "boss@acme.com", "Corporate Housie (Tambola): invoice CT/1", "INVOICE", NOW);
     expect((await status(NOW + QUOTA_SEEN_MS - 1000)).organizer.degraded).toBe("late");
     expect((await status(NOW + QUOTA_SEEN_MS + 1000)).organizer.degraded).toBe("none");
   });
   test("a plain 429 (rate limit, not quota) is not a used-up month: no alert, no note", async () => {
     resend = () => ({ status: 429, body: { name: "rate_limit_exceeded" } });
-    await sendMail(env, env.DB, "boss@acme.com", "Corporate Tambola: invoice CT/1", "INVOICE", NOW);
+    await sendMail(env, env.DB, "boss@acme.com", "Corporate Housie (Tambola): invoice CT/1", "INVOICE", NOW);
     expect(warns.filter((w) => w.includes("[mail-alert]"))).toEqual([]);
     expect((await status()).organizer.degraded).toBe("none");
   });

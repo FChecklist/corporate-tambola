@@ -180,7 +180,7 @@ describe("console frame: nothing happens out of sight", () => {
   test("the account box on the home screen says nothing about AI: the key list and the ideas list use plain words", async () => {
     const o = await organizer(); await make(o, "NA-ONE");
     expect((await o.api("POST", "/api/z/suggestions", { kind: "feature", title: "Faster game setup", body: "Let the organizer copy a whole game in one tap." }, o.token)).status).toBe(200);
-    const p = await consolePage(o, ""); const t = await p.waitFor((x) => /Your sign-in keys/.test(x) && /Ideas to improve Corporate Tambola/.test(x));
+    const p = await consolePage(o, ""); const t = await p.waitFor((x) => /Your sign-in keys/.test(x) && /Ideas to improve Corporate Housie \(Tambola\)/.test(x));
     expect(t).toMatch(/Link for your helper tool/); expect(t).toMatch(/Suggested by other organizers/); expect(t).toMatch(/Retire/); // the row stays, so a lost link can still be retired
     expect(t).not.toMatch(/\bAI\b/);
   });

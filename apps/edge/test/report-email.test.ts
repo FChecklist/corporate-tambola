@@ -59,8 +59,8 @@ describe("the branded e-mail", () => {
     expect(m.text).toContain("Prize already taken: this claim came at number 15, after the prize was already awarded at number 10."); expect(m.html).toContain("Prize already taken: this claim came at number 15");
     expect(m.text).toContain("wrong (a Bogey)"); expect(m.text).toContain("too late, refused");
     expect(m.text).toContain("Rule: everyone who claims before the next number is called wins that prize together.");
-    for (const g of MORE_GAMES) { expect(m.html).toContain(g.name.replace("&", "&amp;")); expect(m.html).toContain(g.url); expect(m.text).toContain(g.url); }
-    expect(MORE_GAMES.length).toBe(6);
+    for (const g of MORE_GAMES) { expect(m.html).toContain(g.name.replace("&", "&amp;")); expect(m.html).toContain(g.url.replace(/&/g, "&amp;")); expect(m.text).toContain(g.url); }
+    expect(MORE_GAMES.length).toBe(3); // Housie (Tambola), Bingo, Lucky Draw: the other three games are hidden
     expect(m.text).toContain("hello@corporatetambola.com"); expect(m.text).toContain("365 days"); expect(m.html).toContain("365 days");
     // ticket numbers only
     expect(m.html + m.text).not.toMatch(/Secret Name|981000000/);
@@ -103,7 +103,7 @@ describe("the PDF", () => {
     expect(text).toContain("At a glance, every claim, and what happened"); expect(text).toContain("Game started"); expect(text).toContain(`Every claim (${log.claims.length})`); expect(log.claims.length).toBeGreaterThan(REPORT_CLAIM_ROWS);
     expect((text.match(/Ticket|accepted|too late|Bogey|Prize already taken/g) ?? []).length).toBeGreaterThan(0);
     expect(text).toContain("Prize already taken"); expect(text).toMatch(/came at number 15/);
-    for (const g of MORE_GAMES) expect(text).toContain(g.name); expect(text).toContain("More games from Corporate Tambola");
+    for (const g of MORE_GAMES) expect(text).toContain(g.name); expect(text).toContain("More games from Corporate Housie (Tambola)");
     const without = new TextDecoder("latin1").decode(layoutReport(base)); expect(without).not.toContain("Every claim");
   });
 });

@@ -1,4 +1,4 @@
-// The scheduled job: once a minute it asks Corporate Tambola to do its housekeeping (send finished games' reports, delete participant data on time,
+// The scheduled job: once a minute it asks Corporate Housie (Tambola) to do its housekeeping (send finished games' reports, delete participant data on time,
 // delete engagements at the end of their 365 days). It holds one secret, the job key, which can call only that one address. All the logic is in the app itself.
 export interface Env { CRON_KEY: string; TARGET?: string }
 async function tick(env: Env): Promise<string> {
@@ -7,5 +7,5 @@ async function tick(env: Env): Promise<string> {
 }
 export default {
   scheduled: async (_e: unknown, env: Env) => { console.log("tick", await tick(env)); },
-  fetch: async () => new Response("Corporate Tambola scheduled job. Nothing to see here.", { status: 200 }),
+  fetch: async () => new Response("Corporate Housie (Tambola) scheduled job. Nothing to see here.", { status: 200 }),
 };

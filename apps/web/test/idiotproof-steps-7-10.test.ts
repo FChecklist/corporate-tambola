@@ -161,7 +161,7 @@ describe("the payment page", () => {
       if (f !== "common.js") return;
       win.Razorpay = function (this: any, opts: any) { this.on = () => {}; this.open = () => setTimeout(() => opts.handler({ razorpay_order_id: "order_x", razorpay_payment_id: "pay_x", razorpay_signature: "sig" }), 0); };
       answer(win, {
-        "POST /api/checkout": () => { checkouts++; return json({ mode: "razorpay", paymentId: "pay_0123456789abcdef", razorpay: { keyId: "k", orderId: "order_x", amount: 239900, currency: "INR", name: "Corporate Tambola", description: "d", prefill: {}, notes: {}, theme: {} } }); },
+        "POST /api/checkout": () => { checkouts++; return json({ mode: "razorpay", paymentId: "pay_0123456789abcdef", razorpay: { keyId: "k", orderId: "order_x", amount: 239900, currency: "INR", name: "Corporate Housie (Tambola)", description: "d", prefill: {}, notes: {}, theme: {} } }); },
         "POST /api/payments/verify": () => { verifyCalls++; return json({ error: "Something went wrong. Please try again." }, 500); },
       });
     });

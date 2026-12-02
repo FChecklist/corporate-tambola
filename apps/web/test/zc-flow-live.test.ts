@@ -150,7 +150,7 @@ test("Completed: Make a copy makes a new draft with this game's prizes and opens
   const d = win.document;
   expect(d.getElementById("zf-status").dataset.status).toBe("completed");
   expect(d.getElementById("zf-completed").textContent).toContain("within 24 hours");
-  expect(d.getElementById("zf-erase")).toBe(null);   // the pack has no delete button; Corporate Tambola's own part adds one
+  expect(d.getElementById("zf-erase")).toBe(null);   // the pack has no delete button; Corporate Housie (Tambola)'s own part adds one
   calls.length = 0;
   d.getElementById("zf-copygame").click(); await wait();
   const post = calls.find((c) => c.method === "POST" && c.url === "/api/z");

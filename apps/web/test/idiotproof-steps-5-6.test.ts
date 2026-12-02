@@ -111,7 +111,7 @@ describe("console steps 5 and 6: idiot-proof", () => {
     setField(p, "#cohostlabel", "Ravi One"); setField(p, "#cohostphone", "98111 00012"); p.click("#cohostadd");
     await p.waitFor((x) => /Your Co-hosts: 1 \(no limit\)/.test(x));
     const a = p.$("a[data-hostwa]") as any, href = decodeURIComponent(a.getAttribute("href"));
-    expect(a.getAttribute("href").startsWith("https://wa.me/919811100012?text=")).toBe(true); expect(href).toMatch(/you are a Co-host for Corporate Tambola/); expect(href).toMatch(/#cohost=ctc_[0-9a-f]{48}/);
+    expect(a.getAttribute("href").startsWith("https://wa.me/919811100012?text=")).toBe(true); expect(href).toMatch(/you are a Co-host for Corporate Housie \(Tambola\)/); expect(href).toMatch(/#cohost=ctc_[0-9a-f]{48}/);
     expect((p.$("#cohostadd") as any).closest(".zc-inline").nextElementSibling.textContent).toMatch(/Co-host added\. Send their link on WhatsApp/);
     expect(p.errors).toEqual([]);
   });

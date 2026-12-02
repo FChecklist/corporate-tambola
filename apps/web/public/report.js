@@ -1,10 +1,10 @@
-/* Corporate Tambola: the engagement report. The e-mailed link opens this page; it fetches the report's data in small pieces and lays the PDF out on THIS device
+/* Corporate Housie (Tambola): the engagement report. The e-mailed link opens this page; it fetches the report's data in small pieces and lays the PDF out on THIS device
    (nothing is built on our side), then offers the PDF to save. The link works only until the participants' details are deleted (within 24 hours of the game ending). */
 (function () {
   const $app = document.getElementById("app");
   const q = new URLSearchParams(location.search), EID = q.get("e") || "", KEY = q.get("k") || "";
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const draw = (html) => { $app.innerHTML = `<div class="zhead"><b>Corporate Tambola · Report</b></div>` + html; };
+  const draw = (html) => { $app.innerHTML = `<div class="zhead"><b>Corporate Housie (Tambola) · Report</b></div>` + html; };
   const get = async (part, extra) => {
     const r = await fetch(`/api/report/${encodeURIComponent(EID)}?k=${encodeURIComponent(KEY)}&part=${part}${extra || ""}`, { cache: "no-store" });
     const j = await r.json().catch(() => ({}));

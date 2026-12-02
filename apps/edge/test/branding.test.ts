@@ -1,4 +1,4 @@
-// Branding: every e-mail carries the same header (logo + wordmark) and footer (name, support address, legal link); every page has the same title pattern and icons; the name is exactly "Corporate Tambola".
+// Branding: every e-mail carries the same header (logo + wordmark) and footer (name, support address, legal link); every page has the same title pattern and icons; the name is exactly "Corporate Housie (Tambola)".
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -47,7 +47,7 @@ describe("every e-mail builder has the brand header and footer", () => {
     for (const b of builders) expect(Object.keys(SAMPLES)).toContain(b);
   });
   for (const name of Object.keys(SAMPLES)) {
-    test(`${name}: header (logo + Corporate Tambola), footer (name, support address, legal link) in both the HTML and the plain-text part`, () => {
+    test(`${name}: header (logo + Corporate Housie (Tambola)), footer (name, support address, legal link) in both the HTML and the plain-text part`, () => {
       const m = SAMPLES[name]!();
       expect(m.html).toContain('data-brand="header"'); expect(m.html).toContain('data-brand="footer"');
       expect(m.html.indexOf('data-brand="header"')).toBeLessThan(m.html.indexOf('data-brand="footer"'));
@@ -86,7 +86,7 @@ describe("mail that is not built by mails.ts gets the same brand when it is sent
     await call("GET", "/api/z/BRAND-1/info", undefined, {}, T + 40 * 3_600_000);
     const rows = raw.prepare("SELECT subject, body FROM outbox").all() as { subject: string; body: string }[];
     expect(rows.length).toBeGreaterThanOrEqual(8);
-    for (const r of rows) { expect([r.subject, hasFooter(r.body)]).toEqual([r.subject, true]); expect(r.body + r.subject).not.toMatch(/CORPORATE TAMBOLA|Corporate Tambola Tambola/); }
+    for (const r of rows) { expect([r.subject, hasFooter(r.body)]).toEqual([r.subject, true]); expect(r.body + r.subject).not.toMatch(/CORPORATE TAMBOLA|Corporate Housie \(Tambola\) Tambola/); }
     expect(rows.some((r) => /Someone new used/.test(r.subject))).toBe(true); expect(rows.some((r) => /could not begin/.test(r.subject))).toBe(true); expect(rows.some((r) => /^\[Tambola\] Payment pending for your game/.test(r.subject))).toBe(true);
   });
   test("pay.ts and nothing else talks to the mail service, and both senders add the brand", () => {
@@ -99,19 +99,19 @@ describe("mail that is not built by mails.ts gets the same brand when it is sent
 describe("pages: one title pattern, icons, manifest, theme colour", () => {
   const PAGES = ["index.html", "report.html", "legal.html", "terms.html", "dpa.html", "subprocessors.html", "partner-terms.html", "organizer-guide.html", "partner.html", "pay.html", "big.html", "zc.html", "z.html", "ai-link.html", "signin.html", "404.html"];
   for (const f of PAGES) {
-    test(`${f}: title names Corporate Tambola exactly; favicon, touch icon, manifest and theme colour`, () => {
+    test(`${f}: title names Corporate Housie (Tambola) exactly; favicon, touch icon, manifest and theme colour`, () => {
       const s = read("apps/web/public", f); const title = (s.match(/<title>([^<]*)<\/title>/) ?? [])[1]!;
-      expect(title).toMatch(/(^Corporate Tambola|\| Corporate Tambola$)/); expect(title).not.toMatch(/CORPORATE|Tambola Corporate/);
+      expect(title).toMatch(/(^Corporate Housie \(Tambola\)|\| Corporate Housie \(Tambola\)$)/); expect(title).not.toMatch(/CORPORATE|Tambola Corporate/);
       for (const needle of ['rel="icon"', "apple-touch-icon", 'rel="manifest"', 'name="theme-color" content="#0B3D91"']) expect(s).toContain(needle);
     });
   }
   test("the PWA manifest and the build ship the brand", () => {
-    const m = JSON.parse(read("apps/web/public/manifest.webmanifest")); expect(m.name).toBe("Corporate Tambola"); expect(m.short_name).toBe("Corporate Tambola"); expect(m.theme_color).toBe("#0B3D91");
+    const m = JSON.parse(read("apps/web/public/manifest.webmanifest")); expect(m.name).toBe("Corporate Housie (Tambola)"); expect(m.short_name).toBe("Corporate Housie (Tambola)"); expect(m.theme_color).toBe("#0B3D91");
     expect(read("pages/build.mjs")).toContain('"404.html"');
   });
-  test("every page header uses the Corporate Tambola name; the report PDF names it and carries the support address and legal link", () => {
-    for (const f of ["zc.js", "pay.js", "ai-link.js", "signin.js", "z.js", "partner.js"]) for (const m of read("apps/web/public", f).matchAll(/<div class="zhead"><b>([^<]*)<\/b>/g)) expect(m[1]).toMatch(/^Corporate Tambola/);
-    const lay = read("apps/edge/src/report-layout.ts"); expect(lay).toContain("BRAND.support"); expect(lay).toContain("BRAND.legalPath"); expect(lay).toMatch(/pdf\.footer = `Corporate Tambola/);
+  test("every page header uses the Corporate Housie (Tambola) name; the report PDF names it and carries the support address and legal link", () => {
+    for (const f of ["zc.js", "pay.js", "ai-link.js", "signin.js", "z.js", "partner.js"]) for (const m of read("apps/web/public", f).matchAll(/<div class="zhead"><b>([^<]*)<\/b>/g)) expect(m[1]).toMatch(/^Corporate Housie \(Tambola\)/);
+    const lay = read("apps/edge/src/report-layout.ts"); expect(lay).toContain("BRAND.support"); expect(lay).toContain("BRAND.legalPath"); expect(lay).toMatch(/pdf\.footer = `Corporate Housie \(Tambola\)/);
   });
 });
 
@@ -157,8 +157,8 @@ describe("claims register: customer-facing text never says what the build does n
   });
 });
 
-// RELEASE 1.6.8: the logo is the red Corporate Tambola badge in everything we send: the e-mail header, the branded report e-mail, the report page (which draws our logo on the PDF), the game log page, the share card.
-describe("the logo in e-mails, the report PDF and the share card is the red Corporate Tambola badge", () => {
+// RELEASE 1.6.8: the logo is the red Corporate Housie (Tambola) badge in everything we send: the e-mail header, the branded report e-mail, the report page (which draws our logo on the PDF), the game log page, the share card.
+describe("the logo in e-mails, the report PDF and the share card is the red Corporate Housie (Tambola) badge", () => {
   const png = (f: string) => readPng(new Uint8Array(readFileSync(join(root, "apps/web/public", f))));
   test("the e-mail header picture (icon-192.png) is the new badge, 192 x 192, red to the edge", () => { const p = png("icon-192.png"); expect([p.w, p.h]).toEqual([192, 192]); expect(isBadgeRed(p.px(96, 8), 30)).toBe(true); expect(p.px(0, 0)[3]).toBe(0); });
   test("the report e-mail logo and the report page's own PDF logo (logo-512.png) are the new badge, 512 x 512", () => { const p = png("logo-512.png"); expect([p.w, p.h]).toEqual([512, 512]); expect(isBadgeRed(p.px(256, 20), 30)).toBe(true); });

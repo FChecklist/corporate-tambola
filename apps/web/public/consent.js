@@ -17,7 +17,7 @@
     K5: { A: "I will not charge any player. I will hand over prizes as the organizer decides. I follow the Terms." },
     K6: { A: "I am allowed to use these names and numbers for this game. The people have been told." },
   };
-  const DOC = "https://home.corporatetambola.com/terms";
+  const DOC = "https://housie.corporatetambola.com/terms"; // this game's own Terms page (anchors #terms, #privacy, #game-rules are on it)
   C.notice = "By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules.";
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const style = () => {

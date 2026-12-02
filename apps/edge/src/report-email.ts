@@ -1,4 +1,4 @@
-// The branded customer e-mail (1.6.1): OUR logo and the customer's logo and colour at the top, simple summary tiles, the prizes table, the complete claim and event log, "More games from Corporate Tambola",
+// The branded customer e-mail (1.6.1): OUR logo and the customer's logo and colour at the top, simple summary tiles, the prizes table, the complete claim and event log, "More games from Corporate Housie (Tambola)",
 // and a footer with who we are and how long we keep things. Plain English, ticket numbers only (names and numbers are never put in an e-mail). A plain-text part is built from the same facts.
 import { BRAND } from "./brand";
 import { MORE_GAMES } from "../../../packages/beacon/src/more-games";

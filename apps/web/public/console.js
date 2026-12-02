@@ -1,4 +1,4 @@
-/* Corporate Tambola – Organizer / Host / Team Lead console. Vanilla JS, no build. Uses window.TB from common.js.
+/* Corporate Housie (Tambola) – Organizer / Host / Team Lead console. Vanilla JS, no build. Uses window.TB from common.js.
  *   /console   -> Organizer (needs organizer login)
  *   /r/CODE    -> Host or Team Lead personal link (opens on that person's own phone)
  */
