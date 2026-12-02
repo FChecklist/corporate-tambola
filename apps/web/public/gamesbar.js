@@ -3,10 +3,11 @@
   if (document.querySelector(".cg-bar")) return;
   var GAMES = [
     ["Corporate Tambola", "https://housie.corporatetambola.com/", true],
-    ["Corporate Bingo", "https://bingo.corporatetambola.com/"],
+    ["Corporate Bingo", "https://console.corporatetambola.com/?from=housie&visit=first&demo=bingo"],
     ["Corporate Tic Tac Toe", "https://tictactoe.corporatetambola.com/"],
     ["Corporate Snakes & Ladders", "https://snakes.corporatetambola.com/"],
-    ["Corporate Luck by Chance", "https://luck.corporatetambola.com/"]
+    ["Corporate Luck by Chance", "https://luck.corporatetambola.com/"],
+    ["Corporate Lucky Draw", "https://console.corporatetambola.com/?from=housie&visit=first&demo=luckydraw"]
   ];
   var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/gamesbar.css"; document.head.appendChild(css);
   var bar = document.createElement("div"); bar.className = "cg-bar";

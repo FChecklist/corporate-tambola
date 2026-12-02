@@ -13,9 +13,9 @@ describe("the game's own address", () => {
   });
   test("the games bar: Tambola is housie., the home link is home., the other games keep their own addresses", () => {
     const g = read("gamesbar.js");
-    expect(g).toContain('"https://housie.corporatetambola.com/", true'); expect(g).toContain("https://home.corporatetambola.com/");
-    for (const h of ["bingo", "tictactoe", "snakes", "luck"]) expect(g).toContain(`https://${h}.corporatetambola.com/`);
-    expect(g).not.toContain('"https://corporatetambola.com/"');
+    expect(g).toContain('"https://housie.corporatetambola.com/", true'); expect(g).toContain("https://home.corporatetambola.com/"); for (const d of ["bingo", "luckydraw"]) expect(g).toContain(`"https://console.corporatetambola.com/?from=housie&visit=first&demo=${d}"`);
+    for (const h of ["tictactoe", "snakes", "luck"]) expect(g).toContain(`https://${h}.corporatetambola.com/`);
+    expect(g).not.toContain('"https://corporatetambola.com/"'); expect(g).not.toContain("https://bingo.corporatetambola.com/"); expect(g).not.toContain("https://luckydraw.corporatetambola.com/");
   });
   test("More games: Housie is housie., the hub is home.", () => {
     expect(MORE_GAMES.find((x) => x.id === "housie")!.url).toBe("https://housie.corporatetambola.com/"); expect(HOME).toBe("https://home.corporatetambola.com");

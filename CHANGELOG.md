@@ -2,6 +2,13 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.16.1 - 2026-12-02
+Owner order 1 Dec 2026 (P6): Bingo, Housie and Lucky Draw are reached only through the console. Branch `p6-bar-console`. Games strip only; no payment, console or server change.
+### Added / changed
+- `apps/web/public/gamesbar.js`: the Bingo entry links to `https://console.corporatetambola.com/?from=housie&visit=first&demo=bingo`; a new Lucky Draw entry links to `...?from=housie&visit=first&demo=luckydraw`. Tambola (this site) stays as the "you are here" entry; Tic Tac Toe, Snakes & Ladders and Luck by Chance are unchanged.
+- Tests: `origin.test.ts` pins the exact bar links (own-site Bingo link must be gone); the release tests expect 1.16.1 and the list moved down by one.
+- Not verified: the bar on the live site (not deployed); the console's handling of `from=housie` (it is the same parameter style the home site uses).
+
 ## 1.16.0 - 2026-12-02
 Owner order 1 Dec 2026: everything in the games goes through the console, all with the same process (the one Lucky Draw uses). This release ADDS the console path to Housie. Branch `feat/console-path-2026-12-01`. Needs a different session's audit before deploy.
 ### Added / changed
