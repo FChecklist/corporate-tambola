@@ -1,6 +1,7 @@
 // The branded customer e-mail (1.6.1): OUR logo and the customer's logo and colour at the top, simple summary tiles, the prizes table, the complete claim and event log, "More games from Corporate Housie (Tambola)",
 // and a footer with who we are and how long we keep things. Plain English, ticket numbers only (names and numbers are never put in an e-mail). A plain-text part is built from the same facts.
 import { BRAND } from "./brand";
+import { MARK139_MAIL } from "./mark139";
 import { MORE_GAMES } from "../../../packages/beacon/src/more-games";
 import { claimRuleText } from "../../../packages/beacon/src/config";
 import type { GameLog } from "./gamelog";
@@ -56,13 +57,13 @@ export function brandedReportMail(i: ReportMailIn): { subject: string; text: str
     ...(i.dataNotes ?? []), ``,
     claimRuleText(log.ties, log.claimWindow), ``,
     `More games from ${BRAND.name}`, ...MORE_GAMES.map((g) => `- ${g.name}: ${g.line} ${g.url}`), ``,
-    `${BRAND.name} | ${BRAND.support} | We keep your game records for 365 days. Sent to ${i.organizerEmail}.`,
+    `${BRAND.name} | ${BRAND.support} | Game records are kept for 365 days. Sent to ${i.organizerEmail}.`,
   ].join(NL);
   const cell = "padding:10px 12px;border:1px solid #D9E1F0;vertical-align:top";
   const th = `padding:8px 10px;background:${esc(color)};color:#fff;text-align:left;font-size:13px`;
   const logoOurs = `<img src="${esc(i.origin)}/logo-512.png" alt="${esc(BRAND.name)}" width="44" height="44" style="display:block;border:0;border-radius:8px">`;
   const logoTheirs = i.brand?.logo ? `<img src="${esc(i.origin)}/api/z/${esc(log.id)}/logo" alt="${esc(cname)}" height="44" style="display:block;border:0;max-height:44px;max-width:160px;background:#fff;border-radius:8px;padding:2px">` : "";
-  const html = `<!doctype html><html><body style="margin:0;background:#F4F7FC;font-family:Arial,Helvetica,sans-serif;color:#1a2233">
+  const html = `<!doctype html><html><body style="margin:0;background:#F4F7FC;font-family:Arial,Helvetica,sans-serif;color:#1a2233">${MARK139_MAIL}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:16px">
 <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#fff;border:1px solid #D9E1F0;border-radius:12px">
 <tr><td style="background:${esc(color)};padding:14px 16px;border-radius:12px 12px 0 0"><table role="presentation" width="100%"><tr><td width="56">${logoOurs}</td><td style="color:#fff"><div style="font-size:18px;font-weight:bold">${esc(cname)}</div><div style="font-size:12px;opacity:.9">Game report, with ${esc(BRAND.name)}</div></td><td align="right">${logoTheirs}</td></tr></table></td></tr>
@@ -82,7 +83,7 @@ ${(i.dataNotes ?? []).length ? `<h2 style="font-size:16px;margin:18px 0 6px">Wha
 <h2 style="font-size:16px;margin:18px 0 6px">More games from ${esc(BRAND.name)}</h2>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px">${MORE_GAMES.map((g) => `<tr><td style="${cell}"><a href="${esc(g.url)}" style="color:${esc(color)};font-weight:bold">${esc(g.name)}</a><br><span style="color:#5b6577">${esc(g.line)}</span></td></tr>`).join("")}</table>
 </td></tr>
-<tr><td style="padding:12px 16px;background:#F4F7FC;border-radius:0 0 12px 12px;font-size:12px;color:#5b6577">${esc(BRAND.name)} | <a href="mailto:${esc(BRAND.support)}" style="color:#5b6577">${esc(BRAND.support)}</a> | We keep your game records for 365 days. Sent to ${esc(i.organizerEmail)}.</td></tr>
+<tr><td style="padding:12px 16px;background:#F4F7FC;border-radius:0 0 12px 12px;font-size:12px;color:#5b6577">${esc(BRAND.name)} | <a href="mailto:${esc(BRAND.support)}" style="color:#5b6577">${esc(BRAND.support)}</a> | Game records are kept for 365 days. Sent to ${esc(i.organizerEmail)}.</td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
 }

@@ -9,7 +9,7 @@
   const CUR = [["INR", "₹"], ["USD", "$"], ["EUR", "€"], ["GBP", "£"], ["AED", "AED"], ["SGD", "S$"], ["AUD", "A$"]];
   const sym = (c) => (CUR.find((x) => x[0] === c) || CUR[0])[1];
   const S = { tickets: 1, mode: "auto", count: 0, currency: "INR", budget: "", gifts: {}, manual: [], old: false, note: "" };
-  const FOOT = "A note on prizes. The amounts shown here are only a guide. Please change them, or the prizes themselves, in whatever way suits you best. Whether a prize is cash, a voucher or a gift is entirely your choice, and you give it in your own way and time. Corporate Housie (Tambola) only helps you plan and keep a record. We have no part in the prizes themselves.";
+  const FOOT = "A note on prizes. The amounts shown here are only a guide. Please change them, or the prizes themselves, in whatever way suits you best. Whether a prize is cash, a voucher or a gift is entirely your choice, and you give it in your own way and time. Corporate Housie (Tambola) only helps you plan and keep a record. Corporate Housie (Tambola) has no part in the prizes themselves.";
   const BLANK = "Enter your budget, or choose Manual to set your prizes yourself.";
   window.ZPRIZES_UI = { FOOT, BLANK };
 

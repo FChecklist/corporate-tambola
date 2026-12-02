@@ -119,7 +119,7 @@ describe("check-in", () => {
     const gone = await phoneAt(o, "/z?e=IP-CK2", refuse({ error: "Not a participant of this engagement." }));
     await gone.waitFor((x) => /You have been removed from this game/.test(x)); expect(gone.text()).not.toMatch(/Loading your check-in/);
     const moved = await phoneAt(o, "/z?e=IP-CK2", refuse({ error: "This ticket belongs to another phone. Open your own link on your own phone to check in.", code: "other-phone" }));
-    await moved.waitFor((x) => /We could not open your check-in/.test(x)); expect(moved.text()).toMatch(/belongs to another phone/); expect(moved.text()).not.toMatch(/Loading your check-in/);
+    await moved.waitFor((x) => /Your check-in could not be opened/.test(x)); expect(moved.text()).toMatch(/belongs to another phone/); expect(moved.text()).not.toMatch(/Loading your check-in/);
   });
 });
 

@@ -192,7 +192,7 @@ describe("the answer time the pages promise is the one constant", () => {
 });
 
 describe("1.11.1 (audit 2, M-A): data-request mail has a per-game cap per day", () => {
-  const orgMails = () => mails().filter((m) => /A player's data request/.test(m.subject)), ownerMails = () => mails().filter((m) => /Player data request \(/.test(m.subject)), digests = () => mails().filter((m) => /Many data requests/.test(m.subject));
+  const orgMails = () => mails().filter((m) => /A participant's data request/.test(m.subject)), ownerMails = () => mails().filter((m) => /Participant data request \(/.test(m.subject)), digests = () => mails().filter((m) => /Many data requests/.test(m.subject));
   test("with the cap at 3: the first 3 requests of a game on one day mail the organizer AND the owner; the 4th and later are stored and answered the same but send no mail; ONE digest goes to each, with no name, no ticket and no note in it", async () => {
     (env as any).DATAREQ_MAIL_PER_GAME_DAY = "3";
     await game("CAP-1"); const org1 = orgMail;
@@ -239,7 +239,7 @@ describe("1.11.1 (audit 2, M-A): data-request mail has a per-game cap per day", 
 describe("1.11.2 (audit M1): data-request mail is capped for the whole site, per requester network and per organizer address, not only per game", () => {
   const OFF = { DATAREQ_MAIL_PER_GAME_DAY: "0", DATAREQ_MAIL_PER_IP_DAY: "0", DATAREQ_MAIL_PER_RECIPIENT_DAY: "0", DATAREQ_MAIL_PER_DAY: "0" };
   const only = (k: keyof typeof OFF, v: string) => Object.assign(env as any, OFF, { [k]: v });
-  const ownerSends = () => mails().filter((m) => /Player data request \(/.test(m.subject)).length, orgSends = () => mails().filter((m) => /A player's data request/.test(m.subject)).length;
+  const ownerSends = () => mails().filter((m) => /Participant data request \(/.test(m.subject)).length, orgSends = () => mails().filter((m) => /A participant's data request/.test(m.subject)).length;
   const digestsTo = (to: string) => mails().filter((m) => /Many data requests/.test(m.subject) && m.to_addr === to).length;
   const askFrom = (netw: string, id: string, pid: string, device: string, kind = "access", extra: Record<string, unknown> = {}) => call("POST", `/api/z/${id}/datareq`, { pid, device, kind, ...extra }, { "cf-connecting-ip": netw });
   const another = async (h: Record<string, string>, id: string) => { // a further game of the SAME organizer
@@ -259,7 +259,7 @@ describe("1.11.2 (audit M1): data-request mail is capped for the whole site, per
     only("DATAREQ_MAIL_PER_RECIPIENT_DAY", "2");
     const h = await game("RC-1"); const to = orgMail; await another(h, "RC-2"); await another(h, "RC-3"); await another(h, "RC-4");
     let k = 0; for (const id of ["RC-1", "RC-2", "RC-3", "RC-4"]) { k++; await askFrom(`21.0.0.${k}`, id, await joinAs(id, k), dev(k)); }
-    expect(mails().filter((m) => m.to_addr === to && /A player's data request/.test(m.subject)).length).toBe(2);
+    expect(mails().filter((m) => m.to_addr === to && /A participant's data request/.test(m.subject)).length).toBe(2);
     expect(digestsTo(to)).toBe(1); expect(ownerSends()).toBe(4); // the owner's side has its own limits
   });
   test("a third party's address typed in as the organizer e-mail cannot be flooded by changing its spelling (+tag, dots, googlemail): all spellings are one mailbox", async () => {
@@ -267,7 +267,7 @@ describe("1.11.2 (audit M1): data-request mail is capped for the whole site, per
     const spellings = ["victim+a@gmail.com", "v.ictim@gmail.com", "Victim@googlemail.com", "vic.tim+b@gmail.com"]; let k = 0;
     for (const e of spellings) { k++; const id = `AL-${k}`; await game(id, e); await askFrom(`22.0.0.${k}`, id, await joinAs(id, k), dev(k)); }
     const toVictim = mails().filter((m) => /victim|v\.ictim|vic\.tim/i.test(m.to_addr) && /data request/i.test(m.subject)); // (the organizer-key mail of each sign-up is not a data-request mail)
-    expect(toVictim.filter((m) => /A player's data request/.test(m.subject)).length).toBe(1);
+    expect(toVictim.filter((m) => /A participant's data request/.test(m.subject)).length).toBe(1);
     expect(toVictim.length).toBe(2); // one mail about a request, one digest, nothing more
     const other = "somebody.else@gmail.com"; await game("AL-9", other); await askFrom("22.0.0.99", "AL-9", await joinAs("AL-9", 9), dev(9));
     expect(mails().filter((m) => m.to_addr === other && /data request/i.test(m.subject)).length).toBe(1); // a different mailbox is not held back
@@ -292,12 +292,12 @@ describe("1.11.2 (audit M1): data-request mail is capped for the whole site, per
     await ask("TOLD-1", a, dev(1), "access");
     const held = await j(await ask("TOLD-1", b, dev(2), "erasure"));
     expect(held.erased).toBe(true); expect(held.organizerTold).toBe(false); expect(held.message).toBe("Done. Your name and your place were deleted just now."); expect(held.message).not.toMatch(/told|note|organizer/i);
-    expect(mails().filter((m) => /A player's data request/.test(m.subject)).length).toBe(1); // only the first request was mailed one by one
+    expect(mails().filter((m) => /A participant's data request/.test(m.subject)).length).toBe(1); // only the first request was mailed one by one
     Object.assign(env as any, OFF);
     await game("TOLD-2"); const c = await joinAs("TOLD-2", 3);
     const sent = await j(await ask("TOLD-2", c, dev(3), "erasure"));
-    expect(sent.organizerTold).toBe(true); expect(sent.message).toBe("Done. Your name and your place were deleted just now. We sent the organizer a note.");
-    expect(mails().some((m) => m.to_addr === orgMail && /A player's data request/.test(m.subject))).toBe(true);
+    expect(sent.organizerTold).toBe(true); expect(sent.message).toBe("Done. Your name and your place were deleted just now. A note was sent to the organizer.");
+    expect(mails().some((m) => m.to_addr === orgMail && /A participant's data request/.test(m.subject))).toBe(true);
   });
   test("with no organizer address on file the answer does not say the organizer was told", async () => {
     await game("TOLD-3"); const a = await joinAs("TOLD-3", 1);

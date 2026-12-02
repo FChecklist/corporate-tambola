@@ -56,7 +56,7 @@ describe("steps 7 and 8: publish, pay", () => {
     const ph = p.$("#pubPhone") as any; ph.value = "98765 43210"; ph.dispatchEvent(new p.win.Event("input", { bubbles: true }));
     p.click("#pubgo"); await p.waitFor(() => !!p.$("#zcnote"));
     expect(p.$("#zcnote")!.textContent).toMatch(/nothing is due/); expect(p.$("#zcnote")!.textContent).not.toMatch(/pay in step 8/);
-    expect(p.text()).toMatch(/Payment: Rs 0/); expect(p.text()).not.toMatch(/Payment: Paid/);
+    expect(p.text()).toMatch(/Payment: Free up to 10 people/); expect(p.text()).not.toMatch(/Payment: Paid/);
     openStep(p, 8); expect(p.$("#sec8 .zc-say")!.textContent).toBe("Nothing more to pay.");
   });
 
@@ -149,7 +149,7 @@ describe("the payment page", () => {
   test("a game whose payment is still being confirmed shows a calm card, not a second payment form", async () => {
     const o = await organizer(); await make(o, "IP-CONF"); await publish(o, "IP-CONF");
     const p = await payPage(o, "IP-CONF", (win, f) => { if (f === "common.js") answer(win, { "GET /api/z/IP-CONF/cohost": async (real) => json({ ...(await (await real()).json()), payment: { status: "confirming" } }) }); });
-    const t = await p.waitFor((x) => /We are checking your payment/.test(x));
+    const t = await p.waitFor((x) => /Your payment is being checked/.test(x));
     expect(t).toMatch(/Please do not pay again/); expect(p.$("#paygo")).toBeNull(); expect(p.$("#chkpay")).toBeTruthy(); expect(p.$("#payagain")).toBeNull();
     expect(typeof (p.win as any).ctzFocus).toBe("function"); // the guide's "Take me there" buttons lead somewhere on this page too
   });

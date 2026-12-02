@@ -163,7 +163,7 @@ export async function cancelGame(env: PayEnv, e: any, now: number, by: string): 
     "Guests who open the link are told: This game was cancelled by the organizer. Their names and mobile numbers are deleted within 24 hours.",
     credit && e.pack !== 0
       ? `Your game is cancelled. ${credit.expiresMs <= now ? `The credit from your payment of ${rs(credit.amountInr)} lapsed on ${creditLastDay(credit.expiresMs)}, 365 days after the payment, so there is nothing left to use.` : `Your payment of ${rs(credit.amountInr)} stays as credit until ${creditLastDay(credit.expiresMs)}. Use it for your next game.`}${test ? " (This is a TEST game: nothing was really paid.)" : ""}\n\n${NO_REFUND_LINE}${credit.expiresMs <= now ? "" : `\n\nYou can also move this game to a new date until ${creditLastDay(credit.expiresMs)}: open it in your console and choose a new date. Your payment then stays with this game. If you use the credit for another game first, this game can no longer be moved.`}`
-      : e.pack !== 0 ? (demoGame(e) ? "This was a free DEMO GAME, so no money is involved." : "Nothing was paid for this game through this service, so there is no credit.") : "The game had not been paid for, so no money is involved.",
+      : e.pack !== 0 ? (demoGame(e) ? "This was a DEMO GAME (Free up to 10 people), so no money is involved." : "Nothing was paid for this game through this service, so there is no credit.") : "The game had not been paid for, so no money is involved.",
     ...(e.pack === 0 && credit ? [`The credit you had applied to this game (${rs(credit.amountInr)}) is back in your account, valid until ${creditLastDay(credit.expiresMs)}.`] : []),
   ];
   for (const c of made) await db.prepare("UPDATE credit SET mail_created_ms=? WHERE id=? AND mail_created_ms IS NULL").bind(now, c.id).run(); // this mail is the "credit created" mail: one of each per credit
@@ -173,13 +173,13 @@ export async function cancelGame(env: PayEnv, e: any, now: number, by: string): 
 
 /**
  * "Your guests' personal data has been deleted": to the Organizer and the Host(s), at the automatic deletion, with the exact time (IST). Best effort; never blocks the deletion.
- * `didNotStart` = the wording for a game that never began ("Your game did not start. We auto-deleted the guest list at <time>.").
+ * `didNotStart` = the wording for a game that never began ("Your game did not start. The guest list was auto-deleted at <time>.").
  */
 export async function mailDataDeleted(env: PayEnv, e: { id: string; org: string | null; config?: string | null }, now: number, opts: { didNotStart?: boolean } = {}): Promise<void> {
   try {
     let name = e.id; try { name = JSON.parse(e.config ?? "{}").name || e.id; } catch { /* the id */ }
     if (opts.didNotStart) {
-      await mailTeam(env, e.org, e.id, `Your game did not start: ${name}`, [`Your game did not start. We auto-deleted the guest list at ${istStamp(now)}.`, `For the game "${name}" (${e.id}), every guest's name and mobile number was permanently deleted, as promised. The game is now closed: nobody can join or pay for it.`, "Your own details and your settings stay. Open the game and tap Create a new game like this one to start again with the same settings."].join("\n\n"), now);
+      await mailTeam(env, e.org, e.id, `Your game did not start: ${name}`, [`Your game did not start. The guest list was auto-deleted at ${istStamp(now)}.`, `For the game "${name}" (${e.id}), every guest's name and mobile number was permanently deleted, as promised. The game is now closed: nobody can join or pay for it.`, "Your own details and your settings stay. Open the game and tap Create a new game like this one to start again with the same settings."].join("\n\n"), now);
       return;
     }
     const text = [`Your guests' personal data has been deleted.`, `For the game "${name}" (${e.id}), every guest's name and mobile number was permanently deleted on ${istStamp(now)}, as promised.`, "Nothing more is needed from you. The winners record (ticket number, prize, time) stays for your records, as explained in your Terms."].join("\n\n");

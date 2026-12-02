@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "../../..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
-const MARK = `<div class="mark139" lang="hi" aria-hidden="true"><span>१३९</span></div>`;
+const MARK = `<div class="mark139 notranslate" lang="hi" translate="no" aria-hidden="true"><span>१३९</span></div>`;
 const CSS = `.mark139{position:absolute;top:0;left:0;right:0;margin:0;padding:1px 0 0;text-align:center;line-height:1;pointer-events:none;user-select:none;z-index:2147483647;font-family:"Noto Sans Devanagari","Mukta","Nirmala UI","Mangal","Kohinoor Devanagari","Devanagari Sangam MN",sans-serif;font-size:6px;font-weight:700;color:#0B2A6B}
 .mark139 span{display:inline-block;border-bottom:.5px solid #7A1010;padding-bottom:.5px}`;
 const norm = (s: string) => s.replace(/\r\n/g, "\n");
@@ -32,12 +32,33 @@ describe("mark 139: the approved text", () => {
   });
 });
 
+describe("mark 139: Devanagari only, never Latin digits (owner ruling, 2 Dec 2026: the same form as the home site)", () => {
+  const DEV = "१३९"; // the three Devanagari digits one, three, nine
+  const markTexts = (s: string) => [...norm(s).matchAll(/class="mark139[^"]*"[^>]*>\s*<span>([^<]*)<\/span>/g)].map((m) => m[1]!);
+  test("every mark on every static page is the three Devanagari digits, lang hi, first in the body", () => {
+    for (const f of STATIC) { const t = markTexts(read(f)); expect([f, t]).toEqual([f, [DEV]]); }
+  });
+  test("the built pages, the shared source and the style sheet hold no mark with Latin digits", () => {
+    for (const f of [...Object.keys(BUILT), "apps/edge/src/mark139.ts", `${PUB}/app.css`]) for (const t of markTexts(read(f))) expect([f, t]).toEqual([f, DEV]);
+    expect(MARK).toContain(`lang="hi"`); expect(MARK).toContain(`<span>${DEV}</span>`); expect(MARK).not.toMatch(/<span>[^<]*[0-9][^<]*<\/span>/);
+  });
+  test("no picture or text form of the mark uses Latin 139 (svg text, image text)", () => {
+    const svgs = readdirSync(join(ROOT, PUB), { withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".svg")).map((e) => e.name);
+    expect(svgs.length).toBeGreaterThan(0);
+    for (const n of svgs) expect([n, />\s*139\s*</.test(read(`${PUB}/${n}`))]).toEqual([n, false]);
+  });
+  test("the checker catches a Latin mark (planted text)", () => {
+    expect(markTexts('<body><div class="mark139 notranslate" lang="hi" translate="no" aria-hidden="true"><span>139</span></div>')).toEqual(["139"]);
+    expect(markTexts(MARK)).toEqual([DEV]);
+  });
+});
+
 describe("mark 139: every static page", () => {
   test("there are pages to check", () => { expect(STATIC.length).toBeGreaterThan(40); });
   for (const f of STATIC) {
     test(f, () => {
       const s = norm(read(f));
-      expect(count(s, 'class="mark139"')).toBe(1);
+      expect(count(s, 'class="mark139 notranslate"')).toBe(1); expect(count(s, 'class="mark139')).toBe(1);
       expect(count(s, MARK)).toBe(1);
       const body = /<body[^>]*>/.exec(s)![0];
       expect(s).toContain(body + MARK); // first child of <body>
@@ -68,6 +89,99 @@ describe("mark 139: pages built in code", () => {
     expect(found.filter((p) => !(p in BUILT) && !left.has(p))).toEqual([]);
   });
   test("the invoice fragment shown on the payment-done screen (which has its own mark) strips the mark, on both paths", () => {
-    expect(count(read("apps/edge/src/pay.ts"), "mark139")).toBe(2);
+    expect(count(read("apps/edge/src/pay.ts"), 'class="mark139[^"]*"')).toBe(2);
+  });
+});
+
+// ---- 2 Dec 2026, final owner ruling: the mark is a STATIC SYMBOL, only Devanagari, on every product, in e-mails as well as on pages ----
+import { pageHtml, plainToHtml } from "../src/brand";
+import { MARK139_MAIL, withMailMark } from "../src/mark139";
+import { aiLinkMail, coHostLinkMail, draftReminderMail, helpDeskPublishedMail, hostLinkMail, newUseAlertMail, signInMail } from "../src/mails";
+
+const ZEROS = [0x30, 0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50, 0xff10]; // Latin, Arabic-Indic, Persian, Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam, Thai, full-width
+const triple = (z: number) => String.fromCodePoint(z + 1, z + 3, z + 9);
+const DEVA = triple(0x966), OTHERS = ZEROS.filter((z) => z !== 0x966).map(triple); // the only allowed form, and every other way of writing the same three digits
+/** The text inside the mark of an e-mail or a page. */
+const marks = (s: string) => [...norm(s).matchAll(/class="(?:mark139|notranslate)[^"]*"[^>]*>\s*<span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]!);
+const mailMarkOk = (html: string): boolean => {
+  const i = html.indexOf(DEVA); if (i < 0) return false;
+  const tag = html.slice(Math.max(0, html.lastIndexOf("<div", i)), i);
+  return tag.includes('translate="no"') && tag.includes('class="notranslate"') && tag.includes('lang="hi"') && /text-align:center/.test(tag) && /font-size:6px/.test(tag) && html.slice(0, html.lastIndexOf("<div", i)).indexOf('data-brand="header"') < 0 && OTHERS.every((o) => !html.includes(o));
+};
+
+describe("mark 139: the e-mail templates (final owner ruling, 2 Dec 2026)", () => {
+  const O = "https://housie.corporatetambola.com";
+  const MAILS: [string, string][] = [
+    ["pageHtml (the wrapper every e-mail uses)", pageHtml("t", "<tr><td>x</td></tr>", O)],
+    ["plainToHtml (reminders, invoice, report notes)", plainToHtml("t", "Hello there", O)],
+    ["signInMail", signInMail(O, "123456", "tok").html],
+    ["aiLinkMail", aiLinkMail(O, "ctk_abc", "start", Date.now() + 86_400_000).html],
+    ["coHostLinkMail", coHostLinkMail(O, "ctk_abc", "boss@acme.com", Date.now() + 86_400_000).html],
+    ["hostLinkMail", hostLinkMail(O, "ctk_abc", "Asha", "EV1").html],
+    ["helpDeskPublishedMail", helpDeskPublishedMail(O, { eid: "EV1", aiHostKey: "ctk_abc", expiresMs: Date.now() + 86_400_000 }).html],
+    ["newUseAlertMail", newUseAlertMail({ when: "now", country: "India", program: "x", kind: "AI", origin: O }).html],
+    ["draftReminderMail", draftReminderMail(O, { eid: "EV1", hours: 24, startMs: Date.now() + 86_400_000 }).html],
+  ];
+  for (const [name, html] of MAILS) {
+    test(name, () => {
+      expect(count(html, DEVA)).toBe(1);
+      expect(mailMarkOk(html)).toBe(true);
+      expect(html.indexOf(MARK139_MAIL)).toBeGreaterThan(-1);
+      expect(html.indexOf(MARK139_MAIL)).toBeLessThan(html.indexOf('data-brand="header"')); // at the very top, above the header row
+    });
+  }
+  test("a mail whose builder skipped the wrapper still gets the mark when it is sent (safety net), and is not marked twice", () => {
+    const bare = "<html><body><p>Hi</p></body></html>";
+    expect(mailMarkOk(withMailMark(bare))).toBe(true); expect(count(withMailMark(bare), DEVA)).toBe(1);
+    expect(count(withMailMark(withMailMark(bare)), DEVA)).toBe(1);
+    expect(mailMarkOk(withMailMark("<p>no body tag</p>"))).toBe(true);
+  });
+  test("the report e-mail and every send path carry the mark in the source", () => {
+    const r = norm(read("apps/edge/src/report-email.ts")); expect(count(r, "${MARK139_MAIL}")).toBe(1); expect(r).toContain('from "./mark139"');
+    const b = norm(read("apps/edge/src/brand.ts")); expect(count(b, "${MARK139_MAIL}")).toBe(1);
+    const p = norm(read("apps/edge/src/pay.ts")); expect(count(p, "withMailMark(")).toBe(2); // sendMail and sendReportMail
+  });
+  test("the checker itself fails a mail with no mark, with Latin digits and with another script (planted strings)", () => {
+    expect(mailMarkOk("<body><div>nothing</div></body>")).toBe(false);
+    expect(mailMarkOk(MARK139_MAIL.replace(DEVA, "139"))).toBe(false);
+    for (const o of OTHERS) expect(mailMarkOk(MARK139_MAIL + o)).toBe(false);
+    expect(mailMarkOk(MARK139_MAIL.replace('translate="no"', ""))).toBe(false);
+    expect(mailMarkOk(MARK139_MAIL.replace(' class="notranslate"', ""))).toBe(false);
+    expect(mailMarkOk(MARK139_MAIL)).toBe(true);
+  });
+});
+
+describe("mark 139: only Devanagari, in no other script, on every page and mail; never in a language file", () => {
+  test("no page, built page, e-mail template or style sheet writes the mark in Latin or in another script", () => {
+    for (const f of [...STATIC, ...Object.keys(BUILT), "apps/edge/src/mark139.ts", "apps/edge/src/brand.ts", "apps/edge/src/report-email.ts", `${PUB}/app.css`]) {
+      for (const t of marks(read(f))) expect([f, t]).toEqual([f, DEVA]);
+      const body = read(f).replace(/<\/?[a-z][^>]*>/gi, " ");
+      for (const o of OTHERS) expect([f, body.includes(`>${o}<`)]).toEqual([f, false]);
+    }
+  });
+  test("every page mark carries translate=no, class notranslate and lang hi", () => {
+    for (const f of STATIC) { const s = norm(read(f)); expect([f, s.includes('class="mark139 notranslate" lang="hi" translate="no"')]).toEqual([f, true]); }
+  });
+  test("the mark appears in no translation or dictionary file, in any script, and the language walker leaves fixed symbols alone", () => {
+    const dir = `${PUB}/lang`; const langs = readdirSync(join(ROOT, dir)).filter((n) => n.endsWith(".js"));
+    expect(langs.length).toBeGreaterThanOrEqual(2);
+    for (const n of langs) {
+      const s = read(`${dir}/${n}`);
+      expect([n, s.includes(DEVA)]).toEqual([n, false]);
+      for (const m of s.matchAll(/"((?:[^"\\]|\\.)*)"/g)) { const v = m[1]!.trim(); expect([n, v, v === "139" || OTHERS.includes(v)]).toEqual([n, v, false]); }
+    }
+    const ui = read(`${dir}/ui.js`); expect(ui).toContain('getAttribute("translate") === "no"'); expect(ui).toContain('classList.contains("notranslate")');
+  });
+  test("the language walker really skips a fixed symbol (run with a tiny fake page)", () => {
+    const calls: string[] = []; // a text node inside translate="no" must not be handed to the dictionary
+    const src = read(`${PUB}/lang/ui.js`);
+    const mk = (nodeName: string, attrs: Record<string, string>, parent: any, nodeType = 1) => ({ nodeType, nodeName, parentNode: parent, getAttribute: (a: string) => attrs[a] ?? null, hasAttribute: (a: string) => a in attrs, classList: { contains: (c: string) => (attrs.class ?? "").split(" ").includes(c) }, firstChild: null as any, nextSibling: null as any, nodeValue: "" as string });
+    const body = mk("BODY", {}, null); const div = mk("DIV", { translate: "no", class: "mark139 notranslate" }, body); const txt: any = mk("#text", {}, div, 3); txt.nodeValue = "Hello"; div.firstChild = txt; body.firstChild = div;
+    const other: any = mk("P", {}, body); const t2: any = mk("#text", {}, other, 3); t2.nodeValue = "Hello"; other.firstChild = t2; div.nextSibling = other;
+    const w: any = { localStorage: { getItem: () => "xx", setItem() {} }, document: { documentElement: {}, body, readyState: "complete", addEventListener() {} }, location: { reload() {} }, MutationObserver: undefined };
+    w.window = w; new Function("window", "document", "localStorage", "location", "MutationObserver", src)(w, w.document, w.localStorage, w.location, undefined);
+    w.CTLang.add("xx", "Test", { ui: { Hello: "Namaste" } }); w.CTLang.apply(body);
+    calls.push(txt.nodeValue, t2.nodeValue);
+    expect(calls).toEqual(["Hello", "Namaste"]); // the plain text changed, the fixed symbol's text did not
   });
 });

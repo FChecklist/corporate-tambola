@@ -55,7 +55,7 @@ export function aiLinkMail(origin: string, key: string, why: "start" | "replace"
   const { text, html } = shell({
     origin, warning: AI_WARNING,
     title: why === "replace" ? "Your NEW personal AI work link" : why === "fresh" ? "Your fresh personal AI work link" : "Your personal AI work link",
-    intro: why === "replace" ? "New link below. Every older link stopped at once." : "A free AI assistant can do the work for you.",
+    intro: why === "replace" ? "New link below. Every older link stopped at once." : "An AI assistant can do the work for you.",
     expiry: `THIS LINK WORKS FOR 24 HOURS ONLY (until ${istStamp(expiresMs)}). ${FRESH}`,
     button: { label: "Show my AI work link", url: `${origin}/ai-link.html`, note: "Sign in with your 6-digit code. It always gives a fresh link." },
     pasteLabel: "COPY THIS BOX",
@@ -73,7 +73,7 @@ export function coHostLinkMail(origin: string, key: string, owner: string, expir
   const { text, html } = shell({
     origin, warning: HOST_WARNING,
     title: "A Host AI work link",
-    intro: `For the Corporate Housie (Tambola) engagements of ${owner}. Watch and announce only. Give it to your Host by pasting the box. Do not forward this email.`,
+    intro: `For the Corporate Housie (Tambola) games of ${owner}. Watch and announce only. Give it to your Host by pasting the box. Do not forward this email.`,
     expiry: `THIS HOST LINK WORKS FOR 24 HOURS ONLY (until ${istStamp(expiresMs)}).`,
     button: { label: "Open my console", url: `${origin}/zc.html`, note: "Your lasting Host link is in your console." },
     pasteLabel: "YOUR HOST PASTES THIS INTO AN AI CHAT",
@@ -153,10 +153,10 @@ export function draftReminderMail(origin: string, o: { eid: string; hours: 24 | 
   const text = [
     `Your game ${o.eid} starts in ${when}: ${istStamp(o.startMs)}.`, "",
     "It is not published yet: it is still a draft. Nobody can see it or join it until you publish it.", "",
-    "What to do:", "1. Open your console: " + `${origin}/zc.html?e=${encodeURIComponent(o.eid)}`, "2. Go to step 7, Check and publish.", "3. Press Publish. Publishing is free.", "",
+    "What to do:", "1. Open your console: " + `${origin}/zc.html?e=${encodeURIComponent(o.eid)}`, "2. Go to step 7, Check and publish.", "3. Press Publish.", "",
     o.hours === 24 ? "Then send the guest link to your people. If the game is not for this date, you can change the date in step 1." : "If you publish now, send the guest link at once. If you do not want this game, you can simply ignore this e-mail. This is the only reminder.", "",
   ].join("\n") + "\n\n" + footerText(origin) + "\n";
   const html = pageHtml("Your game is not published yet", `<tr><td style="padding:20px 22px 4px;"><h1 style="margin:0;font-size:24px;line-height:1.25;color:#0B3D91;">Your game ${esc(o.eid)} is not published yet</h1><p style="margin:10px 0 0;font-size:15px;line-height:1.5;">It starts in ${when}: ${esc(istStamp(o.startMs))}. It is still a draft. Nobody can see it or join it until you publish it.</p></td></tr>
-<tr><td style="padding:12px 22px 20px;font-size:15px;line-height:1.5;"><p style="margin:0 0 8px;">Open your console, go to step 7, Check and publish, and press Publish. Publishing is free.</p><a href="${esc(origin + "/zc.html?e=" + encodeURIComponent(o.eid))}" style="display:inline-block;background:#E0B872;color:#0B3D91;font-weight:700;font-size:16px;text-decoration:none;padding:12px 22px;border-radius:8px;">Open my console</a></td></tr>`, origin);
+<tr><td style="padding:12px 22px 20px;font-size:15px;line-height:1.5;"><p style="margin:0 0 8px;">Open your console, go to step 7, Check and publish, and press Publish.</p><a href="${esc(origin + "/zc.html?e=" + encodeURIComponent(o.eid))}" style="display:inline-block;background:#E0B872;color:#0B3D91;font-weight:700;font-size:16px;text-decoration:none;padding:12px 22px;border-radius:8px;">Open my console</a></td></tr>`, origin);
   return { subject: `Your game ${o.eid} is not published yet: it starts in ${when}`, text, html };
 }

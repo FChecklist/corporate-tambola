@@ -150,12 +150,12 @@ export async function noteProviderQuota(db: D1, now: number): Promise<void> {
   try {
     await db.prepare("INSERT INTO kv(k,v) VALUES('mail_quota_seen',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(now)).run();
     const month = dayOf(now).slice(0, 7), claim = await db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`mailalert/critical/${month}`, JSON.stringify({ at: new Date(now).toISOString(), by: "provider" })).run();
-    if ((claim.meta?.changes ?? 0) > 0) console.warn(`[mail-alert] CRITICAL: the mail provider answered that its monthly quota is used up (our own counter may show less: it counts only since this code ran). Transactional mail goes by the Cloudflare route when it is set; bulk mail waits.`);
+    if ((claim.meta?.changes ?? 0) > 0) console.warn(`[mail-alert] CRITICAL: the mail provider answered that its monthly quota is used up (the counter here may show less: it counts only since this code ran). Transactional mail goes by the Cloudflare route when it is set; bulk mail waits.`);
   } catch { /* an alert must never stop a mail */ }
 }
 /** The words an organizer sees on the payment-done screens when the main mail service cannot take mail. Plain, true, no provider name, no numbers. It does not say WHICH limit (a day's or the month's): both mean the same thing for the reader, and a daily answer must not be called monthly (1.11.1, audit 1 Low 1). */
-export const ORGANIZER_NOTE_BACKUP = "Our main e-mail service has reached its sending limit for now, so your e-mails now go by our backup route. They can arrive a few minutes later than usual and may land in Spam, so please look there too. Your payment is not affected.";
-export const ORGANIZER_NOTE_LATE = "Our e-mail service has reached its sending limit for now and our backup route is not switched on, so your invoice e-mail can arrive late. We keep trying every few minutes. Please keep the organizer key shown on this screen: an e-mail that has to wait does not carry the key. You can always sign in later with an e-mailed code. Your payment is not affected.";
+export const ORGANIZER_NOTE_BACKUP = "The main e-mail service has reached its sending limit for now, so your e-mails now go by the backup route. They can arrive a few minutes later than usual and may land in Spam, so please look there too. Your payment is not affected.";
+export const ORGANIZER_NOTE_LATE = "The e-mail service has reached its sending limit for now and the backup route is not switched on, so your invoice e-mail can arrive late. Sending is tried again every few minutes. Please keep the organizer key shown on this screen: an e-mail that has to wait does not carry the key. You can always sign in later with an e-mailed code. Your payment is not affected.";
 
 // ------------------------------------------------------------------------------------------------ what the provider tells us, per mail
 export async function recordSent(db: D1, now: number, ref: string, toHash: string, subject: string, lane: MailLane): Promise<void> {
@@ -260,7 +260,7 @@ export type MailTurn = "send" | "digest" | "hold";
 function turnOf(scopes: { n: number; cap: number; what: string }[]): MailTurn {
   for (const s of scopes) {
     if (s.cap === 0 || s.n === 0 || s.n <= s.cap) continue;
-    if (s.n === s.cap + 1) { console.warn(`[mail-alert] ${s.what} passed ${s.cap} player data-request mails in one day: one digest is sent, the rest are stored and not mailed (numbers only).`); return "digest"; }
+    if (s.n === s.cap + 1) { console.warn(`[mail-alert] ${s.what} passed ${s.cap} participant data-request mails in one day: one digest is sent, the rest are stored and not mailed (numbers only).`); return "digest"; }
     return "hold";
   }
   return "send";

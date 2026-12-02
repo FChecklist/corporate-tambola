@@ -84,9 +84,9 @@ export async function cloneGame(env: Env, e: any, b: any, now: number, origin: s
   }
   let cfg: any = {}; try { cfg = e.config ? JSON.parse(e.config) : {}; } catch { cfg = {}; }
   const copied = [
-    "Occasion and name", "Number of players", "Tickets for each person", "Gap between numbers", "Who can join", "Co-host limit",
+    "Occasion and name", "Number of participants", "Tickets for each person", "Gap between numbers", "Who can join", "Co-host limit",
     ...(cfg.rounds ? ["Rounds"] : []), ...(cfg.invites ? ["Guest invites"] : []), ...(Array.isArray(cfg.rewards) && cfg.rewards.length ? ["Prizes (all houses and their texts)"] : []),
-    ...(cfg.brand ? ["Brand strip"] : []), ...((cfg.breaks?.length || cfg.opening || cfg.closing) ? ["Brand moments and lucky draw"] : []), ...(keepDemo ? ["Demo game (free, up to 10 people)"] : []),
+    ...(cfg.brand ? ["Brand strip"] : []), ...((cfg.breaks?.length || cfg.opening || cfg.closing) ? ["Brand moments and lucky draw"] : []), ...(keepDemo ? ["Demo game (Free up to 10 people)"] : []),
   ];
   return json({ ok: true, id, openUrl: `${origin}/zc.html?e=${id}`, copied, peopleCopied, ...(peopleNote ? { peopleNote } : {}), needsStart: pending, startRound: sr, from: e.id, ...(keepDemo ? { demo: true } : {}), ...(wasDemo && !keepDemo ? { fromDemo: true } : {}),
     message: wasDemo && !keepDemo ? "Your new real game is ready to check. It is not a demo: pick the date and time and the number of people, then publish and pay. Nothing is paid or published yet." : "Your new game is ready to check. Pick the date and time, then publish. This is a new game. Nothing is paid or published yet." });

@@ -79,7 +79,7 @@ describe("the guided path, followed like an outside AI", () => {
     t = await pick(t, /Diwali party/); expect(t).toMatch(/How many people at most/); expect(t).toMatch(/Rs 2,399 \(about USD/); // price from the software's own list
     t = await pick(t, /Up to 250/); expect(t).toMatch(/recommended choices/);
     t = await pick(t, /2 tickets/); expect(t).toMatch(/2 tickets per person/); // a toggle: same screen, changed
-    t = await pick(t, /Looks good/); expect(t).toMatch(/Which prizes/); expect(t).toMatch(/naming prizes is the one change I make for you without a ready link/); // prize names are free text: the sanctioned exception, said plainly
+    t = await pick(t, /Looks good/); expect(t).toMatch(/Which prizes/); expect(t).toMatch(/naming prizes is the one change I make for you without a ready link/); // prize names are plain text: the sanctioned exception, said plainly
     t = await pick(t, /^Classic/); expect(t).toMatch(/How many Full House winners/);
     t = await pick(t, /^1 Full House winner$/); expect(t).toMatch(/How many winners for each line prize/);
     t = await pick(t, /^1 winner for each line/); expect(t).toMatch(/brand moment/); expect(t).toMatch(/speak live/); expect(t).toMatch(/after number 45/);
@@ -115,7 +115,7 @@ describe("the guided path, followed like an outside AI", () => {
     let t = (await open(`${o.base}/go/new`)).text; t = await pick(t, /^Tomorrow/); t = await pick(t, /^4 pm/); t = await pick(t, /Diwali/); t = await pick(t, /Up to 100/); t = await pick(t, /Looks good/); t = await pick(t, /^Classic/); t = await pick(t, /^1 Full House winner$/); t = await pick(t, /^1 winner for each line/); t = await pick(t, /No brand moment/); await pick(t, /Yes, save/);
     const start = (await open(`${o.base}/go`)).text;
     let g = await pick(start, /Change a game that has not started/); expect(g).toMatch(/DIWALI-1002/); expect(g).toMatch(/\(draft\)/);
-    g = await pick(g, /DIWALI-1002/); expect(g).toMatch(/Game DIWALI-1002: draft/); expect(g).toMatch(/Publish \(free\)/);
+    g = await pick(g, /DIWALI-1002/); expect(g).toMatch(/Game DIWALI-1002: draft/); expect(g).toMatch(/Publish: the organizer taps/);
     const menu = g; expect(menu).not.toMatch(/Send a message to every guest/); // nobody can see a draft
     expect(choicesOf(menu).find((c) => /Delete all guest data/.test(c.label))!.url).toBe(`${ORIGIN}/zc.html?e=DIWALI-1002&do=erase`);
     expect(choicesOf(menu).find((c) => /Pause or stop/.test(c.label))!.url).toBe(`${ORIGIN}/zc.html?e=DIWALI-1002&do=pause`);

@@ -351,7 +351,7 @@ describe("boosters", () => {
   test("boosters off: nobody can use one", () => {
     const h = make({ luckyDraws: 1, boostersAllowed: false, momentsMode: "manual" });
     const [a] = join(h, 2); a!.boosters.joker = 1; h.eng.start();
-    expect(h.eng.useJoker(a!.id, "A", [])).toContain("not part of this engagement");
+    expect(h.eng.useJoker(a!.id, "A", [])).toContain("not part of this game");
   });
   test("Extra ticket: one more ticket in the next round only", () => {
     const h = make({ rounds: 3, momentsMode: "manual" }, { rewards: makeRewardLines([{ pattern: "top", texts: ["T"] }]) });

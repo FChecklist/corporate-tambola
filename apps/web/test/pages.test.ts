@@ -144,9 +144,9 @@ describe("console (organizer page)", () => {
   test("UC-54 draft: the organizer publishes (free) after confirming email and mobile, then sees the payment-due card and the share link", async () => {
     const o = await organizer(); await make(o, "UI-DRAFT");
     const p = await consolePage(o, "UI-DRAFT");
-    await p.waitFor((x) => /Hello\. Let us start/.test(x)); openStep(p, 7);
-    await p.waitFor((x) => /Publish \(free\)/.test(x));
-    expect(p.text()).toMatch(/publishing is free/i);
+    await p.waitFor((x) => /Hello\. First, the basics/.test(x)); openStep(p, 7);
+    await p.waitFor((x) => /Publish my game/.test(x));
+    expect(p.text()).toMatch(/You pay before the start time/);
     p.click("#publishopen"); if (p.$("#pubanyway")) p.click("#pubanyway"); /* WP-04 TA12: blank prizes ask once more */
     await p.waitFor((x) => /Confirm and publish/.test(x));
     expect((p.$("#pubEmail") as any).value).toBe("boss@acme.com"); // prefilled, editable
@@ -213,7 +213,7 @@ describe("console (organizer page)", () => {
   const TEN = ["Date and time of the game", "Number of participants", "Set Prizes", "Set Brand Moments", "Make hosts and co-hosts", "Invite and Share links", "Check and publish", "Pay", "Game day", "After the game"];
   test("an Organizer sees all ten steps in order, one open at a time, with a hint on every step and Save and continue", async () => {
     const o = await organizer(); await make(o, "UI-TEN");
-    const p = await consolePage(o, "UI-TEN"); await p.waitFor((x) => /Hello\. Let us start/.test(x));
+    const p = await consolePage(o, "UI-TEN"); await p.waitFor((x) => /Hello\. First, the basics/.test(x));
     expect(sections(p)).toEqual(TEN);
     expect(p.win.document.querySelectorAll(".zc-secb").length - 1).toBe(1); // one step body is open (the other .zc-secb is the Help box)
     expect(p.$('[data-save="1"]')!.textContent).toBe("Save and continue");
@@ -312,7 +312,7 @@ describe("console (organizer page)", () => {
     const p = await consolePage(o, "UI-PRZ"); await p.waitFor((x) => /Hello/.test(x)); openStep(p, 3);
     const chipsOf = (pp: Page, h: string) => Array.from(pp.win.document.querySelectorAll(`[data-ck="hs.${h}.pt"]`)).map((b: any) => b.textContent);
     expect(chipsOf(p, "early5")).toEqual(["Gift voucher", "Cash prize", "Gift hamper", "Smartphone", "Smart watch", "Earbuds or headphones", "Tablet or laptop", "Holiday or weekend stay", "Dinner or restaurant voucher", "Movie tickets", "Extra day off", "Something else", "I will decide later", "No prize"]);
-    expect(p.text()).toMatch(/Fine\. We will remind you before you publish\./); // the default is "decide later"
+    expect(p.text()).toMatch(/Fine\. You will be reminded before you publish\./); // the default is "decide later"
     p.click('[data-ck="hs.early5.pt"][data-v="voucher"]'); expect(p.$("#f-hs-early5-pd")).toBeTruthy(); setField(p, "#f-hs-early5-pd", "1000");
     p.click('[data-ph="top"]'); p.click('[data-ck="hs.top.pt"][data-v="none"]'); expect(p.text()).toMatch(/The ticket shows "No prize"\. The winner is still announced\./);
     p.click('[data-ck="hs.top.n"][data-v="2"]');
@@ -365,8 +365,8 @@ describe("console (organizer page)", () => {
   test("How it plays: the Organizer can type their own number of players; it is saved exactly, and nonsense is refused politely", async () => {
     const o = await organizer(); await make(o, "UI-OWN");
     const p = await consolePage(o, "UI-OWN"); await p.waitFor((x) => /Hello/.test(x)); openStep(p, 2);
-    setField(p, "#f-cap", "0"); p.click('[data-save="2"]'); await p.waitFor((x) => /give the number of players/.test(x));
-    setField(p, "#f-cap", "20000"); p.click('[data-save="2"]'); await p.waitFor((x) => /more than 10,000 players/.test(x));
+    setField(p, "#f-cap", "0"); p.click('[data-save="2"]'); await p.waitFor((x) => /give the number of participants/.test(x));
+    setField(p, "#f-cap", "20000"); p.click('[data-save="2"]'); await p.waitFor((x) => /more than 10,000 participants/.test(x));
     setField(p, "#f-cap", "180"); p.click('[data-save="2"]'); await p.waitFor((x) => /Saved\./.test(x));
     expect((await o.json(await o.api("GET", "/api/z/UI-OWN/info", undefined, o.aiKey))).cap).toBe(180);
   });
@@ -522,7 +522,7 @@ describe("phone page", () => {
   test("the join page has the notice line (no Terms boxes), and a small Privacy Policy link to the privacy section of the legal page", async () => {
     const o = await organizer(); await make(o, "UI-PRIV"); await publish(o, "UI-PRIV");
     const p = await phone(o, "UI-PRIV"); await p.waitFor((x) => /Join the game/.test(x));
-    quietPrivacy(p.win.document); expect(p.$("#go")).toBeTruthy(); expect(p.win.document.body.textContent).toContain("Players are 18 or older."); expect(p.win.document.querySelectorAll(".spriv").length).toBe(2);
+    quietPrivacy(p.win.document); expect(p.$("#go")).toBeTruthy(); expect(p.win.document.body.textContent).toContain("Participants are 18 or older."); expect(p.win.document.querySelectorAll(".spriv").length).toBe(2);
     for (const f of ["z.css", "app.css"]) expect(readFileSync(new URL("../public/" + f, import.meta.url), "utf8")).toMatch(/.spriv{[^}]*font-size:12px[^}]*font-weight:400/);
     expect(readFileSync(new URL("../public/terms.html", import.meta.url), "utf8")).toContain('id="privacy"');
   });
@@ -543,7 +543,7 @@ describe("phone page", () => {
     expect(secs(before)).toBeGreaterThan(3000); expect(secs(before)).toBeLessThanOrEqual(3600); // about an hour to go
     o.world.now = roundMs(rt.scheduledRound) + 5_000; rt.syncedAtMono = -Infinity; // the exact time arrives (plus a moment)
     const setup = await p.waitFor((x) => /Your game is setting up/.test(x));
-    expect(setup).toMatch(/We are waiting 2 minutes more for everyone to join/); expect(setup).toMatch(/\d\d:\d\d:\d\d/); expect(setup).not.toMatch(/Starting in\s*\d\d:/);
+    expect(setup).toMatch(/The game waits 2 minutes more for everyone to join/); expect(setup).toMatch(/\d\d:\d\d:\d\d/); expect(setup).not.toMatch(/Starting in\s*\d\d:/);
     expect(rt.view().log.length).toBe(0); // no number yet
     o.world.now = roundMs(rt.scheduledRound) + 125_000; rt.syncedAtMono = -Infinity; // 2 minutes after the time given
     await p.waitFor(() => rt.view().log.length >= 1);
@@ -629,7 +629,7 @@ describe("winners, the end, and break media on the phone", () => {
     await p.waitFor((x) => /Your prizes/.test(x)); // it stays after the overlay is gone
     await playTo(1000, () => rt.phase === "ended"); // on to the end, claiming as the numbers come
     const end = await p.waitFor((x) => /Game complete/.test(x), 30000);
-    expect(end).toMatch(/Thank you for joining our extended family of Corporate Housie \(Tambola\)/); expect(end).toMatch(/Share with friends and colleagues/); expect(end).toMatch(/Voucher 5000/);
+    expect(end).toMatch(/Thank you for joining the extended family of Corporate Housie \(Tambola\)/); expect(end).toMatch(/Share with friends and colleagues/); expect(end).toMatch(/Voucher 5000/);
     expect(doc.getElementById("shr")).toBeTruthy();
     expect(rt.view().endedByPrizes).toBe(true); expect(rt.view().log.length).toBeLessThan(90); // it ended on the prizes, not on the last number
     await until(() => (o.world.raw.query("SELECT COUNT(*) c FROM winner WHERE src='phones'").get() as any).c >= 3 && (o.world.raw.query("SELECT COUNT(*) c FROM overvote").get() as any).c >= 1); // the phone told our store about its wins and that the game is over
@@ -748,16 +748,16 @@ describe("Refer & Earn page", () => {
     const o = await organizer();
     const p = await page(o, "/", "index.html", ["common.js", "site.js"], {});
     p.click("#payBtn"); await new Promise((r) => setTimeout(r, 200));
-    const t = (p.$("#sheet") as any).textContent as string; expect(t).toMatch(/Create your engagement/);
-    expect(t).toContain("Build it and publish it free."); expect(t).not.toMatch(/Pay (only )?before it starts/); expect(t).toMatch(/For the organizer or host/);
-    for (const b of ["Play a video or audio message between numbers", "Set several prizes, and add a lucky draw", "A closed-group corporate tambola (housie)", "Every ticket is unique: no two can ever match", "Each participant gets their own ticket", "A free AI assistant sets it up for you", "Participants never pay. You provide the rewards", "All participant data is deleted within 24 hours of the game ending", "Built for DPDP Act, GDPR and US privacy laws"]) expect(t).toContain(b);
+    const t = (p.$("#sheet") as any).textContent as string; expect(t).toMatch(/Create your game/);
+    expect(t).toContain("Build it and publish it before you pay."); expect(t).not.toMatch(/Pay (only )?before it starts/); expect(t).toMatch(/For the organizer or host/);
+    for (const b of ["Play a video or audio message between numbers", "Set several prizes, and add a lucky draw", "A closed-group corporate tambola (housie)", "Every ticket is unique: no two can ever match", "Each participant gets their own ticket", "An AI assistant sets it up for you", "Participants never pay. You provide the rewards", "All participant data is deleted within 24 hours of the game ending", "Built for DPDP Act, GDPR and US privacy laws"]) expect(t).toContain(b);
     expect(p.win.document.querySelectorAll(".bgrid li").length).toBe(9); expect(p.win.document.querySelectorAll(".bgrid .bico svg").length).toBe(9); for (const li of p.win.document.querySelectorAll(".bgrid li")) expect(li.textContent.trim().split(/s+/).length).toBeLessThanOrEqual(13); // one short line each
-    expect(t).toContain("Free to build and publish. No password."); expect(t).toContain("Your console opens at once. We use your email for your invoice and to sign you in later.");
+    expect(t).toContain("No password."); expect(t).toContain("Your console opens at once. Your email is used for your invoice and to sign you in later.");
     expect(t).not.toMatch(/work email/i); expect(t.split(/s+/).length).toBeLessThan(150);
     const f = p.$("#fMail") as any; expect(p.win.document.querySelector('label[for="fMail"]').textContent).toBe("Your email");
     expect(f.getAttribute("type")).toBe("email"); expect(f.getAttribute("inputmode")).toBe("email"); expect(f.getAttribute("autocomplete")).toBe("email"); expect(f.getAttribute("placeholder")).toBe("your e-mail");
     expect(p.win.document.querySelector(".sheet .sbrand")!.getAttribute("aria-label")).toBe("Corporate Housie (Tambola)"); expect(p.win.document.querySelector(".sheethead .rolepill")).toBeTruthy();
-    expect((p.$("#frGo") as any).textContent).toMatch(/^s*Create my engagement/);
+    expect((p.$("#frGo") as any).textContent).toMatch(/^s*Create my game/);
     p.win.document.dispatchEvent(new p.win.KeyboardEvent("keydown", { key: "Escape" })); await new Promise((r) => setTimeout(r, 50));
     { const sh = p.win.document.getElementById("sheet")!; const l = [...sh.querySelectorAll(".spriv a")] as any[]; expect(l.map((x) => x.getAttribute("href"))).toEqual(["/terms.html", "/legal.html#privacy"]); expect(sh.querySelector(".spriv")!.textContent).toBe("Read the Terms and the Privacy & Data Policy before you tick the box."); for (const x of l) { expect(x.getAttribute("target")).toBe("_blank"); expect(x.getAttribute("rel")).toBe("noopener"); } expect(sh.querySelectorAll('input[type="checkbox"]').length).toBe(0); /* no tick-boxes since 1 Nov 2026 */ }
     expect(p.win.document.getElementById("modal").classList.contains("hidden")).toBe(true);
@@ -989,7 +989,7 @@ describe("the console for an AI that works in the browser", () => {
   test("a hand-over link from the AI opens the exact card and outlines the one button; nothing is pressed for the organizer", async () => {
     const o = await organizer(); await make(o, "UI-ACT1");
     const pub = await consolePage(o, "UI-ACT1"); // the normal page first, for comparison
-    await pub.waitFor((x) => /Hello/.test(x)); openStep(pub, 7); await pub.waitFor((x) => /Publish my game, free/.test(x)); expect(pub.text()).not.toMatch(/brought you here/);
+    await pub.waitFor((x) => /Hello/.test(x)); openStep(pub, 7); await pub.waitFor((x) => /Publish my game/.test(x)); expect(pub.text()).not.toMatch(/brought you here/);
     const a = await page(o, `/zc?e=UI-ACT1&do=publish`, "zc.html", ZC_SCRIPTS, { "ctz-org": o.token, "ctz-email": "boss@acme.com" });
     await a.waitFor((x) => /Your helper tool brought you here/.test(x)); expect(a.text()).not.toMatch(/\bAI\b/);
     expect(a.text()).toMatch(/Confirm and publish/); expect(a.$("#pubEmail")).toBeTruthy(); // the card is already open
@@ -1403,7 +1403,7 @@ describe("console phase 2: wording fixes, My people, waiting room, remove, play 
 
   test("Send my play link when the server does not know the mobile yet: the console asks for it, then sends it to the server and opens the WhatsApp link", async () => {
     const o = await organizer(); await make(o, "UI-NEEDP"); await publish(o, "UI-NEEDP"); let n = 0; const bodies: any[] = [];
-    const w = spy({ "POST /api/z/UI-NEEDP/people/me": (_m, b) => { bodies.push(b); return ++n === 1 ? { status: 400, body: { error: "We need your mobile number to make your play link.", code: "need-phone" } } : { person: { link: "https://x.test/j/abc", waLink: "https://wa.me/919876543219?text=hi" }, role: "organizer", joined: false }; } });
+    const w = spy({ "POST /api/z/UI-NEEDP/people/me": (_m, b) => { bodies.push(b); return ++n === 1 ? { status: 400, body: { error: "A mobile number is needed to make your play link.", code: "need-phone" } } : { person: { link: "https://x.test/j/abc", waLink: "https://wa.me/919876543219?text=hi" }, role: "organizer", joined: false }; } });
     const p = await ready(o, "UI-NEEDP", w); await myPeople(p); let opened = ""; p.win.open = (u: string) => { opened = u; return null; };
     p.click("#sendmine"); await p.waitFor((x) => /Type your own mobile number, then press the button again/.test(x)); expect(p.$("#myph")).toBeTruthy(); expect(opened).toBe("");
     setField(p, "#myph", "98765 43219"); p.click("#sendmine"); await p.waitFor(() => !!opened); expect(opened).toBe("https://wa.me/919876543219?text=hi"); expect(bodies).toEqual([{}, { phone: "98765 43219" }]);
@@ -1425,7 +1425,7 @@ describe("console phase 2: wording fixes, My people, waiting room, remove, play 
     setField(p, "#hostlabel", "Meena"); setField(p, "#hostphone", "98765 43210"); p.click("#hostadd"); await p.waitFor((x) => /Send their link on WhatsApp/.test(x));
     expect(w.st.calls.find((c: any) => c[1] === "/api/org/host")[2]).toEqual({ label: "Meena", e: "UI-HWA", mobile: "98765 43210" });
     const a = p.$("a[data-hostwa]") as any; expect(a.getAttribute("href").startsWith("https://wa.me/919876543210?text=")).toBe(true); expect(decodeURIComponent(a.getAttribute("href"))).toMatch(/#host=cth_[0-9a-f]{48}/);
-    setField(p, "#hostlabel", "Anita"); setField(p, "#hostemail", "anita@acme.com"); p.click("#hostadd"); await p.waitFor((x) => /Your Hosts: 2 of 5/.test(x) && /We sent their link to their e-mail/.test(x)); expect(p.win.document.querySelectorAll("a[data-hostwa]").length).toBe(1); // the e-mailed Host has no WhatsApp button
+    setField(p, "#hostlabel", "Anita"); setField(p, "#hostemail", "anita@acme.com"); p.click("#hostadd"); await p.waitFor((x) => /Your Hosts: 2 of 5/.test(x) && /Their link was sent to their e-mail/.test(x)); expect(p.win.document.querySelectorAll("a[data-hostwa]").length).toBe(1); // the e-mailed Host has no WhatsApp button
   });
 
 
@@ -1497,7 +1497,7 @@ describe("console phase 3: brand on the ticket, See what guests see, payment lin
     setField(p, "#f-brand-name", "Acme"); p.click('[data-save="4"]'); await p.waitFor((x) => /Saved/.test(x)); expect(w.st.patches.length).toBe(1); expect(w.st.patches[0].brand).toEqual({ name: "Acme", color: "#0B3D91" }); // a name alone is saved with the first colour: nothing refuses
     openStep(p, 4); setField(p, "#f-brand-name", ""); p.click('[data-ck="brand.color"][data-v="#AD1457"]'); p.click('[data-save="4"]'); await p.waitFor((x) => /is not on the tickets yet, because there is no company name/.test(x)); expect(w.st.patches.length).toBe(2); expect(w.st.patches[1].brand).toEqual({}); // saved and moved on; the game is never held up by it
     openStep(p, 4);
-    chooseFile(p, "#brandlogo", aFile(p, "logo.png", "image/png")); await p.waitFor((x) => /could not use that picture/.test(x)); expect(p.$(".zc-logo")).toBeNull();
+    chooseFile(p, "#brandlogo", aFile(p, "logo.png", "image/png")); await p.waitFor((x) => /That picture could not be used/.test(x)); expect(p.$(".zc-logo")).toBeNull();
     chooseFile(p, "#brandlogo", aFile(p, "x.gif", "image/gif")); await p.waitFor((x) => /PNG, JPEG or WebP picture/.test(x));
     chooseFile(p, "#brandlogo", aFile(p, "huge.png", "image/png", 5 * 1024 * 1024 + 1)); await p.waitFor((x) => /bigger than 5 MB/.test(x));
     (p.win as any).__w = 40; (p.win as any).__h = 40; chooseFile(p, "#brandlogo", aFile(p, "tiny.png", "image/png")); await p.waitFor((x) => /too small.*64 x 64/.test(x));
@@ -1639,7 +1639,7 @@ describe("console: ten steps, Pay is its own step, and the price is shown only t
   });
   test("step 2 reads clearly: four small sub-headings", async () => {
     const o = await organizer(); await make(o, "UI-SUB"); const p = await consolePage(o, "UI-SUB"); await p.waitFor((x) => /Hello/.test(x)); openStep(p, 2);
-    expect(Array.from(p.win.document.querySelectorAll("#sec2 .zc-sub")).map((e: any) => e.textContent)).toEqual(["How many players", "How the game runs"]); // 20 Nov 2026: the four "who is playing" sub-headings are replaced by the owner's one text, "Invite people with just an ID"
+    expect(Array.from(p.win.document.querySelectorAll("#sec2 .zc-sub")).map((e: any) => e.textContent)).toEqual(["How many participants", "How the game runs"]); // 20 Nov 2026: the four "who is playing" sub-headings are replaced by the owner's one text, "Invite people with just an ID"
   });
 });
 
@@ -1846,7 +1846,7 @@ describe("console: no refunds (credit), games that wait or did not start, 'Creat
     const { DEMO_PASSES } = await import("../../edge/src/worker"); const TOKX = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("dpass|" + TOKX))), (b) => b.toString(16).padStart(2, "0")).join(""); DEMO_PASSES.push({ hash, cap: 100, label: "t-ui" });
     const o = await organizer(); const p = await page(o, `/zc?pass=${TOKX}`, "zc.html", ZC_SCRIPTS, { "ctz-org": o.token, "ctz-aimsg": o.aiMessage, "ctz-email": "boss@acme.com" });
-    await p.waitFor((x) => /Your free demo is ready: one game of up to 100 people at Rs 0/.test(x));
+    await p.waitFor((x) => /Your demo game is ready: one game of up to 100 people/.test(x));
     expect(p.win.location.search).not.toContain(TOKX); expect(p.win.localStorage.getItem("ctz-pass")).toBeFalsy();
   });
 

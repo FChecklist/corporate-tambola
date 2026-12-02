@@ -18,7 +18,7 @@ export async function exportRoute(c: V2Ctx, eid: string): Promise<Response> {
   const { a, req, env, json, url } = c;
   if (req.method !== "GET") return json({ error: "Not found" }, 404);
   const e: any = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(eid).first();
-  if (!e) return json({ error: "No such engagement." }, 404);
+  if (!e) return json({ error: "No such game." }, 404);
   if (!(a.plat || (a.org && a.org === e.org && (a.kind === "master" || a.scopeKind === "ga")))) return json({ error: "Only the organizer can download the game's data.", code: "not-allowed" }, 403);
   const part = url.searchParams.get("part") ?? "all", format = url.searchParams.get("format") ?? "json";
   if (!PARTS.has(part)) return json({ error: "part must be all, results, winners, tickets or payments.", code: "bad-part" }, 400);
@@ -55,7 +55,7 @@ export async function exportRoute(c: V2Ctx, eid: string): Promise<Response> {
   };
   const gameRow = { id: eid, name: cfg.name ?? "", startMs: Math.round((1692803367 + (e.start_round - 1) * 3) * 1000), cap: e.cap, tickets: e.tickets, rounds: cfg.rounds ?? 1, cancelled: !!e.cancelled_ms, endedMs: life?.end_ms ?? null };
   const payments = async () => receiptRows(c, eid, String(cfg.name ?? ""), !ai && a.scopeKind !== "ga");
-  const note = personalDeleted ? "The names and numbers of this game's players were deleted (within 24 hours after the game, as promised). Results, winners by ticket number and payments remain." : ai ? "This request was made by an AI: names and numbers are left out; ticket numbers only." : "Names are shown only while the game still holds them; they are deleted within 24 hours after the game.";
+  const note = personalDeleted ? "The names and numbers of this game's participants were deleted (within 24 hours after the game, as promised). Results, winners by ticket number and payments remain." : ai ? "This request was made by an AI: names and numbers are left out; ticket numbers only." : "Names are shown only while the game still holds them; they are deleted within 24 hours after the game.";
 
   let payload: any, rows: Record<string, unknown>[] = [];
   if (format === "csv") {

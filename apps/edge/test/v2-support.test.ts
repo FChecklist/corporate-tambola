@@ -14,7 +14,7 @@ describe("raising and reading a ticket", () => {
   test("the organizer raises one by key; it is listed, readable, and mailed to the help address", async () => {
     const g = await paidGame(); const before = mails().length;
     const r = await raise(g.key, { game: g.id }); const b = await j(r);
-    expect(r.status).toBe(200); expect(b).toMatchObject({ ok: true, status: "open" }); expect(b.note).toMatch(/do not type players' names or mobile numbers/);
+    expect(r.status).toBe(200); expect(b).toMatchObject({ ok: true, status: "open" }); expect(b.note).toMatch(/do not type participants' names or mobile numbers/);
     const t = await tickets(g.key); expect(t.length).toBe(1); expect(t[0]).toMatchObject({ id: b.id, game: g.id, by: "organizer", status: "open" });
     const one = await j(await call("GET", `/api/v2/support/${b.id}`, undefined, keyH(g.key)));
     expect(one.messages[0]).toMatchObject({ who: "organizer", body: "Where do I type the prizes?" });

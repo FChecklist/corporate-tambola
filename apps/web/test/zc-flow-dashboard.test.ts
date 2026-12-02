@@ -120,11 +120,11 @@ test("the share card: Game ID, game link, Copy game link, Copy a message to shar
   expect(d.getElementById("zf-sharecard").textContent).toContain("Hosts and Co-hosts use this same link.");
 });
 
-test("Payment has a pill (Pending amber, Done green, Free game) and the small print only while it is pending", async () => {
+test("Payment has a pill (Pending amber, Done green, Free up to 10 people) and the small print only while it is pending", async () => {
   const pill = async (i: any) => { info = i; const w = page(); await wait(); return [w.document.getElementById("zf-paypill").textContent, w.document.getElementById("zf-paypill").className, !!w.document.getElementById("zf-payprint")]; };
   expect(await pill({ unpaid: true, startMs: START })).toEqual(["Pending", "zf-pillstatus amber", true]);
   expect(await pill({ unpaid: false, startMs: START })).toEqual(["Done", "zf-pillstatus green", false]);
-  expect(await pill({ unpaid: false, demo: true, startMs: START })).toEqual(["Free game", "zf-pillstatus green", false]);
+  expect(await pill({ unpaid: false, demo: true, startMs: START })).toEqual(["Free up to 10 people", "zf-pillstatus green", false]);
   info = { unpaid: true, startMs: START };
   const w = page(); await wait();
   expect(w.document.getElementById("zf-payprint").textContent).toContain("claim it back (recommended)");

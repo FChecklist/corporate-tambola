@@ -74,7 +74,7 @@ describe("what a person reads is polite, complete and free of technical words", 
 describe("showing it: pop-up, in place, take me there, back to where you were", () => {
   test("a pop-up has the title, what happened, the steps, a way forward and a way to close; Escape closes it", async () => {
     const p = await page(); const d = p.win.document;
-    p.win.CTG.dialog({ status: 409, message: "This engagement is full." }, {});
+    p.win.CTG.dialog({ status: 409, message: "This game is full." }, {});
     const card = d.querySelector("#ctg-dialog [role=alertdialog]");
     expect(card).toBeTruthy();
     expect(card.textContent).toContain("All the places in this game are taken");
@@ -144,7 +144,7 @@ describe("the right guide for the right message and the right person", () => {
   test("a guest on the game page never gets a button into the Organizer's console, and 'game full' is worded for a guest", async () => {
     const p = await page("z.html", "/z.html?e=ABCD1234");
     expect(p.win.CTG.role()).toBe("player");
-    const full = p.win.CTG.explain({ status: 409, message: "This engagement is full." });
+    const full = p.win.CTG.explain({ status: 409, message: "This game is full." });
     expect(full.title).toBe("This game is full"); expect(full.go).toEqual({ none: true });
     expect(full.steps.join(" ")).not.toMatch(/Number of participants|Organizer, raise/i);
     const full2 = p.win.CTG.explain({ status: 409, message: "This game is full. Please tell your organizer so they can make room." }); // TA07: the server now says "game"
@@ -153,7 +153,7 @@ describe("the right guide for the right message and the right person", () => {
       const g = p.win.CTG.explain({ status: 409, message: msg }); expect(g.go.step).toBeUndefined(); expect(String(g.go.href || "")).not.toMatch(/zc/);
     }
     const o = await page("pricing.html", "/zc.html?e=ABCD1234"); expect(o.win.CTG.role()).toBe("organizer");
-    expect(o.win.CTG.explain({ status: 409, message: "This engagement is full." }).go.step).toBe(2);
+    expect(o.win.CTG.explain({ status: 409, message: "This game is full." }).go.step).toBe(2);
   });
   test("the game page tells the truth about why a game could not be opened", () => {
     const rt = readFileSync(join(import.meta.dir, "../../../packages/beacon/src/phone-runtime.ts"), "utf8");

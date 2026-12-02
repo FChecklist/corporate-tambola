@@ -26,7 +26,7 @@ describe("Super Ticket", () => {
     const html = superWrap(crossed, "<div>tickets</div>", t);
     expect(html).toContain("2 of 30 crossed");
     expect(html).toContain("Cross all 6 lines first to win.");
-    expect(html).toContain("Your two tickets are now joined into one Super Ticket. Numbers you have already crossed stay crossed. New numbers are called in a fresh random order, and none repeats. The first player to cross all 6 lines wins.");
+    expect(html).toContain("Your two tickets are now joined into one Super Ticket. Numbers you have already crossed stay crossed. New numbers are called in a fresh random order, and none repeats. The first participant to cross all 6 lines wins.");
     expect(html).toContain("<div>tickets</div>");
   });
 });

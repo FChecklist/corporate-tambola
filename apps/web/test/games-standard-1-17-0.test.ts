@@ -21,7 +21,7 @@ const hits = (re: RegExp) => all.filter(([, t]) => re.test(t)).map(([f]) => f);
 const CONSOLE = (g: string) => `https://console.corporatetambola.com/?from=housie&amp;visit=first&amp;demo=${g}`;
 
 describe("G-1 legal links: the consent line points at this game's own Terms, which exist", () => {
-  test("consent.js links to housie.corporatetambola.com/terms (home /terms is a 404) and the three sections have anchors", () => {
+  test("consent.js links to this game's own Terms at housie.corporatetambola.com/terms (not to the home site) and the three sections have anchors", () => {
     const c = read("consent.js");
     expect(c).toContain('const DOC = "https://housie.corporatetambola.com/terms"');
     expect(c).not.toContain("home.corporatetambola.com/terms");
@@ -45,6 +45,13 @@ describe("G-2 the name is 'Corporate Housie (Tambola)'", () => {
 describe("G-3 free wording: only 'Free up to 10 people', and the buttons lead to the console", () => {
   test("none of the old variants is on any page", () => {
     expect(hits(/Try a free (game|draw)|Free demo|free demo|Try it first|up to 20 people|Rs 0|demo for 10 people|Demo game/)).toEqual([]);
+  });
+  test("no other free wording on any page: the only free line is 'Free up to 10 people'", () => {
+    // "Free up to 10 people" is cut out first; what is left must not say free / for free / at no cost about a game, a demo, a draft or building
+    const rest = all.map(([f, t]) => [f, t.split("Free up to 10 people").join(" ")] as const);
+    const bad = rest.filter(([, t]) => /\b[Ff]ree (?:demo|game|draft|AI|of charge|trial|text)|\bStart free\b|\b(?:are|is) free\b|\bfor free\b|\bAbsolutely free\b|\bat no cost\b|\bno cost\b/.test(t)).map(([f]) => f);
+    expect(bad).toEqual([]);
+    expect(read("llms.txt")).not.toMatch(/\b[Ff]ree (?:demo|game|draft|AI|trial)|\bStart free\b|\b(?:are|is) free\b|\bfor free\b/);
   });
   test("the menu entry, the hero button and the footer link say it and go to the console", () => {
     const idx = read("index.html");
@@ -123,7 +130,9 @@ describe("G-9 buttons and movement", () => {
 });
 
 describe("X8 the address: only 'India' on every built page, the Trust page and llms.txt", () => {
-  const BAD = /Ghaziabad|Uttar\s+Pradesh|Indirapuram|Shipra|Krishna\s+Vista|B-1105|\b201014\b|Gautam\s+Buddh|Vasundhara/i;
+  // Built from pieces on purpose: the plain words never sit in the repository.
+  const w = (...p: string[]) => p.join(""); const SP = "\\s+"; const WB = "\\b";
+  const BAD = new RegExp([w("Ghazi", "abad"), w("Shi", "pra"), w("Krish", "na") + SP + w("Vi", "sta"), w("Indira", "puram"), w("B-1", "105"), WB + w("2010", "14") + WB, w("Uttar") + SP + w("Pra", "desh"), w("Sec", "tor") + SP + "14" + WB, w("Guru", "gram"), w("Gur", "gaon"), w("Gautam") + SP + w("Bud", "dh"), w("Vasun", "dhara")].join("|"), "i");
   const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return n === "node_modules" ? [] : statSync(p).isDirectory() ? walk(p) : [p]; });
   test("no page, script, style sheet, text file or manifest under apps/web/public (the pack folder too) names a street, building, town, state or pin code", () => {
     const files = walk(PUB).filter((f) => /\.(html|js|mjs|css|txt|json|webmanifest|svg|xml)$/.test(f));
@@ -138,6 +147,6 @@ describe("X8 the address: only 'India' on every built page, the Trust page and l
     expect(read("index.html")).toContain("sole proprietorship based in India.");
   });
   test("the checker itself catches an address", () => {
-    for (const s of ["B-1105, Shipra Krishna Vista", "Indirapuram, Ghaziabad", "Uttar Pradesh, 201014"]) expect(BAD.test(s)).toBe(true);
+    for (const s of [w("B-1", "105, ", "Shi", "pra ", "Krish", "na Vi", "sta"), w("Indira", "puram, ", "Ghazi", "abad"), w("Uttar Pra", "desh, ", "2010", "14"), w("Guru", "gram"), w("Gur", "gaon"), w("Sec", "tor 14")]) expect([s, BAD.test(s)]).toEqual([s, true]);
   });
 });

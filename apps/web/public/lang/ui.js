@@ -22,15 +22,21 @@
     for (var i = 0; i < c.pats.length; i++) { var m = c.pats[i][0].exec(t); if (m) return c.pats[i][1].replace(/\{(\d)\}/g, function (_, n) { return m[+n] === undefined ? "" : m[+n]; }); }
     return null;
   }
+  /** A fixed symbol (the mark, translate="no" or class "notranslate") is never changed by any language: this walks up from a node to see if it sits inside one. */
+  function fixed(n) {
+    for (; n && n.nodeType === 1; n = n.parentNode) { if ((n.getAttribute && n.getAttribute("translate") === "no") || (n.classList && n.classList.contains("notranslate"))) return true; }
+    return false;
+  }
   function walk(root, code) {
     if (!root) return;
     if (root.nodeType === 3) {
-      var p = root.parentNode; if (p && SKIP[p.nodeName]) return;
+      var p = root.parentNode; if (p && (SKIP[p.nodeName] || fixed(p))) return;
       var r = tr(root.nodeValue || "", code);
       if (r !== null && root.nodeValue !== r) { var lead = (root.nodeValue.match(/^\s*/) || [""])[0], tail = (root.nodeValue.match(/\s*$/) || [""])[0]; root.nodeValue = lead + r + tail; }
       return;
     }
     if (root.nodeType !== 1 || root.nodeName === "SCRIPT" || root.nodeName === "STYLE") return;
+    if (fixed(root)) return;
     ["placeholder", "title", "aria-label", "alt"].forEach(function (a) { if (root.hasAttribute && root.hasAttribute(a)) { var v = root.getAttribute(a), r2 = tr(v, code); if (r2 !== null && v !== r2) root.setAttribute(a, r2); } }); // a box's hint is words for the person; what they typed (its value) is never touched
     if (SKIP[root.nodeName]) return;
     for (var n = root.firstChild; n; n = n.nextSibling) walk(n, code);

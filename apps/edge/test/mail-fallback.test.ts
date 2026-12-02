@@ -2,8 +2,9 @@
 // Transactional mail now falls back to Cloudflare Email Service (the owner's own account) when Resend answers a quota, a busy (429) or a server error (5xx) or does not answer:
 // ONE idempotency key for the mail on both paths, one fallback send, no second mail when Resend took it, a plain refusal never re-sent, and the reason always logged.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { makeD1 } from "./d1-sqlite";
-import { RESEND_PAUSE_MS, cfFrom, retryRecentOutbox, sendMail, type PayEnv } from "../src/pay";
+import { DEFAULT_MAIL_FROM, RESEND_PAUSE_MS, cfFrom, retryRecentOutbox, sendMail, type PayEnv } from "../src/pay";
 import { adminTick, MAIL_LOG_KEEP_MS } from "../src/admin";
 
 const T = Date.UTC(2026, 10, 20, 16, 0, 0), MIN = 60_000, ACC = "ac433821e311dbc89d0e002a192f92bc", TOKEN = "cf-secret-token-123";
@@ -126,6 +127,9 @@ describe("small parts", () => {
     expect(cfFrom("Corporate Housie (Tambola) <hello@corporatetambola.com>")).toBe('"Corporate Housie (Tambola)" <hello@corporatetambola.com>'); // brackets need quotes
     expect(cfFrom("Tambola, Corporate <hello@x.com>")).toBe(`"Tambola, Corporate" <hello@x.com>`);
     expect(cfFrom("hello@x.com")).toBe("hello@x.com");
+    expect(DEFAULT_MAIL_FROM).toBe('"Corporate Housie (Tambola)" <hello@corporatetambola.com>'); // the default sender quotes the name (it has brackets)
+    expect(cfFrom(DEFAULT_MAIL_FROM)).toBe(DEFAULT_MAIL_FROM);
+    expect(readFileSync(new URL("../src/pay.ts", import.meta.url), "utf8")).not.toMatch(/"Corporate Housie \(Tambola\) </); // no unquoted default sender is left in the mail code
   });
   test("the mail log is forgotten after 3 days by the tick (it holds a hash of the address)", async () => {
     raw.run("INSERT INTO mail_event(at_ms,to_hash,subject,outcome) VALUES(?,?,?,?)", T - MAIL_LOG_KEEP_MS - 1000, "h1", "old", "send_failed 429");

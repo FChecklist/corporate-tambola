@@ -78,7 +78,7 @@
     L.push(["nums", NUMS]);
     L.push(["h", "More games from Corporate Housie (Tambola)"]);
     for (const g of (ZG.MORE_GAMES || [])) L.push(["row", g.name, `${g.line} ${g.url}`]);
-    L.push(["note", "Corporate Housie (Tambola) | hello@corporatetambola.com | We keep your game records for 365 days."]);
+    L.push(["note", "Corporate Housie (Tambola) | hello@corporatetambola.com | Game records are kept for 365 days."]);
     return L;
   }
   /** The top of the page: our logo and the customer's logo and colour (the same look as the report e-mail); a rehearsal says so in red. */
@@ -99,7 +99,7 @@
       if (!r.ok) { $app.innerHTML = `<p>${r.status === 403 ? "This log is for the Organizer and the Hosts of the game. Please sign in from your console." : "The game log could not be opened just now. Please try again in a minute."}</p>`; return; }
       LOG = await r.json();
       $app.innerHTML = html(LOG); bind();
-      NUMBERS_NOTE = "Worked out from the public random numbers, the same way every player's phone did.";
+      NUMBERS_NOTE = "Worked out from the public random numbers, the same way every participant's phone did.";
       try { NUMS = await numbersOf(LOG); } catch { NUMS = []; NUMBERS_NOTE = "The numbers could not be fetched just now. Please reload this page in a minute."; }
       if (!NUMS.length && LOG.numbersCalled === 0) NUMBERS_NOTE = "No number was called.";
       $app.innerHTML = html(LOG); bind();

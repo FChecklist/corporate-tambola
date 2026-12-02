@@ -130,7 +130,7 @@ describe('console steps 1 and 2: told what is wrong, and how to put it right', (
     expect(pw.patches.length).toBe(1); expect('demo' in pw.patches[0]).toBe(false); // a bought size is never turned into a free game by a tap
     await make(o, 'IP-FREE', { cap: 10, demo: true }); await publish(o, 'IP-FREE');
     const d = await consolePage(o, 'IP-FREE'); await d.waitFor((x) => x.includes('Your game at a glance')); openStep(d, 2);
-    expect(d.text()).toContain('This game is free for up to 10 people. To invite more, choose a bigger size in step 8 and pay');
+    expect(d.text()).toContain('Free up to 10 people. To invite more, choose a bigger size in step 8 and pay');
   });
 
   test('saving step 1 does not carry the unsaved who-calls-the-numbers choice of step 2, and does not lose it either', async () => {

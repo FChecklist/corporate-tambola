@@ -68,13 +68,13 @@ describe("publishing a demo game is free", () => {
     expect(one("SELECT pack, cap FROM engagement WHERE id='DEMO-1'")).toEqual({ pack: 10, cap: 10 });
     expect(count("SELECT COUNT(*) AS c FROM payment")).toBe(0); expect(count("SELECT COUNT(*) AS c FROM invoice")).toBe(0); expect(count("SELECT COUNT(*) AS c FROM entitlement")).toBe(0);
     const mails = raw.prepare("SELECT subject, body FROM outbox").all() as any[];
-    expect(mails.some((m) => /Your game/.test(m.subject) && /Rs 0/.test(m.subject))).toBe(true);
+    expect(mails.some((m) => /Your game/.test(m.subject) && /Free up to 10 people/.test(m.subject))).toBe(true);
     expect(mails.some((m) => /payment pending/i.test(m.subject + m.body))).toBe(false);
     const info = await j(await call("GET", "/api/z/DEMO-1/info", undefined, master));
     expect(info.demo).toBe(true); expect(info.draft).toBeUndefined(); expect(info.unpaid).toBeUndefined(); expect(info.locked).toBeUndefined(); expect(info.waitingFor).toBeNull();
     const pubInfo = await j(await call("GET", "/api/z/DEMO-1/info")); expect(pubInfo.demo).toBe(true); // a guest's phone reads the same mark
     const s = await j(await call("GET", "/api/z/DEMO-1/summary", undefined, master));
-    expect(s.status).toMatch(/published, DEMO GAME \(free/); expect(s.paid).toBe(true); expect(s.demo).toBe(true); expect(s.payment?.status ?? s.payment).not.toBe("confirming");
+    expect(s.status).toMatch(/published, DEMO GAME \(Free up to 10 people/); expect(s.paid).toBe(true); expect(s.demo).toBe(true); expect(s.payment?.status ?? s.payment).not.toBe("confirming");
     expect(s.links.makeRealGame).toBe("https://tambola.test/pay.html?e=DEMO-1"); expect(s.links.pay).toBe("https://tambola.test/pay.html?e=DEMO-1");
     const parts = await j(await call("GET", "/api/z/DEMO-1/participants", undefined, master)); expect(parts.demo).toBe(true);
     const coh = await j(await call("GET", "/api/z/DEMO-1/cohost", undefined, master)); expect(coh.demo).toBe(true); expect(coh.price).toBeNull(); // no pack = no price, and no crash
@@ -101,7 +101,7 @@ describe("publishing a demo game is free", () => {
   test("the AI's publish answer explains a demo game, and the AI manual mentions it", async () => {
     const master = await start("boss@acme.com"); const ai = lastAi;
     await mk(master, "DEMO-1");
-    const a = await j(await call("POST", "/api/z/DEMO-1/publish", {}, ai)); expect(a.demo).toBe(true); expect(a.message).toMatch(/game for up to 10 people at Rs 0/);
+    const a = await j(await call("POST", "/api/z/DEMO-1/publish", {}, ai)); expect(a.demo).toBe(true); expect(a.message).toMatch(/game for up to 10 people \(Free up to 10 people\)/);
     const manual = await (await call("GET", `/ai/${ai}`)).text(); expect(manual).toMatch(/A DEMO GAME exists/);
   });
 });
@@ -148,7 +148,7 @@ describe("Make this a real game", () => {
     const info = await j(await call("GET", "/api/z/DEMO-1/info", undefined, undefined, during)); expect(info.demo).toBeUndefined(); expect(info.cap).toBe(250); expect(info.locked).toBeUndefined();
     const s = await j(await call("GET", "/api/z/DEMO-1/summary", undefined, master, during)); expect(s.status).toBe("published and paid"); expect(s.demo).toBeUndefined(); expect(s.payment.status).toBe("paid");
     expect((await join(11, "DEMO-1", during)).status).toBe(200); expect(count("SELECT COUNT(*) AS c FROM participant WHERE eid='DEMO-1'")).toBe(11);
-    const again = await convert(master, "DEMO-1", 500, during); expect(again.status).toBe(409); expect((await j(again)).error).toBe("This engagement is already published."); // a real game is paid once
+    const again = await convert(master, "DEMO-1", 500, during); expect(again.status).toBe(409); expect((await j(again)).error).toBe("This game is already published."); // a real game is paid once
     expect(count("SELECT COUNT(*) AS c FROM payment WHERE status='paid'")).toBe(1);
   });
   test("before the demo is published, paying for it publishes it as a real game of the paid size", async () => {
@@ -182,7 +182,7 @@ describe("after the demo", () => {
     const c = await j(await call("POST", "/api/z/DEMO-1/clone", {}, master, START_MS + 2 * H)); expect(c.ok).toBe(true); expect(c.fromDemo).toBe(true); expect(c.demo).toBeUndefined(); expect(c.message).toMatch(/not a demo/);
     const row = one("SELECT cap, pack, config FROM engagement WHERE id=?", c.id); expect(row.pack).toBe(0); expect(row.cap).toBe(8);
     const cfg = JSON.parse(row.config); expect(cfg.demo).toBeUndefined(); expect(cfg.rewards[0].text).toBe("Hamper");
-    const d = await j(await call("POST", "/api/z/DEMO-1/clone", { demo: true }, master, START_MS + 2 * H)); expect(d.demo).toBe(true); expect(d.copied).toContain("Demo game (free, up to 10 people)");
+    const d = await j(await call("POST", "/api/z/DEMO-1/clone", { demo: true }, master, START_MS + 2 * H)); expect(d.demo).toBe(true); expect(d.copied).toContain("Demo game (Free up to 10 people)");
     expect(JSON.parse(one("SELECT config FROM engagement WHERE id=?", d.id).config).demo).toBe(true);
     const info = await j(await call("GET", `/api/z/${c.id}/info`, undefined, master, START_MS + 2 * H)); expect(info.draft).toBe(true); expect(info.demo).toBeUndefined();
     expect((await call("PATCH", `/api/z/${c.id}/settings`, { cap: 250, startRound: roundAt(START_MS + 3 * 24 * H) }, master, START_MS + 2 * H)).status).toBe(200); // a real draft: any size, to publish and pay for
@@ -192,7 +192,7 @@ describe("after the demo", () => {
     await mk(master, "DEMO-1"); await publish(master, "DEMO-1");
     const pv = await j(await call("GET", "/api/z/DEMO-1/cancel-preview", undefined, master)); expect(pv.canCancel).toBe(true); expect(pv.credit).toBeNull();
     const r = await j(await call("POST", "/api/z/DEMO-1/cancel", { confirmations: 3 }, master)); expect(r.cancelled).toBe(true); expect(r.credit).toBeNull();
-    expect((raw.prepare("SELECT body FROM outbox").all() as any[]).some((m) => /free DEMO GAME, so no money is involved/.test(m.body))).toBe(true);
+    expect((raw.prepare("SELECT body FROM outbox").all() as any[]).some((m) => /DEMO GAME \(Free up to 10 people\), so no money is involved/.test(m.body))).toBe(true);
     expect(count("SELECT COUNT(*) AS c FROM credit")).toBe(0);
   });
 });

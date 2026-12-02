@@ -93,7 +93,7 @@
     }
     if (!log.length) {
       const sec = secsToStart, joinLine = `<p>Open the link on your phone and get your ticket: <b>${esc(location.host)}/z?e=${esc(EID)}</b></p>`;
-      return ($app.innerHTML = `${head}<div class="big">${sec !== null && sec > 120 ? `<p>The game starts in</p><div class="cd">${hms(sec - 120)}</div>${joinLine}` : sec !== null && sec > 0 ? `<h1>Your game is setting up</h1><p>We are waiting 2 minutes more for everyone to join.</p><div class="cd">${mmss(sec)}</div>${joinLine}` : hostWait ? `<h1>Waiting for the host</h1><p>The host presses for the first number.</p>` : `<h1>Get ready</h1><p>The first number is about to be called…</p>`}</div><div class="foot">Join: ${esc(location.host)}/z?e=${esc(EID)}</div>`);
+      return ($app.innerHTML = `${head}<div class="big">${sec !== null && sec > 120 ? `<p>The game starts in</p><div class="cd">${hms(sec - 120)}</div>${joinLine}` : sec !== null && sec > 0 ? `<h1>Your game is setting up</h1><p>The game waits 2 minutes more for everyone to join.</p><div class="cd">${mmss(sec)}</div>${joinLine}` : hostWait ? `<h1>Waiting for the host</h1><p>The host presses for the first number.</p>` : `<h1>Get ready</h1><p>The first number is about to be called…</p>`}</div><div class="foot">Join: ${esc(location.host)}/z?e=${esc(EID)}</div>`);
     }
     const last = log[log.length - 1];
     const fresh = S.lastNum !== null && S.lastNum !== last; S.lastNum = last;
@@ -204,7 +204,7 @@
   async function press(action, o) {
     if (P.busy) return; P.busy = true; P.note = ""; drawPanels(true);
     try { const r = await TBControl.publish(EID, { token: KEY, base: "", prefix: "/api/z" }, action, o || {}); P.note = r.status === 200 ? { go: "Start was pressed.", pause: "Pause sent. It reaches the phones in a short while.", resume: "Resume sent.", extend: "Added 30 more minutes to the pause.", next: "Next number sent." }[action] || "Done." : (r.data && r.data.error) || "That did not go through. Please try again."; }
-    catch (e) { P.note = /signing key/i.test(String(e && e.message)) ? "This browser does not hold the signing key for this game. Open the board from the browser where you opened your console." : "We could not reach the internet. Please check it and press the button again."; }
+    catch (e) { P.note = /signing key/i.test(String(e && e.message)) ? "This browser does not hold the signing key for this game. Open the board from the browser where you opened your console." : "The internet could not be reached. Please check it and press the button again."; }
     setTimeout(() => { P.busy = false; drawPanels(true); }, 2500); // no accidental double press
     drawPanels(true); await pollPanels(); await tick(); draw(); drawPanels(true);
   }
@@ -219,8 +219,8 @@
     on("bp-go", async () => { if (await sure("Start the game now?", "The countdown begins on every phone and on the big screen. It cannot be taken back.", "Yes, start the game")) press("go"); });
     on("bp-resume", async () => { if (await sure("Resume the game?", "The numbers start again for everybody.", "Yes, resume")) press("resume"); });
     on("bp-extend", async () => { if (await sure("Add 30 more minutes to the pause?", "The game stays paused for 30 more minutes.", "Yes, add 30 minutes")) press("extend", { addRounds: 600 }); });
-    on("bp-next", async () => { if (await sure("Announce the next number now?", "Every player sees it at once. It cannot be taken back.", "Yes, announce it")) press("next"); });
-    on("bp-pause", async () => { if (await askBoard("Are you sure? Numbers stop for everybody.", "The game pauses on every phone and on the big screen until you press Resume. It ends by itself after 30 minutes.", "Yes, pause the game", "No, keep playing", "I understand: the numbers stop for every player until I press Resume.")) press("pause", { pauseForRounds: 600 }); });
+    on("bp-next", async () => { if (await sure("Announce the next number now?", "Every participant sees it at once. It cannot be taken back.", "Yes, announce it")) press("next"); });
+    on("bp-pause", async () => { if (await askBoard("Are you sure? Numbers stop for everybody.", "The game pauses on every phone and on the big screen until you press Resume. It ends by itself after 30 minutes.", "Yes, pause the game", "No, keep playing", "I understand: the numbers stop for every participant until I press Resume.")) press("pause", { pauseForRounds: 600 }); });
   }
 
   if (!EID) { $app.innerHTML = `<p class="msg">No game was chosen.</p>`; return; }
@@ -228,7 +228,7 @@
   let KEY = ""; try { const m = /(?:^|[#&])k=([^&]+)/.exec(location.hash || ""); if (m) { KEY = decodeURIComponent(m[1]); sessionStorage.setItem("ctz-board-" + EID, KEY); history.replaceState(null, "", location.pathname + location.search); } else KEY = sessionStorage.getItem("ctz-board-" + EID) || ""; } catch {}
   const checkKey = () => (KEY ? fetch(`/api/z/${EID}/cohost`, { headers: { "x-organizer": KEY }, cache: "no-store" }).then((r) => r.ok).catch(() => false) : Promise.resolve(false));
   checkKey().then((allowed) => {
-    if (!allowed) { $app.innerHTML = `<main class="big"><h1>This board is for the Organizer</h1><p>The board with all the numbers is only for the Organizer, a Host or a Co-host. Players see only the number just called.</p><p>Please open it from your console: Game day, then Open my board.</p></main>`; return; }
+    if (!allowed) { $app.innerHTML = `<main class="big"><h1>This board is for the Organizer</h1><p>The board with all the numbers is only for the Organizer, a Host or a Co-host. Participants see only the number just called.</p><p>Please open it from your console: Game day, then Open my board.</p></main>`; return; }
     const loop = async () => { await tick(); draw(); drawPanels(); };
     loop(); setInterval(loop, 3000);
     pollPanels().then(() => drawPanels()); setInterval(async () => { await pollPanels(); drawPanels(); }, 5000);

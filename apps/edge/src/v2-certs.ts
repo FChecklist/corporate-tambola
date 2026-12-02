@@ -46,7 +46,7 @@ const mayUse = (c: V2Ctx, org: string | null) => c.a.plat || (!!c.a.org && c.a.o
 export async function certsRoute(c: V2Ctx, eid: string, rest: string): Promise<Response> {
   const { a, req, env, now, json } = c;
   const e: any = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(eid).first();
-  if (!e) return json({ error: "No such engagement." }, 404);
+  if (!e) return json({ error: "No such game." }, 404);
   if (!mayUse(c, e.org)) return json({ error: "Certificates are made and downloaded by the organizer.", code: "not-allowed" }, 403);
   let cfg: any = {}; try { cfg = JSON.parse(e.config ?? "{}"); } catch { /* defaults */ }
   const rewards: any[] = Array.isArray(cfg.rewards) ? cfg.rewards : [];

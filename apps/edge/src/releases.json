@@ -8,13 +8,14 @@
     "changes": [
       "The game is now called Corporate Housie (Tambola) on every page, in the page titles, the app name, the games strip, llms.txt and the report e-mails",
       "The only free offer is written as Free up to 10 people, and every free-try button and menu entry opens the console",
-      "The Terms link in the agreement line now opens this game's own Terms page (the old link went to a page that does not exist)",
-      "Pages no longer say we, our or us, and no longer use the word engagement or the old word for deleting data; the 100,000 people line and the Rs 0 line are gone; the guide asks you to check the rules of your country or state first",
+      "The Terms link in the agreement line now opens this game's own Terms page, not the home site's",
+      "Pages, screens drawn by scripts, e-mails, error texts and the legal source files speak to you or in the third person, call a game a game and a person who joins a participant, and say deleted or auto-deleted for data; the very large people-number line and the zero-rupee line are gone; the guide asks you to check the rules of your country or state first",
       "The games lists show only Housie (Tambola), Bingo and Lucky Draw, each opening through the console",
       "Prices on the pricing page, brochure and home page are the three cups: Small 2,872, Medium 4,872 (Most chosen), Large 7,882. Payment is not changed and stays off",
       "Buttons are at least 44 px high, and people who ask their device for less movement get none",
-      "The small mark 139 sits at the top centre of every page, 6 px bold (owner order of 25 Nov 2026), and a test checks every page",
-      "Owner ruling X8: no page, script, style sheet, Trust page, AI file or mail text shows a street, building, town, state or pin code; the footer, terms, privacy and the not-found page say only India. A test reads every built page and fails if one comes back"
+      "The small mark १३९ (Devanagari, the same form as the home site, never Latin digits) sits at the top centre of every page, 6 px bold (owner order of 25 Nov 2026; Devanagari form confirmed 2 Dec 2026), and a test checks every page and fails on Latin digits",
+      "Owner ruling X8: no page, script, style sheet, Trust page, AI file or mail text shows a street, building, town, state or pin code; the footer, terms, privacy and the not-found page say only India. A test reads every built page and fails if one comes back",
+      "The only free wording anywhere is Free up to 10 people; the sender name in e-mails is quoted because it has brackets. Known: pages show three cups in rupees while checkout still has the old packs; payment is off"
     ]
   },
   {

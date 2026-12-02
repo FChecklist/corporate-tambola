@@ -121,7 +121,7 @@ endstream`));
     });
     const tree = add(`<< /Type /Pages /Kids [${pageIds.map((i) => `${i} 0 R`).join(" ")}] /Count ${pages.length} >>`);
     const cat = add(`<< /Type /Catalog /Pages ${tree} 0 R >>`);
-    const info = add(`<< /Title (${esc("Corporate Housie (Tambola) engagement report")}) /Producer (Corporate Housie (Tambola)) >>`);
+    const info = add(`<< /Title (${esc("Corporate Housie (Tambola) game report")}) /Producer (Corporate Housie (Tambola)) >>`);
     if (tree !== pagesId) throw new Error("pdf object numbering");
     let out = "%PDF-1.4\n"; const offs: number[] = [];
     objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });

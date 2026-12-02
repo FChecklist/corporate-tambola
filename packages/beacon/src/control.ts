@@ -217,7 +217,7 @@ export const GO_REFUSALS = {
 
 /** Why a message would take no effect, or null if it is valid in this state. Shared by the phone and the publisher. */
 function check(m: ControlMsg, cfg: ControlConfig, cur: Cur | null, stopped: boolean, nexts: readonly number[], go: number | null, all: readonly Cur[] = cur ? [cur] : []): string | null {
-  if (stopped) return "engagement already stopped";
+  if (stopped) return "game already stopped";
   if (m.signedAtRound > m.atBeaconRound) return "takes effect before it was signed";
   if (cfg.startOnly && (m.action === "pause" || m.action === "resume" || m.action === "extend" || m.action === "stop")) return BIG_GAME_REFUSAL;
   const lead = m.atBeaconRound - m.signedAtRound;
@@ -496,7 +496,7 @@ export const cfgOf = (f: PublishedFile, game?: GameOpts): ControlConfig => ({
 export async function addHostKey(kv: KV, engagementId: string, pubKeyHex: string): Promise<{ ok: true; added: boolean } | { ok: false; error: string }> {
   if (!/^[0-9a-f]{64}$/i.test(pubKeyHex)) return { ok: false, error: "The public key must be 32 bytes in hex." };
   const f = await readPublished(kv, engagementId);
-  if (!f) return { ok: false, error: "No key is registered for this engagement." };
+  if (!f) return { ok: false, error: "No key is registered for this game." };
   const k = pubKeyHex.toLowerCase(), have = f.hostKeys ?? [];
   if (k === f.pubKey || have.includes(k)) return { ok: true, added: false };
   if (have.length >= MAX_HOST_KEYS) return { ok: false, error: `At most ${MAX_HOST_KEYS} Host keys can sign for one game.` };
@@ -508,8 +508,8 @@ export async function addHostKey(kv: KV, engagementId: string, pubKeyHex: string
 /** Registers the engagement's public key, once. Nobody (including the server) can swap it afterwards. */
 export async function registerKey(kv: KV, engagementId: string, pubKeyHex: string, safety: Safety = SAFETY_STANDARD, maxPauseRounds = 600, opts: { startOnly?: boolean } = {}): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!/^[0-9a-f]{64}$/i.test(pubKeyHex)) return { ok: false, error: "The public key must be 32 bytes in hex." };
-  if (!/^[A-Za-z0-9_-]{3,40}$/.test(engagementId)) return { ok: false, error: "Bad engagement id." };
-  if (await readPublished(kv, engagementId)) return { ok: false, error: "A key is already registered for this engagement and cannot be changed." };
+  if (!/^[A-Za-z0-9_-]{3,40}$/.test(engagementId)) return { ok: false, error: "Bad game id." };
+  if (await readPublished(kv, engagementId)) return { ok: false, error: "A key is already registered for this game and cannot be changed." };
   const f: PublishedFile = { v: 1, engagementId, pubKey: pubKeyHex.toLowerCase(), maxPauseRounds, leadRounds: safety.leadRounds, messages: [], fullGap: true, ...(opts.startOnly ? { startOnly: true } : {}) };
   await kv.put(fileKey(engagementId), JSON.stringify(f));
   return { ok: true };
@@ -523,7 +523,7 @@ export async function registerKey(kv: KV, engagementId: string, pubKeyHex: strin
 export const STALE_ROUND_REFUSAL = "Not accepted: it names a round that has already begun, so its random number could already be known. Please press again.";
 export async function publishControl(kv: KV, engagementId: string, msg: unknown, game?: GameOpts, nowRound?: number): Promise<{ ok: true; seq: number; duplicate?: boolean } | { ok: false; status: number; error: string }> {
   const f = await readPublished(kv, engagementId);
-  if (!f) return { ok: false, status: 404, error: "No key is registered for this engagement." };
+  if (!f) return { ok: false, status: 404, error: "No key is registered for this game." };
   if (!wellFormed(msg) || msg.engagementId !== engagementId) return { ok: false, status: 400, error: "Malformed control message." };
   const cfg = cfgOf(f, game);
   if (!(await verifyAnySig(cfg, msg))) return { ok: false, status: 403, error: "Signature does not match the organizer key." };

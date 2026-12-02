@@ -63,7 +63,7 @@ export async function v2Route(c: V2Ctx): Promise<Response | null> {
 async function aiTrail(c: V2Ctx, eid: string): Promise<Response> {
   const { a, env, json } = c;
   const e: any = await env.DB.prepare("SELECT org FROM engagement WHERE id=?").bind(eid).first();
-  if (!e) return json({ error: "No such engagement." }, 404);
+  if (!e) return json({ error: "No such game." }, 404);
   if (!(a.plat || (a.org && a.org === e.org && (a.kind === "master" || a.kind === "ai")))) return json({ error: "The AI trail is for the organizer of this game.", code: "not-allowed" }, 403);
   const r = (await env.DB.prepare("SELECT at_ms, key_id, label, method, path, status, country FROM ai_audit WHERE eid=? ORDER BY id DESC LIMIT 300").bind(eid).all<any>()).results ?? [];
   return json({ game: eid, trail: r.map((x: any) => ({ atMs: x.at_ms, who: x.label ?? "AI", keyId: x.key_id, method: x.method, path: x.path, status: x.status, country: x.country })) });
@@ -72,7 +72,7 @@ async function aiTrail(c: V2Ctx, eid: string): Promise<Response> {
 async function status(c: V2Ctx, eid: string): Promise<Response> {
   const { a, env, now, json } = c;
   const e: any = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(eid).first();
-  if (!e) return json({ error: "No such engagement." }, 404);
+  if (!e) return json({ error: "No such game." }, 404);
   if (!(a.plat || (a.org && a.org === e.org && a.kind === "master"))) return json({ error: "Not allowed.", code: "not-allowed" }, 403);
   const end = await gameEndMs(env, e, now);
   return json({ game: eid, over: end !== null, endedMs: end, gameKeysExpireMs: end === null ? null : end + KEY_AFTER_END_MS, afterTheEnd: end === null ? null : ["delete the game's data", "download the game's data", "fetch the invoice", "make a new game like it"] });

@@ -49,7 +49,7 @@ export async function supportRoute(c: V2Ctx, rest: string): Promise<Response> {
     }
     const today = (await db.prepare("SELECT COUNT(*) AS c FROM v2_support WHERE org=? AND created_ms>?").bind(a.org, now - 86_400_000).first<{ c: number }>())?.c ?? 0;
     const open = (await db.prepare("SELECT COUNT(*) AS c FROM v2_support WHERE org=? AND status<>'closed'").bind(a.org).first<{ c: number }>())?.c ?? 0;
-    if (today >= PER_DAY || open >= OPEN_MAX) return json({ error: "There are enough open tickets for now. We will answer them first; please wait for a reply.", code: "too-many" }, 429);
+    if (today >= PER_DAY || open >= OPEN_MAX) return json({ error: "There are enough open tickets for now. They are answered in order; please wait for a reply.", code: "too-many" }, 429);
     if (!(await c.spend(3))) return c.busy();
     const role = roleOf(c);
     const r = await db.prepare("INSERT INTO v2_support(org,eid,role,subject,body,status,created_ms,updated_ms) VALUES(?,?,?,?,?,'open',?,?)").bind(a.org, eid, role, subject, text, now, now).run();
@@ -58,7 +58,7 @@ export async function supportRoute(c: V2Ctx, rest: string): Promise<Response> {
       const co = company(env as PayEnv), reply = (await teamEmails(env as PayEnv, a.org, eid)).organizer;
       if (co.email) await sendMail(env as PayEnv, db, co.email, `Support ticket ${id}: ${subject}`, `From: ${role}${eid ? ", game " + eid : ""}${reply ? "\nReply to: " + reply : ""}\n\n${text}\n`, now);
     } catch { /* the ticket is saved; the mail is a nicety */ }
-    return json({ ok: true, id, status: "open", note: "We have your ticket. Please do not type players' names or mobile numbers in it." });
+    return json({ ok: true, id, status: "open", note: "Your ticket has been received. Please do not type participants' names or mobile numbers in it." });
   }
   if (req.method === "POST" && one) {
     const t: any = await db.prepare(`SELECT * FROM v2_support WHERE id=? AND ${sc.sql}`).bind(Number(one[1]), ...sc.bind).first();

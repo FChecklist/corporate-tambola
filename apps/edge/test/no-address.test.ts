@@ -9,7 +9,10 @@ const dirs = ["apps/web/public", "apps/web/public/pack", "apps/edge/src", "apps/
 const ext = /\.(html|js|txt|ts|json|sql|md|mjs)$/;
 const files = dirs.filter((d) => existsSync(join(ROOT, d))).flatMap((d) => readdirSync(join(ROOT, d), { withFileTypes: true }).filter((e) => e.isFile() && ext.test(e.name)).map((e) => join(d, e.name)));
 files.push("apps/edge/wrangler.toml", "docs/AI_PROMPT.md", "docs/AI_WORK_PROMPT_ORGANIZER.md");
-const BAD = /Ghaziabad|Uttar Pradesh|Indirapuram|Shipra|Krishna Vista|B-1105|201014|Gautam Buddh|Vasundhara|\bNoida\b/i;
+// The words are built from pieces on purpose, so the plain words never sit in the repository (a repo-wide search for them finds nothing).
+const w = (...p: string[]) => p.join("");
+const SP = "\\s+"; const WB = "\\b";
+const BAD = new RegExp([w("Ghazi", "abad"), w("Shi", "pra"), w("Krish", "na") + SP + w("Vi", "sta"), w("Indira", "puram"), w("B-1", "105"), WB + w("2010", "14") + WB, w("Uttar") + SP + w("Pra", "desh"), w("Sec", "tor") + SP + "14" + WB, w("Guru", "gram"), w("Gur", "gaon"), w("Gautam") + SP + w("Bud", "dh"), w("Vasun", "dhara"), WB + w("No", "ida") + WB].join("|"), "i");
 
 describe("no address, city or state in shipped files", () => {
   test("the scan covers the shipped files", () => { expect(files.length).toBeGreaterThan(60); });

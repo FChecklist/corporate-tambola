@@ -22,7 +22,7 @@ const LEGAL_PAGES = ["terms.html", "legal.html", "refund-policy.html", "about.ht
 
 describe("the document pages", () => {
   const DOCS: Record<string, string[]> = {
-    "terms.html": ["Terms, Policies and Game Rules", "IT Services by Rajat Agarwal", `Version ${TERMS_VERSION}`, "Players pay nothing", "deleted within 24 hours after the game", "Credit instead of a refund", "Grievance Officer", "Digital Personal Data Protection Act, 2023"],
+    "terms.html": ["Terms, Policies and Game Rules", "IT Services by Rajat Agarwal", `Version ${TERMS_VERSION}`, "Participants pay nothing", "deleted within 24 hours after the game", "Credit instead of a refund", "Grievance Officer", "Digital Personal Data Protection Act, 2023"],
     "legal-position.html": ["Acceptable use and Legal Disclaimer", 'href="/terms.html#acceptable-use"'], // only points to the one document
     "dpa.html": ["Companies that help run the service", 'href="/terms.html#processors"'],
     "subprocessors.html": ["Companies that help run the service", 'href="/terms.html#processors"'],

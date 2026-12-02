@@ -40,7 +40,7 @@ export async function receiptRows(c: V2Ctx, eid: string, gameName: string, full:
 export async function receiptsRoute(c: V2Ctx, eid: string, rest: string): Promise<Response> {
   const { a, req, env, now, json } = c;
   const e: any = await env.DB.prepare("SELECT id, org, config FROM engagement WHERE id=?").bind(eid).first();
-  if (!e) return json({ error: "No such engagement." }, 404);
+  if (!e) return json({ error: "No such game." }, 404);
   if (!a.plat && !(a.org && a.org === e.org && (a.kind === "master" || a.kind === "host" || a.kind === "ai"))) return json({ error: "Receipts are for the organizer and the Hosts of this game.", code: "not-allowed" }, 403);
   let gameName = ""; try { gameName = String(JSON.parse(e.config ?? "{}").name ?? ""); } catch { /* the id is the name */ }
   const { pay, notes, refunds } = await rowsFor(c, "(p.eid=? OR p.id IN (SELECT payment_id FROM entitlement WHERE eid=?))", [eid, eid]);
@@ -52,7 +52,7 @@ export async function receiptsRoute(c: V2Ctx, eid: string, rest: string): Promis
     if (!rows.length) return json({ error: "No payment has been made for this game yet, so there is nothing to send.", code: "no-payments" }, 404);
     if (!(await c.spend(2))) return c.busy();
     const to = (await teamEmails(env as PayEnv, e.org, eid)).organizer;
-    if (!to) return json({ error: "We have no e-mail address for the organizer of this game.", code: "no-email" }, 409);
+    if (!to) return json({ error: "There is no e-mail address for the organizer of this game.", code: "no-email" }, 409);
     const lines = rows.map((r: any) => `${r.invoiceNumber ?? "(invoice follows)"}  ${rs(r.amount, r.currency)}  ${r.status}${r.paidMs ? " on " + new Date(r.paidMs + 19_800_000).toISOString().slice(0, 10) : ""}${r.invoiceUrl ? "\n  " + r.invoiceUrl : ""}`);
     const sent = await sendMail(env as PayEnv, env.DB, to, `Receipts for your game ${gameName || eid}`, `Payment history for your game ${gameName ? gameName + " (" + eid + ")" : eid}.\n\nPaid to: ${PAYEE}\n\n${lines.join("\n")}\n`, now, { secret: true });
     return json({ ok: true, mailed: !!sent });

@@ -345,8 +345,9 @@ describe("e-mail through Resend (organizers only)", () => {
     const r = await (await buy({ email: "Boss@Acme.com" })).json() as any;
     expect(sent.filter((m) => !m.to.includes(OWNER_NOTIFY_EMAIL))).toHaveLength(1); // the buyer's mail; the owner gets a separate short note (E9)
     const ownerNote = sent.filter((m) => m.to.includes(OWNER_NOTIFY_EMAIL)); expect(ownerNote).toHaveLength(1); expect(ownerNote[0].text).not.toContain(r.result.organizerKey);
-    expect(sent[0]).toMatchObject({ from: "Corporate Housie (Tambola) <hello@corporatetambola.com>", to: ["boss@acme.com"], reply_to: "help@veridian-aios.com", headers: { "Auto-Submitted": "auto-generated" } });
+    expect(sent[0]).toMatchObject({ from: '"Corporate Housie (Tambola)" <hello@corporatetambola.com>', to: ["boss@acme.com"], reply_to: "help@veridian-aios.com", headers: { "Auto-Submitted": "auto-generated" } });
     expect(sent[0].auth).toBe("Bearer re_test_dummy");
+    expect(sent[0].html).toContain("१३९"); expect(sent[0].html).toContain('translate="no"'); // the static mark is in every mail (final owner ruling, 2 Dec 2026)
     expect(sent[0].text).toContain(r.result.organizerKey);
     expect(sent[0].text).toContain("INVOICE");
   });

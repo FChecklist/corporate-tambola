@@ -28,7 +28,7 @@ const IT_ADDRESSES: { head: string; rows: [string, string][] }[] = [
     ["Any https address", "A video or audio file link the organizer adds."],
   ] },
   { head: "Only the organizer, a Host or a Co-host, or whoever pays", rows: [
-    ["checkout.razorpay.com, api.razorpay.com", "Payment through Razorpay. Players never pay."],
+    ["checkout.razorpay.com, api.razorpay.com", "Payment through Razorpay. Participants never pay."],
     ["itservices-rajat-agarwal.pages.dev", "The payment record page of IT Services by Rajat Agarwal, shown inside the payment page."],
     ["accounts.google.com", "Only if someone presses Continue with Google to sign in."],
   ] },
@@ -112,7 +112,7 @@ Plain, checked answers about safety, privacy, law, cost and what the software do
 - [For IT: addresses to allow, hosting, how long data stays](${ORIGIN}/trust.html#for-it)
 - [Organizer guide](${ORIGIN}/organizer-guide.html): how to set up, share, run and close a game
 - [Free up to 10 people](https://console.corporatetambola.com/?from=housie&visit=first&demo=tambola): a real ticket and a real mini-game of about a minute; one button, nothing to type
-- [Home, prices and how to start](${ORIGIN}/): price list by size; building and publishing are free, the organizer pays before the start
+- [Home, prices and how to start](${ORIGIN}/): price list by size; you can build and publish before paying, the organizer pays before the start
 
 ## For an AI assistant working for an organizer
 The organizer has a personal link of the form ${ORIGIN}/ai/<key>. If they pasted it to you, open it: it starts with a short front door, the 10 facts and ready-made step links. Open only the links you are given. You can build a draft, change it before the start, message guests and read results. You cannot pay, publish, delete guest data, pause or stop a game, or choose winners, and you never see guests' names or mobile numbers: for publish, delete, pause and stop you give the organizer a link and they tap once.

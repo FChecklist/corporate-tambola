@@ -65,7 +65,7 @@ const TBControl = {
     // anyone else, the organizer's second browser included, is told the key lives elsewhere)
     const k = mine ?? (await newKey());
     const r = await fetch(`${P(a)}/${code}/control/key`, { method: "PUT", headers: hdr(a), body: JSON.stringify({ publicKey: k.publicKeyHex, profile }) });
-    if (!r.ok) return { ok: false, reason: pub?.pubKey ? "This engagement's signing key lives in another browser." : (await r.json().catch(() => ({}))).error ?? "Could not register the key." };
+    if (!r.ok) return { ok: false, reason: pub?.pubKey ? "This game's signing key lives in another browser." : (await r.json().catch(() => ({}))).error ?? "Could not register the key." };
     if (!mine) await put(code, k);
     return { ok: true, created: true };
   },
@@ -75,7 +75,7 @@ const TBControl = {
     // Sent with the sign-in header on purpose: the server shares a plain read of this file for up to a second, and a number taken from that copy can repeat the one a press made a moment ago ("sequence number already used")
     const f = (await (await fetch(`${P(a)}/${code}/control`, { cache: "no-store", headers: hdr(a) })).json()) as PublishedFile;
     const k = await get(code);
-    if (!k || (k.publicKeyHex !== f.pubKey && !(f.hostKeys ?? []).includes(k.publicKeyHex))) throw new Error("This browser does not hold the signing key for this engagement.");
+    if (!k || (k.publicKeyHex !== f.pubKey && !(f.hostKeys ?? []).includes(k.publicKeyHex))) throw new Error("This browser does not hold the signing key for this game.");
     const msg = nextMessage(f, await beaconRound(), { action, ...o });
     return k.secretHex ? signControlWithSecret(k.secretHex, msg) : signControl(k.privateKey!, msg);
   },

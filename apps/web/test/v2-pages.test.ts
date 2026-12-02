@@ -82,7 +82,7 @@ describe("the organizer's More tools panel", () => {
     await waitFor(() => /Paid to: IT SERVICES BY RAJAT AGARWAL via Razorpay/.test(dlg(p)));
     for (const t of ["Receipts and payments", "Certificates", "Download data", "Game keys", "Claim review", "Host hand-over", "Support"]) expect(dlg(p)).toContain(t);
     tab(p, "certs"); await waitFor(() => /Make certificates for the winners/.test(dlg(p)));
-    tab(p, "support"); await waitFor(() => /do not type players' names or mobile numbers/.test(dlg(p)));
+    tab(p, "support"); await waitFor(() => /do not type participants' names or mobile numbers/.test(dlg(p)));
     tab(p, "keys"); await waitFor(() => /Make a game key/.test(dlg(p)) && /Make a Host key/.test(dlg(p)));
     expect(p.errors).toEqual([]);
   });
