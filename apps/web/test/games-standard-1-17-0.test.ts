@@ -2,8 +2,9 @@
 // Each test below fails on the 1.16.1 files and passes on 1.17.0 (plant-checked: see the 1.17.0 notes in CHANGELOG.md). Static pages only: the organizer and player apps (zc.js, z.js, ...) are not scanned here.
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { trustHtml, llmsTxt } from "../../edge/src/trust-page";
 
 const PUB = join(import.meta.dir, "../public");
 const read = (f: string) => readFileSync(join(PUB, f), "utf8");
@@ -48,6 +49,9 @@ describe("G-3 free wording: only 'Free up to 10 people', and the buttons lead to
   test("the menu entry, the hero button and the footer link say it and go to the console", () => {
     const idx = read("index.html");
     expect(idx).toContain(`<a class="btn lp-main" href="${CONSOLE("tambola")}">Free up to 10 people</a>`);
+    // every "Free up to 10 people" link on the home page is the console link (a second, different button must not hide behind the first)
+    const links = [...idx.matchAll(/<a [^>]*href="([^"]*)"[^>]*>Free up to 10 people<\/a>/g)].map((m) => m[1]);
+    expect(links.length).toBeGreaterThanOrEqual(2); for (const l of links) expect(l).toBe(CONSOLE("tambola"));
     for (const f of PAGES.filter((p) => p !== "404.html" && p !== "trust.html" && p !== "fair.html" && p !== "brochure.html" && p !== "helpdesk.html" && p !== "partner.html"))
       expect([f, read(f).includes(`<a href="${CONSOLE("tambola")}" class="ct-demo">Free up to 10 people</a>`)]).toEqual([f, true]);
     expect(read("pricing.html")).toContain(`<a href="${CONSOLE("tambola")}">Free up to 10 people</a>`);
@@ -115,5 +119,25 @@ describe("G-9 buttons and movement", () => {
     const css = read("app.css");
     for (const sel of [".btn{", ".btn.ghost{", ".btn.sm{"]) { const line = css.split("\n").find((l) => l.startsWith(sel)) ?? ""; expect([sel, Number(/min-height:(\d+)px/.exec(line)?.[1] ?? 0) >= 44]).toEqual([sel, true]); }
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\{[^}]*animation:none!important/);
+  });
+});
+
+describe("X8 the address: only 'India' on every built page, the Trust page and llms.txt", () => {
+  const BAD = /Ghaziabad|Uttar\s+Pradesh|Indirapuram|Shipra|Krishna\s+Vista|B-1105|\b201014\b|Gautam\s+Buddh|Vasundhara/i;
+  const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return n === "node_modules" ? [] : statSync(p).isDirectory() ? walk(p) : [p]; });
+  test("no page, script, style sheet, text file or manifest under apps/web/public (the pack folder too) names a street, building, town, state or pin code", () => {
+    const files = walk(PUB).filter((f) => /\.(html|js|mjs|css|txt|json|webmanifest|svg|xml)$/.test(f));
+    expect(files.length).toBeGreaterThan(80);
+    expect(files.filter((f) => BAD.test(readFileSync(f, "utf8"))).map((f) => f.slice(PUB.length + 1))).toEqual([]);
+  });
+  test("the pages the edge code builds (Trust page, llms.txt), the billing and mail sources and every edge source file are clean; the footer says only India", () => {
+    expect(BAD.test(trustHtml())).toBe(false); expect(BAD.test(llmsTxt())).toBe(false);
+    const ROOT = join(PUB, "../../..");
+    const src = [...walk(join(ROOT, "apps/edge/src")), ...walk(join(ROOT, "packages/billing/src"))].filter((f) => /\.(ts|json)$/.test(f));
+    expect(src.filter((f) => BAD.test(readFileSync(f, "utf8"))).map((f) => f.slice(ROOT.length + 1))).toEqual([]);
+    expect(read("index.html")).toContain("sole proprietorship based in India.");
+  });
+  test("the checker itself catches an address", () => {
+    for (const s of ["B-1105, Shipra Krishna Vista", "Indirapuram, Ghaziabad", "Uttar Pradesh, 201014"]) expect(BAD.test(s)).toBe(true);
   });
 });

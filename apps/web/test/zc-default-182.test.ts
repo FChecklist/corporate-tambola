@@ -64,7 +64,7 @@ describe("links only the previous screens understand open the previous screens, 
     }
   });
   test("an explicit ?flow=new on such a link is the person's own choice and is honoured", () => { expect(run("?demo=1&flow=new", null)).toMatchObject({ flow: "new", stored: "new" }); });
-  test("every link to /zc in the shipped pages, scripts and server mails resolves the way its parameters say (and 15+ pages and scripts link to the demo game)", () => {
+  test("every link to /zc in the shipped pages, scripts and server mails resolves the way its parameters say (and the pages and scripts that still link to the demo game directly)", () => {
     const { readdirSync } = require("node:fs");
     const files: string[] = [...readdirSync(PUB).filter((f: string) => /\.(html|js)$/.test(f)).map((f: string) => join(PUB, f)), ...readdirSync(join(import.meta.dir, "../../edge/src")).filter((f: string) => f.endsWith(".ts")).map((f: string) => join(import.meta.dir, "../../edge/src", f))];
     const seen = new Set<string>(), demoPages = new Set<string>();
@@ -75,7 +75,7 @@ describe("links only the previous screens understand open the previous screens, 
       const oldOnly = names.some((k) => ["demo", "pass", "quick", "quickform", "new", "cap", "do", "k", "api"].includes(k));
       const r = run("?" + query, null); expect([f, query, r.flow]).toEqual([f, query, oldOnly ? "old" : "new"]);
     }
-    expect(seen.size).toBeGreaterThanOrEqual(8); expect(demoPages.size).toBeGreaterThanOrEqual(15);
+    expect(seen.size).toBeGreaterThanOrEqual(8); expect(demoPages.size).toBeGreaterThanOrEqual(2); // 1.17.0 (G-3): the free-try buttons now open the console, so only the pages that still link the demo game directly are counted here
   });
 });
 

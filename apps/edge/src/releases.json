@@ -12,7 +12,9 @@
       "Pages no longer say we, our or us, and no longer use the word engagement or the old word for deleting data; the 100,000 people line and the Rs 0 line are gone; the guide asks you to check the rules of your country or state first",
       "The games lists show only Housie (Tambola), Bingo and Lucky Draw, each opening through the console",
       "Prices on the pricing page, brochure and home page are the three cups: Small 2,872, Medium 4,872 (Most chosen), Large 7,882. Payment is not changed and stays off",
-      "Buttons are at least 44 px high, and people who ask their device for less movement get none"
+      "Buttons are at least 44 px high, and people who ask their device for less movement get none",
+      "The small mark 139 sits at the top centre of every page, 6 px bold (owner order of 25 Nov 2026), and a test checks every page",
+      "Owner ruling X8: no page, script, style sheet, Trust page, AI file or mail text shows a street, building, town, state or pin code; the footer, terms, privacy and the not-found page say only India. A test reads every built page and fails if one comes back"
     ]
   },
   {

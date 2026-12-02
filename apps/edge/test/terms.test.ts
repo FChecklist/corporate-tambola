@@ -27,7 +27,7 @@ describe("the document pages", () => {
     "dpa.html": ["Companies that help run the service", 'href="/terms.html#processors"'],
     "subprocessors.html": ["Companies that help run the service", 'href="/terms.html#processors"'],
     "partner-terms.html": ["independent partner", "No spam", "Tax may be deducted at source", "You are responsible for your own taxes", "No payment from the buyer, no commission"],
-    "organizer-guide.html": ["Never ask for a fee", "Players are 18 or older", "INR 10,000", "tax deducted at source", "Check your state", "The game does not begin until it is paid for"],
+    "organizer-guide.html": ["Never ask for a fee", "Please check the rules of your country or state first", "INR 10,000", "tax deducted at source", "Check your state", "The game does not begin until it is paid for"],
   };
   for (const [f, needles] of Object.entries(DOCS)) test(`${f}: brand header and footer, title pattern, the right statements, no tick box on the page itself`, () => {
     const h = rd(f);

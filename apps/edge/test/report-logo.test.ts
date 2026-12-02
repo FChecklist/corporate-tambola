@@ -22,7 +22,7 @@ describe("report PDF carries the organizer's brand", () => {
   test("with a logo: the picture is embedded and the company name is in the band", () => {
     const px = { w: 2, h: 2, hex: "ff0000" + "00ff00" + "0000ff" + "ffffff" };
     const t = text(layoutReport(base({ brand: { name: "Acme Ltd" }, logoPix: px })));
-    expect(t).toContain("/Subtype /Image"); expect(t).toContain("/Im1 Do"); expect(t).toContain("/XObject << /Im1"); expect(t).toContain("ff000000ff000000ffffffff"); expect(t).toContain("Acme Ltd | Corporate Housie (Tambola)");
+    expect(t).toContain("/Subtype /Image"); expect(t).toContain("/Im1 Do"); expect(t).toContain("/XObject << /Im1"); expect(t).toContain("ff000000ff000000ffffffff"); expect(t).toContain("Acme Ltd | Corporate Housie \\(Tambola\\)");
   });
   test("without a logo: no picture, and our own name stays in writing", () => {
     const t = text(layoutReport(base()));

@@ -101,7 +101,7 @@ describe("the logo: the red Corporate Housie (Tambola) badge (ticket on a red ro
     for (const f of readdirSync(PUB).filter((x) => /\.(html|js|css|svg)$/.test(x))) { const s = read(f); expect([f, /E8284F|#E8EEFF/.test(s)]).toEqual([f, false]); }
   });
   test("the printed pieces carry the badge too: brochure, organizer one-page manual and the WhatsApp ad (the old letter-T box is gone)", () => {
-    const b = read("brochure.html"); expect(b).toContain('<img src="logo-mark.svg" alt="Corporate Housie (Tambola) logo"'); expect(b).toContain("<i>Corporate</i><b>Tambola</b>");
+    const b = read("brochure.html"); expect(b).toContain('<img src="logo-mark.svg" alt="Corporate Housie (Tambola) logo"'); expect(b).toContain("<i>Corporate</i><b>Housie (Tambola)</b>");
     for (const f of ["organizer-manual.html", "whatsapp-ad.html"]) { const h = readFileSync(new URL("../../../tools/onepager/" + f, import.meta.url), "utf8"); expect(h).toContain('<img class="mark" src="../../apps/web/public/logo-mark.svg"'); expect(h).not.toContain('<div class="mark">T</div>'); }
   });
   test("the phone app cache is a new version so every phone fetches the new icons", () => { expect(read("zsw.js")).toMatch(/const CACHE = "ct-game-v(3[8-9]|[4-9]\d)"/); });

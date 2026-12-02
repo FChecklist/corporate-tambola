@@ -40,7 +40,7 @@ describe("Resend answers 'quota used up': the mail goes out through Cloudflare E
     const c = by("cf")[0]!, r = by("resend")[0]!;
     expect(c.key).toBeTruthy(); expect(c.key).toBe(r.key); // one key for the mail on both paths
     expect(c.url).toBe(`https://api.cloudflare.com/client/v4/accounts/${ACC}/email/sending/send`); expect(c.auth).toBe(`Bearer ${TOKEN}`);
-    expect(c.to).toBe("boss@acme.com"); expect(c.body.from).toBe("Corporate Housie (Tambola) <hello@corporatetambola.com>");
+    expect(c.to).toBe("boss@acme.com"); expect(c.body.from).toBe('"Corporate Housie (Tambola)" <hello@corporatetambola.com>'); // brackets in a name: quoted for Cloudflare
     expect(c.body.subject).toContain("invoice CT/2026-27/000001"); expect(c.body.text).toContain("INVOICE"); expect(typeof c.body.html).toBe("string");
     expect(q("SELECT sent, body FROM outbox")).toEqual([{ sent: 1, body: "" }]);
     const ev = q("SELECT outcome FROM mail_event").map((e) => e.outcome); expect(ev).toEqual(["resend_failed 429 monthly_quota_exceeded; sent_by_cloudflare"]);
@@ -122,7 +122,8 @@ describe("the scheduled retry uses the second path too, one try a tick", () => {
 
 describe("small parts", () => {
   test("the sender name is quoted for Cloudflare only when it needs it", () => {
-    expect(cfFrom("Corporate Housie (Tambola) <hello@corporatetambola.com>")).toBe("Corporate Housie (Tambola) <hello@corporatetambola.com>");
+    expect(cfFrom("Corporate Tambola <hello@corporatetambola.com>")).toBe("Corporate Tambola <hello@corporatetambola.com>");
+    expect(cfFrom("Corporate Housie (Tambola) <hello@corporatetambola.com>")).toBe('"Corporate Housie (Tambola)" <hello@corporatetambola.com>'); // brackets need quotes
     expect(cfFrom("Tambola, Corporate <hello@x.com>")).toBe(`"Tambola, Corporate" <hello@x.com>`);
     expect(cfFrom("hello@x.com")).toBe("hello@x.com");
   });
