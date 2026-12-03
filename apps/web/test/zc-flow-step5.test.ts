@@ -32,7 +32,7 @@ test("the read-back shows the game, who it is for, tickets, every ticked prize w
   const win = page();
   const text = win.document.getElementById("zf-read").textContent;
   expect(text).toContain("Diwali party");
-  expect(text).toContain("(India (IST))");
+  expect(text).toContain("(India time (UTC+5:30))");
   expect(text).toContain("Up to 100 participants");
   expect(text).toContain("1 ticket for each participant");
   expect(text).toContain("Full House");

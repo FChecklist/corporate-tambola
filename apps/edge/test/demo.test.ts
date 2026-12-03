@@ -139,13 +139,13 @@ describe("Make this a real game", () => {
     const during = START_MS + 5 * 60_000; // numbers are being called
     expect((await join(11, "DEMO-1", during)).status).toBe(409);
     const noPack = await convert(master, "DEMO-1", undefined, during); expect(noPack.status).toBe(400); expect((await j(noPack)).error).toBe("Choose a pack."); // the payer chooses the size of the real game
-    const r = await j(await convert(master, "DEMO-1", 500, during)); expect(r.mode).toBe("test"); expect(r.result).toMatchObject({ ok: true, pack: 500, published: true, converted: true, eid: "DEMO-1" });
-    expect(one("SELECT cap, pack, start_round FROM engagement WHERE id='DEMO-1'")).toEqual({ cap: 500, pack: 500, start_round: START }); // the start is NOT moved: the game carries on
+    const r = await j(await convert(master, "DEMO-1", 250, during)); expect(r.mode).toBe("test"); expect(r.result).toMatchObject({ ok: true, pack: 250, published: true, converted: true, eid: "DEMO-1" });
+    expect(one("SELECT cap, pack, start_round FROM engagement WHERE id='DEMO-1'")).toEqual({ cap: 250, pack: 250, start_round: START }); // the start is NOT moved: the game carries on
     expect(cfgOf("DEMO-1").demo).toBeUndefined(); expect(cfgOf("DEMO-1").name).toBe("Demo night");
-    expect(one("SELECT eid, pack FROM entitlement")).toEqual({ eid: "DEMO-1", pack: 500 }); expect(count("SELECT COUNT(*) AS c FROM invoice")).toBe(1);
+    expect(one("SELECT eid, pack FROM entitlement")).toEqual({ eid: "DEMO-1", pack: 250 }); expect(count("SELECT COUNT(*) AS c FROM invoice")).toBe(1);
     expect(one("SELECT v FROM kv WHERE k='converted/DEMO-1'")).toBeTruthy();
-    expect((raw.prepare("SELECT body FROM outbox").all() as any[]).some((m) => /demo game is now a real game for up to 500 people/.test(m.body))).toBe(true);
-    const info = await j(await call("GET", "/api/z/DEMO-1/info", undefined, undefined, during)); expect(info.demo).toBeUndefined(); expect(info.cap).toBe(500); expect(info.locked).toBeUndefined();
+    expect((raw.prepare("SELECT body FROM outbox").all() as any[]).some((m) => /demo game is now a real game for up to 250 people/.test(m.body))).toBe(true);
+    const info = await j(await call("GET", "/api/z/DEMO-1/info", undefined, undefined, during)); expect(info.demo).toBeUndefined(); expect(info.cap).toBe(250); expect(info.locked).toBeUndefined();
     const s = await j(await call("GET", "/api/z/DEMO-1/summary", undefined, master, during)); expect(s.status).toBe("published and paid"); expect(s.demo).toBeUndefined(); expect(s.payment.status).toBe("paid");
     expect((await join(11, "DEMO-1", during)).status).toBe(200); expect(count("SELECT COUNT(*) AS c FROM participant WHERE eid='DEMO-1'")).toBe(11);
     const again = await convert(master, "DEMO-1", 500, during); expect(again.status).toBe(409); expect((await j(again)).error).toBe("This game is already published."); // a real game is paid once
@@ -170,8 +170,8 @@ describe("Make this a real game", () => {
   test("the proforma invoice for a demo being made real is for the chosen pack", async () => {
     const master = await start("boss@acme.com");
     await mk(master, "DEMO-1"); await publish(master, "DEMO-1");
-    const pf = await j(await call("POST", "/api/proforma", { eid: "DEMO-1", pack: 500, name: "Boss", email: "boss@acme.com" }, master)); expect(pf.ok).toBe(true); expect(pf.total).toBe(4872); expect(pf.html).toMatch(/up to 500 participants/);
-    const pf2 = await j(await call("POST", "/api/proforma", { eid: "DEMO-1", name: "Boss", email: "boss@acme.com" }, master)); expect(pf2.total).toBe(2872); // no choice yet: the smallest pack
+    const pf = await j(await call("POST", "/api/proforma", { eid: "DEMO-1", pack: 500, name: "Boss", email: "boss@acme.com" }, master)); expect(pf.ok).toBe(true); expect(pf.total).toBe(4699); expect(pf.html).toMatch(/up to 500 participants/);
+    const pf2 = await j(await call("POST", "/api/proforma", { eid: "DEMO-1", name: "Boss", email: "boss@acme.com" }, master)); expect(pf2.total).toBe(2399); // no choice yet: the smallest pack
   });
 });
 

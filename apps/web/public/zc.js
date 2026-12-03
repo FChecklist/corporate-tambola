@@ -433,7 +433,7 @@
   const spdOpts = (cur) => { const o = [["12", "12 seconds"]]; const c = String(cur || ""); if (c && c !== "12") { /* an older game keeps the speed it was published with; new games have one speed */ o.push([c, c + " seconds"]); o.sort((a, b) => Number(a[0]) - Number(b[0])); } return o; };
   const capOptions = () => {
     const packs = (S.packs || []).map((k) => ({ n: k.upTo, price: k.inr })), cur = Number(S.f.cap);
-    const list = packs.length ? packs : [100, 500, 1000].map((n) => ({ n, price: 0 }));
+    const list = packs.length ? packs : [100, 250, 500, 750, 1000, 2500, 5000, 10000].map((n) => ({ n, price: 0 }));
     if (cur && !list.some((p) => p.n === cur)) list.push({ n: cur, price: 0 }), list.sort((a, b) => a.n - b.n);
     return [{ n: DEMO_CAP, price: 0, demo: true }].concat(list.filter((p) => p.n !== DEMO_CAP));
   };
@@ -1058,7 +1058,7 @@
   /** A DEMO GAME: "Make this a real game". The usual packs; the payment itself happens on the pay page (the same page and checkout as any game). After the game has ended, a new real game like this one is made instead (the clone). */
   function makeRealBlock() {
     const ended = gameEnded();
-    const packs = (S.packs || []).length ? S.packs : [{ upTo: 100, inr: 2872 }, { upTo: 500, inr: 4872 }, { upTo: 1000, inr: 7882 }];
+    const packs = (S.packs || []).length ? S.packs : [{ upTo: 100, inr: 2399 }, { upTo: 250, inr: 3499 }, { upTo: 500, inr: 4699 }, { upTo: 750, inr: 5899 }, { upTo: 1000, inr: 7099 }, { upTo: 2500, inr: 11799 }, { upTo: 5000, inr: 17699 }, { upTo: 10000, inr: 29499 }];
     const pick = Number(S.realPack) || packs[0].upTo;
     const chips = packs.map((k) => `<button type="button" class="zc-chip${pick === k.upTo ? " on" : ""}" data-realpack="${k.upTo}" aria-pressed="${pick === k.upTo}">Up to ${k.upTo} people${k.inr ? " \u00b7 " + esc(money(k.inr)) : ""}</button>`).join("");
     const head = `<div class="zc-rowl zc-paid"><span><b>Free up to ${DEMO_CAP} people</b><br><span class="zc-small zc-nomargin">Nothing to pay for this game.</span></span><span aria-hidden="true">&#10003;</span></div>`;

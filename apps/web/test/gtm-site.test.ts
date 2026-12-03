@@ -11,9 +11,7 @@ const read = (f: string) => readFileSync(join(PUB, f), "utf8");
 const pages = readdirSync(PUB).filter((f) => f.endsWith(".html") && !f.startsWith("_"));
 const scripts = readdirSync(PUB).filter((f) => f.endsWith(".js") && !["zgame.js", "reportgen.js", "control.js"].includes(f));
 const textOf = (html: string) => html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&#8377;|&rupee;/g, "₹").replace(/\s+/g, " ");
-// 1.17.0: the pages show the owner's three cups (Small 2,872 / Medium 4,872 / Large 7,882); the checkout keeps its own pack table (payment code untouched, payment stays off)
-const CUPS = ["2,872", "4,872", "7,882"];
-const inr = new Set([...PACKS.map((p) => p[1].toLocaleString("en-IN")), ...CUPS]);
+const inr = new Set(PACKS.map((p) => p[1].toLocaleString("en-IN")));
 const usd = new Set(PACKS.map((p) => String(p[2])));
 
 describe("every page has the basics", () => {
@@ -30,7 +28,7 @@ describe("every page has the basics", () => {
 
 describe("prices are the price table, everywhere a rupee amount appears", () => {
   const allowedElsewhere: Record<string, Set<string>> = {
-    "partner.html": new Set([...PACKS.map((p) => (p[1] * 0.5).toLocaleString("en-IN", { minimumFractionDigits: 2 })), "1,436", "2,436", "3,941", "4,999", "0"]),
+    "partner.html": new Set([...PACKS.map((p) => (p[1] * 0.5).toLocaleString("en-IN", { minimumFractionDigits: 2 })), "4,999", "0"]),
     "legal-position.html": new Set(["50,000"]),
   };
   for (const f of pages) {
@@ -39,8 +37,8 @@ describe("prices are the price table, everywhere a rupee amount appears", () => 
       for (const a of found) expect(inr.has(a) || allowedElsewhere[f]?.has(a) === true, `${f} shows an amount that is not a pack price: ₹${a}`).toBe(true);
     });
   }
-  test("the pricing page lists the three cups, and the brochure does too", () => {
-    for (const f of ["pricing.html", "brochure.html"]) { const t = textOf(read(f)); for (const c of CUPS) expect(t, `${f} ${c}`).toContain("₹" + c); }
+  test("the pricing page lists every size with the table price (three cups plus the size list), and the brochure shows the three cups and the link", () => {
+    { const t = textOf(read("pricing.html")); for (const [pack, p] of PACKS) expect(t, `pricing ${pack}`).toContain("₹" + p.toLocaleString("en-IN")); } { const t = textOf(read("brochure.html")); for (const [pack, p] of PACKS.slice(0, 3)) expect(t, `brochure ${pack}`).toContain("₹" + p.toLocaleString("en-IN")); expect(t).toContain("See all sizes"); }
   });
   test("no GST is added while the seller is not registered: the pricing page says so and shows no 18% line", () => {
     const t = textOf(read("pricing.html")); expect(t).not.toMatch(/\+\s?18%|plus GST|GST extra/i);

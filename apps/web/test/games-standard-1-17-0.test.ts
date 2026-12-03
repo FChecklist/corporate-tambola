@@ -111,12 +111,12 @@ describe("B-F2 game lists: only Housie (Tambola), Bingo and Lucky Draw, each thr
   });
 });
 
-describe("G-10 prices: the owner's three cups, no old 8-pack, no festive banner", () => {
-  test("pricing, brochure, home and llms.txt show Small 2,872 / Medium 4,872 / Large 7,882 and none of the old amounts", () => {
-    const p = visible(read("pricing.html")); for (const s of ["2,872", "4,872", "7,882", "Most chosen"]) expect(p).toContain(s);
-    const b = visible(read("brochure.html")); for (const s of ["2,872", "4,872", "7,882"]) expect(b).toContain(s);
-    for (const f of ["pricing.html", "brochure.html", "index.html", "partner.html"]) expect([f, /2,399|3,499|4,699|5,899|7,099|11,799|17,699|29,499|US\$ ?34\b/.test(visible(read(f)))]).toEqual([f, false]);
-    expect(read("llms.txt")).toContain("from ₹2,872"); expect(read("llms.txt")).not.toContain("2,399");
+describe("G-10 prices: the table's three cups (100, 250 Most chosen, 500) and See all sizes, no festive banner", () => {
+  test("pricing, brochure, home and llms.txt show the table prices", () => {
+    const p = visible(read("pricing.html")); for (const s of ["2,399", "3,499", "4,699", "Most chosen", "See all sizes"]) expect(p).toContain(s);
+    const b = visible(read("brochure.html")); for (const s of ["2,399", "3,499", "4,699", "See all sizes"]) expect(b).toContain(s);
+    expect(read("llms.txt")).toContain("from ₹2,399"); expect(read("llms.txt")).not.toContain("2,872");
+    for (const f of ["pricing.html", "brochure.html", "index.html", "partner.html", "llms.txt"]) expect([f, /2,872|4,872|7,882/.test(read(f))]).toEqual([f, false]);
     expect(hits(/Festive offer|50% off/)).toEqual([]);
   });
 });
@@ -151,25 +151,28 @@ describe("X8 the address: only 'India' on every built page, the Trust page and l
   });
 });
 
-// Owner rulings 3 Dec 2026: ONE price list (the three cups) read by the pricing page, the pay screen and the server; sizes offered only up to 10,000.
+// Owner rulings 3 Dec 2026: the existing price table (packs 100 to 10,000) is the ONLY price source: cups, size list, pay screen, console fallbacks and server charge all read the same amounts.
 import { PACKS, price } from "../../../packages/shared/src/pricing";
-describe("rulings 3 Dec 2026: one price list, sizes up to 10,000", () => {
+describe("rulings 3 Dec 2026: one price table, sizes up to 10,000", () => {
   const num = (s: string) => Number(s.replace(/,/g, ""));
-  const pageRows = () => [...read("pricing.html").matchAll(/<tr><td>[^<]*(?:<b>[^<]*<\/b>)?\s*<\/td><td>Up to ([\d,]+)<\/td><td>₹([\d,]+)<\/td><\/tr>/g)].map((m) => [num(m[1]!), num(m[2]!)]);
+  const rowsOf = (html: string) => [...html.matchAll(/<tr>(?:<td>(?:Small|Medium <b>\(Most chosen\)<\/b>|Large)<\/td>)?<td>Up to ([\d,]+)(?: participants)?<\/td><td>₹([\d,]+)<\/td>/g)].map((m) => [num(m[1]!), num(m[2]!)]);
   const payRows = () => { const m = /TB\.PACKS = (\[\[[^;]*\]\]);/.exec(read("common.js")); return (JSON.parse(m![1]!) as number[][]).map((r) => [r[0]!, r[1]!]); };
-  test("the pricing page, the pay screen (TB.PACKS) and the server table (PACKS, price()) hold the identical sizes and rupee amounts", () => {
+  const fallbackOf = (f: string) => [...read(f).matchAll(/\{ upTo: (\d+), inr: (\d+) \}/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const TABLE = [[100, 2399], [250, 3499], [500, 4699], [750, 5899], [1000, 7099], [2500, 11799], [5000, 17699], [10000, 29499]];
+  test("the table is exactly the approved one", () => { expect(PACKS.map(([n]) => [n, price(n, "INR").total])).toEqual(TABLE); });
+  test("cups, size list, pay screen (TB.PACKS), console fallbacks and the server price() hold identical sizes and rupee amounts", () => {
     const server = PACKS.map(([n]) => [n, price(n, "INR").total]);
-    expect(server).toEqual([[100, 2872], [500, 4872], [1000, 7882]]);
-    expect(pageRows()).toEqual(server);
+    const html = read("pricing.html"), all = html.slice(html.indexOf('id="all-sizes"')), cups = html.slice(0, html.indexOf('id="all-sizes"'));
+    expect(rowsOf(cups)).toEqual(server.slice(0, 3)); // the three cups: 100, 250 (Most chosen), 500
+    expect(cups).toContain("Medium <b>(Most chosen)</b></td><td>Up to 250</td>");
+    expect(rowsOf(all)).toEqual(server.slice(3)); // every other size with its table price
+    expect(rowsOf(html)).toEqual(server);
     expect(payRows()).toEqual(server);
     expect(payRows()).toEqual(PACKS.map(([n, inr]) => [n, inr]));
+    expect(fallbackOf("zc.js")).toEqual(server); expect(fallbackOf("pack/zc-flow.js")).toEqual(server);
   });
   test("the dollar amounts of the pay screen equal the server's", () => {
     const m = /TB\.PACKS = (\[\[[^;]*\]\]);/.exec(read("common.js"))!; expect((JSON.parse(m[1]!) as number[][]).map((r) => r[2])).toEqual(PACKS.map((p) => p[2]));
-  });
-  test("the fallback lists in the console scripts are the same three cups", () => {
-    expect(read("pack/zc-flow.js")).toContain("[{ upTo: 100, inr: 2872 }, { upTo: 500, inr: 4872 }, { upTo: 1000, inr: 7882 }]");
-    expect(read("zc.js")).toContain("[{ upTo: 100, inr: 2872 }, { upTo: 500, inr: 4872 }, { upTo: 1000, inr: 7882 }]");
   });
   test("no size above 10,000 is offered anywhere, and larger groups are invited to get in touch", () => {
     for (const [n] of PACKS) expect(n).toBeLessThanOrEqual(10000);
@@ -182,6 +185,8 @@ describe("rulings 3 Dec 2026: one price list, sizes up to 10,000", () => {
     }
     expect(read("zc.js")).toContain("A bigger group than 10,000 people? Please get in touch");
     expect(read("zc.js")).toContain('max="10000"');
+    expect(read("zc.js")).toContain("if (c > 10000)"); expect(read("pay.js")).toContain("more than 10,000 participants");
+    expect(rowsOf(read("pricing.html")).length).toBe(8); expect(read("pricing.html")).toContain("A bigger group than 10,000 people? Please get in touch");
   });
 });
 
@@ -196,5 +201,32 @@ describe("every html page in the public folder (not only the fixed list) follows
     expect(bad(/\b[Ee]ras(?:e|ed|es|ing|ure)\b/)).toEqual([]);
     expect(bad(/\bRs\.?\s?\d/)).toEqual([]);
     expect(bad(/Corporate Tambola/)).toEqual([]);
+  });
+});
+
+// Fix round 3 (audit of 850f72e): sender name in wrangler.toml, old name in the player bar, no city names in the time-zone picker.
+describe("round 3 audit fixes", () => {
+  const edgeFile = (f: string) => readFileSync(join(import.meta.dir, "../../edge", f), "utf8");
+  test("the deployed e-mail sender name is the new product name, quoted (it has brackets), and the old name is not in wrangler.toml vars", () => {
+    const line = edgeFile("wrangler.toml").split("\n").find((l) => /^MAIL_FROM\s*=/.test(l))!;
+    expect(line).toContain('"\\"Corporate Housie (Tambola)\\" <hello@corporatetambola.com>"');
+    expect(line).not.toMatch(/Corporate Tambola/i);
+  });
+  test("the player top bar without a company brand says the new product name, never the old one", () => {
+    const z = read("z.js");
+    expect(z).toContain("<b>CORPORATE HOUSIE (TAMBOLA)</b>");
+    expect(z).not.toMatch(/CORPORATE TAMBOLA/i);
+    for (const f of readdirSync(PUB).filter((f) => f.endsWith(".js"))) expect([f, /CORPORATE TAMBOLA/.test(read(f))]).toEqual([f, false]);
+  });
+  test("the time-zone picker shows zone labels with UTC offsets, not city names", () => {
+    const s = read("pack/zc-flow.js"), block = s.slice(s.indexOf("const ZONES = ["), s.indexOf("const OTHER_ZONE"));
+    const labels = [...block.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]!);
+    expect(labels.length).toBe(7);
+    for (const l of labels) expect(l).toMatch(/ time \(UTC[+-]\d+(:\d\d)?\)$/);
+    expect(labels).toContain("Gulf time (UTC+4)");
+    expect(block.replace(/id: "[^"]+"/g, "")).not.toMatch(/Dubai|Singapore|London|New York|Los Angeles|Sydney|Delhi|Kolkata/);
+  });
+  test("New Delhi, India appears only in the terms dispute clause", () => {
+    for (const f of readdirSync(PUB).filter((f) => /\.(html|js|txt|json)$/.test(f))) { const has = /New Delhi/.test(read(f)); expect([f, has]).toEqual([f, f === "terms.html"]); }
   });
 });

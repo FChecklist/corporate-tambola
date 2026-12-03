@@ -37,8 +37,8 @@
   /* ---- Step 1: date, time and zone (pure) ---- */
   const OCC = ["Diwali party", "Dealer meet", "Annual day", "Team party", "Customer event", "Family day", "Weekend Fun", "Christmas Party", "Eid Party", "Holi Party", "Other"];
   const ZONES = [
-    { id: "Asia/Kolkata", label: "India (IST)" }, { id: "Asia/Dubai", label: "Dubai" }, { id: "Asia/Singapore", label: "Singapore" },
-    { id: "Europe/London", label: "London" }, { id: "America/New_York", label: "New York" }, { id: "America/Los_Angeles", label: "Los Angeles" }, { id: "Australia/Sydney", label: "Sydney" },
+    { id: "Asia/Kolkata", label: "India time (UTC+5:30)" }, { id: "Asia/Dubai", label: "Gulf time (UTC+4)" }, { id: "Asia/Singapore", label: "South-east Asia time (UTC+8)" },
+    { id: "Europe/London", label: "UK time (UTC+0)" }, { id: "America/New_York", label: "US Eastern time (UTC-5)" }, { id: "America/Los_Angeles", label: "US Pacific time (UTC-8)" }, { id: "Australia/Sydney", label: "Australia Eastern time (UTC+10)" },
   ];
   const OTHER_ZONE = "other";
   const validZone = (z) => { try { new Intl.DateTimeFormat("en", { timeZone: z }); return true; } catch { return false; } };
@@ -85,7 +85,7 @@
     { id: "family", name: "Your people and their families", line: "Each person can bring family members (you choose how many, up to 10). Every ticket is one participant.", invites: true, cats: ["family"] },
     { id: "extended", name: "Extended family", line: "Your people, their families and friends, wherever they are.", invites: true, cats: ["family", "colleagues"] },
   ];
-  const FALLBACK_PACKS = [{ upTo: 100, inr: 2872 }, { upTo: 500, inr: 4872 }, { upTo: 1000, inr: 7882 }];
+  const FALLBACK_PACKS = [{ upTo: 100, inr: 2399 }, { upTo: 250, inr: 3499 }, { upTo: 500, inr: 4699 }, { upTo: 750, inr: 5899 }, { upTo: 1000, inr: 7099 }, { upTo: 2500, inr: 11799 }, { upTo: 5000, inr: 17699 }, { upTo: 10000, inr: 29499 }];
   const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
   /** The size choices, from the game's real pack ladder (smallest first). */
   const packChoices = (packs) => (Array.isArray(packs) && packs.length ? packs : FALLBACK_PACKS).filter((k) => Number(k.upTo) > 0).map((k) => ({ upTo: Number(k.upTo), inr: Number(k.inr) || 0, label: "Up to " + k.upTo + " participants" + (k.inr ? " · " + money(k.inr) : "") })).sort((a, b) => a.upTo - b.upTo);

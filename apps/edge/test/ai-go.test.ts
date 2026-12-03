@@ -116,8 +116,7 @@ describe("2. how it plays: every question has numbered choices and a recommendat
     const sm = await j(await call("GET", `/ai/${o.key}/z/${id}/summary`)); expect(sm.tickets).toBe(3);
   });
   test("a game larger than 1,000 people is told plainly that the software calls the numbers, and the Host choice is not offered", async () => {
-    const o = await organizer(); // the size buttons stop at 1,000 (the three cups); a larger size can only arrive in the link itself, and it must still be told plainly
-    let t = (await open(`${o.base}/go/new`)).text; t = await pick(t, /^Tomorrow/); t = await pick(t, /^4 pm/); t = await pick(t, /Diwali/); expect(choicesOf(t).map((c) => c.label).join(" ")).not.toMatch(/Up to (?:[2-9]\d{3}|\d{5,})/); t = (await open(choicesOf(t)[0]!.url.replace(/([?&])c=\d+/, "$1c=5000"))).text; const s = await pick(t, /Who calls the numbers/); const st = await pick(t, /How does it start/); expect(choicesOf(st).map((c) => c.label)).toEqual(["It starts by itself at the start time", "I press Start"]); // pressing Start works at every size
+    const o = await organizer(); const t = await toPlay(o.base, /Up to 5000/); const s = await pick(t, /Who calls the numbers/); const st = await pick(t, /How does it start/); expect(choicesOf(st).map((c) => c.label)).toEqual(["It starts by itself at the start time", "I press Start"]); // pressing Start works at every size
     expect(s).toMatch(/Your game is larger, so the software calls them/); expect(choicesOf(s).map((c) => c.label)).toEqual(["The software calls the numbers"]);
   });
 });

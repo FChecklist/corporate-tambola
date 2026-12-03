@@ -70,13 +70,18 @@ describe("spoken phrase (owner decision: digits then words, single digits not re
 
 describe("pricing and breaks", () => {
   test("no GST is charged: the rupee price is the whole amount; no tax abroad either", () => {
-    expect(price(1000, "INR")).toEqual({ total: 7882, base: 7882, tax: 0 });
+    expect(price(1000, "INR")).toEqual({ total: 7099, base: 7099, tax: 0 });
     expect(price(1000, "USD")).toEqual({ total: 101, base: 101, tax: 0 });
   });
-  test("owner ruling 3 Dec 2026: the price list is exactly the three cups (Small 2,872 / Medium 4,872 / Large 7,882), no GST added", () => {
-    expect(PACKS.map((p) => [p[0], p[1]])).toEqual([[100, 2872], [500, 4872], [1000, 7882]]);
-    for (const [n, inr] of PACKS) expect(price(n, "INR")).toEqual({ total: inr, base: inr, tax: 0 });
-    expect(Math.max(...PACKS.map((p) => p[0]))).toBeLessThanOrEqual(10000);
+  test("owner rule 2026-10-09: every price is the old GST-inclusive price (list price + 18%) rounded to the nearest number ending in 99", () => {
+    const oldList = [1999, 2999, 3999, 4999, 5999, 9999, 14999, 24999];
+    const nearest99 = (x: number) => { const lo = Math.floor((x + 1) / 100) * 100 - 1, hi = lo + 100; return x - lo <= hi - x ? lo : hi; };
+    PACKS.forEach(([n, inr], i) => {
+      expect(inr % 100).toBe(99);
+      expect(inr).toBe(nearest99(Math.round(oldList[i]! * 1.18 * 100) / 100));
+      expect(price(n, "INR").total).toBe(inr);
+    });
+    expect(PACKS.map((p) => p[1])).toEqual([2399, 3499, 4699, 5899, 7099, 11799, 17699, 29499]);
   });
   test("break positions are near-equal and capped at 3", () => {
     expect(proposeBreakPositions(3)).toEqual([22, 45, 67]);
