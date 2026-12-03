@@ -15,7 +15,7 @@ export async function claimReviewRoute(c: V2Ctx, eid: string, rest: string): Pro
   const { a, req, env, now, json } = c;
   const db = env.DB;
   const e: any = await db.prepare("SELECT id, org FROM engagement WHERE id=?").bind(eid).first();
-  if (!e) return json({ error: "No such engagement." }, 404);
+  if (!e) return json({ error: "No such game." }, 404);
   // public: a player reads the notes on their OWN claims (the ticket id is the one their phone already holds)
   if (req.method === "GET" && rest === "note") {
     const pid = c.url.searchParams.get("pid") ?? "";
@@ -49,7 +49,7 @@ export async function claimReviewRoute(c: V2Ctx, eid: string, rest: string): Pro
     const decision = b?.decision === "approve" || b?.decision === "reject" ? b.decision : "";
     if (!Number.isInteger(ticket) || ticket < 1 || !pattern || !Number.isInteger(round) || round < 1 || !decision) return json({ error: "Say which ticket and prize, and approve or reject.", code: "bad-review" }, 400);
     const reason = cleanText(b?.reason, 120).replace(/\+?\d[\d\s-]{5,}\d/g, "…").trim(); // a long run of digits (a mobile number) is never kept: the note is read by anyone who has the ticket number
-    if (decision === "reject" && reason.length < 3) return json({ error: "Please give a short reason; the player will read it. Please write no name and no number.", code: "need-reason" }, 400);
+    if (decision === "reject" && reason.length < 3) return json({ error: "Please give a short reason; the participant will read it. Please write no name and no number.", code: "need-reason" }, 400);
     const has = ((await db.prepare("SELECT pid FROM claim WHERE eid=? AND pattern=? AND round=?").bind(eid, pattern, round).all<any>()).results ?? []).some((r: any) => seatOfPid(r.pid) === ticket);
     if (!has) return json({ error: "There is no such claim to review.", code: "no-claim" }, 404);
     if (!(await c.spend(2))) return c.busy();

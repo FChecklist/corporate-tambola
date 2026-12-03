@@ -43,10 +43,10 @@ test("all eleven statuses come out of the game's own answer", () => {
 
 test("each status has its pill words and colour, and a banner", () => {
   const F = page().ZFLOW;
-  expect(Object.values(F.STATUSES).map((s: any) => s.label)).toEqual(["Draft", "Published, payment pending", "Published and paid", "Published, free game", "Payment pending, start time passed", "Live now", "Paused", "Completed", "Cancelled", "Cancelled, refund requested", "Data deleted"]);
+  expect(Object.values(F.STATUSES).map((s: any) => s.label)).toEqual(["Draft", "Published, payment pending", "Published and paid", "Published, Free up to 10 people", "Payment pending, start time passed", "Live now", "Paused", "Completed", "Cancelled", "Cancelled, refund requested", "Data deleted"]);
   expect(F.STATUSES.overdue.tone).toBe("red"); expect(F.STATUSES.paid.tone).toBe("green"); expect(F.STATUSES.pending.tone).toBe("amber");
   for (const id of Object.keys(F.STATUSES)) { const b = F.statusBanner(id, "Sat 18:00"); expect(b.text.length).toBeGreaterThan(20); expect(F.badWords(b.text)).toEqual([]); }
-  expect(F.statusBanner("free", "Sat 18:00").text).toContain("free game");
+  expect(F.statusBanner("free", "Sat 18:00").text).toContain("Free up to 10 people");
 });
 
 test("the Game ID bar shows the id with Copy and the status pill on every screen, once the game exists", async () => {

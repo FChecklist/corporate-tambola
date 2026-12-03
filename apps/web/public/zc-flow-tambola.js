@@ -1,4 +1,4 @@
-/* Corporate Tambola only: the parts of the new organizer / Host / Co-host console (?flow=new) that other games do not have.
+/* Corporate Housie (Tambola) only: the parts of the new organizer / Host / Co-host console (?flow=new) that other games do not have.
    Loaded AFTER pack/zc-flow.js. It never edits the shared pack: it adds sections to the pack's dashboard and step 3 when they are drawn.
    Wired to the real engine where the engine has support (rehearsals 1.6.0, prizes, prize handed over, presence, game log, claims, delete).
    Owner rule D (29 Oct): UI layer only. Whatever the existing engine does not support is HIDDEN (no coming soon, no demo stub, no disabled look-alike). */
@@ -75,7 +75,7 @@
   /** The Co-host screen (spec 1.7.0 sec 10): only the invite link and the people they invited who wait. Nothing else. */
   function coHostScreen() {
     const m = T.mine || {}, link = m.commonLink || (location.origin + "/z.html?e=" + encodeURIComponent(eid())), lim = Number(m.limit) || T.coLimit || 100, used = Number(m.used) || 0;
-    const msg = "Please join our online team game. Game link: " + link + " (Game ID " + eid() + ")";
+    const msg = "Please join the online team game. Game link: " + link + " (Game ID " + eid() + ")";
     const box = el("section", { class: "zt-cohostscreen", id: "zt-cohostscreen" }, el("h2", { text: "Your link to invite people to the game" }),
       el("input", { type: "text", readonly: "", id: "zt-colink", value: link }),
       el("p", { class: "zf-btnrow" }, el("button", { type: "button", class: "zf-go", id: "zt-cocopy", onclick: async () => { try { await navigator.clipboard.writeText(link); dash.note = "Link copied."; } catch { dash.note = "Please copy it by hand."; } paint(); } }, "Copy link"), " ",
@@ -161,14 +161,14 @@
       const row = (k) => el("label", { class: "zt-check" }, el("input", { type: "checkbox", "data-bumper-n": String(k), ...(k <= cur ? { checked: "" } : {}), onchange: (e) => setN(e.target.checked ? k : k - 1 || 1) }), " Super Bumper House " + k + (k <= 2 ? " (Recommended)" : ""));
       const first = el("div", {}, ...[1, 2, 3, 4, 5].map(row)), more = el("details", { class: "zt-more" }, el("summary", { text: "Show Houses 6 to 10" }), ...[6, 7, 8, 9, 10].map(row));
       if (cur > 5) more.setAttribute("open", "");
-      box.append(first, more, el("p", { class: "zf-small", id: "zt-bumper-warn", text: "If fewer players complete both tickets than there are Super Bumper prizes, the rest of the prizes go unwon when the 90 numbers end." }));
+      box.append(first, more, el("p", { class: "zf-small", id: "zt-bumper-warn", text: "If fewer participants complete both tickets than there are Super Bumper prizes, the rest of the prizes go unwon when the 90 numbers end." }));
       bn.closest("div") && bn.closest("div").append(box);
     }
     const tix2 = document.querySelector('[data-house="bumper"]');
     if (tix2 && !document.getElementById("zt-needs2")) tix2.before(el("p", { class: "zf-small", id: "zt-needs2", text: "Super Bumper needs 2 tickets. Everyone gets Ticket A and Ticket B." }));
     const s3 = document.getElementById("zf-sec3");
     if (s3 && s3.classList.contains("open") && !document.querySelector('[data-house="bumper"]') && !document.getElementById("zt-lucky1") && document.querySelector('[data-house="lucky"]')) {
-      const lk = document.querySelector('[data-house="lucky"]'); lk.before(el("p", { class: "zf-small", id: "zt-lucky1", text: "Want every player to have a chance to win? Choose LUCKY DRAW. It is the prize everyone can win, even if nobody completes a house." }));
+      const lk = document.querySelector('[data-house="lucky"]'); lk.before(el("p", { class: "zf-small", id: "zt-lucky1", text: "Want every participant to have a chance to win? Choose LUCKY DRAW. It is the prize everyone can win, even if nobody completes a house." }));
     }
     for (const sel of document.querySelectorAll('select[id^="zf-g-"]')) if (![...sel.options].some((o) => o.value === "Decide later") && [...sel.options].some((o) => /^other/i.test(o.value))) { const ot = [...sel.options].find((o) => /^other/i.test(o.value)); ot.textContent = "Other (write it)"; }
     const bl = [...document.querySelectorAll('input[id^="zf-bl"]')];
@@ -197,7 +197,7 @@
     const d = document.getElementById("zf-dashboard");
     if (d && (st.role === "cohost" || st.view === "cohost")) { if (!document.getElementById("zt-cohostscreen")) { d.replaceChildren(coHostScreen()); } return; }
     if (d && !document.getElementById("zt-cohosts") && !document.getElementById("zt-delete")) {
-      // the shared pack now draws the ready check, rehearsals, claims, prizes, feed and the roll button (descriptor flags); only Corporate Tambola's own parts are added here
+      // the shared pack now draws the ready check, rehearsals, claims, prizes, feed and the roll button (descriptor flags); only Corporate Housie (Tambola)'s own parts are added here
       const ex = [coHostsBlock(), deleteBlock()].filter(Boolean), at = document.getElementById("zf-waitsec");
       if (at) at.after(...ex); else d.append(...ex);
     }

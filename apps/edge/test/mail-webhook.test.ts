@@ -32,8 +32,8 @@ const hook = (type: string, data: Record<string, unknown>, id = "msg_" + Math.ra
   const body = JSON.stringify({ type, created_at: "2026-11-21T09:00:00Z", data }), ts = Math.floor(now / 1000);
   return route("POST", "/api/mail/events", body, { "svix-id": id, "svix-timestamp": String(ts), "svix-signature": opts.sig ?? sign(id, ts, body, opts.secret) }, now);
 };
-const FROM = "Corporate Tambola <hello@corporatetambola.com>";
-const ev = (over: Record<string, unknown> = {}) => ({ email_id: "em_1", from: FROM, to: ["Maya.Lopez@Acme.com"], subject: "Corporate Tambola: invoice", ...over });
+const FROM = "Corporate Housie (Tambola) <hello@corporatetambola.com>";
+const ev = (over: Record<string, unknown> = {}) => ({ email_id: "em_1", from: FROM, to: ["Maya.Lopez@Acme.com"], subject: "Corporate Housie (Tambola): invoice", ...over });
 const send = (to = "maya.lopez@acme.com", subject = "invoice", now = T) => sendMail(env, env.DB, to, subject, "INVOICE", now);
 const LATE = T + 5 * 86_400_000; // warm-up day 6: the bulk lane is open
 /** a BULK mail (a reminder): the only kind the do-not-mail list holds back */
@@ -118,7 +118,7 @@ describe("a hard bounce or a complaint: the address is not mailed again", () => 
   test("the mail service account is shared with other products: a bounce of mail from ANOTHER domain is recorded but does not stop OUR mail", async () => {
     await hook("email.bounced", ev({ from: "Other Product <hello@other-product.com>", bounce: { type: "Permanent", subType: "General" } }), "o1");
     expect(q("SELECT COUNT(*) c FROM mail_bounce")[0].c).toBe(1); expect(q("SELECT COUNT(*) c FROM mail_suppress")[0].c).toBe(0);
-    await hook("email.bounced", ev({ from: "Corporate Tambola <hello@mail.corporatetambola.com>", to: ["sub@acme.com"], bounce: { type: "Permanent", subType: "General" } }), "o2");
+    await hook("email.bounced", ev({ from: "Corporate Housie (Tambola) <hello@mail.corporatetambola.com>", to: ["sub@acme.com"], bounce: { type: "Permanent", subType: "General" } }), "o2");
     expect(q("SELECT reason FROM mail_suppress").length).toBe(1); // a sub-domain of ours counts
     expect(fromIsOurs(undefined)).toBe(true); expect(fromIsOurs("x@corporatetambola.com.evil.com")).toBe(false); expect(fromIsOurs("A <a@corporatetambola.com>", "B <b@corporatetambola.com>")).toBe(true);
     expect(isHardBounce("Permanent")).toBe(true); expect(isHardBounce("permanent ")).toBe(true); expect(isHardBounce("Transient")).toBe(false); expect(isHardBounce(undefined)).toBe(false);

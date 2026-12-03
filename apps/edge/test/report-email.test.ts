@@ -47,20 +47,21 @@ describe("the branded e-mail", () => {
     raw.prepare("INSERT INTO kv(k,v) VALUES('claimlate/RPT-1',?)").run(JSON.stringify([{ t: s[3]!.seq, p: "bot", at: t0 + 9000 }]));
     const log = await logOf("RPT-1");
     const m = brandedReportMail({ log, gameName: "Acme party", brand: { name: "Acme Ltd", color: "#0B3D91", logo: PNG }, origin: "https://tambola.test", link: "https://tambola.test/report?x=1", keptUntilMs: T + 30 * 86_400_000, deleteAtMs: T + 86_400_000, organizerEmail: "boss@acme.com" });
+    expect(m.html).toContain("१३९"); expect(m.html.indexOf("१३९")).toBeLessThan(m.html.indexOf("Game report")); expect(m.html).toContain('translate="no"'); // the static mark leads every mail
     expect(m.subject).toMatch(/^Your game report is ready: Acme party \(RPT-1\), \d\d \w{3} 2026$/);
     expect(m.html).toContain("https://tambola.test/logo-512.png"); expect(m.html).toContain("https://tambola.test/api/z/RPT-1/logo"); expect(m.html).toContain("#0B3D91"); expect(m.html).toContain("Acme Ltd");
     // the tiles are the database
-    const tiles = Object.fromEntries(tilesOf(log)); expect(tiles["Players"]).toBe(String((raw.query("SELECT COUNT(*) c FROM participant WHERE eid='RPT-1'").get() as any).c));
+    const tiles = Object.fromEntries(tilesOf(log)); expect(tiles["Participants"]).toBe(String((raw.query("SELECT COUNT(*) c FROM participant WHERE eid='RPT-1'").get() as any).c));
     const nClaims = (raw.query("SELECT COUNT(*) c FROM claim WHERE eid='RPT-1'").get() as any).c + (raw.query("SELECT COUNT(*) c FROM bogey WHERE eid='RPT-1'").get() as any).c + 1;
     expect(tiles["Claims"]).toStartWith(String(nClaims) + " ("); expect(tiles["Prizes awarded"]).toBe(String((raw.query("SELECT COUNT(*) c FROM winner WHERE eid='RPT-1'").get() as any).c)); expect(tiles["Numbers called"]).toBe("90");
-    for (const k of ["Game started", "Completed", "Players", "Numbers called", "Prizes awarded", "Claims"]) { expect(m.html).toContain(k); expect(m.text).toContain(k + ":"); }
+    for (const k of ["Game started", "Completed", "Participants", "Numbers called", "Prizes awarded", "Claims"]) { expect(m.html).toContain(k); expect(m.text).toContain(k + ":"); }
     // prizes table, claim log, events, rule, all games
     expect(m.html.toLowerCase()).toContain("top line"); expect(m.text).toMatch(/top line.*Ticket \d+, after number 10/i);
     expect(m.text).toContain("Prize already taken: this claim came at number 15, after the prize was already awarded at number 10."); expect(m.html).toContain("Prize already taken: this claim came at number 15");
     expect(m.text).toContain("wrong (a Bogey)"); expect(m.text).toContain("too late, refused");
     expect(m.text).toContain("Rule: everyone who claims before the next number is called wins that prize together.");
-    for (const g of MORE_GAMES) { expect(m.html).toContain(g.name.replace("&", "&amp;")); expect(m.html).toContain(g.url); expect(m.text).toContain(g.url); }
-    expect(MORE_GAMES.length).toBe(6);
+    for (const g of MORE_GAMES) { expect(m.html).toContain(g.name.replace("&", "&amp;")); expect(m.html).toContain(g.url.replace(/&/g, "&amp;")); expect(m.text).toContain(g.url); }
+    expect(MORE_GAMES.length).toBe(3); // Housie (Tambola), Bingo, Lucky Draw: the other three games are hidden
     expect(m.text).toContain("hello@corporatetambola.com"); expect(m.text).toContain("365 days"); expect(m.html).toContain("365 days");
     // ticket numbers only
     expect(m.html + m.text).not.toMatch(/Secret Name|981000000/);
@@ -103,7 +104,7 @@ describe("the PDF", () => {
     expect(text).toContain("At a glance, every claim, and what happened"); expect(text).toContain("Game started"); expect(text).toContain(`Every claim (${log.claims.length})`); expect(log.claims.length).toBeGreaterThan(REPORT_CLAIM_ROWS);
     expect((text.match(/Ticket|accepted|too late|Bogey|Prize already taken/g) ?? []).length).toBeGreaterThan(0);
     expect(text).toContain("Prize already taken"); expect(text).toMatch(/came at number 15/);
-    for (const g of MORE_GAMES) expect(text).toContain(g.name); expect(text).toContain("More games from Corporate Tambola");
+    for (const g of MORE_GAMES) expect(text).toContain(g.name); expect(text).toContain("More games from Corporate Housie (Tambola)");
     const without = new TextDecoder("latin1").decode(layoutReport(base)); expect(without).not.toContain("Every claim");
   });
 });

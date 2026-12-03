@@ -1,5 +1,5 @@
 /*
- * Corporate Tambola service worker = the "download once, stay cached" thin client.
+ * Corporate Housie (Tambola) service worker = the "download once, stay cached" thin client.
  *
  * - The first visit downloads the whole participant app (a few hundred KB: screens, fonts, voice player) into the
  *   phone's Cache Storage. Later visits open from the phone itself, even with weak signal.

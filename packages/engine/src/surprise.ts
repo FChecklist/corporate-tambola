@@ -373,9 +373,9 @@ export class Surprise {
   /** The organizer presses "Start lucky draw" / "Start scratch card". */
   trigger(kind: "lucky" | "scratch"): string | null {
     const e = this.e;
-    if (e.status !== "started") return "The engagement is not running.";
-    if (this.cfg.momentsMode !== "manual") return "Surprise moments run automatically in this engagement.";
-    if (e.paused) return "Wait until the engagement is not paused.";
+    if (e.status !== "started") return "The game is not running.";
+    if (this.cfg.momentsMode !== "manual") return "Surprise moments run automatically in this game.";
+    if (e.paused) return "Wait until the game is not paused.";
     if (this.lucky || this.scratch) return "A lucky draw or scratch card is already on screen. Wait until it finishes.";
     // the bumper draw is always the very last moment: it only opens once everything else has happened
     const m = this.moments.find((x) => x.status === "pending" && x.kind === kind && !(x.bumper && this.moments.some((y) => y.status === "pending" && y.id !== x.id)));
@@ -389,8 +389,8 @@ export class Surprise {
   /** Joker: marks one called number that is on the ticket but not cut. The client sends its cut list (honour system, as with claims). */
   useJoker(pid: string, ticket: "A" | "B" | "C", cut: number[]): { number: number } | string {
     const e = this.e;
-    if (!this.cfg.boostersAllowed) return "Boosters are not part of this engagement.";
-    if (e.status !== "started") return "The engagement is not running.";
+    if (!this.cfg.boostersAllowed) return "Boosters are not part of this game.";
+    if (e.status !== "started") return "The game is not running.";
     const p = e.participants.find((x) => x.id === pid);
     if (!p) return "Not found.";
     if (p.boosters.joker < 1) return "You have no Joker.";

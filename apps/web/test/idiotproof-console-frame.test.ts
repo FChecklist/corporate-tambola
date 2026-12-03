@@ -76,7 +76,7 @@ describe("console frame: nothing happens out of sight", () => {
     await p.waitFor((x) => /Hello/.test(x));
     let ctx: any = null; p.win.CTG = { wrap() { /* the guide is replaced by a stub here */ }, watch(_e: any, c: any) { ctx = c; } };
     p.click('[data-save="1"]'); await until(() => !!ctx);
-    const t = await p.waitFor((x) => /Something went wrong on our side\. Please try again in a minute\./.test(x)); expect(t).not.toMatch(/http 502/);
+    const t = await p.waitFor((x) => /Something went wrong\. Please try again in a minute\./.test(x)); expect(t).not.toMatch(/http 502/);
     mode.bad = false; await ctx.retry(); // what the guide's Try again button calls
     await p.waitFor((x) => /1 of 10 done/.test(x)); expect(p.$("#sec2")!.className).toMatch(/open/); expect(p.$(".zc-toast-foot")).toBeNull();
   });
@@ -102,7 +102,7 @@ describe("console frame: nothing happens out of sight", () => {
     const p = await consolePage(o, "", rules((m, u) => { if (m === "POST" && u.pathname === "/api/z") posts++; return undefined; }));
     const t = await p.waitFor((x) => /Your games/.test(x) && /Diwali party/.test(x));
     expect(t).toMatch(/Draft game/); expect(t).toMatch(/\(code FR-B\)/); expect(t).toMatch(/Your last game was on/);
-    expect(t).toMatch(/Publishing is free\. You pay before the game starts/); expect(t).not.toMatch(/You pay only when you publish/);
+    expect(t).toMatch(/You build it first\. You pay before the game starts/); expect(t).not.toMatch(/You pay only when you publish/);
     expect(p.$("[data-reuse]")).toBeNull();
     p.click(".zc-lastbar [data-clonebtn]"); await until(() => !!p.$("#clonepanel"));
     expect(posts).toBe(0); // nothing was created by that tap
@@ -116,7 +116,7 @@ describe("console frame: nothing happens out of sight", () => {
     new Function("window", `with (window) { ${readFileSync(join(PUB, "signin.js"), "utf8")}\n}`).call(s.win, s.win); // the same page again, on the address without the token (a reload)
     await s.waitFor((x) => /Sign me in/.test(x)); expect(s.$("#go")).toBeTruthy(); expect(s.text()).not.toMatch(/lost your sign-in link/);
     s.win.fetch = async () => { throw new TypeError("Failed to fetch"); };
-    s.click("#go"); const down = await s.waitFor((x) => /We could not reach the service/.test(x)); expect(down).not.toMatch(/Failed to fetch/); expect(s.$("#go")).toBeTruthy();
+    s.click("#go"); const down = await s.waitFor((x) => /The service could not be reached/.test(x)); expect(down).not.toMatch(/Failed to fetch/); expect(s.$("#go")).toBeTruthy();
     const bare = await openPage(w.world, { url: "http://localhost/signin.html", html: "signin.html", scripts: ["google.js", "signin.js"] }); open.push(bare);
     const none = await bare.waitFor((x) => /lost your sign-in link/.test(x)); expect(none).not.toMatch(/Press the button to sign in/); expect(bare.$("#go")).toBeNull();
     const c = await openPage(w.world, { url: "http://localhost/zc", html: "zc.html", scripts: ZC_SCRIPTS, session: {}, afterLoad: withHouses() }); open.push(c);
@@ -180,7 +180,7 @@ describe("console frame: nothing happens out of sight", () => {
   test("the account box on the home screen says nothing about AI: the key list and the ideas list use plain words", async () => {
     const o = await organizer(); await make(o, "NA-ONE");
     expect((await o.api("POST", "/api/z/suggestions", { kind: "feature", title: "Faster game setup", body: "Let the organizer copy a whole game in one tap." }, o.token)).status).toBe(200);
-    const p = await consolePage(o, ""); const t = await p.waitFor((x) => /Your sign-in keys/.test(x) && /Ideas to improve Corporate Tambola/.test(x));
+    const p = await consolePage(o, ""); const t = await p.waitFor((x) => /Your sign-in keys/.test(x) && /Ideas to improve Corporate Housie \(Tambola\)/.test(x));
     expect(t).toMatch(/Link for your helper tool/); expect(t).toMatch(/Suggested by other organizers/); expect(t).toMatch(/Retire/); // the row stays, so a lost link can still be retired
     expect(t).not.toMatch(/\bAI\b/);
   });
@@ -214,7 +214,7 @@ describe("console frame: nothing happens out of sight", () => {
     const o = await organizer(); await make(o, "CL-A", { name: "Game A" }); o.world.now += 60_000; await make(o, "CL-B", { name: "Game B" });
     const p = await consolePage(o, ""); await p.waitFor((x) => /Game A/.test(x) && /Game B/.test(x));
     p.click('[data-clonebtn][data-from="CL-A"]'); await until(() => !!p.$("#clonepanel"));
-    p.click('[data-open-game="CL-B"]'); await p.waitFor((x) => /Hello\. Let us start/.test(x));
+    p.click('[data-open-game="CL-B"]'); await p.waitFor((x) => /Hello\. First, the basics/.test(x));
     expect(!!p.$("#clonepanel")).toBe(false); expect((p.win as any).__zc.clone).toBeNull();
   });
 

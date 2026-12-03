@@ -68,7 +68,7 @@ async function ownSeat(c: RightsCtx): Promise<Seat | Response> {
   if (!/^[0-9a-z]{3,40}$/.test(pid) || !/^[0-9a-f]{16,64}$/.test(device)) return c.json({ error: `Please open this from the phone that holds your ${NOUN}.`, code: "bad-request" }, 400);
   const dev = (await sha(`dev|${c.eid}|${device}`)).slice(0, 32);
   const s = await c.db.prepare("SELECT seq, pid, ph, dev, src, inv, role, blocked FROM seat WHERE eid=? AND pid=? AND dev=?").bind(c.eid, pid, dev).first<Seat>();
-  if (!s) return c.json({ error: `This is not the phone that holds this ${NOUN}. Nobody can ask for another player.`, code: "not-your-card" }, 403);
+  if (!s) return c.json({ error: `This is not the phone that holds this ${NOUN}. Nobody can ask for another participant.`, code: "not-your-card" }, 403);
   return s;
 }
 
@@ -107,7 +107,7 @@ export async function leaveRoute(c: RightsCtx): Promise<Response> {
   if (s instanceof Response) return s;
   if (!(await c.spend(4))) return c.json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 503);
   await takeOut(c, s);
-  return c.json({ ok: true, left: true, message: "You have left the game. Your name and your place were deleted from our system just now. You can close this page." });
+  return c.json({ ok: true, left: true, message: "You have left the game. Your name and your place were deleted from the system just now. You can close this page." });
 }
 
 /** What we hold about this player right now, in plain words (the answer to "what do you hold about me"). */
@@ -136,25 +136,25 @@ const KIND_WORDS: Record<RequestKind, string> = { access: "to see what is held a
 async function mailBoth(c: RightsCtx, id: string, kind: RequestKind, seat: Seat, name: string, note: string, due: number, erased: boolean): Promise<boolean> {
   const subjectEnd = `${c.gameName} (${NOUN} ${seat.seq})`;
   const base = [
-    `A player of "${c.gameName}" has asked ${KIND_WORDS[kind]}.`, "",
+    `A participant of "${c.gameName}" has asked ${KIND_WORDS[kind]}.`, "",
     `Game: ${c.gameName} (${c.eid})`, `${Noun} number: ${seat.seq}`, `Request: ${kind}`, `Received: ${istTime(c.now)}`,
-    `We promised the player an answer ${PROMISE_TEXT}, by ${istDay(due)}.`,
+    `The participant was promised an answer ${PROMISE_TEXT}, by ${istDay(due)}.`,
   ];
-  const orgBody = [...base, ...(name ? [`Name the player gave: ${name}`] : []), ...(note ? [`Note from the player: ${note}`] : []), "",
-    erased ? "The player's name and place were deleted at once, as they asked. Nothing more is needed from you." : kind === "nomination" ? `The player has been asked to write to ${BRAND.support} with the name of the person they nominate. Please answer the player.` : kind === "access" ? "The player has already been shown what we hold. Please answer anything more they ask." : "You are the one who holds this name for the game. Please answer the player.",
+  const orgBody = [...base, ...(name ? [`Name the participant gave: ${name}`] : []), ...(note ? [`Note from the participant: ${note}`] : []), "",
+    erased ? "The participant's name and place were deleted at once, as they asked. Nothing more is needed from you." : kind === "nomination" ? `The participant has been asked to write to ${BRAND.support} with the name of the person they nominate. Please answer the participant.` : kind === "access" ? "The participant has already been shown what is held. Please answer anything more they ask." : "You are the one who holds this name for the game. Please answer the participant.",
     `Request number: ${id}`].join("\n");
   const ownerBody = [...base, `Organizer informed: yes`, "", erased ? "Deleted at once." : "Open.", `Request number: ${id}`].join("\n");
   // 1.11.2 (audit M1): the mail is a nudge, the stored request is the record. Caps per game, per requester network, per organizer mailbox and for the whole site (`dataRequestMailTurns`); over them ONE digest per side, then nothing.
   const to = await c.orgEmail().catch(() => null);
   const turns = await dataRequestMailTurns(c.db, c.env as any, { eid: c.eid, ipHash: (await sha("dreq-ip|" + (c.ip ?? "local"))).slice(0, 16), recipientHash: to ? (await sha("dreq-rcpt|" + canonMailbox(to))).slice(0, 16) : null }, c.now).catch(() => ({ org: "send", owner: "send" }) as const);
-  const digest = (who: string) => [`More players of "${c.gameName}" (${c.eid}) have sent data requests today than we mail one by one.`, "", `Every request is stored and has its answer time (${PROMISE_TEXT}). ${who}`, "No more mails about single requests will come for this game today."].join("\n");
+  const digest = (who: string) => [`More participants of "${c.gameName}" (${c.eid}) have sent data requests today than can be mailed one by one.`, "", `Every request is stored and has its answer time (${PROMISE_TEXT}). ${who}`, "No more mails about single requests will come for this game today."].join("\n");
   let told = false;
   try {
-    if (to && turns.org === "send") told = (await sendMail(c.env, c.db, to, `A player's data request: ${subjectEnd}`, orgBody, c.now)) === true;
+    if (to && turns.org === "send") told = (await sendMail(c.env, c.db, to, `A participant's data request: ${subjectEnd}`, orgBody, c.now)) === true;
     else if (to && turns.org === "digest") await sendMail(c.env, c.db, to, `Many data requests: ${c.gameName}`, digest("Please write to " + BRAND.support + " if you want the list."), c.now);
   } catch { /* the request is stored; a mail is a nudge */ }
   try {
-    if (turns.owner === "send") await sendMail(c.env, c.db, ownerAddress(c.env), `Player data request (${kind}): ${subjectEnd}`, ownerBody, c.now, { owner: true });
+    if (turns.owner === "send") await sendMail(c.env, c.db, ownerAddress(c.env), `Participant data request (${kind}): ${subjectEnd}`, ownerBody, c.now, { owner: true });
     else if (turns.owner === "digest") await sendMail(c.env, c.db, ownerAddress(c.env), `Many data requests: ${c.gameName}`, digest("Read them in the owner's list of data requests."), c.now, { owner: true });
   } catch { /* the request is stored */ }
   return told;
@@ -174,8 +174,8 @@ export async function requestRoute(c: RightsCtx): Promise<Response> {
   if (kind === "correction" && note.length < 2) return c.json({ error: "Please write what should be corrected.", code: "note-needed" }, 400);
   const mine = (await c.db.prepare("SELECT id, kind, status, created_ms, due_ms FROM data_request WHERE eid=? AND pid=?").bind(c.eid, s.pid).all<any>()).results ?? [];
   const open = mine.find((r: any) => r.kind === kind && r.status === "open");
-  if (open) return c.json({ ok: true, again: true, id: open.id, kind, status: "open", promiseDays: PROMISE_DAYS, promise: PROMISE_TEXT, receivedMs: open.created_ms, answerByMs: open.due_ms, message: `We already have your request. You will have your answer ${PROMISE_TEXT}.` });
-  if (mine.length >= MAX_REQUESTS_PER_PLAYER) return c.json({ error: "You have already sent several requests for this game. Please wait for our answer.", code: "too-many" }, 429);
+  if (open) return c.json({ ok: true, again: true, id: open.id, kind, status: "open", promiseDays: PROMISE_DAYS, promise: PROMISE_TEXT, receivedMs: open.created_ms, answerByMs: open.due_ms, message: `Your request is already with the team. You will have your answer ${PROMISE_TEXT}.` });
+  if (mine.length >= MAX_REQUESTS_PER_PLAYER) return c.json({ error: "You have already sent several requests for this game. Please wait for the answer.", code: "too-many" }, 429);
   if (!(await c.spend(6))) return c.json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 503);
   const id = "dr_" + randHex(8), due = c.now + PROMISE_DAYS * 86_400_000;
   const held = kind === "access" ? await heldAbout(c, s) : undefined; // read BEFORE anything is deleted
@@ -187,6 +187,6 @@ export async function requestRoute(c: RightsCtx): Promise<Response> {
   const told = await mailBoth(c, id, kind, s, name, note, due, erased); // true only when a mail about THIS request reached the mail service
   return c.json({
     ok: true, id, kind, status: erased ? "done" : "open", promiseDays: PROMISE_DAYS, promise: PROMISE_TEXT, receivedMs: c.now, answerByMs: due, ...(held ? { held } : {}), ...(erased ? { erased: true, organizerTold: told } : {}),
-    message: erased ? "Done. Your name and your place were deleted just now." + (told ? " We sent the organizer a note." : "") : kind === "nomination" ? `We have your request. To name the person, please write to ${BRAND.support} with their name and how to reach them. You will have your answer ${PROMISE_TEXT}, by ${istDay(due)}.` : `We have your request. You will have your answer ${PROMISE_TEXT}, by ${istDay(due)}.`,
+    message: erased ? "Done. Your name and your place were deleted just now." + (told ? " A note was sent to the organizer." : "") : kind === "nomination" ? `Your request has been received. To name the person, please write to ${BRAND.support} with their name and how to reach them. You will have your answer ${PROMISE_TEXT}, by ${istDay(due)}.` : `Your request has been received. You will have your answer ${PROMISE_TEXT}, by ${istDay(due)}.`,
   });
 }

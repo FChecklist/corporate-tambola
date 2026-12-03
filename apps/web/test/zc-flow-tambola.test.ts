@@ -1,4 +1,4 @@
-// Corporate Tambola's own parts of the new console (2026-10-29): lucky draw order and timing, the 5 s roll button, claim messages, auto pause, who-label, delete lock, ready check.
+// Corporate Housie (Tambola)'s own parts of the new console (2026-10-29): lucky draw order and timing, the 5 s roll button, claim messages, auto pause, who-label, delete lock, ready check.
 // FALSIFIED BY: tambola-claim-text, tambola-who-label, tambola-ready-optional, tambola-no-stubs, tambola-cohost-limit, tambola-step-texts, tambola-hide-ab, tambola-run-questions, tambola-cohost-key-link
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";

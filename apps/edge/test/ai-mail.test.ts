@@ -51,7 +51,7 @@ describe("the dedicated mail builders", () => {
     expect(m.text).toMatch(/1\. Copy the box/); expect(m.text).toMatch(/2\. Paste it into any AI chat/); expect(m.text).toMatch(/3\. Answer its questions/); expect(m.text).toMatch(/does the work/);
     for (const t of [/payment/, /publishing/, /deleting/, /pause or stop/, /Replace my AI link/, /stops at once/]) { expect(m.text).toMatch(t); expect(h).toMatch(t); }
     expect(m.text.split(KEY).length).toBe(2); expect(h.split(KEY).length).toBe(2); // the key appears once, inside the paste
-    expect(m.text).toContain("MY OWN Corporate Tambola account");
+    expect(m.text).toContain("MY OWN Corporate Housie (Tambola) account");
   });
   test("a replacement mail says the old link has stopped", () => {
     const m = aiLinkMail(ORIGIN, KEY, "replace", T + 86_400_000);
@@ -74,7 +74,7 @@ describe("the AI link is in the dedicated mails and nowhere else", () => {
     const o = await organizer();
     const sent = outbox();
     expect(sent.length).toBe(1); expect(sent[0]!.to_addr).toBe("boss@acme.com"); expect(sent[0]!.subject).toBe("[Tambola] " + AI_SUBJECT);
-    expect(sent[0]!.body.startsWith(AI_WARNING)).toBe(true); expect(sent[0]!.body).toMatch(/WORKS FOR 24 HOURS ONLY/);
+    expect(sent[0]!.body.startsWith("१३९\n\n" + AI_WARNING)).toBe(true); // the Devanagari mark is the first line of the stored text, the warning follows at once expect(sent[0]!.body).toMatch(/WORKS FOR 24 HOURS ONLY/);
     expect(sent[0]!.body).not.toContain(o.ai); expect(sent[0]!.body).not.toContain(o.msg); // the lasting key stays in the console; the mail has its own 24-hour key
     const mk = mailedKey(sent[0]!.body); expect(mk).not.toBe(o.ai); expect((await call("GET", `/ai/${mk}`)).status).toBe(200);
   });

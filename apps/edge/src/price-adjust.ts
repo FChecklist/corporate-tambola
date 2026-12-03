@@ -78,7 +78,7 @@ export async function lookupGame(db: D1, eid: string, now: number) {
   return { g, pack, status, name, editable, confirming, row, audit };
 }
 
-const money = (n: number, c: Cur) => (c === "USD" ? "US$ " : "Rs ") + n.toLocaleString(c === "USD" ? "en-US" : "en-IN", { maximumFractionDigits: 2 });
+const money = (n: number, c: Cur) => (c === "USD" ? "US$ " : "₹") + n.toLocaleString(c === "USD" ? "en-US" : "en-IN", { maximumFractionDigits: 2 });
 const when = (ms: number) => new Date(ms).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
 /**
@@ -112,7 +112,7 @@ export async function adjustRoute(req: Request, db: D1, now: number, owner: bool
     if (!/^[A-Za-z0-9_-]{2,60}$/.test(q)) return J({ title: "Price of one game", text: ["Enter a game ID."], form: find }, 400);
     const f = await facts(q); if (!f) return J({ error: "No game with that ID." }, 404);
     const { x, c, list, data } = f, cur: Cur = x.row?.currency ?? "INR";
-    const rows: [string, string][] = [["Game ID", q], ["Name", x.name || "(none)"], ["Players", x.pack ? `Up to ${x.pack}` : "-"], ["List price", list ? `${money(list.INR, "INR")} / ${money(list.USD, "USD")}` : "-"], ["Status", x.status]];
+    const rows: [string, string][] = [["Game ID", q], ["Name", x.name || "(none)"], ["Participants", x.pack ? `Up to ${x.pack}` : "-"], ["List price", list ? `${money(list.INR, "INR")} / ${money(list.USD, "USD")}` : "-"], ["Status", x.status]];
     if (x.row) rows.push(["Price set", `${x.row.adjust_minor < 0 ? "Reduce by" : "Add"} ${money(Math.abs(major(x.row.adjust_minor)), x.row.currency)} (${x.row.reason})`], ["Organizer pays", c ? money(major(c.netMinor), x.row.currency) : "-"]);
     const view: any = { title: `Game ${q}`, facts: rows, text: [] as string[], back: find };
     if (x.g.pack !== 0) view.text.push("This game is paid. Its price is locked.");
@@ -123,7 +123,7 @@ export async function adjustRoute(req: Request, db: D1, now: number, owner: bool
       view.form = { method: "POST", path: "/api/owner/price", fixed: { eid: q }, submit: x.row ? "Change price" : "Save price", done: "Saved. Tell the organizer by phone.",
         fields: [sel("currency", "Currency", [["INR", "Rupees (INR)"], ["USD", "Dollars (USD)"]], cur), sel("direction", "Change", [["down", "Reduce"], ["up", "Add"]], x.row && x.row.adjust_minor > 0 ? "up" : "down"),
           { id: "amount", label: "Amount", type: "number", min: 0, step: 0.01, value: x.row ? String(Math.abs(major(x.row.adjust_minor))) : "" }, { id: "reason", label: "Note", type: "text", maxLength: REASON_MAX, placeholder: "e.g. agreed on phone 2 Nov", value: x.row?.reason ?? "" }],
-        fills: [{ label: "Make it Rs 1 (payment test)", set: { currency: "INR", direction: "down", amount: String(list.INR - 1), reason: x.row?.reason || "payment test" } }, { label: "Make it US$ 1 (payment test)", set: { currency: "USD", direction: "down", amount: String(list.USD - 1), reason: x.row?.reason || "payment test" } }] };
+        fills: [{ label: "Make it ₹1 (payment test)", set: { currency: "INR", direction: "down", amount: String(list.INR - 1), reason: x.row?.reason || "payment test" } }, { label: "Make it US$ 1 (payment test)", set: { currency: "USD", direction: "down", amount: String(list.USD - 1), reason: x.row?.reason || "payment test" } }] };
       if (x.row) view.buttons = [{ label: "Remove", method: "POST", path: "/api/owner/price", body: { eid: q, remove: true }, confirm: "Remove the price change? The organizer will pay the list price.", done: "Removed." }];
     }
     if (data.audit.length) view.table = { title: "History", head: ["When", "What", "From", "To", "Organizer pays", "Note"], rows: data.audit.map((a: any) => [when(a.atMs), a.action, a.from == null ? "" : money(a.from, a.currency), a.to == null ? "" : money(a.to, a.currency), a.net == null ? "" : money(a.net, a.currency), a.reason || ""]) };

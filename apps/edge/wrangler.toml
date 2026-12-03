@@ -1,4 +1,4 @@
-# Cloudflare Worker + D1 for Corporate Tambola's zero-server mode. NOT deployed yet; every value below is a placeholder to fill when going live.
+# Cloudflare Worker + D1 for Corporate Housie (Tambola)'s zero-server mode. NOT deployed yet; every value below is a placeholder to fill when going live.
 # Free plan limits this is designed around: Workers 100,000 requests/day, D1 100,000 rows written/day (the Worker refuses politely at 80,000).
 name = "corporate-tambola-edge"
 main = "src/worker.ts"
@@ -17,7 +17,7 @@ crons = ["17 3 * * *"]   # daily 03:17 UTC: deletes engagements older than 365 d
 [vars]
 DAILY_WRITE_BUDGET = "80000"
 ONLY_12S = "1"   # new games use one speed, 12 seconds; older games keep theirs
-MAIL_FROM = "Corporate Tambola <hello@corporatetambola.com>"   # shared, already-verified Resend domain
+MAIL_FROM = "\"Corporate Housie (Tambola)\" <hello@corporatetambola.com>"   # shared, already-verified Resend domain
 # MAIL_REPLY_TO = "the address organizers should reply to"
 # PUBLIC_ORIGIN = "https://housie.corporatetambola.com"
 COMPANY_JSON = '{"email":"hello@corporatetambola.com","phone":"(+91) 96503 97480","sacDescription":"Software solutions and products"}'

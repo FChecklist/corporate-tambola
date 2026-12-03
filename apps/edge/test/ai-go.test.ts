@@ -137,7 +137,7 @@ describe("3. prizes: the counts are links, the names are the one self-built writ
   });
   test("the manual and the front door agree with the guided pages: the settings address is the one sanctioned self-built write; everything else is a given link", async () => {
     const o = await organizer(); const full = (await open(o.base)).text; const front = full.slice(0, full.indexOf("LONG REFERENCE MANUAL"));
-    expect(front).toMatch(/The ONE exception to 'only given links': prize NAMES and brand-moment titles are free text, so to name the prizes or place brand moments you may build the settings address yourself, exactly as the manual's examples show/);
+    expect(front).toMatch(/The ONE exception to 'only given links': prize NAMES and brand-moment titles are plain text, so to name the prizes or place brand moments you may build the settings address yourself, exactly as the manual's examples show/);
     expect(full).toMatch(/This is the ONE address you may build yourself/); expect(full).toMatch(/Name the prizes \(the one address you build yourself/); expect(full).toMatch(/A speech break after number 45: GET/);
     expect(full).toMatch(/naming them is the one write you build yourself/);
   });
@@ -168,7 +168,7 @@ describe("5 to 8. the rule, the links, the next steps, the 308", () => {
     let t = (await open(`${o.base}/go/links?id=LINKS-1`)).text;
     expect(t).toMatch(/- Console \(your own page\): https:\/\/tambola.test\/zc.html\?e=LINKS-1\n/); expect(t).toMatch(/- After you publish, two more links appear here: the guest link \(to send to guests\) and the number screen/);
     expect(t).toMatch(/- Your board: open it from your console, step 6, 'Open my board' \(it carries your personal key, so I cannot give it\)\./); expect(t).not.toMatch(/board\.html/);
-    expect(t).toMatch(/- Publish \(free, one tap by you\): https:\/\/tambola.test\/zc.html\?e=LINKS-1&do=publish/); expect(t).toMatch(/- Pay \(you pay; I never do\): https:\/\/tambola.test\/pay.html\?e=LINKS-1/);
+    expect(t).toMatch(/- Publish \(one tap by you\): https:\/\/tambola.test\/zc.html\?e=LINKS-1&do=publish/); expect(t).toMatch(/- Pay \(you pay; I never do\): https:\/\/tambola.test\/pay.html\?e=LINKS-1/);
     expect(t).not.toMatch(/z\.html\?e=LINKS-1|big\.html\?e=LINKS-1/);
     await call("POST", `/api/z/LINKS-1/publish`, contact, { "x-organizer": o.token });
     sm = await j(await call("GET", `/ai/${o.key}/z/LINKS-1/summary`)); expect(sm.links).toMatchObject({ guest: `${ORIGIN}/z.html?e=LINKS-1`, bigScreen: `${ORIGIN}/big.html?e=LINKS-1`, pay: `${ORIGIN}/pay.html?e=LINKS-1` }); expect(sm.links.publishHandover).toBeUndefined();

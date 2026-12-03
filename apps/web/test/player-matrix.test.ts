@@ -2,7 +2,7 @@
 // theme x tickets (1/2) x screen x claim phase x family on/off x link type x game state x device width x how people verify x ticket in play.
 // Rules checked on every combination (each one fails if the code is broken on purpose, see the break test at the end):
 //  R1 the look is one of the two; R2 the Playing switch exists only in a 2-ticket game that is not in the Super Bumper; R3 the Super Ticket exists only in a 2-ticket game once every
-//  other prize is won and a Super Bumper prize is open; R4 the rules row is never on the end, thank-you, won or game-completed screens; R5 the invitation names the Corporate Tambola (Housie),
+//  other prize is won and a Super Bumper prize is open; R4 the rules row is never on the end, thank-you, won or game-completed screens; R5 the invitation names the Corporate Housie (Tambola),
 //  the company, and what to type for the way people verify; R6 nothing mentions family approval; R7 one claim phase at a time is shown.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -45,7 +45,7 @@ describe("player matrix", () => {
               (swHtml.includes("Playing:") === (tickets === 2 && !sup)) && // R2
               (sup === expectSup) && (!sup || tickets === 2) && // R3
               (rulesRowShown(screen, phase) === !["ended", "won"].includes(screen)) && // R4
-              w.includes("Corporate Tambola (Housie) organized by Acme India (Team - Finance)") && w.includes(personal ? "Press the button to get your ticket." : verify === "mobile" ? "type your mobile number." : verify === "id" ? "type your ID." : "type your employee ID or your mobile number.") && // R5
+              w.includes("Corporate Housie (Tambola) organized by Acme India (Team - Finance)") && w.includes(personal ? "Press the button to get your ticket." : verify === "mobile" ? "type your mobile number." : verify === "id" ? "type your ID." : "type your employee ID or your mobile number.") && // R5
               !/approv/i.test(w + swHtml + (sup ? h.superWrap(new Set(), "", v.tickets) : "")) && // R6
               PHASES.filter((p) => p === phase).length === 1; // R7
             if (!ok && bad.length < 5) bad.push(`${theme}/${tickets}/${sname}/${verify}/${tp}/${personal}/${screen}/${phase}/${link}/${width}/${fam}`);

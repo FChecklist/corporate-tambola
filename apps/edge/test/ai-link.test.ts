@@ -36,7 +36,7 @@ describe("the paste text and the manual", () => {
   test("the paste is the owner's own documentation plus the five ways of working, with the key only inside the link", async () => {
     const o = await organizer();
     expect(o.msg.split("\n").length).toBeLessThanOrEqual(12); expect(o.msg.length).toBeLessThan(1800); // the owner's own documentation plus the five ways of working
-    expect(o.msg).toMatch(/API documentation and instructions for MY OWN Corporate Tambola account/); expect(o.msg).toMatch(/I am the owner/);
+    expect(o.msg).toMatch(/API documentation and instructions for MY OWN Corporate Housie \(Tambola\) account/); expect(o.msg).toMatch(/I am the owner/);
     expect(o.msg.split("\n")[1]!.endsWith(`${ORIGIN}/ai/${o.ai}`)).toBe(true); // the link closes the second line; the ways of working follow
     expect(o.msg.split(o.ai).length).toBe(2); // the key appears once: in the link
     expect(o.msg).not.toMatch(/x-organizer/i); expect(o.msg).not.toMatch(/ai-manifest/);
@@ -149,7 +149,7 @@ describe("GET-only fallback (_method and _body)", () => {
     expect(bad.status).toBe(400); expect(await bad.text()).toMatch(/URL-encode/);
     await call("GET", `/ai/${o.ai}/z/GET-5/settings?_method=PATCH&_body=${q({ invites: { on: true, per: 2, cats: ["dealers"] } })}`);
     expect((await j(await call("GET", `/ai/${o.ai}/z/GET-5/summary`))).invites).toEqual({ on: true, per: 2, cats: ["dealers"] });
-    const m = await (await linkGet(o.ai)).text(); expect(m).toContain("franchisees"); expect(m).toContain("tickets?: 1|2|3"); expect(m).toContain("or 3 (the most; no Super Bumper)"); expect(m).not.toContain("tickets?: 1|2,"); expect(m.length).toBeLessThan(38_000); // (limit raised from 29,000 to 33,000 when the 20 houses and their how-to-win lines joined the manual) the short front door (rules, choices, the 10 facts) comes FIRST, so a chatbot that cuts the page short still has what it needs
+    const m = await (await linkGet(o.ai)).text(); expect(m).toContain("franchisees"); expect(m).toContain("tickets?: 1|2|3"); expect(m).toContain("or 3 (the most; no Super Bumper)"); expect(m).not.toContain("tickets?: 1|2,"); expect(m.length).toBeLessThan(38_500); // (limit raised again to 38,500 in 1.17.0: the plain-word rewrite of the manual added about 30 characters; earlier raise from 29,000 to 33,000 when the 20 houses and their how-to-win lines joined the manual) the short front door (rules, choices, the 10 facts) comes FIRST, so a chatbot that cuts the page short still has what it needs
   });
   test("it works only under /ai/<key>/: on the normal API a GET with _method is just a GET", async () => {
     const o = await organizer();

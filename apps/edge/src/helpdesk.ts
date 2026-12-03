@@ -41,7 +41,7 @@ export const HD1_TEMPLATE = [
   "{helper} may prepare games in your account: create a game and change its settings and prizes. This is what your own AI link can do.",
   "They cannot publish a game, pay, see your sign-in keys, change your e-mail or close your account. Only you publish, with one tap.",
   "After you publish a game they prepared, they become a Host of that game and can change it like any Host. They see what a Host sees, such as the guest list. They do not use one of your 5 Host places.",
-  "When a game they prepared is paid, they earn Refer & earn commission from us. You pay nothing extra.",
+  "When a game they prepared is paid, they earn Refer & earn commission from Corporate Housie (Tambola). You pay nothing extra.",
   "You can stop this at any time. It ends all their access at once. Games already published stay as they are.",
 ];
 export const hd1Lines = (helper: string): string[] => HD1_TEMPLATE.map((l) => l.replace("{helper}", helper));
@@ -245,8 +245,8 @@ export async function helpdeskRoute(req: Request, env: PayEnv, now: number, spen
     const id = randHex(8), token = randHex(24);
     await db.prepare("INSERT INTO helpdesk_link(id,partner_code,org_email_sealed,org_email_hash,org,state,token_hash,created_ms) VALUES(?,?,?,?,NULL,'invited',?,?)").bind(id, h.code, await sealText(env as any, email), eh, await sha("hdlink|" + token), now).run();
     const hn = h.name || "A Help Desk person", greet = clean(b?.name, 60);
-    await sendMail(env, db, email, `${hn} asks to prepare Corporate Tambola games for you`,
-      `${greet ? `Hello ${greet},\n\n` : ""}${hn} asks to prepare games for you in Corporate Tambola.\n\nNothing is published or paid without your OK.\n\nRead the short promise and choose here: ${origin}/helpdesk-accept.html?t=${token}\n\nThe link works for ${INVITE_DAYS} days. If you do not know this person, ignore this e-mail and nothing happens.`, now, { secret: true }); // the invitation carries a live accept link: transactional lane (never the bulk queue, which would keep the link and the address for 24 hours; 1.11.0 audit M1). Its per-helper and per-recipient limits above keep it from crowding out an invoice.
+    await sendMail(env, db, email, `${hn} asks to prepare Corporate Housie (Tambola) games for you`,
+      `${greet ? `Hello ${greet},\n\n` : ""}${hn} asks to prepare games for you in Corporate Housie (Tambola).\n\nNothing is published or paid without your OK.\n\nRead the short promise and choose here: ${origin}/helpdesk-accept.html?t=${token}\n\nThe link works for ${INVITE_DAYS} days. If you do not know this person, ignore this e-mail and nothing happens.`, now, { secret: true }); // the invitation carries a live accept link: transactional lane (never the bulk queue, which would keep the link and the address for 24 hours; 1.11.0 audit M1). Its per-helper and per-recipient limits above keep it from crowding out an invoice.
     return json({ ok: true, id }); // the same answer whether or not the address already has an account
   }
 
@@ -276,7 +276,7 @@ export async function helpdeskRoute(req: Request, env: PayEnv, now: number, spen
     const sum = await ctx.summary(link.org, eid);
     const hn = await helperName(db, link.partner_code), to = await openText(env as any, link.org_email_sealed);
     const what = sum ? [`Game: ${sum.name || eid}`, sum.startsAtIST ? `Starts: ${sum.startsAtIST}` : "", sum.limit ? `Up to ${sum.limit} people` : "", Array.isArray(sum.rewards) && sum.rewards.length ? `Prizes: ${sum.rewards.length}` : ""].filter(Boolean).join("\n") : `Game: ${eid}`;
-    if (to) await sendMail(env, db, to, `${hn} asks you to publish a game`, `${hn} has prepared a game for you and asks you to publish it.\n\n${what}\n\nLook at it and publish with one tap: ${origin}/helpdesk-approve.html?t=${token}\n\nPublishing is free. Nothing is published or paid until you tap. The link works once, for ${APPROVAL_DAYS} days.`, now, { secret: true });
+    if (to) await sendMail(env, db, to, `${hn} asks you to publish a game`, `${hn} has prepared a game for you and asks you to publish it.\n\n${what}\n\nLook at it and publish with one tap: ${origin}/helpdesk-approve.html?t=${token}\n\nNothing is published or paid until you tap. The link works once, for ${APPROVAL_DAYS} days.`, now, { secret: true });
     return json({ ok: true, sent: true });
   }
 

@@ -1,4 +1,4 @@
-// Refer & earn: sales partners who sell Corporate Tambola.
+// Refer & earn: sales partners who sell Corporate Housie (Tambola).
 //   - A partner's reference code is a random 8-character code (no mobile number in it); the number and e-mail are kept only as salted hashes. Enrolling needs an e-mailed 6-digit code, and the answer never says whether a number or e-mail is already enrolled. Their link is  /?ref=<code>.
 //   - Anyone can enrol (a participant from the ticket, or a stranger from the page) by giving a mobile number and agreeing; they get a private partner key (shown once)
 //     to see their own sales. Nobody else can see a partner's sales, and a partner never sees who the buyer is (only date, pack and amount).
@@ -110,7 +110,7 @@ export async function partnerRoute(req: Request, env: PayEnv, now: number, spend
     const b = await body(req);
     const digits = partnerCode(b?.phone), email = validEmail(b?.email);
     if (!b || !digits) return json({ error: "Enter a valid mobile number." }, 400);
-    if (!email) return json({ error: "Enter a valid e-mail address. We send you a code." }, 400);
+    if (!email) return json({ error: "Enter a valid e-mail address. A code is sent to you." }, 400);
     if (b.consent !== true) return json({ error: "Please agree to join Refer & earn." }, 400);
     if (await overLimit("enroll", 10)) return json({ error: "Too many tries from this network today. Please try again tomorrow." }, 429);
     const name = typeof b.name === "string" ? b.name.replace(/[<>`]/g, "").trim().slice(0, 60) : "";

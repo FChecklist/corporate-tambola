@@ -97,7 +97,7 @@ export class EngagementEngine {
     this.emit = deps.emit ?? (() => {});
     this.present = deps.present;
     this.settings = {
-      id: this.code(4), code: this.code(7), screenKey: this.code(14), name: "My engagement", orgName: "My organization", limit: 100,
+      id: this.code(4), code: this.code(7), screenKey: this.code(14), name: "My game", orgName: "My organization", limit: 100,
       familyLimit: 2, familyCanWin: true, participantInvites: 0, ticketMode: "single", callMode: "ai",
       defaultCountry: "IN", startsAt: null, tz: "Asia/Kolkata", rewards: DEFAULT_REWARDS(), breaks: [], ...init,
     } as Settings;
@@ -138,8 +138,8 @@ export class EngagementEngine {
     };
   }
   guardEntry(n = 1): Err | null {
-    if (!this.entryOpen) return "Entry is closed. The engagement has started.";
-    if (this.placesLeft < n) return `The engagement is full (${this.settings.limit} places). Raise the participant limit to add more.`;
+    if (!this.entryOpen) return "Entry is closed. The game has started.";
+    if (this.placesLeft < n) return `The game is full (${this.settings.limit} places). Raise the participant limit to add more.`;
     return null;
   }
 
@@ -186,7 +186,7 @@ export class EngagementEngine {
     if (lines.length > CFG.MAX_REWARD_LINES) return `At most ${CFG.MAX_REWARD_LINES} rewards.`;
     const kinds = new Map<string, number[]>();
     for (const l of lines) {
-      if (l.scope === "two_ticket" && (this.settings.ticketMode !== "double" || l.pattern !== "full")) return "Two-Ticket rewards need a 2-ticket engagement and are Full House only.";
+      if (l.scope === "two_ticket" && (this.settings.ticketMode !== "double" || l.pattern !== "full")) return "Two-Ticket rewards need a 2-ticket game and are Full House only.";
       const k = `${l.pattern}:${l.scope}`;
       kinds.set(k, [...(kinds.get(k) ?? []), l.ordinal]);
     }
@@ -215,7 +215,7 @@ export class EngagementEngine {
     if (e) return { ok: false, reason: e };
     const seen = new Set<string>();
     for (const it of items) {
-      if (seen.has(it.e164) || this.numberInEngagement(it.e164)) return { ok: false, reason: `${it.e164} is already in this engagement.` };
+      if (seen.has(it.e164) || this.numberInEngagement(it.e164)) return { ok: false, reason: `${it.e164} is already in this game.` };
       seen.add(it.e164);
     }
     for (const it of items) this.participants.push(this.makeParticipant({ name: it.name ?? "", info: it.info ?? "", e164: it.e164, source: "list" }));
@@ -274,14 +274,14 @@ export class EngagementEngine {
     const g = this.guardEntry();
     if (g) return { ok: false, reason: g };
     if (!o.name || o.name.trim().length < 2) return { ok: false, reason: "Enter their name." };
-    if (this.numberInEngagement(o.e164)) return { ok: false, reason: "This number is already in this engagement." };
+    if (this.numberInEngagement(o.e164)) return { ok: false, reason: "This number is already in this game." };
     if (sender.kind === "family") return { ok: false, reason: "Family members cannot invite anyone." };
     if (o.kind === "colleague") {
       if (sender.role !== "team_lead") return { ok: false, reason: "Only Team Leads can send colleague passes." };
       if (sender.kind === "colleague") return { ok: false, reason: "Invited colleagues cannot invite colleagues." };
       if (this.colleaguesUsed(sender) >= sender.cap) return { ok: false, reason: `You have used all ${sender.cap} colleague passes.` };
     } else {
-      if (this.settings.familyLimit === 0) return { ok: false, reason: "This engagement does not allow family members." };
+      if (this.settings.familyLimit === 0) return { ok: false, reason: "This game does not allow family members." };
       if (this.familyUsed(sender) >= this.settings.familyLimit) return { ok: false, reason: `You have used all ${this.settings.familyLimit} family passes.` };
     }
     const p = this.makeParticipant({ name: o.name.trim(), e164: o.e164, kind: o.kind, source: "pass", invitedBy: sender.id, status: "pass_sent", passCode: this.code(8) });
@@ -375,7 +375,7 @@ export class EngagementEngine {
   askToJoin(device: string | null, o: { name: string; info?: string; e164: string; invitedBy?: string | null }): Err | null {
     const e = this.guardEntry();
     if (e) return e;
-    if (this.numberInEngagement(o.e164)) return "This number is already in this engagement.";
+    if (this.numberInEngagement(o.e164)) return "This number is already in this game.";
     if (o.invitedBy) {
       const inviter = this.byId(o.invitedBy);
       if (!inviter || inviter.kind) return "Invited colleagues and family cannot invite colleagues.";
@@ -435,7 +435,7 @@ export class EngagementEngine {
     this.startedAt = this.now();
     this.liveAt = null;
     this.nextAt = null;
-    this.logMsg("Engagement live. Entry closed.");
+    this.logMsg("Game live. Entry closed.");
     this.emit({ to: "all", type: "live" });
     if (!this.sx.onGoLive()) this.nextAt = this.settings.callMode === "manual" ? null : this.now(); // an opening moment, if any, holds the first number
   }
@@ -445,7 +445,7 @@ export class EngagementEngine {
   /** Calling gap: 6 / 9 / 12 / 15 s from the settings (the test speed switch still overrides the normal 10 s). */
   gapMs(): number { const c = this.settings.surprise.callSeconds; return c === 9 ? CFG.AI_GAP : c * 1000; }
 
-  end(why = "Organizer ended the engagement"): void {
+  end(why = "Organizer ended the game"): void {
     if (this.status !== "started") return;
     this.status = "ended";
     this.endedAt = this.now();
@@ -465,7 +465,7 @@ export class EngagementEngine {
 
   /** Writes the anonymous summary, then deletes everything personal. */
   purge(): Err | null {
-    if (this.status !== "ended") return "Only an ended engagement can be purged.";
+    if (this.status !== "ended") return "Only an ended game can be purged.";
     this.summary = {
       players: this.participants.length,
       family: this.participants.filter((p) => p.kind === "family").length,
@@ -489,8 +489,8 @@ export class EngagementEngine {
   }
 
   draw(by?: string): Err | null {
-    if (this.status !== "started") return "The engagement is not running.";
-    if (this.paused) return "The engagement is paused.";
+    if (this.status !== "started") return "The game is not running.";
+    if (this.paused) return "The game is paused.";
     if (this.called.length >= 90) { this.sx.finishRound("All 90 numbers called"); return null; }
     const brk = this.nextBreak();
     if (brk) {
@@ -514,7 +514,7 @@ export class EngagementEngine {
 
   hostDraw(who = "host"): Err | null {
     if (this.settings.callMode !== "manual") return "In this calling mode the system calls the numbers.";
-    if (this.paused) return "The engagement is paused.";
+    if (this.paused) return "The game is paused.";
     const wait = CFG.MIN_HOST_GAP - (this.now() - this.lastDrawAt);
     if (this.lastDrawAt && wait > 0) return `Wait ${Math.ceil(wait / 1000)} more seconds between numbers.`;
     return this.draw(who);
@@ -563,7 +563,7 @@ export class EngagementEngine {
   claim(pid: string, o: { ticket: "A" | "B" | "C" | "AB"; pattern: PatternId; cut: number[] }): Err | null {
     const p = this.byId(pid);
     if (!p) return "Not found.";
-    if (this.status !== "started") return "The engagement is not running.";
+    if (this.status !== "started") return "The game is not running.";
     if (p.blocked) return "Your ticket is blocked after 2 Not valid claims.";
     if (this.paused && this.paused.type !== "claim") return "Please wait: paused.";
     if (this.called.length === 0) return "No number has been called yet.";
@@ -572,7 +572,7 @@ export class EngagementEngine {
     const scope = this.scopeOf(o.ticket);
     if (scope === "two_ticket" && o.pattern !== "full") return "Two-ticket claims are for Full House only.";
     const lines = this.linesFor(o.pattern, scope);
-    if (lines.length === 0) return "This reward is not in this engagement.";
+    if (lines.length === 0) return "This reward is not in this game.";
     const idx = this.called.length - 1;
     const open = lines.some((l) => { const w = this.winners.get(l.id); return !w?.length || w[0]!.idx === idx; });
     if (!open) return "All rewards of this kind have already been awarded.";

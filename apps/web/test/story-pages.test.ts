@@ -89,7 +89,7 @@ describe("one plain story: the same sentence on every screen", () => {
     expect(storyOf(ph).state).toBe("waiting"); expect(storyOf(ph).text).toMatch(when); expect(storyOf(ph).text).toContain("Keep this page open. The numbers start by themselves.");
     const big = await openPage(x.w.world, { url: "http://localhost/big.html?e=ST-WAIT", html: "big.html", scripts: ["zgame.js", "big.js"], afterLoad: (win, f) => { if (f === "zgame.js") fakeBeacon(win, () => x.now() - 2 * 3_600_000); } });
     open.push(big); await big.waitFor((t) => /The game starts at/.test(t), 25_000);
-    expect(storyOf(big).state).toBe("waiting"); expect(storyOf(big).text).toContain("Players: open the link below on your phone to get your ticket.");
+    expect(storyOf(big).state).toBe("waiting"); expect(storyOf(big).text).toContain("Participants: open the link below on your phone to get your ticket.");
     const say = (p: Page) => storyOf(p).text.match(/^The game starts at [^.]*\./)![0];
     expect(say(ph)).toBe(say(c)); expect(say(big)).toBe(say(c)); // the SAME words
   });
@@ -107,7 +107,7 @@ describe("one plain story: the same sentence on every screen", () => {
     await big.waitFor((t) => /[1-9]\d* of 90 called/.test(t), 30_000);
     expect(storyOf(c).state).toBe("running"); expect(storyOf(c).text).toContain("Watch the board. Pause only if you really must.");
     expect(storyOf(ph).state).toBe("running"); expect(storyOf(ph).text).toContain("Tap each number on your ticket. Press Claim when a prize is complete.");
-    expect(storyOf(big).state).toBe("running"); expect(storyOf(big).text).toContain("Watch the numbers. Players tap them on their tickets.");
+    expect(storyOf(big).state).toBe("running"); expect(storyOf(big).text).toContain("Watch the numbers. Participants tap them on their tickets.");
     expect(c.$("#latestnum")!.textContent!.trim()).toMatch(/^\d+$/); expect(c.$("#numcount")!.textContent).toMatch(/\d+ of 90 called · \d+ left/);
     expect(big.$("#calledbig")!.textContent).toMatch(/\d+ of 90 called · \d+ left/); expect(big.$("#lastfew")!.textContent).toMatch(/Last 5 numbers called: \d/);
     expect(ph.$("#calledcount")!.textContent).toMatch(/^\d+ of 90 called · \d+ left$/);
@@ -161,7 +161,7 @@ describe("the vital details on the console and the game log page", () => {
     const t = g.text(); const txt = (g.win as any).__gamelog.text() as string;
     expect(t).toMatch(/Full House.*Ticket number 1/); expect(t).toMatch(/Start time/); expect(t).toMatch(/How it ended/); expect(t).toMatch(/The game was never paused\./); expect(t).toMatch(/Report e-mail/);
     expect(g.win.document.querySelectorAll("#numlist div").length).toBe(90);
-    expect(t).toMatch(/At a glance/); expect(t).toMatch(/Claims/); expect(t).toMatch(/More games from Corporate Tambola/); for (const n of ["Housie / Tambola", "Bingo", "Tic-Tac-Toe", "Snakes & Ladders", "Luck by Chance", "Lucky Draw"]) { expect(t).toContain(n); expect(txt).toContain(n); }
+    expect(t).toMatch(/At a glance/); expect(t).toMatch(/Claims/); expect(t).toMatch(/More games from Corporate Housie \(Tambola\)/); for (const n of ["Housie / Tambola", "Bingo", "Tic-Tac-Toe", "Snakes & Ladders", "Luck by Chance", "Lucky Draw"]) { expect(t).toContain(n); expect(txt).toContain(n); }
     expect(g.win.document.querySelector('img[src="/logo-512.png"]')).toBeTruthy(); expect(txt).toContain("365 days");
     for (const s0 of [t, txt]) { const s = s0.replace(/hello@corporatetambola\.com/g, ""); expect(s).not.toMatch(/Zainab|Secret|98\d{8}|@/); expect(s).not.toMatch(/\bidx\b/i); }
     expect(txt).toMatch(/Game log: /); expect(txt).toMatch(/Ticket number 1/); expect(txt.split("\n").filter((l) => /^Number \d+ announced \d\d:\d\d:\d\d · \d+ of 90 called · \d+ left$/.test(l)).length).toBe(90);

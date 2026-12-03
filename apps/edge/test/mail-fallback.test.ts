@@ -2,8 +2,9 @@
 // Transactional mail now falls back to Cloudflare Email Service (the owner's own account) when Resend answers a quota, a busy (429) or a server error (5xx) or does not answer:
 // ONE idempotency key for the mail on both paths, one fallback send, no second mail when Resend took it, a plain refusal never re-sent, and the reason always logged.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { makeD1 } from "./d1-sqlite";
-import { RESEND_PAUSE_MS, cfFrom, retryRecentOutbox, sendMail, type PayEnv } from "../src/pay";
+import { DEFAULT_MAIL_FROM, RESEND_PAUSE_MS, cfFrom, retryRecentOutbox, sendMail, type PayEnv } from "../src/pay";
 import { adminTick, MAIL_LOG_KEEP_MS } from "../src/admin";
 
 const T = Date.UTC(2026, 10, 20, 16, 0, 0), MIN = 60_000, ACC = "ac433821e311dbc89d0e002a192f92bc", TOKEN = "cf-secret-token-123";
@@ -29,7 +30,7 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = realFetch; });
 
-const send = (to = "boss@acme.com", subject = "Corporate Tambola: invoice CT/2026-27/000001 for your game", now = T) => sendMail(env, env.DB, to, subject, "INVOICE ...", now);
+const send = (to = "boss@acme.com", subject = "Corporate Housie (Tambola): invoice CT/2026-27/000001 for your game", now = T) => sendMail(env, env.DB, to, subject, "INVOICE ...", now);
 const quota = { status: 429, body: { name: "monthly_quota_exceeded", message: "You have used the monthly quota of boss@acme.com" } };
 
 describe("Resend answers 'quota used up': the mail goes out through Cloudflare Email, once", () => {
@@ -40,7 +41,7 @@ describe("Resend answers 'quota used up': the mail goes out through Cloudflare E
     const c = by("cf")[0]!, r = by("resend")[0]!;
     expect(c.key).toBeTruthy(); expect(c.key).toBe(r.key); // one key for the mail on both paths
     expect(c.url).toBe(`https://api.cloudflare.com/client/v4/accounts/${ACC}/email/sending/send`); expect(c.auth).toBe(`Bearer ${TOKEN}`);
-    expect(c.to).toBe("boss@acme.com"); expect(c.body.from).toBe("Corporate Tambola <hello@corporatetambola.com>");
+    expect(c.to).toBe("boss@acme.com"); expect(c.body.from).toBe('"Corporate Housie (Tambola)" <hello@corporatetambola.com>'); // brackets in a name: quoted for Cloudflare
     expect(c.body.subject).toContain("invoice CT/2026-27/000001"); expect(c.body.text).toContain("INVOICE"); expect(typeof c.body.html).toBe("string");
     expect(q("SELECT sent, body FROM outbox")).toEqual([{ sent: 1, body: "" }]);
     const ev = q("SELECT outcome FROM mail_event").map((e) => e.outcome); expect(ev).toEqual(["resend_failed 429 monthly_quota_exceeded; sent_by_cloudflare"]);
@@ -123,8 +124,12 @@ describe("the scheduled retry uses the second path too, one try a tick", () => {
 describe("small parts", () => {
   test("the sender name is quoted for Cloudflare only when it needs it", () => {
     expect(cfFrom("Corporate Tambola <hello@corporatetambola.com>")).toBe("Corporate Tambola <hello@corporatetambola.com>");
+    expect(cfFrom("Corporate Housie (Tambola) <hello@corporatetambola.com>")).toBe('"Corporate Housie (Tambola)" <hello@corporatetambola.com>'); // brackets need quotes
     expect(cfFrom("Tambola, Corporate <hello@x.com>")).toBe(`"Tambola, Corporate" <hello@x.com>`);
     expect(cfFrom("hello@x.com")).toBe("hello@x.com");
+    expect(DEFAULT_MAIL_FROM).toBe('"Corporate Housie (Tambola)" <hello@corporatetambola.com>'); // the default sender quotes the name (it has brackets)
+    expect(cfFrom(DEFAULT_MAIL_FROM)).toBe(DEFAULT_MAIL_FROM);
+    expect(readFileSync(new URL("../src/pay.ts", import.meta.url), "utf8")).not.toMatch(/"Corporate Housie \(Tambola\) </); // no unquoted default sender is left in the mail code
   });
   test("the mail log is forgotten after 3 days by the tick (it holds a hash of the address)", async () => {
     raw.run("INSERT INTO mail_event(at_ms,to_hash,subject,outcome) VALUES(?,?,?,?)", T - MAIL_LOG_KEEP_MS - 1000, "h1", "old", "send_failed 429");

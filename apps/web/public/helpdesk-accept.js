@@ -15,11 +15,11 @@
     if (!r.ok) { const e = new Error(j.error || "Something went wrong. Please try again."); e.status = r.status; e.code = j.code; throw e; }
     return j;
   }
-  const shell = (inner) => { app.innerHTML = `<div class="zhead"><h1 class="hdh"><b>Corporate Tambola · Help Desk</b></h1></div>${inner}`; };
+  const shell = (inner) => { app.innerHTML = `<div class="zhead"><h1 class="hdh"><b>Corporate Housie (Tambola) · Help Desk</b></h1></div>${inner}`; };
   const promise = () => `<ol class="zsmall" style="padding-left:20px;line-height:1.5">${info.promise.map((l) => `<li style="margin:6px 0">${esc(l)}</li>`).join("")}</ol>`;
   const bad = (m) => (m ? `<div class="zbanner bad" role="alert">${esc(m)}</div>` : "");
 
-  function closed(text) { shell(`<div class="zcard"><h2>Help Desk</h2><p>${esc(text)}</p><p class="zsmall"><a class="hdl" href="/">Corporate Tambola home</a></p></div>`); }
+  function closed(text) { shell(`<div class="zcard"><h2>Help Desk</h2><p>${esc(text)}</p><p class="zsmall"><a class="hdl" href="/">Corporate Housie (Tambola) home</a></p></div>`); }
   function signIn() {
     const C = window.CBConsent;
     shell(`<div class="zcard zform"><h2>${esc(info.helperName)} asks to prepare games for you</h2>
@@ -41,7 +41,7 @@
         if (state.newAcct) {
           const em = document.getElementById("em").value.trim().toLowerCase(); state.email = em;
           const r = await api("POST", "/api/start", { email: em, consent: C ? C.payload(app, "K2") : undefined }, "");
-          if (r.exists) { state.newAcct = false; state.codeStep = false; state.msg = "That address already has an account. Use the code we send."; return signIn(); }
+          if (r.exists) { state.newAcct = false; state.codeStep = false; state.msg = "That address already has an account. Use the code that is sent to you."; return signIn(); }
           token = r.token; ss.set("ctz-org", token); return allow();
         }
         if (!state.codeStep) {

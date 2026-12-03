@@ -1,5 +1,5 @@
 // The owner's private price for ONE game id (price-adjust.ts): owner key only, only while unpaid, net between 1 and twice the list price, the list price never changes,
-// the checkout / pay link / invoice / owner mail / order notes follow it, the organizer is told nothing but the amount payable, and a game with a Rs 1 net goes from payment pending to paid.
+// the checkout / pay link / invoice / owner mail / order notes follow it, the organizer is told nothing but the amount payable, and a game with a ₹1 net goes from payment pending to paid.
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createPayLink } from "../src/paylink";
@@ -45,7 +45,7 @@ describe("owner price: setting it", () => {
     expect(find.form).toMatchObject({ method: "GET", path: "/api/owner/panel", submit: "Find game" });
     await adj({ eid: g.id, currency: "INR", direction: "down", amount: 400, reason: "agreed on phone 2 Nov" });
     const v = await j(await call("GET", `/api/owner/panel?q=${g.id}`, undefined, PLAT));
-    expect(v.facts).toContainEqual(["List price", "Rs 2,399 / US$ 34"]); expect(v.facts).toContainEqual(["Status", "published, not paid"]); expect(v.facts).toContainEqual(["Organizer pays", "Rs 1,999"]);
+    expect(v.facts).toContainEqual(["List price", "₹2,399 / US$ 34"]); expect(v.facts).toContainEqual(["Status", "published, not paid"]); expect(v.facts).toContainEqual(["Organizer pays", "₹1,999"]);
     expect(v.form.fields.map((f: any) => f.id)).toEqual(["currency", "direction", "amount", "reason"]);
     expect(v.form.fills.map((f: any) => f.set.amount)).toEqual(["2398", "33"]); // "Make it 1" for rupees and for dollars
     expect(v.buttons[0]).toMatchObject({ label: "Remove", body: { eid: g.id, remove: true } });
@@ -54,7 +54,7 @@ describe("owner price: setting it", () => {
     expect(pv.form).toBeUndefined(); expect(pv.buttons).toBeUndefined(); expect(pv.text.join(" ")).toMatch(/locked/);
     expect((await call("GET", "/api/owner/panel?q=NO-SUCH", undefined, PLAT)).status).toBe(404);
   });
-  test("the net can never go below Rs 1 (US$ 1) or above twice the list price; zero, a missing note and an unknown game are refused", async () => {
+  test("the net can never go below ₹1 (US$ 1) or above twice the list price; zero, a missing note and an unknown game are refused", async () => {
     const g = await unpaidGame(100);
     expect((await adj({ eid: g.id, currency: "INR", amount: -2399, reason: "free" })).status).toBe(400); // net 0
     expect((await adj({ eid: g.id, currency: "INR", amount: -2398.5, reason: "too low" })).status).toBe(400); // net 0.5
@@ -128,40 +128,40 @@ describe("owner price: only the owner's panel can set it", () => {
   });
 });
 
-describe("owner price: pending to paid at Rs 1", () => {
-  test("through the Razorpay stand-in: a net Rs 1 order is paid and the game goes from not paid to paid; the organizer's invoice has one line, the owner's mail the full picture", async () => {
+describe("owner price: pending to paid at ₹1", () => {
+  test("through the Razorpay stand-in: a net ₹1 order is paid and the game goes from not paid to paid; the organizer's invoice has one line, the owner's mail the full picture", async () => {
     const g = await unpaidGame(100);
     expect(one("SELECT pack FROM engagement WHERE id=?", g.id).pack).toBe(0);
-    await adj({ eid: g.id, currency: "INR", amount: -2398, reason: "Rs 1 live test" });
+    await adj({ eid: g.id, currency: "INR", amount: -2398, reason: "₹1 live test" });
     const c = await checkout(g.key, { eid: g.id, email: g.email }); expect(c.body.razorpay.amount).toBe(100);
     capture(c.body, "pay_cp1"); const v = await verify(c.body, "pay_cp1"); expect(v.status).toBe(200);
     const res = await j(v); expect(res).toMatchObject({ ok: true, pack: 100, total: 1, published: true });
     expect(one("SELECT pack FROM engagement WHERE id=?", g.id).pack).toBe(100);
     expect(one("SELECT status, amount FROM payment WHERE id=?", c.body.paymentId)).toMatchObject({ status: "paid", amount: 1 });
     const inv = JSON.parse(one("SELECT data FROM invoice WHERE payment_id=?", c.body.paymentId).data);
-    expect(inv.lines).toEqual([{ description: "Corporate Tambola: up to 100 participants (one engagement), price as agreed", quantity: 1, amount: 1 }]); // one line, only the amount actually charged
+    expect(inv.lines).toEqual([{ description: "Corporate Housie (Tambola): up to 100 participants (one game), price as agreed", quantity: 1, amount: 1 }]); // one line, only the amount actually charged
     expect(inv.tax.total).toBe(1);
     const html = await (await call("GET", res.invoiceUrl)).text(); expect(html).toContain("price as agreed"); expect(html).not.toMatch(/coupon|discount|2,399|2399/i);
     expect(JSON.stringify(res)).not.toMatch(SECRET_WORDS);
     const owner = q("SELECT body, subject FROM outbox WHERE subject LIKE '%Paid order%'").map((m) => m.subject + "\n" + m.body).join("\n");
-    expect(owner).toMatch(/owner set price: list Rs 2,399, adjustment minus Rs 2,398/); // the owner's own paid-order mail keeps the full picture
+    expect(owner).toMatch(/owner set price: list ₹2,399, adjustment minus ₹2,398/); // the owner's own paid-order mail keeps the full picture
     const orgMail = q("SELECT body, subject FROM outbox WHERE subject NOT LIKE '%Paid order%'").map((m) => m.subject + "\n" + m.body).join("\n");
     expect(orgMail).toContain("price as agreed"); expect(orgMail).not.toMatch(/coupon|discount|promo|2,399|2399/i); // the organizer's mails say nothing else
     expect(one("SELECT seq FROM invoice WHERE payment_id=?", c.body.paymentId).seq).toBe(1); // invoice numbering is unchanged
   });
-  test("through TEST_MODE (no gateway): the Rs 1 checkout is paid at once and the game is paid", async () => {
+  test("through TEST_MODE (no gateway): the ₹1 checkout is paid at once and the game is paid", async () => {
     reset({ RAZORPAY_KEY_ID: undefined, RAZORPAY_KEY_SECRET: undefined, RAZORPAY_WEBHOOK_SECRET: undefined, TEST_MODE: "1" });
     const g = await unpaidGame(100);
-    await adj({ eid: g.id, currency: "INR", amount: -2398, reason: "Rs 1 test" });
+    await adj({ eid: g.id, currency: "INR", amount: -2398, reason: "₹1 test" });
     expect(one("SELECT pack FROM engagement WHERE id=?", g.id).pack).toBe(0);
     const c = await checkout(g.key, { eid: g.id, email: g.email }); expect(c.status).toBe(200);
     expect(c.body.mode).toBe("test"); expect(c.body.result).toMatchObject({ ok: true, total: 1, pack: 100, published: true });
     expect(one("SELECT pack FROM engagement WHERE id=?", g.id).pack).toBe(100);
     expect(one("SELECT amount, status FROM payment WHERE id=?", c.body.paymentId)).toMatchObject({ amount: 1, status: "paid" });
   });
-  test("the webhook finishes the same Rs 1 order when the buyer closed the tab", async () => {
+  test("the webhook finishes the same ₹1 order when the buyer closed the tab", async () => {
     const g = await unpaidGame(100);
-    await adj({ eid: g.id, currency: "INR", amount: -2398, reason: "Rs 1 test" });
+    await adj({ eid: g.id, currency: "INR", amount: -2398, reason: "₹1 test" });
     const c = await checkout(g.key, { eid: g.id, email: g.email });
     const raw = JSON.stringify({ event: "payment.captured", created_at: 1, payload: { payment: { entity: { id: "pay_wh", order_id: c.body.razorpay.orderId, amount: 100, status: "captured", currency: "INR" } } } });
     const r = await call("POST", "/api/payments/webhook", raw, { "x-razorpay-signature": createHmac("sha256", "whsec").update(raw).digest("hex"), "x-razorpay-event-id": "evt_cp" });
@@ -172,7 +172,7 @@ describe("owner price: pending to paid at Rs 1", () => {
 describe("owner price: locked once paid", () => {
   test("after the game is paid a price can be neither set, changed nor removed, and the old one is not applied again", async () => {
     const g = await unpaidGame(100);
-    await adj({ eid: g.id, currency: "INR", amount: -2398, reason: "Rs 1 test" });
+    await adj({ eid: g.id, currency: "INR", amount: -2398, reason: "₹1 test" });
     const c = await checkout(g.key, { eid: g.id, email: g.email }); capture(c.body, "pay_lock"); expect((await verify(c.body, "pay_lock")).status).toBe(200);
     for (const body of [{ eid: g.id, currency: "INR", amount: -100, reason: "late" }, { eid: g.id, remove: true }]) { const r = await adj(body); expect(r.status).toBe(409); expect((await j(r)).code).toBe("paid"); }
     expect(one("SELECT adjust_minor FROM price_adjust WHERE eid=?", g.id).adjust_minor).toBe(-239800); // untouched

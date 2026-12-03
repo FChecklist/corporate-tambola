@@ -1,4 +1,4 @@
-/* Corporate Tambola only (?flow=new): Step 3 "Prizes for your team" (note 370, frozen 30 Oct 2026) and the host's prize sheet at the end of the game.
+/* Corporate Housie (Tambola) only (?flow=new): Step 3 "Prizes for your team" (note 370, frozen 30 Oct 2026) and the host's prize sheet at the end of the game.
    Loaded after pack/zc-flow.js, zc-flow-tambola.js and prize-planner.js. It replaces the pack's Step 3 renderer (the shared pack file is not edited); a game made before the prize planner
    (the server answers "prizes-old-game") keeps the pack's own Step 3. Players never see amounts or gift names: they are stored in the organizer-only prize plan; the reward lines
    keep their text empty so players see prize NAMES only. */
@@ -9,7 +9,7 @@
   const CUR = [["INR", "₹"], ["USD", "$"], ["EUR", "€"], ["GBP", "£"], ["AED", "AED"], ["SGD", "S$"], ["AUD", "A$"]];
   const sym = (c) => (CUR.find((x) => x[0] === c) || CUR[0])[1];
   const S = { tickets: 1, mode: "auto", count: 0, currency: "INR", budget: "", gifts: {}, manual: [], old: false, note: "" };
-  const FOOT = "A note on prizes. The amounts shown here are only a guide. Please change them, or the prizes themselves, in whatever way suits you best. Whether a prize is cash, a voucher or a gift is entirely your choice, and you give it in your own way and time. Corporate Tambola only helps you plan and keep a record. We have no part in the prizes themselves.";
+  const FOOT = "A note on prizes. The amounts shown here are only a guide. Please change them, or the prizes themselves, in whatever way suits you best. Whether a prize is cash, a voucher or a gift is entirely your choice, and you give it in your own way and time. Corporate Housie (Tambola) only helps you plan and keep a record. Corporate Housie (Tambola) has no part in the prizes themselves.";
   const BLANK = "Enter your budget, or choose Manual to set your prizes yourself.";
   window.ZPRIZES_UI = { FOOT, BLANK };
 
@@ -143,7 +143,7 @@
     const tb = el("tbody");
     for (const r of d.rows) tb.append(el("tr", {}, el("td", { text: r.label }), el("td", { text: r.winners.length ? r.who.join("; ") : "Not won (stays with you)" }), el("td", { text: r.winners.length ? sym(d.currency) + " " + r.share.toLocaleString("en-IN") + (r.winners.length > 1 ? " each (shared by " + r.winners.length + ")" : "") : "–" }), el("td", { text: r.gift })));
     t.append(tb);
-    return el("section", { class: "zf-sheet", id: "zp-sheet" }, el("h3", { text: "Prize sheet" }), el("p", { class: "zf-small", text: "For you only. Corporate Tambola shows and records the prizes; it never pays anybody. You give the prizes in your own way and time." }), el("div", { class: "zf-tablewrap" }, t), el("button", { type: "button", class: "zf-add", id: "zp-print", onclick: () => window.print() }, "Print the prize sheet"));
+    return el("section", { class: "zf-sheet", id: "zp-sheet" }, el("h3", { text: "Prize sheet" }), el("p", { class: "zf-small", text: "For you only. Corporate Housie (Tambola) shows and records the prizes; it never pays anybody. You give the prizes in your own way and time." }), el("div", { class: "zf-tablewrap" }, t), el("button", { type: "button", class: "zf-add", id: "zp-print", onclick: () => window.print() }, "Print the prize sheet"));
   }
   let busy = false;
   new MutationObserver(() => {

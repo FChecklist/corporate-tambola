@@ -14,19 +14,19 @@
     if (!r.ok) { const e = new Error(j.error || "Something went wrong. Please try again."); e.status = r.status; e.code = j.code; throw e; }
     return j;
   }
-  const shell = (inner) => { app.innerHTML = `<div class="zhead"><h1 class="hdh"><b>Corporate Tambola · Publish your game</b></h1></div>${inner}`; };
-  const closed = (text) => shell(`<div class="zcard"><h2>Publish your game</h2><p>${esc(text)}</p><p class="zsmall"><a class="hdl" href="/">Corporate Tambola home</a></p></div>`);
+  const shell = (inner) => { app.innerHTML = `<div class="zhead"><h1 class="hdh"><b>Corporate Housie (Tambola) · Publish your game</b></h1></div>${inner}`; };
+  const closed = (text) => shell(`<div class="zcard"><h2>Publish your game</h2><p>${esc(text)}</p><p class="zsmall"><a class="hdl" href="/">Corporate Housie (Tambola) home</a></p></div>`);
   const prizeLine = (r) => `<li>${esc(r.label || r.pattern || "Prize")}${r.ordinal > 1 ? " (" + esc(r.ordinal) + ")" : ""}${r.text ? ": " + esc(r.text) : ""}</li>`;
   function summaryCard() {
     const s = info.summary;
     if (!s) return `<p class="zsmall">Game ${esc(info.eid)}</p>`;
     const rewards = Array.isArray(s.rewards) ? s.rewards.filter((r) => r && (r.label || r.pattern || r.text)) : [];
-    return `<div class="zsmall" style="line-height:1.6"><b>${esc(s.name || info.eid)}</b><br>Starts: ${esc(s.startsAtIST || "")}<br>Up to ${esc(s.limit)} people${s.tickets ? ", " + esc(s.tickets) + " ticket" + (s.tickets === 1 ? "" : "s") + " each" : ""}${s.rounds ? ", " + esc(s.rounds) + " round" + (s.rounds === 1 ? "" : "s") : ""}${s.gameMinutes ? ", about " + esc(s.gameMinutes) + " minutes" : ""}<br>Who can join: ${s.whoCanJoin === "list" ? "only people on your list" : "anyone with the link"}${s.breaks ? "<br>Brand moments: " + esc(s.breaks) : ""}${s.priceInr ? "<br>Price when you pay: Rs " + esc(s.priceInr) : ""}</div>
+    return `<div class="zsmall" style="line-height:1.6"><b>${esc(s.name || info.eid)}</b><br>Starts: ${esc(s.startsAtIST || "")}<br>Up to ${esc(s.limit)} people${s.tickets ? ", " + esc(s.tickets) + " ticket" + (s.tickets === 1 ? "" : "s") + " each" : ""}${s.rounds ? ", " + esc(s.rounds) + " round" + (s.rounds === 1 ? "" : "s") : ""}${s.gameMinutes ? ", about " + esc(s.gameMinutes) + " minutes" : ""}<br>Who can join: ${s.whoCanJoin === "list" ? "only people on your list" : "anyone with the link"}${s.breaks ? "<br>Brand moments: " + esc(s.breaks) : ""}${s.priceInr ? "<br>Price when you pay: ₹" + esc(s.priceInr) : ""}</div>
       ${rewards.length ? `<div class="zsmall" style="margin-top:8px"><b>Prizes</b></div><ul class="zsmall" style="margin:4px 0 0;padding-left:20px">${rewards.map(prizeLine).join("")}</ul>` : ""}`;
   }
   function view() {
     shell(`<div class="zcard zform"><h2>${esc(info.helperName)} asks you to publish this game</h2>${summaryCard()}
-      <p class="zsmall">Publishing is free. After that the game does not begin until it is paid for. Only you publish and pay.</p>
+      <p class="zsmall">After publishing, the game does not begin until it is paid for. Only you publish and pay.</p>
       <label for="em">Confirm your e-mail</label><input id="em" type="email" autocomplete="email" value="${esc(form.email)}" placeholder="your e-mail">
       <label for="ph">Confirm your mobile number</label><input id="ph" inputmode="tel" autocomplete="tel" value="${esc(form.phone)}" placeholder="98765 43210">
       ${C ? C.html("K1") : ""}${msg ? `<div class="zbanner bad" role="alert">${esc(msg)}</div>` : ""}

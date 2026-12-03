@@ -22,11 +22,11 @@ describe("report PDF carries the organizer's brand", () => {
   test("with a logo: the picture is embedded and the company name is in the band", () => {
     const px = { w: 2, h: 2, hex: "ff0000" + "00ff00" + "0000ff" + "ffffff" };
     const t = text(layoutReport(base({ brand: { name: "Acme Ltd" }, logoPix: px })));
-    expect(t).toContain("/Subtype /Image"); expect(t).toContain("/Im1 Do"); expect(t).toContain("/XObject << /Im1"); expect(t).toContain("ff000000ff000000ffffffff"); expect(t).toContain("Acme Ltd | Corporate Tambola");
+    expect(t).toContain("/Subtype /Image"); expect(t).toContain("/Im1 Do"); expect(t).toContain("/XObject << /Im1"); expect(t).toContain("ff000000ff000000ffffffff"); expect(t).toContain("Acme Ltd | Corporate Housie \\(Tambola\\)");
   });
   test("without a logo: no picture, and our own name stays in writing", () => {
     const t = text(layoutReport(base()));
-    expect(t).not.toContain("/Subtype /Image"); expect(t).toContain("(Corporate Tambola)");
+    expect(t).not.toContain("/Subtype /Image"); expect(t).toContain("(Corporate Housie (Tambola))");
   });
   test("our own logo and the organizer's logo are both embedded (two pictures), ours alone is one", () => {
     const ours = { w: 1, h: 2, hex: "112233" + "445566" }, theirs = { w: 2, h: 1, hex: "aabbcc" + "ddeeff" };
@@ -40,8 +40,8 @@ describe("report PDF carries the organizer's brand", () => {
   });
 });
 
-// 1.6.8: the report page draws /logo-512.png on the PDF (small, on white). The PDF must carry the red Corporate Tambola badge, not any older picture.
-describe("report PDF carries the new Corporate Tambola badge as our own logo", () => {
+// 1.6.8: the report page draws /logo-512.png on the PDF (small, on white). The PDF must carry the red Corporate Housie \(Tambola\) badge, not any older picture.
+describe("report PDF carries the new Corporate Housie (Tambola) badge as our own logo", () => {
   const ours = () => { // what report.js does in the browser, here with the file itself: 32 x 32 samples of logo-512.png on white
     const p = readPng(new Uint8Array(readFileSync(new URL("../../web/public/logo-512.png", import.meta.url)))); let hex = "";
     for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const [r, g, b, a] = p.px(x * 16 + 8, y * 16 + 8); const f = (c: number) => Math.round((c * a + 255 * (255 - a)) / 255).toString(16).padStart(2, "0"); hex += f(r) + f(g) + f(b); }
@@ -50,6 +50,6 @@ describe("report PDF carries the new Corporate Tambola badge as our own logo", (
   test("with our logo from the real file: one picture, and the badge red (e23e57) is in it; white corners from the rounded edge", () => {
     const px = ours(); expect(px.hex.slice(0, 6)).toBe("ffffff"); expect(px.hex).toContain("e23e57");
     const t = text(layoutReport(base({ ourLogoPix: px })));
-    expect(t).toContain("/Subtype /Image"); expect(t).toContain("e23e57"); expect(t).toContain("(Corporate Tambola)");
+    expect(t).toContain("/Subtype /Image"); expect(t).toContain("e23e57"); expect(t).toContain("(Corporate Housie (Tambola))");
   });
 });

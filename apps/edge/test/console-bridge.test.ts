@@ -1,4 +1,4 @@
-// The master console bridge in Corporate Tambola: dark by default; with a console key set it lists the person's games, makes Host / Co-host keys tied to ONE game, and refuses everything else.
+// The master console bridge in Corporate Housie (Tambola): dark by default; with a console key set it lists the person's games, makes Host / Co-host keys tied to ONE game, and refuses everything else.
 // The bridge itself and its contract kit are copied from the console repo (console-bridge/, test/console-contract/); this file tests Tambola's side: the adapter and the key rules in worker.ts.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { type Env, __authRules } from "../src/worker";

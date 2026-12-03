@@ -1,4 +1,4 @@
-/* Corporate Tambola, phone page for zero-server engagements. All game logic lives in zgame.js (window.ZG); this file only draws it. */
+/* Corporate Housie (Tambola), phone page for zero-server engagements. All game logic lives in zgame.js (window.ZG); this file only draws it. */
 (function () {
   const ZG = window.ZG;
   const $app = document.getElementById("app");
@@ -93,8 +93,8 @@
 
   // ---------- the company strip at the top of the ticket page (colour and name set by the organizer; the small picture travels inside the settings) ----------
   const brandStrip = (sndBtn) => {
-    const b = INFO.brand; if (!b) return `<div class="zbar"><div class="zbrand zdef" data-bg="#0B3D91" data-fg="#ffffff"><b>CORPORATE TAMBOLA</b></div>${sndBtn || ""}</div>`; // no company brand set: the ticket carries our own name in writing
-    return `<div class="zbar"><div class="zbrand" data-bg="${esc(b.color)}" data-fg="${esc(b.fg)}">${b.logo ? `<img class="zblogo" alt="" src="${esc(b.logo)}">` : ""}${b.name ? `<b>${esc(b.name)}</b>` : ""}</div>${sndBtn || ""}</div><div class="zpow">Powered by Corporate Tambola</div>`;
+    const b = INFO.brand; if (!b) return `<div class="zbar"><div class="zbrand zdef" data-bg="#0B3D91" data-fg="#ffffff"><b>CORPORATE HOUSIE (TAMBOLA)</b></div>${sndBtn || ""}</div>`; // no company brand set: the ticket carries the product name in writing
+    return `<div class="zbar"><div class="zbrand" data-bg="${esc(b.color)}" data-fg="${esc(b.fg)}">${b.logo ? `<img class="zblogo" alt="" src="${esc(b.logo)}">` : ""}${b.name ? `<b>${esc(b.name)}</b>` : ""}</div>${sndBtn || ""}</div><div class="zpow">Powered by Corporate Housie (Tambola)</div>`;
   };
   const paintBrand = () => document.querySelectorAll(".zbrand").forEach((el) => { if (!el.classList.contains("zdef")) el.style.background = el.dataset.bg; el.style.color = el.dataset.fg; }); // set from the script, so a strict style policy never blocks the colour
 
@@ -193,7 +193,7 @@
     const co = INFO.brand && INFO.brand.name ? INFO.brand.name : "your company";
     let when = ""; if (INFO.startMs) { try { when = " on " + new Date(INFO.startMs).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short" }); } catch (e) {} }
     const vm = INFO.verify || "mobile", what = INFO.idKind === "email" ? (vm === "id" ? "your Email ID" : vm === "either" ? "your Email ID or your mobile number" : "your mobile number") : (vm === "id" ? "your ID" : vm === "either" ? "your employee ID or your mobile number" : "your mobile number");
-    return `<p class="zwelcome" id="zwelcome"><b>Welcome!</b> You are invited to join the Corporate Tambola (Housie) organized by ${esc(co)}${esc(when)}. ${personal ? "Press the button to get your ticket." : "To join, type " + what + "."}</p>`;
+    return `<p class="zwelcome" id="zwelcome"><b>Welcome!</b> You are invited to join the Corporate Housie (Tambola) organized by ${esc(co)}${esc(when)}. ${personal ? "Press the button to get your ticket." : "To join, type " + what + "."}</p>`;
   };
   // 1.8.0: an open game (people type their mobile number) also takes an optional Email ID. The server checks its shape and keeps one ticket per email.
   // 1.8.1: only an open game (the public settings say open: true) asks for the optional Email ID; the join notice K4 names it (data map, rule D2)
@@ -207,14 +207,14 @@
   const idWaitNote = () => (INFO.verify || "mobile") === "id" && /^(This game is by invitation|Your request is with)/.test(J.note || "");
   const idWaitLine = () => `Your request is with ${J.who && !/^the organi[sz]er$/i.test(J.who) ? esc(J.who) : "the Organizer"}. You can come in as soon as they say yes.`;
   const joinView = (msg) => {
-    if (J.mode === "removed") return `${brandStrip()}<div class="zhead"><b>Corporate Tambola</b></div><div class="zcard" role="status"><h2>You are not on this game's list</h2><p class="zsmall" style="margin:0">You were removed from this game, so there is no ticket for you here. If you think this is a mistake, please ask the person who invited you.</p></div>`;
-    if (J.mode === "gone") return `${brandStrip()}<div class="zhead"><b>Corporate Tambola</b></div><div class="zcard" role="status"><h2>This link is not active any more</h2><p class="zsmall" style="margin:0">Please ask the person who invited you for a new link.</p></div>`;
-    if (J.mode === "busy") return `${brandStrip()}<div class="zhead"><b>Corporate Tambola</b></div><div class="zcard zwait" role="status"><h2>Many people are joining right now</h2><p style="margin:0 0 6px">Your request is safe. We are trying again for you every few seconds. Keep this page open.</p><p class="zsmall" style="margin:0">Try ${J.busyTries} of ${BUSY_TRIES}.</p></div><div class="zagain"><button class="zbtn s alt" id="again" type="button">Stop and try myself</button></div>`; // a whole office joins from one address: the server asks for a short wait and the page asks again by itself
-    if (J.mode === "waiting") return `${brandStrip()}<div class="zhead"><b>Corporate Tambola</b></div><div class="zcard zwait" role="status"><h2>Please wait a moment</h2><p style="margin:0 0 6px">${FAMILY_LINK && (!J.note || /^This game is by invitation/.test(J.note)) ? "You asked to join through a family pass. Please wait while your family host approves your entry. You can come in as soon as they say yes." : J.note && !idWaitNote() ? esc(J.note) : (INFO.verify || "mobile") === "id" ? idWaitLine() : `Your request to join has gone to ${J.who ? esc(J.who) : "the organizer"}.`}</p><p class="zsmall" style="margin:0">Keep this page open. As soon as you are let in, your ticket appears here.</p></div><div class="zagain">${J.emp || J.phone ? `<p class="zsmall" style="margin:0 0 6px">You asked with <b>${esc([J.emp, shownPhone()].filter(Boolean).join(" / "))}</b>. Is that wrong?</p>` : ""}<button class="zbtn s alt" id="again" type="button">${(INFO.verify || "mobile") === "id" ? "Wrong ID? Type it again" : "Wrong number or Employee ID? Type it again"}</button></div>`;
-    if (J.mode === "declined" || J.mode === "lapsed") return `${brandStrip()}<div class="zhead"><b>Corporate Tambola</b></div><div class="zcard" role="status"><h2>${J.mode === "declined" ? "Your request was not accepted" : /waited 30 minutes/.test(J.endNote || "") ? "Your request has timed out" : /game has ended/i.test(J.endNote || "") ? "This game has ended" : "This request has run out"}</h2><p class="zsmall" style="margin:0 0 8px">${J.endNote ? esc(J.endNote) : J.mode === "declined" ? "You are not on the list for this game. Please ask the person who invited you." : "Nobody answered in time. You can ask again."}</p></div><div class="zagain"><button class="zbtn s alt" id="again" type="button">${J.mode === "declined" ? "Typed it wrong? Type it again" : "Ask again"}</button></div>`;
+    if (J.mode === "removed") return `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div><div class="zcard" role="status"><h2>You are not on this game's list</h2><p class="zsmall" style="margin:0">You were removed from this game, so there is no ticket for you here. If you think this is a mistake, please ask the person who invited you.</p></div>`;
+    if (J.mode === "gone") return `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div><div class="zcard" role="status"><h2>This link is not active any more</h2><p class="zsmall" style="margin:0">Please ask the person who invited you for a new link.</p></div>`;
+    if (J.mode === "busy") return `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div><div class="zcard zwait" role="status"><h2>Many people are joining right now</h2><p style="margin:0 0 6px">Your request is safe. The request is tried again for you every few seconds. Keep this page open.</p><p class="zsmall" style="margin:0">Try ${J.busyTries} of ${BUSY_TRIES}.</p></div><div class="zagain"><button class="zbtn s alt" id="again" type="button">Stop and try myself</button></div>`; // a whole office joins from one address: the server asks for a short wait and the page asks again by itself
+    if (J.mode === "waiting") return `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div><div class="zcard zwait" role="status"><h2>Please wait a moment</h2><p style="margin:0 0 6px">${FAMILY_LINK && (!J.note || /^This game is by invitation/.test(J.note)) ? "You asked to join through a family pass. Please wait while your family host approves your entry. You can come in as soon as they say yes." : J.note && !idWaitNote() ? esc(J.note) : (INFO.verify || "mobile") === "id" ? idWaitLine() : `Your request to join has gone to ${J.who ? esc(J.who) : "the organizer"}.`}</p><p class="zsmall" style="margin:0">Keep this page open. As soon as you are let in, your ticket appears here.</p></div><div class="zagain">${J.emp || J.phone ? `<p class="zsmall" style="margin:0 0 6px">You asked with <b>${esc([J.emp, shownPhone()].filter(Boolean).join(" / "))}</b>. Is that wrong?</p>` : ""}<button class="zbtn s alt" id="again" type="button">${(INFO.verify || "mobile") === "id" ? "Wrong ID? Type it again" : "Wrong number or Employee ID? Type it again"}</button></div>`;
+    if (J.mode === "declined" || J.mode === "lapsed") return `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div><div class="zcard" role="status"><h2>${J.mode === "declined" ? "Your request was not accepted" : /waited 30 minutes/.test(J.endNote || "") ? "Your request has timed out" : /game has ended/i.test(J.endNote || "") ? "This game has ended" : "This request has run out"}</h2><p class="zsmall" style="margin:0 0 8px">${J.endNote ? esc(J.endNote) : J.mode === "declined" ? "You are not on the list for this game. Please ask the person who invited you." : "Nobody answered in time. You can ask again."}</p></div><div class="zagain"><button class="zbtn s alt" id="again" type="button">${J.mode === "declined" ? "Typed it wrong? Type it again" : "Ask again"}</button></div>`;
     const personal = !!TOKEN && J.mode !== "needPhone"; // a personal link is made for one person: no number to type unless the server asks
     const chips = joinChips();
-    return `${brandStrip()}<div class="zhead"><b>Corporate Tambola</b></div>${chips}
+    return `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div>${chips}
     <div class="zcard zform zjoin"><h2>Join the game</h2>
     ${welcomeLine(personal)}
     <ol class="zsteps" aria-label="How to join"><li><b>1</b><span>Tick the boxes</span></li><li><b>2</b><span>${personal ? "Press the button" : (INFO.verify || "mobile") === "id" ? "Type your ID" : "Type your number"}</span></li><li><b>3</b><span>Get your ticket</span></li></ol><p class="zsmall zdnd" id="dndtip">Tip: turn on Do Not Disturb so other apps do not interrupt your game.</p>
@@ -225,15 +225,15 @@
     ${personal || (INFO.verify || "mobile") === "id" ? "" : `<label for="nm">Your name <span class="zopt">(optional)</span></label><input id="nm" enterkeyhint="go" autocomplete="name" maxlength="60" value="${esc(J.name)}"><p class="zsmall" style="margin:2px 0 6px">Shown only to the organizer.</p>${emailAsked() ? `<label for="mail">Your email ID <span class="zopt">(optional)</span></label><input id="mail" type="text" inputmode="email" autocomplete="email" enterkeyhint="go" maxlength="120" value="${esc(J.email)}"><p class="zsmall" style="margin:2px 0 6px">Used only for this game and deleted within 24 hours of the game.</p>` : ""}`}
     ${msg ? `<div class="zbanner bad" role="alert">${esc(msg)}</div>${/out of date/i.test(msg) ? `<button type="button" class="zbtn s alt" id="reloadpage">Reload this page</button>` : ""}` : ""}
     <button class="zbtn" id="go" ${DEMO ? "" : 'data-needs="K4" disabled aria-disabled="true"'}>${(INFO.verify || "mobile") === "id" && !personal ? "Join the game" : "Get my ticket"}</button>
-    <p class="zsmall">${(INFO.verify || "mobile") === "id" ? "What is typed here is deleted within 24 hours after the game. The Organizer sees it. Other players do not." : "Your number is used for your ticket and, if you win, your prize. Your organizer sees it. Other players do not."}</p>
-    <p class="spriv">Players are 18 or older.</p>
+    <p class="zsmall">${(INFO.verify || "mobile") === "id" ? "What is typed here is deleted within 24 hours after the game. The Organizer sees it. Other participants do not." : "Your number is used for your ticket and, if you win, your prize. Your organizer sees it. Other participants do not."}</p>
+    <p class="spriv">Participants are 18 or older.</p>
     <p class="spriv"><a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p></div>`;
   };
   /** TA22: a person who opens the link after the first number is told BEFORE joining: it is running, their numbers start later, what is gone and what is still open. */
   const lateTip = () => INFO.startMs && !INFO.manualStart && !INFO.dns && !INFO.cancelled && Date.now() >= INFO.startMs + 30000 ? `<div class="zbanner info" id="latetip" role="status" style="margin:0 0 8px"><b>This game is already running.</b> If you join now, your numbers start about ${Math.round(ZG.LATE_LAG_ROUNDS * 3)} seconds later. Numbers called before are gone for you, and prizes already won stay won. The other prizes are still open to you.</div>` : "";
-  const cancelledView = () => `${brandStrip()}<div class="zhead"><b>Corporate Tambola</b></div><div class="zcard" role="status"><h2>This game was cancelled</h2><p class="zsmall" style="margin:0">${esc((INFO.cancelled && INFO.cancelled.message) || "The organizer cancelled this game.")} There is nothing to do on this page. Thank you for your interest.</p></div>`;
-  const dnsView = () => `${brandStrip()}<div class="zhead"><b>Corporate Tambola</b></div><div class="zcard" role="status"><h2>This game did not start</h2><p class="zsmall" style="margin:0">This game did not start. Your details have been auto-deleted. There is nothing to do on this page. Thank you for your interest.</p></div>`;
-  const removedView = () => `${brandStrip()}<div class="zhead"><b>Corporate Tambola</b></div><div class="zcard" role="status"><h2>You have been removed from this game</h2><p class="zsmall" style="margin:0">This phone no longer plays in this game. If you think this is a mistake, please ask the person who invited you.</p></div>`;
+  const cancelledView = () => `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div><div class="zcard" role="status"><h2>This game was cancelled</h2><p class="zsmall" style="margin:0">${esc((INFO.cancelled && INFO.cancelled.message) || "The organizer cancelled this game.")} There is nothing to do on this page. Thank you for your interest.</p></div>`;
+  const dnsView = () => `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div><div class="zcard" role="status"><h2>This game did not start</h2><p class="zsmall" style="margin:0">This game did not start. Your details have been auto-deleted. There is nothing to do on this page. Thank you for your interest.</p></div>`;
+  const removedView = () => `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div><div class="zcard" role="status"><h2>You have been removed from this game</h2><p class="zsmall" style="margin:0">This phone no longer plays in this game. If you think this is a mistake, please ask the person who invited you.</p></div>`;
   // what the server's "me" answer says about this ticket: removed, and (for a guest invited straight by the organizer's side) whether they may invite
   const ME = { at: -Infinity, role: null, removed: false, canInvite: false, per: 0, used: 0, loaded: false };
   async function pollMe(v) {
@@ -307,7 +307,7 @@
   };
   const superWrap = (called, inner, tickets) => {
     let n = 0; for (const t of tickets) for (const row of t) for (const x of row) if (x !== null && called.has(x)) n++;
-    return `<div class="zsuper" id="zsuper"><p class="zsmall"><b>Super Bumper.</b> Your two tickets are now joined into one Super Ticket. Numbers you have already crossed stay crossed. New numbers are called in a fresh random order, and none repeats. The first player to cross all 6 lines wins.</p><p class="zsuperline"><b>Cross all 6 lines first to win.</b></p><p class="zsmall" id="zsupcount" aria-live="polite">${n} of 30 crossed</p>${inner}</div>`;
+    return `<div class="zsuper" id="zsuper"><p class="zsmall"><b>Super Bumper.</b> Your two tickets are now joined into one Super Ticket. Numbers you have already crossed stay crossed. New numbers are called in a fresh random order, and none repeats. The first participant to cross all 6 lines wins.</p><p class="zsuperline"><b>Cross all 6 lines first to win.</b></p><p class="zsmall" id="zsupcount" aria-live="polite">${n} of 30 crossed</p>${inner}</div>`;
   };
   const TIP = ZG.PLAYER_TIP || "Tap each number as it is called. When a prize is complete, press Claim before the next number is called. A wrong claim is a Bogey: it does not count.";
   const RULE = ZG.CLAIM_RULE_TEXT || "Press Claim before the next number is called.";
@@ -356,7 +356,7 @@
   }
   function icsFor(v) {
     const ms = (1692803367 + (v.scheduledRound - 1) * 3) * 1000, f = (d) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-    const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Corporate Tambola//EN", "BEGIN:VEVENT", "UID:" + EID + "@corporate-tambola", "DTSTAMP:" + f(Date.now()), "DTSTART:" + f(ms), "DTEND:" + f(ms + 45 * 60000), "SUMMARY:Corporate Tambola game", "DESCRIPTION:Open " + location.origin + "/z?e=" + EID + " a few minutes early.", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Corporate Housie (Tambola)//EN", "BEGIN:VEVENT", "UID:" + EID + "@corporate-tambola", "DTSTAMP:" + f(Date.now()), "DTSTART:" + f(ms), "DTEND:" + f(ms + 45 * 60000), "SUMMARY:Corporate Housie (Tambola) game", "DESCRIPTION:Open " + location.origin + "/z?e=" + EID + " a few minutes early.", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     return "data:text/calendar;charset=utf-8," + encodeURIComponent(text);
   }
   /** Before the first number: what to expect, what can be won, a sound check and a calendar entry. Everything here is known at boot, so it costs no extra requests. */
@@ -376,12 +376,12 @@
     const prizes = ZG.keysInPlay(v.cfg.rewards).map((key) => ZG.linesFor(v.cfg.rewards, key).map((line) => `<li>${esc((ZG.linesFor(v.cfg.rewards, key).length > 1 ? ordinalName(line.ordinal) + " " : "") + KEYNAME(key))}${line.text ? ": <b>" + esc(line.text) + "</b>" : ""}<br>${howLine(key)}</li>`).join("")).join("");
     const toFirst = v.nextCallInSec, setup = toFirst <= GRACE_SECS;
     const top = setup
-      ? `<h2>Your game is setting up</h2><div class="zsetup">We are waiting 2 minutes more for everyone to join.</div><div class="zcount" aria-live="off" id="cd">${clock(toFirst)}</div><p class="zsmall" style="margin-top:0">until the first number. Keep this page open and your screen on: the numbers appear on their own.</p>`
+      ? `<h2>Your game is setting up</h2><div class="zsetup">The game waits 2 minutes more for everyone to join.</div><div class="zcount" aria-live="off" id="cd">${clock(toFirst)}</div><p class="zsmall" style="margin-top:0">until the first number. Keep this page open and your screen on: the numbers appear on their own.</p>`
       : `<h2>You are in. See you at ${esc(when)}</h2><div class="zsmall" style="margin:0">Starting in</div><div class="zcount" aria-live="off" id="cd">${clock(toFirst - GRACE_SECS)}</div><p class="zsmall" style="margin-top:0">hours : minutes : seconds. Keep this page open and your screen on: the numbers appear on their own.</p>`;
     return `<div class="zcard zwait">${top}
       <div class="zdo"><b>What to do:</b> nothing yet. Keep this page open. When the numbers start, tap each one on your ticket as it is called.</div>
       ${prizes ? `<h3>What you can win</h3><ul class="zlist">${prizes}</ul>` : ""}
-      <h3>How it works</h3><ol class="zlist"><li>Your ticket is below. Numbers are called one by one. You see only the number just called, so stay alert.</li><li>Tap each number on your ticket as it is called. The ticket does not mark itself.</li><li>When a row or the whole ticket is complete, press <b>Claim</b> ${claimBy(" is called")}. The software checks it against the called numbers, you do not need to shout.</li><li>A wrong claim is a <b>Bogey</b>: it does not count. Two Bogeys on the same prize and your ticket is out of that prize.</li><li>The organizer hands over the rewards.</li></ol><p class="zsmall zfairlink"><a href="/fair.html" target="_blank" rel="noopener">How we keep it fair</a></p>
+      <h3>How it works</h3><ol class="zlist"><li>Your ticket is below. Numbers are called one by one. You see only the number just called, so stay alert.</li><li>Tap each number on your ticket as it is called. The ticket does not mark itself.</li><li>When a row or the whole ticket is complete, press <b>Claim</b> ${claimBy(" is called")}. The software checks it against the called numbers, you do not need to shout.</li><li>A wrong claim is a <b>Bogey</b>: it does not count. Two Bogeys on the same prize and your ticket is out of that prize.</li><li>The organizer hands over the rewards.</li></ol><p class="zsmall zfairlink"><a href="/fair.html" target="_blank" rel="noopener">How it is kept fair</a></p>
       <button class="zbtn s alt" id="soundtest">Check my sound</button><a class="zbtn s alt" id="addcal" download="game.ics" href="${icsFor(v)}">Add to my calendar</a></div>`;
   }
 
@@ -420,7 +420,7 @@
     const what = list.map((w) => esc(w.name)).join(", ");
     const planWin = PLAN_GAME || list.some((w) => String(w.pattern).indexOf("@") >= 0 || w.shared > 0); // prize-plan games (per-ticket keys, shared prizes) get the 1.9.0 wording; every other game keeps the 1.8.5 "Congratulations, you won"
     const prize = list.filter((w) => w.text).map((w) => `<div class="zhp">${esc(w.text)}</div>`).join("");
-    box.innerHTML = `<canvas class="zconf" aria-hidden="true"></canvas><div class="zhcard"><div class="zhbig">Hurray!</div>${planWin ? "" : `<div class="zhsub">Congratulations, you won</div><div class="zhwhat">${what}</div>`}${list.length === 1 && HOW[list[0].pattern] ? `<div class="zhsub">${esc(HOW[list[0].pattern])}</div>` : ""}${prize}${planWin ? `<div class="zhsub">You won ${what}. Your organizer will give you your prize.</div>` : ""}${list.filter((w) => w.shared > 0).map((w) => `<div class="zhsub">${esc(w.name)} is shared with ${w.shared} other player${w.shared === 1 ? "" : "s"}.</div>`).join("")}<button class="zbtn" id="hurok">Wonderful</button></div>`;
+    box.innerHTML = `<canvas class="zconf" aria-hidden="true"></canvas><div class="zhcard"><div class="zhbig">Hurray!</div>${planWin ? "" : `<div class="zhsub">Congratulations, you won</div><div class="zhwhat">${what}</div>`}${list.length === 1 && HOW[list[0].pattern] ? `<div class="zhsub">${esc(HOW[list[0].pattern])}</div>` : ""}${prize}${planWin ? `<div class="zhsub">You won ${what}. Your organizer will give you your prize.</div>` : ""}${list.filter((w) => w.shared > 0).map((w) => `<div class="zhsub">${esc(w.name)} is shared with ${w.shared} other participant${w.shared === 1 ? "" : "s"}.</div>`).join("")}<button class="zbtn" id="hurok">Wonderful</button></div>`;
     document.body.appendChild(box);
     const done = () => { if (box.isConnected) box.remove(); };
     box.querySelector("#hurok").onclick = done; setTimeout(done, 15000);
@@ -500,7 +500,7 @@
   const endMsOf = (v) => INFO.endedAtMs > 0 ? INFO.endedAtMs : (v.scheduledRound && v.log && v.log.length ? (1692803367 + (v.scheduledRound - 1) * 3) * 1000 + v.log.length * (v.callSeconds || 12) * 1000 : 0);
   /** This phone opened the page after the game had been over for 30 minutes (it never saw the game live in this visit). */
   const completedLate = (v) => !DEMO && v.phase === "ended" && !SEEN_LIVE && endMsOf(v) > 0 && Date.now() - endMsOf(v) > AFTER_MS;
-  const completedView = () => `${brandStrip()}<div class="zplay"><p class="zshare" id="zshare">Corporate Tambola is played ${INFO.open ? "in groups, with a link from the organizer" : "in close groups, by invitation only"}: company teams and their families. Enjoyed it? Recommend it to others.</p><div class="zcard zfinal zdone" id="gamedone"><h2>Game completed</h2><p class="zsmall zgid">Game ID <b>${esc(EID || "")}</b></p><p class="zsmall zthanks">This game is now over. Thank you for being part of it.</p><p class="zsmall zthirty">${esc(THIRTY_NOTE)}</p><button class="zbtn" id="shr">Share with friends and colleagues</button></div></div>`;
+  const completedView = () => `${brandStrip()}<div class="zplay"><p class="zshare" id="zshare">Corporate Housie (Tambola) is played ${INFO.open ? "in groups, with a link from the organizer" : "in close groups, by invitation only"}: company teams and their families. Enjoyed it? Recommend it to others.</p><div class="zcard zfinal zdone" id="gamedone"><h2>Game completed</h2><p class="zsmall zgid">Game ID <b>${esc(EID || "")}</b></p><p class="zsmall zthanks">This game is now over. Thank you for being part of it.</p><p class="zsmall zthirty">${esc(THIRTY_NOTE)}</p><button class="zbtn" id="shr">Share with friends and colleagues</button></div></div>`;
   /** 1.8.4 (approved mock, game over): FINAL RESULTS, one row for every prize with the winning ticket number; the rows this phone won say "You". Opaque ticket numbers only. */
   function finalResults(v) {
     if (DEMO || !ZG.prizeStatus || !v.cfg || !v.cfg.rewards) return "";
@@ -520,16 +520,16 @@
       <p class="zsmall zgid">Game ID <b>${esc(EID || "")}</b></p>
       <div class="zmedal" aria-hidden="true">${n ? "&#127942;" : "&#127922;"}</div>
       <div class="zfbig">${n ? "You won " + n + (n === 1 ? " prize!" : " prizes!") : "Well played!"}</div>
-      <p class="zsmall zthanks">Thank you for joining our extended family of Corporate Tambola.</p>
+      <p class="zsmall zthanks">Thank you for joining the extended family of Corporate Housie (Tambola).</p>
       <p class="zsmall" style="font-size:15px;margin:6px 0 10px">${n ? "Your prizes are listed below and stay on this phone. Show them to your organizer to collect." : "No prize this time. Every game is a good game, and the next one is another chance."}</p>
       <p class="zsmall zthirty">${esc(THIRTY_NOTE)}</p>
       <button class="zbtn" id="shr">Share with friends and colleagues</button>
-      <a class="zbtn s alt" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("I just played Corporate Tambola with my team. Bring it to your company: " + shareLink)}">WhatsApp</a></div>`;
+      <a class="zbtn s alt" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("I just played Corporate Housie (Tambola) with my team. Bring it to your company: " + shareLink)}">WhatsApp</a></div>`;
   }
   function bindShare() {
     const b = document.getElementById("shr"); if (!b) return;
     b.onclick = async () => {
-      const data = { title: "Corporate Tambola", text: "I just played Corporate Tambola with my team. Bring it to your company:", url: shareLink };
+      const data = { title: "Corporate Housie (Tambola)", text: "I just played Corporate Housie (Tambola) with my team. Bring it to your company:", url: shareLink };
       try { if (navigator.share) { await navigator.share(data); return; } } catch { return; }
       try { await navigator.clipboard.writeText(data.text + " " + data.url); b.textContent = "Link copied"; } catch { b.textContent = shareLink; }
     };
@@ -648,7 +648,7 @@
     const counter = unl ? "You can invite as many people as you like." : `You can invite up to <b>${iv.per}</b> people. You have invited <b>${used}</b>${left ? `, so <b>${left}</b> ${left === 1 ? "invitation is" : "invitations are"} left` : ". You have used all your invitations"}.`;
     const chips = cats.map((c) => `<button type="button" class="zchip${c.id === inviteCat ? " on" : ""}" data-icat="${esc(c.id)}">${esc(c.label)}</button>`).join("");
     const link = inviteLink(v), kind = (cats.find((c) => c.id === inviteCat) || cats[0]).label.toLowerCase();
-    const text = "Join me for Corporate Tambola! Open this link, enter your mobile number and you get your own ticket: " + link;
+    const text = "Join me for Corporate Housie (Tambola)! Open this link, enter your mobile number and you get your own ticket: " + link;
     return `<div class="zcard zinvite"><h2>Family Passes: invite your colleagues / family members</h2>
       ${famIntro(iv)}${famRows(v)}<p class="zsmall" style="margin:0 0 8px">${counter}</p>
       ${!unl && !left ? "" : `<div class="zsmall" style="margin:0 0 4px">Who are you inviting?</div><div class="zchips">${chips}</div>
@@ -663,7 +663,7 @@
     document.querySelectorAll("[data-fam]").forEach((b) => (b.onclick = () => famDecide(v, b.getAttribute("data-wid"), b.getAttribute("data-fam"))));
     loadFamily(v);
     document.querySelectorAll("[data-icat]").forEach((b) => (b.onclick = () => { inviteCat = b.dataset.icat; paint(); }));
-    const sh = document.getElementById("invshare"); if (sh) sh.onclick = async () => { const data = { title: "Corporate Tambola", text: "Join me for Corporate Tambola! Open this link, enter your mobile number and you get your own ticket:", url: inviteLink(v) }; try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === "AbortError") return; } invCopy(data.text + " " + data.url, "Link copied. Paste it into a message to send it.", data.url); };
+    const sh = document.getElementById("invshare"); if (sh) sh.onclick = async () => { const data = { title: "Corporate Housie (Tambola)", text: "Join me for Corporate Housie (Tambola)! Open this link, enter your mobile number and you get your own ticket:", url: inviteLink(v) }; try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === "AbortError") return; } invCopy(data.text + " " + data.url, "Link copied. Paste it into a message to send it.", data.url); };
     const cp = document.getElementById("invcopy"); if (cp) cp.onclick = () => invCopy(inviteLink(v), "Link copied. Paste it into a message to send it.", inviteLink(v));
   }
   // ---------- My invites: for a guest who may invite (level 1) only. Their own small list: add, send on WhatsApp, resend, remove. A guest invited by a guest sees nothing. ----------
@@ -723,7 +723,7 @@
     document.querySelectorAll("[data-mire]").forEach((b) => (b.onclick = () => act(async () => { await api("POST", `/api/z/${EID}/people/${encodeURIComponent(b.dataset.mire)}/resend${miQ(v)}`, { me: v.pid }); }, "A new link is ready. Press Send on WhatsApp.")));
     document.querySelectorAll("[data-mirm]").forEach((b) => (b.onclick = () => { MI.ask = b.dataset.mirm; paint(); }));
     document.querySelectorAll("[data-mino]").forEach((b) => (b.onclick = () => { MI.ask = ""; paint(); }));
-    document.querySelectorAll("[data-miyes]").forEach((b) => (b.onclick = () => { const id = b.dataset.miyes; MI.ask = ""; act(async () => { await api("POST", `/api/z/${EID}/people/${encodeURIComponent(id)}/remove${miQ(v)}`, { me: v.pid }); }, "Removed. Your place is free again."); }));
+    document.querySelectorAll("[data-miyes]").forEach((b) => (b.onclick = () => { const id = b.dataset.miyes; MI.ask = ""; act(async () => { await api("POST", `/api/z/${EID}/people/${encodeURIComponent(id)}/remove${miQ(v)}`, { me: v.pid }); }, "Removed. Your place is open again."); }));
   }
   function mediaAct(b) {
     const inPage = !!mediaKind(b);
@@ -810,7 +810,7 @@
         <div class="zrow1"><div class="zball"><div class="zbig ${last ? "r" + rangeOf(last) : "none"}${NEWCALL && NEWCALL === last ? " pop" : ""}" id="big" aria-live="assertive" aria-label="${last ? "Number just called " + last : "No number yet"}">${last ? `<span>${last}</span>` : "–"}</div></div>
           <div class="ztxt"><div class="zlab">Number just called</div><div class="zmeta" id="calledcount">${esc(ZG.calledLine(calledTotal))}</div>${cdown}<p class="zhelp" id="ballhelp">${v.phase === "ended" ? "The game is over." : last ? "Find it on your ticket and tap it." : "The first number will appear here."}</p></div></div>
         <div class="zprog" role="progressbar" aria-valuemin="0" aria-valuemax="90" aria-valuenow="${calledTotal}"><i style="width:${Math.min(100, Math.round(calledTotal / 90 * 100))}%"></i></div>
-        ${few.length ? `<div class="zlastrow" id="lastfew"><span class="zlab">Last 5 numbers called</span><div class="zballs">${few.map((n) => `<i class="zlastn">${n}</i>`).join("")}</div></div>` : ""}<div class="zsub">${cdown ? "" : sub}</div>${v.phase === "ended" ? "" : `<p class="zsmall zwhat">${esc(TIP)}</p><p class="zsmall zkeepon" id="keepon">${esc(KEEPON)}</p>`}<p class="zsmall zfairline" id="fairline">Every number comes from a public random source and is the same on every phone. <a href="/fair.html" target="_blank" rel="noopener">How we keep it fair</a></p></div>`;
+        ${few.length ? `<div class="zlastrow" id="lastfew"><span class="zlab">Last 5 numbers called</span><div class="zballs">${few.map((n) => `<i class="zlastn">${n}</i>`).join("")}</div></div>` : ""}<div class="zsub">${cdown ? "" : sub}</div>${v.phase === "ended" ? "" : `<p class="zsmall zwhat">${esc(TIP)}</p><p class="zsmall zkeepon" id="keepon">${esc(KEEPON)}</p>`}<p class="zsmall zfairline" id="fairline">Every number comes from a public random source and is the same on every phone. <a href="/fair.html" target="_blank" rel="noopener">How it is kept fair</a></p></div>`;
   }
   let LAST_CLAIM_NOW = "";
   // ---- everybody is told, calmly and in plain words, when a ticket claims a prize and what came of it (ticket numbers only, never names); each pop-up closes by itself
@@ -961,7 +961,7 @@
       ${v.phase === "ended" ? "" : prizesCard()}
       ${mineCard(v)}${inviteCard(v)}
       <div class="zcard"><h2>Still to win</h2>${still}${chk}</div>
-      ${luckyCard(v)}${v.phase === "ended" ? "" : '<details class="zrulesrow" id="zrulesrow"><summary>Rules</summary><ol class="zrules" id="zrules"><li>This game works like the real one.</li><li>When a number is called, tap it on your ticket to cross it out.</li><li>If you complete a prize, press Claim ' + claimBy(' is called') + '.</li></ol><p class="zsmall zprizes"><b>About the prizes.</b> Every prize in this game is chosen and given by your organizer, as a gift of thanks to the team. It may come as cash, a voucher or a gift, entirely as your organizer prefers. Corporate Tambola only runs the game and keeps the record. It plays no part in choosing, valuing or giving the prizes.</p></details>'}</div>${claimStick(v)}${toastHtml()}${bogeyAskHtml()}`;
+      ${luckyCard(v)}${v.phase === "ended" ? "" : '<details class="zrulesrow" id="zrulesrow"><summary>Rules</summary><ol class="zrules" id="zrules"><li>This game works like the real one.</li><li>When a number is called, tap it on your ticket to cross it out.</li><li>If you complete a prize, press Claim ' + claimBy(' is called') + '.</li></ol><p class="zsmall zprizes"><b>About the prizes.</b> Every prize in this game is chosen and given by your organizer, as a gift of thanks to the team. It may come as cash, a voucher or a gift, entirely as your organizer prefers. Corporate Housie (Tambola) only runs the game and keeps the record. It plays no part in choosing, valuing or giving the prizes.</p></details>'}</div>${claimStick(v)}${toastHtml()}${bogeyAskHtml()}`;
   }
 
   // ---------- present check-in: the ticket opens only after this ----------
@@ -988,7 +988,7 @@
   const ckTime = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZoneName: "short" }); // the time on THIS phone, with its own time zone named: people play from all over the world
   function checkinView() {
     const ids = CK.ids ? `<div class="zckids"><div><span>Game ID</span><b>${esc(CK.ids.game)}</b></div><div><span>Participant ID</span><b>${esc(CK.ids.participant)}</b></div><div><span>Ticket ID</span><b>${esc(CK.ids.ticket)}</b></div></div>` : "";
-    if (CK.fatal) return `${brandStrip()}${demoGameCard()}<div class="zcard" role="status"><h2>We could not open your check-in</h2><p class="zsmall" style="margin:0">${esc(CK.fatal)}</p></div>`;
+    if (CK.fatal) return `${brandStrip()}${demoGameCard()}<div class="zcard" role="status"><h2>Your check-in could not be opened</h2><p class="zsmall" style="margin:0">${esc(CK.fatal)}</p></div>`;
     if (!CK.loaded) return `${brandStrip()}${demoGameCard()}<div class="zcard"><p class="zmsg">Loading your check-in…</p></div>`;
     if (!CK.open) {
       const left = Math.max(0, Math.round((CK.opensMs - Date.now()) / 1000));
@@ -998,7 +998,7 @@
     return `${brandStrip()}${demoGameCard()}<div class="zcard zck"><div class="zeyebrow">Before the game</div><h2>Mark yourself present</h2>${ids}
       <p class="zsmall">Check your name and mobile number, type the code shown below, and press Submit. Your ticket opens when you are marked present.</p>
       <p class="zsmall zkeepon">${esc(KEEPON)}</p>
-      <p class="zsmall zckkeep">We keep the time you check in (and a corrected name or number) with your other game data, and delete it within 24 hours after the game ends. If you win, the time of your check-in is kept for 365 days with the winners record.</p>
+      <p class="zsmall zckkeep">The time you check in (and a corrected name or number) is kept with your other game data and deleted within 24 hours after the game ends. If you win, the time of your check-in is kept for 365 days with the winners record.</p>
       <div class="zckrow"><label for="ckname">Your name</label><input id="ckname" class="zin" autocomplete="off" maxlength="60" value="${esc(x.name)}"${x.editN ? "" : " disabled"}><button type="button" class="zmini" id="ckeditn">${x.editN ? "Done" : "Edit"}</button></div>
       <label class="zchk"><input type="checkbox" id="ckokn"${x.okN ? " checked" : ""}> This name is correct</label>
       <div class="zckrow"><label for="ckmob">Your mobile number</label><input id="ckmob" class="zin" inputmode="tel" autocomplete="off" maxlength="14" value="${esc(x.mobile)}"${x.editM ? "" : " disabled"}><button type="button" class="zmini" id="ckeditm">${x.editM ? "Done" : "Edit"}</button></div>

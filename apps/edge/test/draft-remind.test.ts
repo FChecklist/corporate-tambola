@@ -67,7 +67,7 @@ describe("TA13/S14: draft reminders at 24 hours and 2 hours", () => {
     const h = await organizer(); await draft(h, "DR-TXT", 20);
     await remindDrafts(env as Env, T);
     const m = drafts()[0]!;
-    expect(m.body).toMatch(/not published yet/); expect(m.body).toMatch(/step 7/i); expect(m.body).toMatch(/Publish/); expect(m.body).toMatch(/free/i);
+    expect(m.body).toMatch(/not published yet/); expect(m.body).toMatch(/step 7/i); expect(m.body).toMatch(/Publish/); expect(m.body).not.toMatch(/free/i);
     expect(m.body).not.toMatch(/ctk_|cta_|cth_/); expect(m.body + m.subject).not.toMatch(/private/i);
     expect(m.body).toContain("https://tambola.test/zc.html?e=DR-TXT");
   });

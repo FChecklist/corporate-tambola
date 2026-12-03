@@ -78,7 +78,7 @@ describe("TA11 / S04 / O08: the player is told the numbers are public, and can r
   });
   test("the page /fair.html exists, is plain, linked from the organizer guide, served, listed in the sitemap, and says nothing the product does not do", () => {
     const f = pub("fair.html");
-    expect(f).toContain("<h1>How we keep it fair</h1>");
+    expect(f).toContain("<h1>How the game is kept fair</h1>");
     for (const must of ["Nobody picks the numbers", "same number", "signature", "software decides the winners", "very hard, not impossible"]) expect(f.toLowerCase()).toContain(must.toLowerCase());
     for (const never of [/private/i, /engagement/i, /guarantee/i, /100% (safe|fair)/i, /impossible to cheat/i]) expect(f).not.toMatch(never);
     expect(pub("organizer-guide.html")).toContain('href="/fair.html"');

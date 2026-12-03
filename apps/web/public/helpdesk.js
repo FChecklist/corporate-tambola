@@ -1,4 +1,4 @@
-/* Corporate Tambola, Help Desk. A Refer & earn partner prepares games for an Organizer; the Organizer publishes with one tap (docs/HELPDESK_SPEC.md).
+/* Corporate Housie (Tambola), Help Desk. A Refer & earn partner prepares games for an Organizer; the Organizer publishes with one tap (docs/HELPDESK_SPEC.md).
    The page uses the partner key of Refer & earn (kept on this device, like on the Refer & earn page). The helper's own console and AI link come from the server and only for an active client. */
 (function () {
   const $app = document.getElementById("app");
@@ -38,9 +38,9 @@
     ${c.state !== "stopped" ? `<p class="zsmall" style="margin:8px 0 0"><a href="#" class="hdl" data-stop="${esc(c.id)}">${c.state === "invited" ? "Cancel this invitation" : "End this for me"}</a></p>` : ""}</div>`;
   const dashView = () => {
     const m = S.me;
-    return `<p class="zsmall" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px"><b>Corporate Tambola · Help Desk</b><a href="#" class="hdl" id="out">Sign out</a></p>
+    return `<p class="zsmall" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px"><b>Corporate Housie (Tambola) · Help Desk</b><a href="#" class="hdl" id="out">Sign out</a></p>
       ${S.note ? `<div class="zbanner ok" role="status">${esc(S.note)}</div>` : ""}${S.err ? `<div class="zbanner bad" role="alert">${esc(S.err)}</div>` : ""}
-      <div class="zcard zform"><h2>Add an Organizer</h2><p class="zsmall" style="margin-top:0">We e-mail them a short note. Nothing is published or paid without their OK.</p>
+      <div class="zcard zform"><h2>Add an Organizer</h2><p class="zsmall" style="margin-top:0">A short note is e-mailed to them. Nothing is published or paid without their OK.</p>
         <label for="oe">Their e-mail</label><input id="oe" type="email" inputmode="email" autocomplete="off" placeholder="the organizer's e-mail">
         <label for="on">Their name (optional)</label><input id="on" maxlength="60" autocomplete="off">
         <button class="zbtn" id="inv">Send the invitation</button></div>
@@ -55,7 +55,7 @@
     if ($("on")) $("on").onclick = () => run($("on"), async () => { await api("POST", "/api/helpdesk/join", { email: $("em").value.trim() }); S.note = "Help Desk is on."; });
     if ($("out")) $("out").onclick = (e) => { e.preventDefault(); ls.del("ctz-pkey"); S.me = null; S.err = ""; S.note = ""; draw(signInView()); };
     if ($("inv")) $("inv").onclick = () => run($("inv"), async () => { await api("POST", "/api/helpdesk/invite", { email: $("oe").value.trim(), name: $("on").value.trim() }); S.note = "The invitation is on its way."; });
-    $app.querySelectorAll("[data-ask]").forEach((b) => (b.onclick = () => run(b, async () => { await api("POST", "/api/helpdesk/request-publish", { linkId: b.dataset.link, eid: b.dataset.ask }); S.note = "We e-mailed the Organizer. They publish with one tap."; })));
+    $app.querySelectorAll("[data-ask]").forEach((b) => (b.onclick = () => run(b, async () => { await api("POST", "/api/helpdesk/request-publish", { linkId: b.dataset.link, eid: b.dataset.ask }); S.note = "The Organizer was e-mailed. They publish with one tap."; })));
     $app.querySelectorAll("[data-stop]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); if (!confirm("End this? Your access to this Organizer's account stops at once.")) return; run(null, async () => { await api("POST", "/api/helpdesk/stop", { linkId: a.dataset.stop }); S.note = "Done."; }); }));
     $app.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch { b.textContent = "Select and copy it from the console"; } }));
   }

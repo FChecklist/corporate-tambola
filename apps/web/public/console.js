@@ -1,4 +1,4 @@
-/* Corporate Tambola – Organizer / Host / Team Lead console. Vanilla JS, no build. Uses window.TB from common.js.
+/* Corporate Housie (Tambola) – Organizer / Host / Team Lead console. Vanilla JS, no build. Uses window.TB from common.js.
  *   /console   -> Organizer (needs organizer login)
  *   /r/CODE    -> Host or Team Lead personal link (opens on that person's own phone)
  */
@@ -12,7 +12,7 @@
     toast(esc(msg || "Copied"));
   }
   const root = $("app");
-  const NOTICE = "Tickets, phones, claims and the activity log are deleted 24 hours after the engagement ends. Names, numbers and departments are kept for up to 365 days so you can reuse them, then deleted. You can delete them any time from the Dashboard.";
+  const NOTICE = "Tickets, phones, claims and the activity log are deleted 24 hours after the game ends. Names, numbers and departments are kept for up to 365 days so you can reuse them, then deleted. You can delete them any time from the Dashboard.";
 
   // ---------------------------------------------------------------- constants
   const PN = { early5: "Early Five", top: "Top Line", mid: "Middle Line", bot: "Bottom Line", corners: "Four Corners", star: "Star", full: "Full House" };
@@ -75,7 +75,7 @@
   const fmtTs = (t) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
   function statusPill() {
     const s = eng().status;
-    return { open: pill("ok", "Open for entry"), started: pill("warn", "Engagement in progress · entry closed"), ended: pill("bad", "Engagement ended"), purged: pill("", "Tickets and claims deleted") }[s] || "";
+    return { open: pill("ok", "Open for entry"), started: pill("warn", "Game in progress · entry closed"), ended: pill("bad", "Game ended"), purged: pill("", "Tickets and claims deleted") }[s] || "";
   }
   function pStatus(p) {
     return p.status === "joined" ? pill("ok", "Joined") : p.status === "pass_sent" ? pill("info", "Pass sent") : pill("", "Not joined");
@@ -156,8 +156,8 @@
     let d;
     try { d = await api("GET", `${E()}/console`); }
     catch (e) {
-      if (first) { fatal(e.message || "Cannot open this engagement.", isOrg() ? `<a class="btn" href="/console">Back to the Dashboard</a>` : ""); return; }
-      if (!isOrg() && (e.status === 403 || e.status === 401)) { clearInterval(S.poll); if (S.ws) S.ws.close(); fatal("This link is no longer active on this phone.", `<p class="lead">The engagement may have ended and its personal data deleted, or your access was changed by the Organizer.</p>`); }
+      if (first) { fatal(e.message || "Cannot open this game.", isOrg() ? `<a class="btn" href="/console">Back to the Dashboard</a>` : ""); return; }
+      if (!isOrg() && (e.status === 403 || e.status === 401)) { clearInterval(S.poll); if (S.ws) S.ws.close(); fatal("This link is no longer active on this phone.", `<p class="lead">The game may have ended and its personal data deleted, or your access was changed by the Organizer.</p>`); }
       return;
     }
     const prev = S.data && S.data.engagement.status;
@@ -178,7 +178,7 @@
   function paintHead() {
     const d = S.data, e = d.engagement, c = d.counts;
     const title = isOrg() && S.me && S.me.engagements.length > 1
-      ? `<select class="inp hsel" data-c="switch" aria-label="Choose engagement">${S.me.engagements.map((x) => `<option value="${esc(x.code)}" ${x.code === S.code ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`
+      ? `<select class="inp hsel" data-c="switch" aria-label="Choose game">${S.me.engagements.map((x) => `<option value="${esc(x.code)}" ${x.code === S.code ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`
       : esc(e.name);
     const when = e.startsAt ? `${e.status === "open" ? "Starts" : "Starts at"} ${TB.fmtDT(e.startsAt)} (your time)` : "No start time set";
     patch($("head"), `<div class="chead"><div><div class="eyebrow">${isOrg() ? "Organizer console" : "Host console · " + esc(S.hostName)} · ${esc(e.orgName)}</div>
@@ -251,10 +251,10 @@
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const modeHint = { ai: `The system calls a random number every ${sx().callSeconds} seconds.`, manual: "A Host presses “Draw” (the system picks the number at random) and announces it. At least 5 seconds apart.", both: `The system calls a number every ${sx().callSeconds} seconds. Hosts can also speak to everyone at any time.` }[e.callMode];
     const raise = isOrg() && e.status === "open" ? `<button class="btn sm line" data-a="raise">${ic("users")} Raise limit</button>` : "";
-    return [["setup", `<div class="panel"><div class="phead"><div class="step">1</div><div><h2>Set up the engagement</h2><p>Pick an option in each box. Changes save by themselves until the engagement starts.</p>
-      ${e.status !== "open" ? `<p class="lockmsg">Everything is locked because the engagement has started.</p>` : ""}</div></div>
+    return [["setup", `<div class="panel"><div class="phead"><div class="step">1</div><div><h2>Set up the game</h2><p>Pick an option in each box. Changes save by themselves until the game starts.</p>
+      ${e.status !== "open" ? `<p class="lockmsg">Everything is locked because the game has started.</p>` : ""}</div></div>
       <div class="grid">
-        <div><label class="lb" for="gName">Engagement name</label><input class="inp" id="gName" maxlength="60" value="${esc(e.name)}" ${ro ? "disabled" : ""} data-c="name" data-i="name"></div>
+        <div><label class="lb" for="gName">Game name</label><input class="inp" id="gName" maxlength="60" value="${esc(e.name)}" ${ro ? "disabled" : ""} data-c="name" data-i="name"></div>
         <div><label class="lb" for="gDate">Date</label><input class="inp" type="date" id="gDate" value="${iso}" ${ro ? "disabled" : ""} data-c="date"></div>
         <div><label class="lb" for="gTime">Start time</label><select class="inp" id="gTime" ${ro ? "disabled" : ""} data-c="time">${timeOptions(ms)}</select><p class="hint">Your own time zone (${esc(tzName())}). Participants see it in their own time.</p></div>
         <div><label class="lb" for="gCty">Most participants’ country</label><select class="inp" id="gCty" ${ro ? "disabled" : ""} data-c="country">${TB.countryOpts(e.defaultCountry)}</select><p class="hint">Numbers without a country code are read as this country.</p></div>
@@ -293,7 +293,7 @@
   }
   let nameT = null;
   function saveName(el) {
-    const v = el.value.trim() || "My engagement";
+    const v = el.value.trim() || "My game";
     if (v !== eng().name) saveSettings({ name: v });
   }
   function saveStart(dateStr, mins) {
@@ -351,7 +351,7 @@
         ${n ? `<div class="lines">${texts}</div>` : ""}</div>`;
     }).join("");
     return [["rewards", `<div class="panel"><div class="phead"><div class="step">2</div><div><h2>Rewards</h2><p>Choose which rewards you give and write what each one is. “Full House” can have several houses: 1st, 2nd, 3rd and so on. You hand rewards over yourself.</p>
-      ${e.status !== "open" ? `<p class="lockmsg">Locked because the engagement has started.</p>` : ""}</div></div>
+      ${e.status !== "open" ? `<p class="lockmsg">Locked because the game has started.</p>` : ""}</div></div>
       ${rows}
       ${RW.warn ? `<div class="err">${ic("alert")}<span>${esc(RW.warn)}</span></div>` : ""}
       <p class="hint">Two or more valid claims on the same number share that reward. Count 0 means the reward is not offered. At most 30 reward lines.</p></div>`]];
@@ -392,7 +392,7 @@
   function surpriseSecs() {
     const e = eng(), ro = e.status !== "open" || !isOrg(), c = sx(), on = sxOn(c), open = S.sxOpen === null || S.sxOpen === undefined ? on : S.sxOpen;
     const head = `<div class="panel"><div class="phead"><div class="step">3</div><div><h2>Rounds and surprise moments <span class="pill info" style="vertical-align:middle;margin-left:6px">Optional</span></h2><p>Make the event bigger: several short rounds, lucky draws and scratch cards, with a Still to win counter that keeps everyone watching. All of this is optional.</p>
-      ${e.status !== "open" ? `<p class="lockmsg">Locked because the engagement has started.</p>` : ""}</div></div>`;
+      ${e.status !== "open" ? `<p class="lockmsg">Locked because the game has started.</p>` : ""}</div></div>`;
     if (!open) return [["surprise", `${head}<button class="btn sm line" data-a="sxToggle">${ic("sliders")} Show the options</button></div>`]];
     const cp = (act, k, t, opts, v, dis) => chips(act, k, t, opts, v, dis === undefined ? ro : dis);
     const sel = (k, label, from, to, none) => `<select class="inp" id="sx_${k}" ${ro ? "disabled" : ""} data-c="sxSel" data-k="${k}" data-t="n" aria-label="${esc(label)}">${none ? `<option value="0" ${c[k] === 0 ? "selected" : ""}>None</option>` : ""}${Array.from({ length: to - from + 1 }, (_, i) => from + i).map((n) => `<option value="${n}" ${c[k] === n ? "selected" : ""}>${n}</option>`).join("")}</select>`;
@@ -420,7 +420,7 @@
     if (c.scratchCards > 0) line.push(`${nOf(c.scratchCards, "scratch card", "scratch cards")} (${p.scratchWinningCards} winning cards)`);
     const plan = `<div class="sum"><div class="kv" style="display:block"><b>${esc(line.join(" · "))}</b></div>
       <div class="kv"><span>Gifts you arrange</span><b>${p.giftPrizes}</b></div>
-      <div class="kv"><span>Free boosters</span><b>${p.boosters}</b></div>
+      <div class="kv"><span>Boosters included</span><b>${p.boosters}</b></div>
       <div class="kv"><span>Surprise moments that fit</span><b>about ${p.capacity}</b></div>
       <div class="kv"><span>Estimated length</span><b>about ${p.estimatedMinutes} minutes</b></div></div>
       ${p.fits ? "" : `<div class="err">${ic("alert")}<span>Too many surprise moments: ${p.moments} chosen, but ${R === 1 ? "1 round fits" : R + " rounds fit"} about ${p.capacity}. Add a round, turn on automatic marking, or lower the numbers.</span></div>`}
@@ -465,14 +465,14 @@
         <div><label class="lb">Length</label><select class="inp" ${ro ? "disabled" : ""} data-c="bkSecs" data-n="${i}">${(SECS.includes(b.seconds) ? SECS : [...SECS, b.seconds].sort((a, c) => a - c)).map((s) => `<option value="${s}" ${s === b.seconds ? "selected" : ""}>${s >= 60 && s % 60 === 0 ? s / 60 + " min" : s + " sec"}</option>`).join("")}</select></div>
         <button class="btn sm danger" ${ro ? "disabled" : ""} data-a="bkDel" data-n="${i}" aria-label="Remove brand break">${ic("trash")}</button></div>
         ${needsLink ? `<div style="margin-top:6px"><label class="lb">${b.kind === "youtube" ? "YouTube link" : "Company video link"} (starts with https://)</label><input class="inp" inputmode="url" value="${esc(b.mediaUrl)}" ${ro ? "disabled" : ""} placeholder="https://" data-i="bkUrl" data-c="bkUrl" data-n="${i}">
-        ${!b.mediaUrl ? `<p class="hint bad">Add the link before the engagement starts.</p>` : ""}</div>` : `<p class="hint">${b.kind === "speech" ? "A Host speaks live during the break." : "Your slides are shown by the Host during the break."}</p>`}</div>`;
+        ${!b.mediaUrl ? `<p class="hint bad">Add the link before the game starts.</p>` : ""}</div>` : `<p class="hint">${b.kind === "speech" ? "A Host speaks live during the break." : "Your slides are shown by the Host during the break."}</p>`}</div>`;
     }).join("");
-    return [["breaks", `<div class="panel"><div class="phead"><div class="step">4</div><div><h2>Brand breaks</h2><p>Up to 3 moments where the engagement pauses for everyone and your company is on screen. Breaks never start while a claim is being checked.</p>
-      ${e.status !== "open" ? `<p class="lockmsg">Locked because the engagement has started.</p>` : ""}</div></div>
+    return [["breaks", `<div class="panel"><div class="phead"><div class="step">4</div><div><h2>Brand breaks</h2><p>Up to 3 moments where the game pauses for everyone and your company is on screen. Breaks never start while a claim is being checked.</p>
+      ${e.status !== "open" ? `<p class="lockmsg">Locked because the game has started.</p>` : ""}</div></div>
       ${rows || `<p class="muted small">No brand breaks. Add one if you want to show a company video, YouTube video, slides or a speech.</p>`}
       ${BK.warn ? `<div class="err">${ic("alert")}<span>${esc(BK.warn)}</span></div>` : ""}
       <button class="btn sm line" ${ro || BK.list.length >= 3 ? "disabled" : ""} data-a="bkAdd">+ Add a brand break</button>
-      <div class="note info">${ic("info")}<span><b>Company video:</b> each participant’s phone downloads a low-quality copy before the engagement starts. Recommended: MP4 360p H.264, under 50 MB.</span></div>
+      <div class="note info">${ic("info")}<span><b>Company video:</b> each participant’s phone downloads a low-quality copy before the game starts. Recommended: MP4 360p H.264, under 50 MB.</span></div>
       <div class="note info">${ic("info")}<span><b>YouTube videos</b> stream when the break starts; they cannot be downloaded ahead.</span></div></div>`]];
   }
 
@@ -488,7 +488,7 @@
     const e = eng(), lock = e.status !== "open", c = S.check;
     const cty = S.country || e.defaultCountry;
     const items = c ? [...c.ready, ...c.fixed] : [];
-    return `<div class="panel"><div class="phead"><div class="step">5</div><div><h2>People</h2><p>Add mobile numbers by pasting a list or choosing a file. Any format works: 98765 43210, +91 98765 43210, 09876543210, +44 7700 900123. We fix the format and remove repeats.</p>
+    return `<div class="panel"><div class="phead"><div class="step">5</div><div><h2>People</h2><p>Add mobile numbers by pasting a list or choosing a file. Any format works: 98765 43210, +91 98765 43210, 09876543210, +44 7700 900123. The format is fixed and repeats are removed.</p>
       ${lock ? `<p class="lockmsg">Entry is closed. Nobody can be added after the start.</p>` : ""}</div></div>
       <div class="grid"><div style="grid-column:1/-1"><label class="lb" for="paste">One person per line. The name is optional: “Rahul Mehta, 98765 43210” or just the number.</label>
       <textarea class="inp" id="paste" ${lock ? "disabled" : ""} data-i="paste" placeholder="Name, mobile number">${esc(S.paste)}</textarea></div>
@@ -496,8 +496,8 @@
       <div><label class="lb" for="pfile">Or choose a CSV or TXT file</label><input type="file" id="pfile" accept=".csv,.txt,text/plain,text/csv" ${lock ? "disabled" : ""} data-c="pfile" style="font-size:13px;max-width:100%"></div></div>
       <div class="row" style="margin-top:10px"><button class="btn" ${lock ? "disabled" : ""} data-a="check">Check numbers</button><span class="tiny muted">Nothing is added until you confirm.</span></div>
       ${c ? `<div class="chkres"><span class="pill ok">${c.ready.length} ready</span><span class="pill info">${c.fixed.length} format fixed</span><span class="pill warn">${c.repeats.length} repeats removed</span><span class="pill bad">${c.bad.length} need your attention</span></div>
-      ${c.bad.length ? `<details class="chk" open><summary>Lines we could not read (${c.bad.length}). Fix them in the list and check again.</summary><ul>${c.bad.map((x) => `<li><span class="mono">${esc(x.ln)}</span>: ${esc(x.reason)}</li>`).join("")}</ul></details>` : ""}
-      ${c.fixed.length ? `<details class="chk"><summary>Formats we fixed (${c.fixed.length})</summary><ul>${c.fixed.map((x) => `<li><span class="mono">${esc(x.ln)}</span> → <b class="mono">${esc(x.e164)}</b></li>`).join("")}</ul></details>` : ""}
+      ${c.bad.length ? `<details class="chk" open><summary>Lines that could not be read (${c.bad.length}). Fix them in the list and check again.</summary><ul>${c.bad.map((x) => `<li><span class="mono">${esc(x.ln)}</span>: ${esc(x.reason)}</li>`).join("")}</ul></details>` : ""}
+      ${c.fixed.length ? `<details class="chk"><summary>Formats that were fixed (${c.fixed.length})</summary><ul>${c.fixed.map((x) => `<li><span class="mono">${esc(x.ln)}</span> → <b class="mono">${esc(x.e164)}</b></li>`).join("")}</ul></details>` : ""}
       ${c.repeats.length ? `<details class="chk"><summary>Repeats removed (${c.repeats.length})</summary><ul>${c.repeats.map((x) => `<li><span class="mono">${esc(x.ln)}</span>: ${esc(x.reason)}</li>`).join("")}</ul></details>` : ""}
       ${S.addErr ? `<div class="err">${ic("alert")}<span>${esc(S.addErr)}</span></div>` : ""}
       <button class="btn gold" style="margin-top:10px" ${items.length && !lock ? "" : "disabled"} data-a="commit">Add ${TB.plural(items.length, "person", "people")}</button>` : ""}</div>`;
@@ -518,8 +518,8 @@
       const roleCell = fam ? `<span class="pill">Family</span>` : `<div class="rolecell">${pill(hostRow ? "wine" : p.role === "team_lead" ? "info" : "", roleName(p.role))}${p.kind === "colleague" ? `<span class="pill">Colleague</span>` : ""}</div>`;
       const bring = p.role === "team_lead"
         ? `<select class="mini-sel" ${canEdit ? "" : "disabled"} data-c="cap" data-id="${p.id}" aria-label="Colleague limit">${CAPS.map((c) => `<option value="${c}" ${c === p.cap ? "selected" : ""}>${c} colleagues</option>`).join("")}</select><div class="sub">${p.colleaguesUsed} used</div>`
-        : hostRow ? `<span class="sub">Helps run the engagement</span>` : fam ? `<span class="sub">Cannot invite</span>` : `<span class="sub">${e.familyLimit ? "Family: up to " + e.familyLimit : "No family"}</span>`;
-      let link = `<span class="sub">Uses the engagement link</span>`;
+        : hostRow ? `<span class="sub">Helps run the game</span>` : fam ? `<span class="sub">Cannot invite</span>` : `<span class="sub">${e.familyLimit ? "Family: up to " + e.familyLimit : "No family"}</span>`;
+      let link = `<span class="sub">Uses the game link</span>`;
       if (p.roleLink) link = `<div class="lnk"><button class="btn sm line" data-a="copyLink" data-v="${esc(p.roleLink)}" aria-label="Copy link">${ic("copy")}</button><a class="btn sm line" target="_blank" rel="noopener" href="${wa(p.e164, waMsg(p))}">WhatsApp</a></div>`;
       else if (p.passLink && p.status !== "joined") link = `<div class="lnk"><button class="btn sm line" data-a="copyLink" data-v="${esc(p.passLink)}">${ic("copy")} Pass link</button></div>`;
       const sel = `<input type="checkbox" aria-label="Select ${esc(p.name)}" ${S.sel.has(p.id) ? "checked" : ""} ${open && !(!isOrg() && hostRow) ? "" : "disabled"} data-c="sel" data-id="${p.id}">`;
@@ -530,7 +530,7 @@
     const secs = [];
     if (isOrg() && open && all.length <= 5 && D.dash && D.dash.last) secs.push(["pbanner", reuseBanner()]);
     if (isOrg()) secs.push(["padd", addSec()]); else secs.push(["pfam", famSec()]);
-    secs.push(["pbar", `<div class="panel" style="margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0;box-shadow:none"><div class="phead" style="margin-bottom:2px"><div><h2>Everyone on the list</h2><p>Tick people, then choose what to do with them. Team Leads get their own link to bring in their team. Hosts help you run the engagement.</p></div></div>
+    secs.push(["pbar", `<div class="panel" style="margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0;box-shadow:none"><div class="phead" style="margin-bottom:2px"><div><h2>Everyone on the list</h2><p>Tick people, then choose what to do with them. Team Leads get their own link to bring in their team. Hosts help you run the game.</p></div></div>
       <div class="row"><input class="inp" style="max-width:260px" placeholder="Search name or number" value="${esc(S.q)}" data-i="q" aria-label="Search"></div>
       <div style="margin-top:10px">${chips("filter", "f", "s", FILTERS.map(([v, l]) => [v, l + (v === "all" ? "" : " (" + all.filter((p) => matchF(p, v)).length + ")")]), S.filter, false)}</div></div>`]);
     secs.push(["plist", `<div class="panel" style="border-top:0;border-top-left-radius:0;border-top-right-radius:0;padding-top:0;margin-top:0">
@@ -581,7 +581,7 @@
     const e = eng(), closed = e.status !== "open" && e.status !== "starting";
     const roles = S.data.participants.filter((p) => p.roleLink && (p.role === "host" || p.role === "team_lead"));
     const rl = roles.length ? `<div class="tscroll"><table class="t"><thead><tr><th>Name</th><th>Role</th><th>Personal link</th><th></th></tr></thead><tbody>${roles.map((p) => `<tr><td>${esc(p.name || "(no name)")}</td><td>${pill(p.role === "host" ? "wine" : "info", roleName(p.role))}</td><td class="mono" style="font-size:12px;word-break:break-all">${esc(p.roleLink)}</td><td><div class="lnk"><button class="btn sm line" data-a="copyLink" data-v="${esc(p.roleLink)}">${ic("copy")}</button><a class="btn sm line" target="_blank" rel="noopener" href="${wa(p.e164, waMsg(p))}">WhatsApp</a></div></td></tr>`).join("")}</tbody></table></div>` : `<p class="muted small">No Hosts or Team Leads yet. Make them in the People step; their personal links appear here.</p>`;
-    return [["share", `<div class="panel"><div class="phead"><div class="step">6</div><div><h2>Share the engagement link</h2><p>One link for everyone on your list. If a number is not on your list, that person goes to the waiting room.</p>
+    return [["share", `<div class="panel"><div class="phead"><div class="step">6</div><div><h2>Share the game link</h2><p>One link for everyone on your list. If a number is not on your list, that person goes to the waiting room.</p>
       ${closed ? `<p class="lockmsg">Entry is closed. The link now shows “Entry is closed”.</p>` : ""}
 </div></div>
       <div class="row" style="align-items:flex-start;gap:18px"><div style="flex:1;min-width:260px"><div class="linkbox">${esc(e.link)}</div>
@@ -605,20 +605,20 @@
     const alerts = d.conflicts.map((c) => `<div class="alert">${ic("phone")}<span style="flex:1;min-width:220px"><b>Second phone tried to join as ${esc(c.name)}</b> <span class="mono">(${esc(c.number)})</span>. The first phone is still in. If ${esc(firstName(c.name))} changed phones, let the new one in.</span><button class="btn sm line" data-a="resolve" data-id="${c.id}" data-v="kept">Keep first phone</button><button class="btn sm" data-a="resolve" data-id="${c.id}" data-v="moved">Let new phone in</button></div>`).join("");
     const list = w.length ? `<div class="row" style="margin:6px 0"><label class="cb" style="margin:0"><input type="checkbox" ${!open ? "disabled" : ""} ${S.wsel.size && S.wsel.size === w.length ? "checked" : ""} data-c="wselAll"> Select all</label><span class="sp"></span>
       <button class="btn sm" ${!open || !S.wsel.size ? "disabled" : ""} data-a="admit" data-v="sel">Admit selected</button><button class="btn sm line" ${!open ? "disabled" : ""} data-a="admit" data-v="all">Admit everyone</button><button class="btn sm danger" ${!open || !S.wsel.size ? "disabled" : ""} data-a="decline">Decline selected</button></div>
-      <div style="border:1px solid var(--line);border-radius:12px;padding:0 10px">${w.map((x) => `<div class="qitem"><input type="checkbox" ${!open ? "disabled" : ""} ${S.wsel.has(x.id) ? "checked" : ""} aria-label="Select ${esc(x.name)}" data-c="wsel" data-id="${x.id}"><div style="flex:1"><b>${esc(x.name)}</b> <span class="mono small muted">${esc(x.number)}</span>${x.info ? ` <span class="tiny muted">· ${esc(x.info)}</span>` : ""}<div class="tiny muted">${x.invitedBy ? "Invited by " + esc(x.invitedBy) : "Used the engagement link. Not on your list."} · ${TB.ago(x.at)}</div></div></div>`).join("")}</div>`
+      <div style="border:1px solid var(--line);border-radius:12px;padding:0 10px">${w.map((x) => `<div class="qitem"><input type="checkbox" ${!open ? "disabled" : ""} ${S.wsel.has(x.id) ? "checked" : ""} aria-label="Select ${esc(x.name)}" data-c="wsel" data-id="${x.id}"><div style="flex:1"><b>${esc(x.name)}</b> <span class="mono small muted">${esc(x.number)}</span>${x.info ? ` <span class="tiny muted">· ${esc(x.info)}</span>` : ""}<div class="tiny muted">${x.invitedBy ? "Invited by " + esc(x.invitedBy) : "Used the game link. Not on your list."} · ${TB.ago(x.at)}</div></div></div>`).join("")}</div>`
       : `<p class="muted small">Nobody is waiting.</p>`;
-    return [["wait", `<div class="panel"><div class="phead"><div class="step">${isOrg() ? 7 : 1}</div><div><h2>Waiting room</h2><p>People who used the engagement link but are not on your list, and invites from participants. Admit them or decline them.</p>
+    return [["wait", `<div class="panel"><div class="phead"><div class="step">${isOrg() ? 7 : 1}</div><div><h2>Waiting room</h2><p>People who used the game link but are not on your list, and invites from participants. Admit them or decline them.</p>
       ${!open ? `<p class="lockmsg">Entry is closed. Anyone still waiting was told “Entry is closed”.</p>` : ""}</div></div>${alerts}${list}</div>`]];
   }
 
   // ---------------------------------------------------------------- 7. start
   function startSecs() {
     const e = eng(), c = S.data.counts;
-    if (!isOrg()) return [["start", `<div class="panel"><div class="phead"><div class="step">${ic("lock")}</div><div><h2>Starting</h2><p>Only the Organizer can start or end the engagement.</p></div></div></div>`]];
+    if (!isOrg()) return [["start", `<div class="panel"><div class="phead"><div class="step">${ic("lock")}</div><div><h2>Starting</h2><p>Only the Organizer can start or end the game.</p></div></div></div>`]];
     const missing = BK.list.filter((b) => (b.kind === "file" || b.kind === "youtube") && !b.mediaUrl).length;
     const ready = S.ck1 && S.ck2;
-    return [["start", `<div class="panel" style="border-color:var(--gold)"><div class="phead"><div class="step">8</div><div><h2>Start the engagement</h2><p>Every setting locks at once. People can still join for 60 seconds while their phones get ready, then entry closes and the first number is called.</p></div></div>
-      <div class="sum"><div class="kv"><span>Engagement</span><b>${esc(e.name)}</b></div>
+    return [["start", `<div class="panel" style="border-color:var(--gold)"><div class="phead"><div class="step">8</div><div><h2>Start the game</h2><p>Every setting locks at once. People can still join for 60 seconds while their phones get ready, then entry closes and the first number is called.</p></div></div>
+      <div class="sum"><div class="kv"><span>Game</span><b>${esc(e.name)}</b></div>
       <div class="kv"><span>Planned start</span><b>${e.startsAt ? esc(TB.fmtDT(e.startsAt)) : "Not set"}</b></div>
       <div class="kv"><span>Joined</span><b>${c.joined} of ${c.used} places</b></div>
       <div class="kv"><span>Waiting room</span><b>${c.waiting ? pill("warn", c.waiting + " still waiting") : "Nobody waiting"}</b></div>
@@ -631,7 +631,7 @@
       ${missing ? `<div class="note warn">${ic("alert")}<span>A brand break has no video link. Add it in step 4 or remove the break.</span></div>` : ""}
       <label class="cb"><input type="checkbox" ${S.ck1 ? "checked" : ""} data-c="ck1"> <span>Everyone I want has been admitted.${c.waiting ? ` <span class="pill warn">${c.waiting} still waiting</span>` : ""}</span></label>
       <label class="cb"><input type="checkbox" ${S.ck2 ? "checked" : ""} data-c="ck2"> I understand that after the first 60 seconds nobody can join, and nothing can be changed.</label>
-      <button class="btn gold" ${ready ? "" : "disabled"} data-a="start">${ic("play")} Start engagement now</button> <span class="tiny muted">${c.joined} of ${c.used} have joined so far.</span></div>`]];
+      <button class="btn gold" ${ready ? "" : "disabled"} data-a="start">${ic("play")} Start game now</button> <span class="tiny muted">${c.joined} of ${c.used} have joined so far.</span></div>`]];
   }
 
   // ---------------------------------------------------------------- 8. live
@@ -640,9 +640,9 @@
     let cls = "", ball, eb, ln, sub = "";
     const pz = l.paused;
     if (e.status === "starting") { cls = "pz"; ball = ic("clock"); eb = "Starting · phones are getting ready"; ln = "The first number is called when the countdown ends."; sub = `People can still join. First number in <b data-liveat="${l.liveAt}">${Math.max(0, Math.ceil((l.liveAt - Date.now()) / 1000))}</b> seconds`; }
-    else if (e.status === "ended") { cls = "pz"; ball = ic("flag"); eb = "Engagement ended"; ln = "Thank you for running it."; sub = isOrg() ? "Open the Report step for winners and the full list." : "The Organizer can see the report."; }
+    else if (e.status === "ended") { cls = "pz"; ball = ic("flag"); eb = "Game ended"; ln = "Thank you for running it."; sub = isOrg() ? "Open the Report step for winners and the full list." : "The Organizer can see the report."; }
     else if (pz && pz.type === "claim") { cls = "pz"; ball = ic("pause"); eb = "Paused · checking a claim"; ln = "The system is checking. Everyone waits."; }
-    else if (pz && pz.type === "result") { cls = "okc"; ball = ic("trophy"); eb = "Result shown to everyone"; ln = "The engagement continues in a few seconds."; }
+    else if (pz && pz.type === "result") { cls = "okc"; ball = ic("trophy"); eb = "Result shown to everyone"; ln = "The game continues in a few seconds."; }
     else if (pz && pz.type === "break") { cls = "brk"; ball = ic("play"); eb = "Brand break"; ln = esc(pz.title || ""); sub = "Playing on every phone."; }
     else if (pz && pz.type === "emergency") { cls = "pz"; ball = ic("pause"); eb = "Emergency pause"; ln = esc(pz.reason || ""); sub = "Shown to every participant."; }
     else {
@@ -694,10 +694,10 @@
     const nv = d.notValid.length ? d.notValid.slice(-8).reverse().map((n) => `<div>${esc(n.ticketId)} – ${esc(PN[n.pattern] || n.pattern)} <span class="tiny muted">${esc(n.why)}</span></div>`).join("") : `<span class="muted">None so far.</span>`;
     const log = d.log.filter((x) => !/^Call \d+:/.test(x.msg)).slice(0, 40).map((x) => `<li><time>${fmtTs(x.t)}</time><span>${esc(x.msg)}</span></li>`).join("");
     const brk = d.breaks.length ? d.breaks.map((b) => `<div>${b.done ? "✓" : "•"} After call ${b.after}: ${esc(b.title)} (${b.seconds} sec) ${b.done ? pill("ok", "Done") : ""}</div>`).join("") : `<span class="muted">None set up.</span>`;
-    return [["live", `<div class="panel" style="border-color:var(--gold)"><div class="phead"><div class="step">${ic("play")}</div><div><h2>Live</h2><p>${isOrg() ? "You are running the engagement. Hosts see the same screen." : "You are helping run the engagement."} Numbers are always drawn at random by the system. Nobody sees a list of past numbers.</p></div></div>
+    return [["live", `<div class="panel" style="border-color:var(--gold)"><div class="phead"><div class="step">${ic("play")}</div><div><h2>Live</h2><p>${isOrg() ? "You are running the game. Hosts see the same screen." : "You are helping run the game."} Numbers are always drawn at random by the system. Nobody sees a list of past numbers.</p></div></div>
       ${stillStrip()}<div class="livebox"><div><div>${callerHtml()}</div>
         <div class="row" style="margin-top:10px">${draw}${talk}</div>
-        ${running ? `<div style="margin-top:12px"><label class="lb" style="margin-top:0">Emergency pause: reason</label><div class="row">${why}${pauseBtn}${isOrg() ? `<span class="sp"></span><button class="btn danger" data-a="askEnd">${ic("flag")} End engagement</button>` : ""}</div></div>` : ""}
+        ${running ? `<div style="margin-top:12px"><label class="lb" style="margin-top:0">Emergency pause: reason</label><div class="row">${why}${pauseBtn}${isOrg() ? `<span class="sp"></span><button class="btn danger" data-a="askEnd">${ic("flag")} End game</button>` : ""}</div></div>` : ""}
         <label class="lb">Calls so far</label><div><b class="mono" style="font-size:18px">${l.called}</b> <span class="muted small">of 90</span></div>
         <label class="lb">Brand breaks</label><div class="small">${brk}</div>
         <label class="lb">Activity</label><ul class="log">${log || `<li><span class="muted">Nothing yet.</span></li>`}</ul></div>
@@ -714,7 +714,7 @@
   }
   function reportTSV(r) {
     const e = eng(), L = [], t = (a) => a.map((x) => String(x ?? "").replace(/[\t\r\n]+/g, " ")).join("\t");
-    L.push(t(["Engagement", r.engagement, "Organizer", e.orgName, "Started", r.startedAt ? TB.fmtDT(r.startedAt) : "", "Ended", r.endedAt ? TB.fmtDT(r.endedAt) : ""]), "", "WINNERS");
+    L.push(t(["Game", r.engagement, "Organizer", e.orgName, "Started", r.startedAt ? TB.fmtDT(r.startedAt) : "", "Ended", r.endedAt ? TB.fmtDT(r.endedAt) : ""]), "", "WINNERS");
     L.push(t(["Reward", "Reward text", "Winner", "Ticket ID", "Mobile", "Winners sharing", "Won on number", "Call no.", "Time", "Round"]));
     r.winners.forEach((w) => L.push(t([w.reward, w.rewardText, w.name, w.ticketId, w.e164, w.winners, w.wonOnNumber, w.callNo, fmtTs(w.at), w.round || 1])));
     L.push("", "NOT AWARDED", t(["Reward", "Reward text", "Round"]), ...nameNotAwarded(r).map((x) => t([x.name, x.text, x.round])));
@@ -808,7 +808,7 @@
       if (d > 0) RW.texts[k][n - 1] = RW.texts[k][n - 1] || ""; else RW.texts[k].length = n;
       RW.warn = ""; paintStage(); queueRewards(350);
     },
-    bkAdd: () => { if (BK.list.length >= 3) return; BK.list.push({ id: "b" + Math.random().toString(36).slice(2, 8), after: 45, kind: "file", title: "Our message", seconds: 30, mediaUrl: "" }); respace(); BK.warn = ""; paintStage(); queueBreaks(300); },
+    bkAdd: () => { if (BK.list.length >= 3) return; BK.list.push({ id: "b" + Math.random().toString(36).slice(2, 8), after: 45, kind: "file", title: "Company message", seconds: 30, mediaUrl: "" }); respace(); BK.warn = ""; paintStage(); queueBreaks(300); },
     bkDel: (el) => { BK.list.splice(Number(el.dataset.n), 1); respace(); BK.warn = ""; paintStage(); queueBreaks(300); },
     bkAfter: (el) => { const b = BK.list[Number(el.dataset.n)]; b.after = Math.max(1, Math.min(89, b.after + Number(el.dataset.v))); BK.warn = ""; paintStage(); queueBreaks(700); },
     bkKind: (el) => { BK.list[Number(el.dataset.k)].kind = el.dataset.v; paintStage(); queueBreaks(300); },
@@ -833,7 +833,7 @@
       if (r) S.wsel.clear(); await loadConsole();
     },
     decline: async () => { const n = S.wsel.size; const r = await run(api("POST", `${E()}/waiting/decline`, { ids: [...S.wsel] }), `Declined ${TB.plural(n, "request")}`); if (r) S.wsel.clear(); await loadConsole(); },
-    start: async () => { const r = await run(api("POST", `${E()}/start`, {}), "The engagement has started. Entry is closed."); if (r) { S.ck1 = S.ck2 = false; S.step = "live"; await loadConsole(); gotoStep("live"); } },
+    start: async () => { const r = await run(api("POST", `${E()}/start`, {}), "The game has started. Entry is closed."); if (r) { S.ck1 = S.ck2 = false; S.step = "live"; await loadConsole(); gotoStep("live"); } },
     draw: async () => { await run(api("POST", `${E()}/draw`, {})); await loadConsole(); },
     talk: () => { S.talk = !S.talk; if (S.ws) S.ws.send({ type: "talk", on: S.talk }); paintStage(); },
     why: (el) => { S.pauseWhy = el.dataset.v; paintStage(); },
@@ -851,8 +851,8 @@
       if (!$("endOk").checked) { sheetYes = go; return toast("Tick the box to confirm."); }
       closeSheet(); await run(api("POST", `${E()}/end`, {})); await loadConsole();
     };
-    confirmSheet({ title: "End the engagement now?", body: "Rewards that are still open will not be awarded. The report becomes available. Tickets, phones, claims and the activity log are deleted 24 hours from now; names, numbers and departments are kept for up to 365 days so you can reuse them.", danger: true, yes: "End engagement", no: "Keep going",
-      extra: `<label class="cb"><input type="checkbox" id="endOk"> I want to end the engagement for everyone.</label>`, onYes: go });
+    confirmSheet({ title: "End the game now?", body: "Rewards that are still open will not be awarded. The report becomes available. Tickets, phones, claims and the activity log are deleted 24 hours from now; names, numbers and departments are kept for up to 365 days so you can reuse them.", danger: true, yes: "End game", no: "Keep going",
+      extra: `<label class="cb"><input type="checkbox" id="endOk"> I want to end the game for everyone.</label>`, onYes: go });
   };
   // the sheet button calls sheetYes then clears it; keep it set for the tick-box retry
   A.sheetYes = () => { const f = sheetYes; if (f) f(); };
@@ -928,8 +928,8 @@
     },
     tlCancel: (el) => {
       const id = el.dataset.id, x = T.me.invitees.find((i) => i.id === id);
-      confirmSheet({ title: `Cancel the pass for ${x ? x.name : "this person"}?`, body: "The link stops working and the place is free again.", yes: "Cancel the pass", no: "Keep it", danger: true,
-        onYes: async () => { closeSheet(); const r = await run(TB.api("DELETE", `/api/e/${S.code}/me/passes/${id}`), "Pass cancelled. The place is free again."); if (r) await tlLoad(); } });
+      confirmSheet({ title: `Cancel the pass for ${x ? x.name : "this person"}?`, body: "The link stops working and the place is open again.", yes: "Cancel the pass", no: "Keep it", danger: true,
+        onYes: async () => { closeSheet(); const r = await run(TB.api("DELETE", `/api/e/${S.code}/me/passes/${id}`), "Pass cancelled. The place is open again."); if (r) await tlLoad(); } });
     },
     tlReissue: async (el) => {
       const r = await run(TB.api("POST", `/api/e/${S.code}/me/passes/${el.dataset.id}/reissue`, {}));
@@ -971,13 +971,13 @@
       ${q.colleagues ? `<div class="meter"><span>Colleague passes</span><b>${cu} / ${cap}</b><div class="bar"><i style="width:${cap ? Math.min(100, (cu / cap) * 100) : 0}%"></i></div></div>` : ""}
       ${q.family ? `<div class="meter"><span>Family passes</span><b>${fu} / ${fl}</b><div class="bar"><i style="width:${fl ? Math.min(100, (fu / fl) * 100) : 100}%"></i></div></div>` : ""}</div>`;
     const typeChips = q.colleagues && q.family ? chips("tlType", "t", "s", [["colleague", "A colleague"], ["family", "My family member"]], T.type, false) : "";
-    let hint = closed ? `<p class="hint bad">Entry is closed. The engagement has started.</p>` : T.type === "colleague" && cFull ? `<p class="hint bad">You have used all ${cap} colleague passes. Ask the organizer for more.</p>` : T.type === "family" && fFull ? `<p class="hint bad">${fl ? "You have used all " + fl + " family passes." : "This engagement does not allow family members."}</p>` : `<p class="hint">The pass will work only for this number, on one phone.</p>`;
+    let hint = closed ? `<p class="hint bad">Entry is closed. The game has started.</p>` : T.type === "colleague" && cFull ? `<p class="hint bad">You have used all ${cap} colleague passes. Ask the organizer for more.</p>` : T.type === "family" && fFull ? `<p class="hint bad">${fl ? "You have used all " + fl + " family passes." : "This game does not allow family members."}</p>` : `<p class="hint">The pass will work only for this number, on one phone.</p>`;
     const disabled = closed || (T.type === "colleague" ? cFull : fFull);
     const res = T.result ? `<div class="note ok" style="display:block;margin-top:14px"><b>Pass ready for ${esc(T.result.name)}</b><div class="linkbox" style="margin:8px 0">${esc(T.result.link)}</div>
       <div class="row"><button class="btn sm line" data-a="copyLink" data-v="${esc(T.result.link)}">${ic("copy")} Copy link</button></div></div>` : "";
     const rows = m.invitees.map((x) => `<tr><td>${esc(x.name)}</td><td>${x.kind === "family" ? "Family" : "Colleague"}</td><td>${pStatus(x)}</td><td style="white-space:nowrap">${x.link ? `<div class="lnk"><a class="btn sm line" target="_blank" rel="noopener" href="${tlWaLink(x.link, "", "", x.name)}">WhatsApp</a><button class="btn sm line" data-a="copyLink" data-v="${esc(x.link)}">${ic("copy")}</button><button class="btn sm line" ${closed ? "disabled" : ""} data-a="tlReissue" data-id="${x.id}">Re-issue</button><button class="btn sm danger" ${closed ? "disabled" : ""} data-a="tlCancel" data-id="${x.id}">Cancel</button></div>` : `<span class="sub">Joined</span>`}</td></tr>`).join("");
     const secs = [
-      ["tlhead", head + (isTL ? "" : `<div class="note warn">${ic("alert")}<span>You are no longer a Team Lead for this engagement.</span></div>`)],
+      ["tlhead", head + (isTL ? "" : `<div class="note warn">${ic("alert")}<span>You are no longer a Team Lead for this game.</span></div>`)],
       ["tlmeters", `<div class="panel"><div class="phead"><div class="step">1</div><div><h2>Create a pass</h2><p>Create a pass for each person. Each pass works on one phone only, so nobody else can use it.</p></div></div>${meters}</div>`],
     ];
     const form = `<div class="panel" style="margin-top:-6px;padding-top:6px"><label class="lb">Who is this pass for?</label>${typeChips || `<div class="small muted">${q.colleagues ? "A colleague" : "A family member"}</div>`}
@@ -1000,7 +1000,7 @@
   // ================================================================ ROLE LINK (/r/CODE)
   const ROLE_ERR = {
     inuse: ["phone", "This link is already in use on another phone", "Only one phone can use a personal link. The Organizer has been told and can move your access to this phone."],
-    closed: ["lock", "Entry is closed", "The engagement has already started, so nobody new can join. Ask your Organizer."],
+    closed: ["lock", "Entry is closed", "The game has already started, so nobody new can join. Ask your Organizer."],
     badlink: ["alert", "This link does not work", "Check the link your Organizer sent you."],
   };
   function roleScreen(inner) {
@@ -1021,9 +1021,9 @@
   function roleConsent(linkCode, r) {
     const rn = roleName(r.role), en = r.engagement.name;
     roleScreen(`<div class="pcard"><div class="eyebrow">${esc(rn)} link</div><h2>Hi ${esc(firstName(r.name))}, you are a <em>${esc(rn)}</em> for ${esc(en)}</h2>
-      <p class="lead">${r.role === "host" ? "As a Host you help admit participants and run the engagement." : "As a Team Lead you bring in your own team with personal passes."} This link works on this phone only.</p>
+      <p class="lead">${r.role === "host" ? "As a Host you help admit participants and run the game." : "As a Team Lead you bring in your own team with personal passes."} This link works on this phone only.</p>
       ${r.engagement.startsAt ? `<div class="sum"><div class="kv"><span>When</span><b>${esc(TB.fmtDT(r.engagement.startsAt))}</b></div></div>` : ""}
-      <label class="cb"><input type="checkbox" id="roleOk"> <span>I agree that my name and mobile number are used for this engagement. The Organizer may keep them for up to 365 days to reuse them, then they are deleted.</span></label>
+      <label class="cb"><input type="checkbox" id="roleOk"> <span>I agree that my name and mobile number are used for this game. The Organizer may keep them for up to 365 days to reuse them, then they are deleted.</span></label>
       <button class="btn gold block" id="roleGo" disabled>Continue</button></div>`);
     const ok = $("roleOk"), go = $("roleGo");
     ok.onchange = () => (go.disabled = !ok.checked);
@@ -1064,12 +1064,12 @@
   function aiChoices() {
     return `<label class="lb">Valid for</label>${chips("aiPick", "aiDays", "n", [[1, "1 day"], [7, "7 days"], [30, "30 days"]], D.aiDays)}
       <label class="lb">What your AI may do</label>${chips("aiPick", "aiLevel", "s", [["standard", "Standard"], ["read", "Read only"]], D.aiLevel)}
-      <p class="hint">${D.aiLevel === "read" ? "Read only: your AI can look at engagements and reports but cannot change anything." : "Standard: your AI can set up engagements, add people and run the day. Big steps still need your tap."}</p>`;
+      <p class="hint">${D.aiLevel === "read" ? "Read only: your AI can look at games and reports but cannot change anything." : "Standard: your AI can set up games, add people and run the day. Big steps still need your tap."}</p>`;
   }
   function aiCard() {
     const has = !!D.ai, st = aiStatus();
     return `<div class="panel dai" id="aiCard"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="eyebrow">Your AI</div><h2 class="dlh">Let your AI do the work</h2></div>${st.pill}</div>
-      <p class="muted small" style="margin:4px 0 8px">Copy one message into ChatGPT, Gemini, Claude or any AI chat. Your AI then sets up engagements, adds or reuses people, runs the day and tells you the report. No password and no learning our screens. Starting, ending, removing people, deleting details and payments still need your tap.</p>
+      <p class="muted small" style="margin:4px 0 8px">Copy one message into ChatGPT, Gemini, Claude or any AI chat. Your AI then sets up games, adds or reuses people, runs the day and tells you the report. No password and no learning the screens. Starting, ending, removing people, deleting details and payments still need your tap.</p>
       ${D.ai !== undefined ? `<div class="dline" style="font-size:14px">${st.line}</div>` : ""}
       ${has ? `<p class="hint">A new link replaces and cancels the old one.</p>` : ""}
       ${aiChoices()}
@@ -1088,8 +1088,8 @@
     sheet(`<h2>Your AI work link is ready</h2><p class="muted small">Paste this whole message into your AI chat (ChatGPT, Gemini, Claude or any other). It will start working right away.</p>
       <label class="lb" for="aiMsg">Message for your AI</label><textarea class="inp" id="aiMsg" readonly style="min-height:150px" aria-label="Message for your AI">${esc(AI_PROMPT)}</textarea>
       <button class="btn gold block dbtn" style="margin-top:10px" data-a="aiCopy">${ic("copy")} Copy message</button>
-      <p class="hint"><b>Shown only once.</b> We also emailed it to ${esc(r.emailedTo || S.me.email)}.</p>
-      <ul class="facts" style="margin:8px 0 0"><li>Anyone with this message can act for you, so keep it to yourself.</li><li>Mobile numbers are masked for your AI.</li><li>When your AI wants to start or end an engagement, it sends you a confirmation link. Open it and tap Confirm.</li></ul>
+      <p class="hint"><b>Shown only once.</b> It was also e-mailed to ${esc(r.emailedTo || S.me.email)}.</p>
+      <ul class="facts" style="margin:8px 0 0"><li>Anyone with this message can act for you, so keep it to yourself.</li><li>Mobile numbers are masked for your AI.</li><li>When your AI wants to start or end a game, it sends you a confirmation link. Open it and tap Confirm.</li></ul>
       <button class="btn line block dbtn" style="margin-top:10px" data-a="closeSheet">Done</button>`);
     const t = $("aiMsg"); if (t) { t.focus(); t.select(); }
   };
@@ -1126,7 +1126,7 @@
       <div class="stats" style="margin:8px 0">Total <b>${x.total}</b> · Participated <b>${x.participated}</b></div>
       <div style="margin-bottom:10px">${kept ? pill("info", "Details kept until " + dDate(x.peopleExpiresAt) + " · " + people(x.peopleCount)) : pill("", "Details deleted")}</div>
       <div class="row dbtns"><button class="btn sm dbtn" ${kept ? "" : "disabled"} data-a="dReuse" data-v="${esc(x.code)}">Reuse the data</button><button class="btn sm line dbtn" ${kept ? "" : "disabled"} data-a="dEraseEng" data-v="${esc(x.code)}">${ic("trash")} Delete kept details</button></div>
-      ${kept ? "" : `<p class="hint">Nothing is kept from this engagement, so there is nothing to reuse.</p>`}</div>`;
+      ${kept ? "" : `<p class="hint">Nothing is kept from this game, so there is nothing to reuse.</p>`}</div>`;
   }
   function activeCard(x) {
     const when = x.heldAt ? new Date(x.heldAt) : null;
@@ -1141,21 +1141,21 @@
   }
   function renderDash() {
     const me = S.me, d = D.dash;
-    if (!d) { root.innerHTML = `${topbar(consoleLinks(true))}<div class="wrap" style="max-width:760px"><div class="panel center"><p class="muted">We could not load your Dashboard.</p><button class="btn" data-a="dReload">Try again</button></div></div>`; return; }
+    if (!d) { root.innerHTML = `${topbar(consoleLinks(true))}<div class="wrap" style="max-width:760px"><div class="panel center"><p class="muted">Your Dashboard could not be loaded.</p><button class="btn" data-a="dReload">Try again</button></div></div>`; return; }
     const last = d.last, active = activeList(), past = pastList();
     const lastCard = last
-      ? `<div class="panel dlast"><div class="eyebrow">Last engagement</div><h2 class="dlh">${esc(last.name)}</h2><div class="dline">${lastLine(last)}</div>
-         <div class="row dbtns" style="margin-top:12px"><button class="btn gold dbtn" ${canReuseAny() ? "" : "disabled"} data-a="dReuse" data-v="">Reuse the data</button><button class="btn line dbtn" data-a="dHist">History of all past engagements</button></div>
-         ${canReuseAny() ? "" : `<p class="hint">The details of this engagement have been deleted, so there is nothing to reuse yet.</p>`}</div>`
-      : `<div class="panel dlast"><div class="eyebrow">Last engagement</div><h2 class="dlh">Nothing here yet</h2><p class="muted small" style="margin:6px 0 0">Your past engagements will appear here. After your first engagement you can reuse everyone with one tap.</p></div>`;
+      ? `<div class="panel dlast"><div class="eyebrow">Last game</div><h2 class="dlh">${esc(last.name)}</h2><div class="dline">${lastLine(last)}</div>
+         <div class="row dbtns" style="margin-top:12px"><button class="btn gold dbtn" ${canReuseAny() ? "" : "disabled"} data-a="dReuse" data-v="">Reuse the data</button><button class="btn line dbtn" data-a="dHist">History of all past games</button></div>
+         ${canReuseAny() ? "" : `<p class="hint">The details of this game have been deleted, so there is nothing to reuse yet.</p>`}</div>`
+      : `<div class="panel dlast"><div class="eyebrow">Last game</div><h2 class="dlh">Nothing here yet</h2><p class="muted small" style="margin:6px 0 0">Your past games will appear here. After your first game you can reuse everyone with one tap.</p></div>`;
     root.innerHTML = `${topbar(consoleLinks(true))}<div class="wrap" style="max-width:760px">
-      <div class="chead"><div><div class="eyebrow">Dashboard · ${esc(me.org)}</div><h1>Your engagements</h1><div class="stats">${esc(me.email)}</div></div><a class="btn gold" href="/#pricing">Buy another pack</a></div>
+      <div class="chead"><div><div class="eyebrow">Dashboard · ${esc(me.org)}</div><h1>Your games</h1><div class="stats">${esc(me.email)}</div></div><a class="btn gold" href="/#pricing">Buy another pack</a></div>
       ${lastCard}
       ${aiCard()}
-      <h2 class="dh2">Current engagements</h2>
-      ${active.length ? active.map(activeCard).join("") : `<div class="panel center"><p class="muted small" style="margin:0 0 10px">You have no open engagement. Buy a pack to create a new one, then reuse your past people in it.</p><a class="btn dbtn" href="/#pricing">Create Engagement</a></div>`}
-      <h2 class="dh2" id="dHistory">History of all past engagements</h2>
-      ${past.length ? past.map(pastCard).join("") : `<div class="panel center"><p class="muted small" style="margin:0">No past engagements yet.</p></div>`}
+      <h2 class="dh2">Current games</h2>
+      ${active.length ? active.map(activeCard).join("") : `<div class="panel center"><p class="muted small" style="margin:0 0 10px">You have no open game. Buy a pack to create a new one, then reuse your past people in it.</p><a class="btn dbtn" href="/#pricing">Create Game</a></div>`}
+      <h2 class="dh2" id="dHistory">History of all past games</h2>
+      ${past.length ? past.map(pastCard).join("") : `<div class="panel center"><p class="muted small" style="margin:0">No past games yet.</p></div>`}
       <h2 class="dh2">My saved list</h2>
       <div class="panel" id="dLib"><div class="row" style="justify-content:space-between;align-items:center"><div><b style="font:600 20px var(--serif)">${d.library.count}</b> <span class="muted">${d.library.count === 1 ? "person saved" : "people saved"}</span></div><button class="btn sm danger dbtn" ${d.library.count ? "" : "disabled"} data-a="libEraseAll">${ic("trash")} Delete everyone</button></div>
         <p class="hint">Kept for up to ${d.retentionDays} days after you last use them, then deleted automatically.${d.library.soonestExpiry ? " The earliest deletion is on " + esc(dDate(d.library.soonestExpiry)) + "." : ""}</p>
@@ -1176,13 +1176,13 @@
   async function openReuse(o) {
     o = o || {};
     await loadDash();
-    if (!D.dash) return toast("We could not load your past engagements. Try again.");
+    if (!D.dash) return toast("Your past games could not be loaded. Try again.");
     const opens = openList();
     R = { target: o.target || "", from: "", list: true, colleagues: true, family: false, roles: false, prev: null, prevErr: "", seq: 0, busy: false };
     if (!R.target) {
       if (!opens.length) {
-        return sheet(`<h2>Buy a pack to create a new engagement first</h2><p class="muted small">The data is added to an engagement that is open for entry. You do not have one yet.</p>
-          <a class="btn gold block dbtn" style="margin-top:12px" href="/#pricing">Create Engagement</a><button class="btn line block dbtn" style="margin-top:8px" data-a="closeSheet">Close</button>`);
+        return sheet(`<h2>Buy a pack to create a new game first</h2><p class="muted small">The data is added to a game that is open for entry. You do not have one yet.</p>
+          <a class="btn gold block dbtn" style="margin-top:12px" href="/#pricing">Create Game</a><button class="btn line block dbtn" style="margin-top:8px" data-a="closeSheet">Close</button>`);
       }
       if (opens.length === 1) R.target = opens[0].code;
     }
@@ -1203,13 +1203,13 @@
   function rvRender() {
     const r = R; if (!r) return;
     if (!r.target) {
-      return sheet(`<h2>Which engagement do you want to fill?</h2><p class="muted small">Choose the engagement that should receive these people.</p>
+      return sheet(`<h2>Which game do you want to fill?</h2><p class="muted small">Choose the game that should receive these people.</p>
         <div class="rvlist">${openList().map((x) => `<button type="button" class="chip" data-a="rvTarget" data-v="${esc(x.code)}"><b>${esc(x.name)}</b><span class="tiny muted">${esc(x.code)} · ${esc(dDate(x.heldAt))} · ${people(x.total)} on the list</span></button>`).join("")}</div>
         <button class="btn line block dbtn" style="margin-top:12px" data-a="closeSheet">Cancel</button>`);
     }
     const srcs = rvSources(r.target), tgt = D.dash.history.find((x) => x.code === r.target), p = r.prev;
     if (!srcs.length && !libCount()) {
-      return sheet(`<h2>Nothing to reuse yet</h2><p class="muted small">No saved people were found. Details are kept after an engagement ends.</p><button class="btn line block dbtn" style="margin-top:12px" data-a="closeSheet">Close</button>`);
+      return sheet(`<h2>Nothing to reuse yet</h2><p class="muted small">No saved people were found. Details are kept after a game ends.</p><button class="btn line block dbtn" style="margin-top:12px" data-a="closeSheet">Close</button>`);
     }
     const chipHtml = srcs.map((x) => `<button type="button" class="chip ${r.from === x.code ? "on" : ""}" role="radio" aria-checked="${r.from === x.code}" data-a="rvFrom" data-v="${esc(x.code)}"><b>${esc(x.name)}</b><span class="tiny muted">${esc(dDate(x.heldAt))} · ${people(x.peopleCount)}</span></button>`).join("")
       + (libCount() ? `<button type="button" class="chip ${r.from === "library" ? "on" : ""}" role="radio" aria-checked="${r.from === "library"}" data-a="rvFrom" data-v="library"><b>Everyone in my saved list</b><span class="tiny muted">${people(libCount())}</span></button>` : "");
@@ -1220,7 +1220,7 @@
     else if (!p) prev = `<div class="note">${ic("clock")}<span>Checking who will be added…</span></div>`;
     else {
       const total = tgt ? tgt.total + p.placesLeft : null;
-      prev = `<div class="note info" style="display:block"><div>Will add <b>${people(p.willAdd)}</b>. ${p.skipped.alreadyIn} ${p.skipped.alreadyIn === 1 ? "is" : "are"} already in this engagement. ${p.skipped.optedOut} asked us not to keep their details.</div><div style="margin-top:4px">Places left: <b>${p.placesLeft}</b>${total ? " of <b>" + total + "</b>" : ""}</div></div>`
+      prev = `<div class="note info" style="display:block"><div>Will add <b>${people(p.willAdd)}</b>. ${p.skipped.alreadyIn} ${p.skipped.alreadyIn === 1 ? "is" : "are"} already in this game. ${p.skipped.optedOut} asked for their details not to be kept.</div><div style="margin-top:4px">Places left: <b>${p.placesLeft}</b>${total ? " of <b>" + total + "</b>" : ""}</div></div>`
         + (p.exceedsBy > 0 ? `<div class="err" style="margin-top:8px">${ic("alert")}<span>This adds ${people(p.willAdd)} but only ${p.placesLeft} ${p.placesLeft === 1 ? "place is" : "places are"} left. Raise your limit or untick a group.</span></div>` : "");
     }
     const ok = p && !r.prevErr && p.willAdd > 0 && p.exceedsBy <= 0 && !r.busy;
@@ -1262,17 +1262,17 @@
   }
   function reuseBanner() {
     const l = D.dash.last, can = rvSources(S.code).length > 0 || libCount() > 0;
-    return `<div class="alert"><span class="dbanner" style="flex:1;min-width:220px">${ic("clock")} <span><b>Last engagement was on ${esc(dDate(l.heldAt))}</b> · Total <b>${l.total}</b> · Participated <b>${l.participated}</b></span></span>${can ? `<button class="btn sm dbtn" data-a="reuseHere">Reuse the data</button>` : ""}<a class="btn sm line dbtn" href="/console#history">History</a></div>`;
+    return `<div class="alert"><span class="dbanner" style="flex:1;min-width:220px">${ic("clock")} <span><b>Last game was on ${esc(dDate(l.heldAt))}</b> · Total <b>${l.total}</b> · Participated <b>${l.participated}</b></span></span>${can ? `<button class="btn sm dbtn" data-a="reuseHere">Reuse the data</button>` : ""}<a class="btn sm line dbtn" href="/console#history">History</a></div>`;
   }
 
   // ---- erase (always behind a confirm sheet)
   function eraseEngagement(code) {
     const x = D.dash.history.find((h) => h.code === code); if (!x) return;
-    confirmSheet({ title: `Delete the kept details of ${x.name}?`, body: `The names, numbers and departments kept from this engagement are deleted now. The totals stay. People who are also in your saved list stay there until you delete them in My saved list or they expire.`, yes: "Delete kept details", danger: true,
+    confirmSheet({ title: `Delete the kept details of ${x.name}?`, body: `The names, numbers and departments kept from this game are deleted now. The totals stay. People who are also in your saved list stay there until you delete them in My saved list or they expire.`, yes: "Delete kept details", danger: true,
       onYes: async () => { closeSheet(); const r = await run(api("POST", "/api/orgs/me/erase", { type: "engagement", code }), "Kept details deleted"); if (r) await refreshDash(); } });
   }
   function erasePerson(e164, name) {
-    confirmSheet({ title: `Delete ${name}?`, body: `Their name, number and department are deleted from your saved list and from every past engagement. <b>This also stops us keeping this number again</b>, even if you upload it in a future engagement.`, yes: "Delete this person", danger: true,
+    confirmSheet({ title: `Delete ${name}?`, body: `Their name, number and department are deleted from your saved list and from every past game. <b>This also stops this number being kept again</b>, even if you upload it in a future game.`, yes: "Delete this person", danger: true,
       onYes: async () => { closeSheet(); const r = await run(api("POST", "/api/orgs/me/erase", { type: "person", e164 }), "Deleted"); if (r) await refreshDash(); } });
   }
   function eraseAll() {
@@ -1280,7 +1280,7 @@
       if (!$("eaOk").checked) { sheetYes = go; return toast("Tick the box to confirm."); }
       closeSheet(); const r = await run(api("POST", "/api/orgs/me/erase", { type: "all" }), "Everyone deleted"); if (r) await refreshDash();
     };
-    confirmSheet({ title: "Delete everyone you have saved?", body: "Every name, number and department kept from all your engagements is deleted. You will have to upload people again for your next engagement.", danger: true, yes: "Delete everyone", extra: `<label class="cb"><input type="checkbox" id="eaOk"> I understand this cannot be undone.</label>`, onYes: go });
+    confirmSheet({ title: "Delete everyone you have saved?", body: "Every name, number and department kept from all your games is deleted. You will have to upload people again for your next game.", danger: true, yes: "Delete everyone", extra: `<label class="cb"><input type="checkbox" id="eaOk"> I understand this cannot be undone.</label>`, onYes: go });
   }
 
   A.openEng = (el, e) => { e.preventDefault(); history.replaceState(null, "", "/console#" + el.dataset.v); startOrg(); };

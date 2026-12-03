@@ -82,7 +82,7 @@ describe("the three cards under Publish", () => {
     await c.waitFor(() => !!c.$('.zc-dot[data-open="7"]')); openStep(c, 7); await c.waitFor((t) => /Start this rehearsal/.test(t), 20_000);
     const box = c.$("#rehearsals")!;
     expect(box.querySelectorAll(".zc-rehcard").length).toBe(3);
-    expect(box.querySelector("#reh1")!.textContent).toContain("Start this rehearsal"); expect(box.querySelector("#reh1")!.textContent).toContain("Free, included with your game"); expect(box.querySelector("#reh1")!.textContent).toContain("Practice only, not your real game");
+    expect(box.querySelector("#reh1")!.textContent).toContain("Start this rehearsal"); expect(box.querySelector("#reh1")!.textContent).toContain("Included with your game"); expect(box.querySelector("#reh1")!.textContent).toContain("Practice only, not your real game");
     expect(box.querySelector("#reh2")!.className).toContain("zc-grey"); expect(box.querySelector("#reh2")!.textContent).toContain("Finish rehearsal 1 first."); expect(box.querySelector("#reh3")!.textContent).toContain("Finish rehearsal 2 first.");
     expect(box.querySelectorAll("[data-reh=start]").length).toBe(1); // one action: only card 1 has a button
     expect(box.textContent).not.toMatch(/\b20\b/);

@@ -34,7 +34,7 @@ export async function hostRoute(c: V2Ctx, eid: string, rest: string): Promise<Re
   const { a, req, env, now, json } = c;
   const db = env.DB;
   const e: any = await db.prepare("SELECT * FROM engagement WHERE id=?").bind(eid).first();
-  if (!e) return json({ error: "No such engagement." }, 404);
+  if (!e) return json({ error: "No such game." }, 404);
   const sameOrg = !!a.org && a.org === e.org;
   const label = (c0: string) => cleanText(c0, 40);
 

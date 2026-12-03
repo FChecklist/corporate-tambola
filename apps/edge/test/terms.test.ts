@@ -22,16 +22,16 @@ const LEGAL_PAGES = ["terms.html", "legal.html", "refund-policy.html", "about.ht
 
 describe("the document pages", () => {
   const DOCS: Record<string, string[]> = {
-    "terms.html": ["Terms, Policies and Game Rules", "IT Services by Rajat Agarwal", `Version ${TERMS_VERSION}`, "Players pay nothing", "deleted within 24 hours after the game", "Credit instead of a refund", "Grievance Officer", "Digital Personal Data Protection Act, 2023"],
+    "terms.html": ["Terms, Policies and Game Rules", "IT Services by Rajat Agarwal", `Version ${TERMS_VERSION}`, "Participants pay nothing", "deleted within 24 hours after the game", "Credit instead of a refund", "Grievance Officer", "Digital Personal Data Protection Act, 2023"],
     "legal-position.html": ["Acceptable use and Legal Disclaimer", 'href="/terms.html#acceptable-use"'], // only points to the one document
     "dpa.html": ["Companies that help run the service", 'href="/terms.html#processors"'],
     "subprocessors.html": ["Companies that help run the service", 'href="/terms.html#processors"'],
     "partner-terms.html": ["independent partner", "No spam", "Tax may be deducted at source", "You are responsible for your own taxes", "No payment from the buyer, no commission"],
-    "organizer-guide.html": ["Never ask for a fee", "Players are 18 or older", "INR 10,000", "tax deducted at source", "Check your state", "The game does not begin until it is paid for"],
+    "organizer-guide.html": ["Never ask for a fee", "Please check the rules of your country or state first", "INR 10,000", "tax deducted at source", "Check your state", "The game does not begin until it is paid for"],
   };
   for (const [f, needles] of Object.entries(DOCS)) test(`${f}: brand header and footer, title pattern, the right statements, no tick box on the page itself`, () => {
     const h = rd(f);
-    expect(h).toMatch(/<title>[^<]+ \| Corporate Tambola<\/title>/); expect(h).toContain('class="ct-nav"'); expect(h).toContain('<footer class="uf"'); expect(h).toContain('rel="icon"');
+    expect(h).toMatch(/<title>[^<]+ \| Corporate Housie \(Tambola\)<\/title>/); expect(h).toContain('class="ct-nav"'); expect(h).toContain('<footer class="uf"'); expect(h).toContain('rel="icon"');
     for (const n of needles) expect(h).toContain(n);
     expect(h).not.toMatch(/type="checkbox"/i);
     expect(h).not.toMatch(/\bcompliant\b|certified by/i);

@@ -6,6 +6,7 @@ import { handle } from "./with-terms";
 import type { PayEnv } from "../src/pay";
 import { OWNER_NOTIFY_EMAIL } from "../src/owner-mail";
 import { makeD1 } from "./d1-sqlite";
+import { PACKS } from "../../../packages/shared/src/pricing";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);
 const FAR_START = Math.floor(((T + 2 * 86_400_000) / 1000 - 1692803367) / 3) + 1; // a game two days ahead (a game time can be at most 30 days ahead)
@@ -38,6 +39,11 @@ const complete = async (paymentId: string, orderId: string, payId = "pay_1", sta
 };
 
 describe("checkout", () => {
+  test("the server charges every size from the one price table (the same amounts the pricing page, the size list and the pay screen show); above 10,000 there is no price", async () => {
+    expect(PACKS.map((p) => [p[0], p[1]])).toEqual([[100, 2399], [250, 3499], [500, 4699], [750, 5899], [1000, 7099], [2500, 11799], [5000, 17699], [10000, 29499]]);
+    for (const [n, inr] of PACKS) { const r = await (await buy({ pack: n })).json() as any; expect([n, r.razorpay.amount]).toEqual([n, inr * 100]); }
+    expect((await buy({ pack: 10001 })).status).toBe(400);
+  });
   test("status says which mode is on and what company details are still missing", async () => {
     const s = await (await call("GET", "/api/payments/status")).json() as any;
     expect(s.mode).toBe("razorpay");
@@ -67,7 +73,7 @@ describe("checkout", () => {
     const r = await (await buy()).json() as any;
     expect(r.mode).toBe("razorpay");
     expect(r.razorpay.amount).toBe(469900); // 500 participants = Rs 4,699 (no GST)
-    expect(r.razorpay.name).toBe("Corporate Tambola"); expect(r.razorpay.description).toBe("(closed-group housie software) | owned and made by IT Services by Rajat Agarwal"); // the Razorpay window shows the product as the title and the seller under it
+    expect(r.razorpay.name).toBe("Corporate Housie (Tambola)"); expect(r.razorpay.description).toBe("(closed-group housie software) | owned and made by IT Services by Rajat Agarwal"); // the Razorpay window shows the product as the title and the seller under it
     expect(rz.orders).toHaveLength(1);
     expect(raw.query("SELECT status FROM payment").get()).toEqual({ status: "created" });
   });
@@ -285,7 +291,7 @@ describe("sign in by e-mailed code", () => {
     expect(t.token).not.toBe(first);
     expect((await call("GET", "/api/history", undefined, { "x-organizer": t.token })).status).toBe(200);
     expect((await call("GET", "/api/history", undefined, { "x-organizer": first })).status).toBe(200);
-    expect((raw.query("SELECT COUNT(*) c FROM outbox WHERE subject LIKE '%Corporate Tambola sign-in%'").get() as any).c).toBe(1);
+    expect((raw.query("SELECT COUNT(*) c FROM outbox WHERE subject LIKE '%Corporate Housie (Tambola) sign-in%'").get() as any).c).toBe(1);
   });
   test("an unknown address gets exactly the same answer and no mail, so nobody can learn who has an account", async () => {
     const r = await (await ask("nobody@nowhere.com")).json() as any;
@@ -297,7 +303,7 @@ describe("sign in by e-mailed code", () => {
     await account(); env.TEST_MODE = undefined; env.RAZORPAY_KEY_ID = "k"; env.RAZORPAY_KEY_SECRET = "s";
     const r = await (await ask("owner@corp.com")).json() as any;
     expect(r.devCode).toBeUndefined();
-    expect((raw.query("SELECT COUNT(*) c FROM outbox WHERE subject LIKE '%Corporate Tambola sign-in%'").get() as any).c).toBe(1);
+    expect((raw.query("SELECT COUNT(*) c FROM outbox WHERE subject LIKE '%Corporate Housie (Tambola) sign-in%'").get() as any).c).toBe(1);
   });
   test("a wrong code is refused, five wrong guesses lock that code, and the right one then no longer works", async () => {
     await account();
@@ -341,12 +347,13 @@ describe("e-mail through Resend (organizers only)", () => {
       return inner(url, init);
     };
   });
-  test("the purchase mail goes from the Corporate Tambola sender on the shared verified domain, to the buyer only", async () => {
+  test("the purchase mail goes from the Corporate Housie (Tambola) sender on the shared verified domain, to the buyer only", async () => {
     const r = await (await buy({ email: "Boss@Acme.com" })).json() as any;
     expect(sent.filter((m) => !m.to.includes(OWNER_NOTIFY_EMAIL))).toHaveLength(1); // the buyer's mail; the owner gets a separate short note (E9)
     const ownerNote = sent.filter((m) => m.to.includes(OWNER_NOTIFY_EMAIL)); expect(ownerNote).toHaveLength(1); expect(ownerNote[0].text).not.toContain(r.result.organizerKey);
-    expect(sent[0]).toMatchObject({ from: "Corporate Tambola <hello@corporatetambola.com>", to: ["boss@acme.com"], reply_to: "help@veridian-aios.com", headers: { "Auto-Submitted": "auto-generated" } });
+    expect(sent[0]).toMatchObject({ from: '"Corporate Housie (Tambola)" <hello@corporatetambola.com>', to: ["boss@acme.com"], reply_to: "help@veridian-aios.com", headers: { "Auto-Submitted": "auto-generated" } });
     expect(sent[0].auth).toBe("Bearer re_test_dummy");
+    expect(sent[0].html).toContain("१३९"); expect(sent[0].html).toContain('translate="no"'); // the static mark is in every mail (final owner ruling, 2 Dec 2026)
     expect(sent[0].text).toContain(r.result.organizerKey);
     expect(sent[0].text).toContain("INVOICE");
   });
@@ -478,7 +485,7 @@ describe("Payment Testing page (Rs 1 / US$ 1, buys nothing)", () => {
     const frag = await call("GET", `${v.invoiceUrl}.fragment`); expect(frag.status).toBe(200);
     const fh = await frag.text(); expect(fh).toContain("<style>"); expect(fh).toContain("payment test"); expect(fh).not.toContain("<html"); expect(fh).not.toContain("<!doctype");
     const pdf = await call("GET", `${v.invoiceUrl}.pdf`); expect(pdf.status).toBe(200); expect(pdf.headers.get("content-type")).toBe("application/pdf"); expect(pdf.headers.get("content-disposition")).toContain(v.invoiceNumber);
-    const bytes = new Uint8Array(await pdf.arrayBuffer()); expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-"); expect(bytes.length).toBeGreaterThan(900); { const t = Buffer.from(bytes).toString("latin1"); expect(t).toContain("/Subtype /Image"); expect(t).toContain("e23e57"); } // 1.6.8: the invoice PDF carries the Corporate Tambola badge (red #E23E57), not text alone
+    const bytes = new Uint8Array(await pdf.arrayBuffer()); expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-"); expect(bytes.length).toBeGreaterThan(900); { const t = Buffer.from(bytes).toString("latin1"); expect(t).toContain("/Subtype /Image"); expect(t).toContain("e23e57"); } // 1.6.8: the invoice PDF carries the Corporate Housie (Tambola) badge (red #E23E57), not text alone
     expect((await call("POST", `${v.invoiceUrl}/email`, { to: "nope" })).status).toBe(400);
     for (let i = 0; i < 5; i++) expect((await call("POST", `${v.invoiceUrl}/email`, { to: "friend@acme.in" })).status).toBe(200);
     expect((await call("POST", `${v.invoiceUrl}/email`, { to: "friend@acme.in" })).status).toBe(429);

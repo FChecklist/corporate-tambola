@@ -1,4 +1,4 @@
-/* Corporate Tambola – confirmation page for things your AI drafted: /confirm/<draftId>#<code>
+/* Corporate Housie (Tambola) – confirmation page for things your AI drafted: /confirm/<draftId>#<code>
  * The confirm code lives in the URL fragment. It is only ever sent in the JSON body of the two API calls below. */
 (function () {
   "use strict";
@@ -9,10 +9,10 @@
   let draft = null, timer = null, signedEmail = "";
 
   const WORDS = {
-    start_engagement: "Start the engagement", end_engagement: "End the engagement", remove_people: "Remove people",
+    start_engagement: "Start the game", end_engagement: "End the game", remove_people: "Remove people",
     erase_details: "Delete saved details", erase_people: "Delete saved details", raise_limit: "Raise the participant limit",
   };
-  const tool = (t) => WORDS[t] || String(t || "An action").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()).replace(/\bgames?\b/gi, "engagement").replace(/\bplayers?\b/gi, "participant").replace(/\bprizes?\b/gi, "reward").replace(/\badmin\b/gi, "organizer");
+  const tool = (t) => WORDS[t] || String(t || "An action").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()).replace(/\bplayers?\b/gi, "participant").replace(/\bprizes?\b/gi, "reward").replace(/\badmin\b/gi, "organizer");
   const paramLine = (p) => {
     if (!p || typeof p !== "object") return "";
     return Object.keys(p).filter((k) => !/token|secret/i.test(k)).map((k) => {
@@ -42,12 +42,12 @@
     if (status === 404) return data.error || "This request was not found for your account. Make sure you are signed in with the same e-mail you gave your AI.";
     return data.error || "Something went wrong. Please try again.";
   };
-  const title = (status, data) => /already/i.test(data.error || "") ? "Already confirmed" : status === 410 ? "This request is no longer open" : status === 409 ? "This link does not match" : status === 404 ? "Not your request" : "We could not open this";
+  const title = (status, data) => /already/i.test(data.error || "") ? "Already confirmed" : status === 410 ? "This request is no longer open" : status === 409 ? "This link does not match" : status === 404 ? "Not your request" : "This could not be opened";
   const problem = (title, msg) => view(card(`<div class="res no">${ic("alert")}</div><h1 class="center" style="font-size:22px">${esc(title)}</h1><p class="muted center">${esc(msg)}</p>`));
 
   // ---------- sign in ----------
   function signIn(msg) {
-    view(card(`<div class="eyebrow">Organizer sign in</div><h1>Sign in to confirm</h1><p class="muted small">Your AI cannot do this without you. Sign in with the e-mail you used for your account. We email you a 6-digit code: no password.</p>
+    view(card(`<div class="eyebrow">Organizer sign in</div><h1>Sign in to confirm</h1><p class="muted small">Your AI cannot do this without you. Sign in with the e-mail you used for your account. A 6-digit code is e-mailed to you: no password.</p>
       ${msg ? `<div class="err" role="alert">${ic("alert")}<span>${esc(msg)}</span></div>` : ""}
       <form id="lgForm" novalidate><label class="lb" for="lMail">Your e-mail</label><input class="inp" id="lMail" type="email" autocomplete="email" placeholder="your e-mail" value="${esc(signedEmail)}"><div id="fErr"></div>
       <button class="btn block" style="margin-top:14px" type="submit" id="lgGo">Email me a code ${ic("arrow")}</button></form>`));
@@ -62,9 +62,9 @@
     const i = $("lMail"); if (i) i.focus();
   }
   function codeView(email, devCode) {
-    view(card(`<div class="sheethead"><div class="eyebrow">Check your inbox</div><span class="sbrand" role="img" aria-label="Corporate Tambola"><span class="mark"><img src="/logo-mark.svg?v=2" alt="" width="26" height="26"></span><span class="word">Corporate Tambola<i>.</i></span></span></div>
+    view(card(`<div class="sheethead"><div class="eyebrow">Check your inbox</div><span class="sbrand" role="img" aria-label="Corporate Housie (Tambola)"><span class="mark"><img src="/logo-mark.svg?v=2" alt="" width="26" height="26"></span><span class="word">Corporate Housie (Tambola)<i>.</i></span></span></div>
       <h1 id="cdTitle">Check your email</h1>
-      <p class="sheetbody">We emailed <b class="sendto">${esc(email)}</b>. Option 1: type the 6-digit number from the e-mail here. Option 2: tap <b>Sign me in</b> in the e-mail (then come back to this page). It works for 10 minutes. Check spam too.</p>
+      <p class="sheetbody">A code was e-mailed to <b class="sendto">${esc(email)}</b>. Option 1: type the 6-digit number from the e-mail here. Option 2: tap <b>Sign me in</b> in the e-mail (then come back to this page). It works for 10 minutes. Check spam too.</p>
       ${devCode ? `<div class="note info devcode" role="note"><span>Local test mode: your passcode is <b>${esc(devCode)}</b></span><button type="button" class="btn sm" id="useCode">Use this passcode</button></div>` : ""}
       <form id="cdForm" novalidate><label class="lb" for="lCode">6-digit passcode</label><input class="inp mono codein" id="lCode" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-describedby="fErr cdHelp" autocapitalize="off" spellcheck="false"><div id="fErr" role="alert"></div>
       <button class="btn block big" style="margin-top:14px" type="submit" id="cdGo">Sign in</button></form>
@@ -127,7 +127,7 @@
       try {
         const p = ctl.params || {}, mins = Number(p.minutes || 0);
         signed = await window.TBControl.sign(p.code, { token: "" }, p.action, { pauseForRounds: p.action === "pause" && mins ? mins * 20 : undefined, addRounds: p.action === "extend" ? mins * 20 : undefined });
-      } catch (e) { b.disabled = false; return setErr("Open this link in the browser where you set up this engagement: that is where your signing key is kept."); }
+      } catch (e) { b.disabled = false; return setErr("Open this link in the browser where you set up this game: that is where your signing key is kept."); }
     }
     const { status, data } = await call(`/api/ai/drafts/${encodeURIComponent(id)}/confirm`, { code, signed });
     if (status === 401) { TB.setOrgToken(null); return signIn("Please sign in again to finish."); }

@@ -122,7 +122,7 @@ describe('console steps 1 and 2: told what is wrong, and how to put it right', (
     const pw = spy();
     const p = await consolePage(o, 'IP-PAID', { hook: pw.hook }); await p.waitFor((x) => x.includes('Your game at a glance')); openStep(p, 2);
     expect(p.text()).toContain('Your payment covers up to 100 people. For more people, make a new game like this one in step 7.');
-    p.click(ck('cap', '250')); p.click(`[data-save='2']`);
+    p.click(ck('cap', '500')); p.click(`[data-save='2']`);
     await p.waitFor((x) => x.includes('Your payment covers up to 100 people. Choose 100 or fewer'));
     expect(pw.patches.length).toBe(0); // nothing was sent
     await idle(p);
@@ -130,7 +130,7 @@ describe('console steps 1 and 2: told what is wrong, and how to put it right', (
     expect(pw.patches.length).toBe(1); expect('demo' in pw.patches[0]).toBe(false); // a bought size is never turned into a free game by a tap
     await make(o, 'IP-FREE', { cap: 10, demo: true }); await publish(o, 'IP-FREE');
     const d = await consolePage(o, 'IP-FREE'); await d.waitFor((x) => x.includes('Your game at a glance')); openStep(d, 2);
-    expect(d.text()).toContain('This game is free for up to 10 people. To invite more, choose a bigger size in step 8 and pay');
+    expect(d.text()).toContain('Free up to 10 people. To invite more, choose a bigger size in step 8 and pay');
   });
 
   test('saving step 1 does not carry the unsaved who-calls-the-numbers choice of step 2, and does not lose it either', async () => {

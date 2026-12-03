@@ -56,12 +56,12 @@ describe("brand strip on the ticket page", () => {
     const calls: Call[] = []; const p = await phoneAt(o, "/z?e=PG-BR1", calls);
     await p.waitFor((x) => /Join the game/.test(x));
     const strip = () => p.win.document.querySelector(".zbrand") as any;
-    expect(strip().textContent).toContain("Acme Foods"); expect(p.text()).toMatch(/Powered by Corporate Tambola/); // on the join screen too
+    expect(strip().textContent).toContain("Acme Foods"); expect(p.text()).toMatch(/Powered by Corporate Housie \(Tambola\)/); // on the join screen too
     await typeJoin(p, "9822222222"); await p.waitFor((x) => SEEN.test(x));
     const s = strip(); expect(s.textContent.trim()).toBe("Acme Foods");
     expect(s.style.background).toMatch(/#b3261e|rgb\(179, ?38, ?30\)/i); expect(s.style.color).toMatch(/#fff|rgb\(255, ?255, ?255\)/i); // dark red: white text
     expect(s.querySelector("img").getAttribute("src")).toBe(PNG);
-    expect(p.win.document.querySelector(".zpow").textContent).toBe("Powered by Corporate Tambola");
+    expect(p.win.document.querySelector(".zpow").textContent).toBe("Powered by Corporate Housie (Tambola)");
     expect(calls.every((c) => c.u.startsWith("/"))).toBe(true); // every request went to our own server
     expect(p.errors).toEqual([]);
   });
@@ -70,10 +70,10 @@ describe("brand strip on the ticket page", () => {
     const p = await phoneAt(o, "/z?e=PG-BR2"); await typeJoin(p, "9822222223"); await p.waitFor((x) => SEEN.test(x));
     const s = p.win.document.querySelector(".zbrand") as any; expect(s.style.color).toMatch(/#111111|rgb\(17, ?17, ?17\)/i); expect(!!s.querySelector("img")).toBe(false);
   });
-  test("no brand set: the ticket carries CORPORATE TAMBOLA in writing, no 'Powered by' line, nothing breaks", async () => {
+  test("no brand set: the ticket carries CORPORATE HOUSIE (TAMBOLA) in writing, no 'Powered by' line, nothing breaks", async () => {
     const o = await organizer(); await published(o, "PG-BR3");
     const p = await phoneAt(o, "/z?e=PG-BR3"); await typeJoin(p, "9822222224"); await p.waitFor((x) => SEEN.test(x));
-    const d = p.win.document.querySelector(".zbrand") as any; expect(d.textContent.trim()).toBe("CORPORATE TAMBOLA"); expect(d.querySelector("img")).toBeNull(); expect(p.text()).not.toMatch(/Powered by/); expect(p.errors).toEqual([]); // no brand set: our own name in writing, no second 'Powered by' line
+    const d = p.win.document.querySelector(".zbrand") as any; expect(d.textContent.trim()).toBe("CORPORATE HOUSIE (TAMBOLA)"); expect(d.querySelector("img")).toBeNull(); expect(p.text()).not.toMatch(/Powered by/); expect(p.errors).toEqual([]); // no brand set: our own name in writing, no second 'Powered by' line
   });
   test("a hostile brand is shown as plain text: no markup from the name, an outside logo address is dropped, a bad colour falls back", async () => {
     const o = await organizer(); await published(o, "PG-BR4");
@@ -183,7 +183,7 @@ describe("My invites on the guest's phone", () => {
     // it really reached the server's list for this guest
     const l = await o.json(await o.api("GET", "/api/z/PG-MI1/people", undefined, o.token)); expect(l.people.some((x: any) => x.name === "Kiran")).toBe(true);
     p.click("[data-mirm]"); await p.waitFor((x) => /Yes, remove/.test(x)); p.click("[data-miyes]");
-    await p.waitFor((x) => /Removed\. Your place is free again/.test(x), 20_000);
+    await p.waitFor((x) => /Removed\. Your place is open again/.test(x), 20_000);
     const l2 = await o.json(await o.api("GET", "/api/z/PG-MI1/people", undefined, o.token)); expect(l2.people.find((x: any) => x.name === "Kiran").status).toBe("removed");
     expect(p.errors).toEqual([]);
   });
@@ -203,7 +203,7 @@ describe("See what guests see (ticket preview)", () => {
     const o = await organizer(); const calls: Call[] = [];
     const p = await prev(o, "#w=ticket&n=Acme%20Foods&c=%231B7F5C&p=Voucher%205000|Gift%20hamper&b=A%20word%20from%20our%20CEO&l=Smart%20watch", calls);
     const t = await p.waitFor((x) => /PREVIEW/.test(x));
-    expect(t).toMatch(/PREVIEW\. This is a sample ticket, not a real one\. Nothing is saved/); expect(p.win.document.querySelector(".zbrand").textContent).toContain("Acme Foods"); expect(t).toMatch(/Powered by Corporate Tambola/);
+    expect(t).toMatch(/PREVIEW\. This is a sample ticket, not a real one\. Nothing is saved/); expect(p.win.document.querySelector(".zbrand").textContent).toContain("Acme Foods"); expect(t).toMatch(/Powered by Corporate Housie \(Tambola\)/);
     expect(t).toMatch(/Voucher 5000/); expect(t).toMatch(/Gift hamper/); expect(t).toMatch(/A word from our CEO/); expect(t).toMatch(/Lucky draw/); expect(t).toMatch(/Smart watch/);
     expect(p.win.document.querySelectorAll(".zticket div").length).toBe(27);
     expect(calls.filter((c) => c.m !== "GET")).toEqual([]); expect(calls.length).toBe(0); expect(p.errors).toEqual([]);
@@ -214,7 +214,7 @@ describe("See what guests see (ticket preview)", () => {
     await p.waitFor((x) => /Voucher 5000/.test(x)); expect(p.win.document.querySelector(".zbrand").textContent).toContain("Acme Foods"); expect(p.text()).toMatch(/Full house/);
     expect(calls.filter((c) => c.m !== "GET")).toEqual([]); expect(calls.some((c) => /\/api\/z\/PG-PV1\/info$/.test(c.u))).toBe(true);
     await published(o, "PG-PV2"); const q = await prev(o, "#w=ticket&e=PG-PV2", [], { "ctz-org": o.token });
-    await q.waitFor((x) => /No company name or logo is set yet/.test(x)); expect((q.win.document.querySelector(".zbrand") as any).textContent).toBe("CORPORATE TAMBOLA"); expect(q.text()).toMatch(/PREVIEW/);
+    await q.waitFor((x) => /No company name or logo is set yet/.test(x)); expect((q.win.document.querySelector(".zbrand") as any).textContent).toBe("CORPORATE HOUSIE (TAMBOLA)"); expect(q.text()).toMatch(/PREVIEW/);
   });
   test("the older break test still works beside it", async () => {
     const o = await organizer(); const p = await prev(o, "#w=break&k=speech&t=Hello"); await p.waitFor((x) => /A short break/.test(x)); expect(p.text()).toMatch(/Test only/);

@@ -92,7 +92,7 @@ describe("console steps 5 and 6: idiot-proof", () => {
     const p = await consolePage(o, "IP-GT"); openStep(p, 6); await p.waitFor((x) => /Change of phone/.test(x));
     setField(p, "#pdph", "98555 55555"); p.click("#pdsee");
     await p.waitFor((x) => /Ticket \d+/.test(x));
-    const note = p.$("#gtnote") as any; expect(note.textContent).toMatch(/We hold only their name and number/);
+    const note = p.$("#gtnote") as any; expect(note.textContent).toMatch(/Only their name and number are held/);
     expect(!!(p.$("#pdsee").compareDocumentPosition(note) & 4)).toBe(true); expect(p.$("#zcnote")).toBeNull(); // it follows the buttons; nothing was written at the top of the page
     expect((p.$("#pdph") as any).value).toBe("98555 55555");
     expect((await o.api("POST", "/api/z/IP-GT/join", { phone: "9855555555", name: "Guest Kumar", device: "2".repeat(32) })).status).toBe(423);
@@ -111,7 +111,7 @@ describe("console steps 5 and 6: idiot-proof", () => {
     setField(p, "#cohostlabel", "Ravi One"); setField(p, "#cohostphone", "98111 00012"); p.click("#cohostadd");
     await p.waitFor((x) => /Your Co-hosts: 1 \(no limit\)/.test(x));
     const a = p.$("a[data-hostwa]") as any, href = decodeURIComponent(a.getAttribute("href"));
-    expect(a.getAttribute("href").startsWith("https://wa.me/919811100012?text=")).toBe(true); expect(href).toMatch(/you are a Co-host for Corporate Tambola/); expect(href).toMatch(/#cohost=ctc_[0-9a-f]{48}/);
+    expect(a.getAttribute("href").startsWith("https://wa.me/919811100012?text=")).toBe(true); expect(href).toMatch(/you are a Co-host for Corporate Housie \(Tambola\)/); expect(href).toMatch(/#cohost=ctc_[0-9a-f]{48}/);
     expect((p.$("#cohostadd") as any).closest(".zc-inline").nextElementSibling.textContent).toMatch(/Co-host added\. Send their link on WhatsApp/);
     expect(p.errors).toEqual([]);
   });

@@ -1,7 +1,8 @@
 /**
+ * This table (packs 100 to 10,000; owner ruling 3 Dec 2026) is the ONLY price source: the three cups and the size list on the pricing page, the pay screen and the server all read these same amounts.
  * Packs are sold as "Up to N participants" (glossary). [participants, INR price the customer pays, USD price].
- * Owner decision 2026-10-09: the seller is not registered for GST, so NO GST is charged. The INR price is the old GST-inclusive price rounded to the nearest number ending in 99
- * (for example 1999 + 18% = 2358.82 -> 2399). GST_ON is the one switch: when the seller registers, set it to true and GST (18%) is added ON TOP of these prices (review the prices first).
+ * Owner decision 2026-10-09: the seller is not registered for GST, so NO GST is charged.
+ * GST_ON is the one switch: when the seller registers, set it to true and GST (18%) is added ON TOP of these prices (review the prices first).
  */
 export const PACKS: ReadonlyArray<readonly [number, number, number]> = [
   [100, 2399, 34], [250, 3499, 51], [500, 4699, 67], [750, 5899, 84], [1000, 7099, 101], [2500, 11799, 169], [5000, 17699, 253], [10000, 29499, 421],

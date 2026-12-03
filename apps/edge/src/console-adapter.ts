@@ -1,4 +1,4 @@
-// Corporate Tambola's side of the master console bridge: the only game-specific file. The bridge itself (console-bridge/, copied from the console repo) never reads Bingo's tables;
+// Corporate Housie (Tambola)'s side of the master console bridge: the only game-specific file. The bridge itself (console-bridge/, copied from the console repo) never reads Bingo's tables;
 // everything it needs goes through this adapter. Dark by default: with no CONSOLE_PUBKEYS the bridge answers nothing (the game's ordinary 404).
 import type { Env } from "./worker";
 import type { Adapter, KeyAuth, RoleRow } from "./console-bridge/bridge";
@@ -53,7 +53,7 @@ export function statusOf(r: { cancelled_ms: number | null; end_ms: number | null
 export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
   const db = (env: Env) => env.DB as unknown as BridgeD1;
   const ad: Adapter<Env> = {
-    game: "tambola", gameName: "Corporate Tambola", gameVersion: String((RELEASES as Array<{ version: string }>)[0]?.version ?? "0.0.0"),
+    game: "tambola", gameName: "Corporate Housie (Tambola)", gameVersion: String((RELEASES as Array<{ version: string }>)[0]?.version ?? "0.0.0"),
     nowMs: () => clock,
     origin: (env) => ((env as PayEnv).PUBLIC_ORIGIN || BRAND.defaultOrigin).replace(/\/$/, ""), // what every console assertion must be addressed to
     pubkeys: (env) => (env as any).CONSOLE_PUBKEYS,
@@ -156,7 +156,7 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
     sendRoleInvite: async (env, m) => {
       const console_ = ((env as any).CONSOLE_ORIGIN as string | undefined) || "https://console.corporatetambola.com";
       const role = m.role === "host" ? "Host" : "Co-host";
-      const text = `You have been invited to be a ${role} of the Corporate Tambola game "${m.gameName}".\n\nTo accept: open ${console_} , sign in with THIS e-mail address (a code is sent to it), and press Accept under "Needs your attention".\n\nIf this was not meant for you, ignore this e-mail: nothing happens until you accept.`;
+      const text = `You have been invited to be a ${role} of the Corporate Housie (Tambola) game "${m.gameName}".\n\nTo accept: open ${console_} , sign in with THIS e-mail address (a code is sent to it), and press Accept under "Needs your attention".\n\nIf this was not meant for you, ignore this e-mail: nothing happens until you accept.`;
       await sendMail(env as PayEnv, env.DB, m.to, `You are invited as ${role}: ${m.gameName}`, text, clock);
     },
     // ---- the pay step (console drives; docs/PAY_STEP.md in the console repo). Tambola holds NO wallet and takes NO money here: Moneypenny charged the credits, the console says "paid", this game unlocks the game. ----

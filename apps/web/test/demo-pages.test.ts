@@ -43,28 +43,28 @@ describe("the Rs 0 game for up to 10 people is a real game: nothing marks it as 
     const o = await organizer(); await make(o, "UI-DEMO"); await publish(o, "UI-DEMO");
     const p = await consolePage(o, "UI-DEMO");
     const t = await p.waitFor((x) => /Your game at a glance/.test(x));
-    expect(p.$("#demopill")).toBeNull(); expect(p.$("#paypill")!.textContent).toMatch(/Rs 0/); expect(p.$("#paypill")!.className).toMatch(/zc-pill-paid/);
+    expect(p.$("#demopill")).toBeNull(); expect(p.$("#paypill")!.textContent).toMatch(/Free up to 10 people/); expect(p.$("#paypill")!.className).toMatch(/zc-pill-paid/);
     expect(t).not.toMatch(/DEMO GAME|Payment pending|payment is pending|Pay now/); expect(p.$("#paynote")).toBeNull();
-    openStep(p, 2); await p.waitFor((x) => /Demo game · 10 people · Rs 0/.test(x));
-    expect(p.$('[data-ck="demo"]')).toBeNull(); expect(p.$('[data-ck="cap"]')!.getAttribute("data-v")).toBe("10"); expect(p.$('[data-ck="cap"][data-v="250"]')).toBeTruthy();
+    openStep(p, 2); await p.waitFor((x) => /Demo game · Free up to 10 people/.test(x));
+    expect(p.$('[data-ck="demo"]')).toBeNull(); expect(p.$('[data-ck="cap"]')!.getAttribute("data-v")).toBe("10"); expect(p.$('[data-ck="cap"][data-v="500"]')).toBeTruthy();
     openStep(p, 7); expect(await p.waitFor((x) => /Published/.test(x))).toMatch(/Nothing to pay/);
     openStep(p, 8); const t8 = await p.waitFor((x) => /Need more than 10 people/.test(x));
-    expect(t8).toMatch(/Rs 0 · up to 10 people/); expect(t8).not.toMatch(/DEMO GAME/); expect(t8).toMatch(/Up to 100 people · Rs 2,399\.00/); expect(t8).toMatch(/Up to 250 people/);
+    expect(t8).toMatch(/Free up to 10 people/); expect(t8).not.toMatch(/DEMO GAME/); expect(t8).toMatch(/Up to 100 people · ₹2,399.00/); expect(t8).toMatch(/Up to 500 people/);
     expect((p.$("#makerealgo") as any).getAttribute("href")).toBe("/pay.html?e=UI-DEMO&pack=100"); expect(p.$("#pricerow")).toBeNull(); expect(p.$("#copypaylink")).toBeNull();
-    p.click('[data-realpack="250"]'); await p.waitFor((x) => /Choose 250 people and pay/.test(x));
-    expect((p.$("#makerealgo") as any).getAttribute("href")).toBe("/pay.html?e=UI-DEMO&pack=250");
+    p.click('[data-realpack="500"]'); await p.waitFor((x) => /Choose 500 people and pay/.test(x));
+    expect((p.$("#makerealgo") as any).getAttribute("href")).toBe("/pay.html?e=UI-DEMO&pack=500");
     expect(p.errors).toEqual([]);
   });
   test("a draft for 6 people: step 7 says it costs Rs 0; typing 12 turns it into an ordinary game that is paid for later", async () => {
     const o = await organizer(); await make(o, "UI-DEMOD", { cap: 6 });
     const p = await consolePage(o, "UI-DEMOD");
     await p.waitFor((x) => /Your game at a glance/.test(x));
-    openStep(p, 2); await p.waitFor((x) => /Demo game · 10 people · Rs 0/.test(x));
-    expect(p.text()).toMatch(/A game for 10 people or fewer is Rs 0/); expect(p.$('[data-ck="cap"][data-v="100"]')).toBeTruthy();
-    openStep(p, 7); expect(await p.waitFor((x) => /Publish \(free\)/.test(x))).toMatch(/costs Rs 0/);
-    openStep(p, 2); await p.waitFor((x) => /Demo game · 10 people · Rs 0/.test(x));
+    openStep(p, 2); await p.waitFor((x) => /Demo game · Free up to 10 people/.test(x));
+    expect(p.text()).toMatch(/Invited guests count too. Free up to 10 people/); expect(p.$('[data-ck="cap"][data-v="100"]')).toBeTruthy();
+    openStep(p, 7); expect(await p.waitFor((x) => /Publish/.test(x))).toMatch(/Free up to 10 people/);
+    openStep(p, 2); await p.waitFor((x) => /Demo game · Free up to 10 people/.test(x));
     const cap = p.$("#f-cap") as any; cap.value = "12"; cap.dispatchEvent(new p.win.Event("input", { bubbles: true }));
-    await p.waitFor(() => !/A game for 10 people or fewer is Rs 0/.test(p.text()));
+    await p.waitFor(() => !/Invited guests count too. Free up to 10 people/.test(p.text()));
     p.click('#sec2 [data-save="2"]'); await p.waitFor((x) => /Saved/.test(x));
     expect(row(o, "UI-DEMOD").cap).toBe(12);
     expect(p.errors).toEqual([]);
@@ -99,10 +99,10 @@ describe("the pay page makes a demo a real game", () => {
   const payPage = (o: O, eid: string, pack?: number) => page(o, `/pay?e=${eid}${pack ? "&pack=" + pack : ""}`, "pay.html", ["common.js", "payfields.js", "paykit.js", "pay.js"], { "ctz-org": o.token, "ctz-email": "boss@acme.com", "ctz-phone": "98765 43210", "ctz-paydraft-pay": JSON.stringify({ pick: "IN" }) }); // India already chosen in this tab: the price shows
   test("the pack from the console is chosen; another pack can be picked; paying clears the demo and raises the size; the page then says it is paid", async () => {
     const o = await organizer({ TEST_MODE: "1" }); await make(o, "UI-DEMOP"); await publish(o, "UI-DEMOP");
-    const p = await payPage(o, "UI-DEMOP", 250);
+    const p = await payPage(o, "UI-DEMOP", 1000);
     const t = await p.waitFor((x) => /Make this a real game/.test(x));
-    expect(t).toMatch(/free demo game for up to 10 people/); expect(t).not.toMatch(/already paid and published|Payment pending/);
-    expect(p.$('[data-pack="250"]')!.getAttribute("aria-pressed")).toBe("true"); expect(t).toMatch(/Up to 250/); expect(t).toMatch(/3,499/);
+    expect(t).toMatch(/demo game for up to 10 people \(Free up to 10 people\)/); expect(t).not.toMatch(/already paid and published|Payment pending/);
+    expect(p.$('[data-pack="1000"]')!.getAttribute("aria-pressed")).toBe("true"); expect(t).toMatch(/Up to 1,000/); expect(t).toMatch(/7,099/);
     p.click('[data-pack="500"]'); await p.waitFor((x) => /Pay ₹4,699 securely/.test(x));
     expect(p.$('[data-pack="500"]')!.getAttribute("aria-pressed")).toBe("true"); expect(p.text()).toMatch(/Up to 500/);
     p.click("#paygo"); // nothing about the payer is asked before paying: Razorpay asks for the mobile and the e-mail
@@ -130,6 +130,6 @@ describe("the website's way in: Start a free demo game", () => {
     await p.waitFor((x) => /Up to 10, 1 ticket/.test(x), 15000); // the summary comes with the game screen, a moment after the "draft is saved" note
     const p2 = await page(o, "/zc", "zc.html", ZC_SCRIPTS, { "ctz-org": o.token, "ctz-aimsg": o.aiMessage, "ctz-email": "boss@acme.com" });
     await p2.waitFor((x) => /Create a new game/.test(x), 15000);
-    expect(p2.$("#mk")).toBeTruthy(); expect(p2.$("#mkdemo")).toBeNull(); expect(p2.text()).toMatch(/Up to 10 people is a free demo game/);
+    expect(p2.$("#mk")).toBeTruthy(); expect(p2.$("#mkdemo")).toBeNull(); expect(p2.text()).toMatch(/Up to 10 people is a demo game \(Free up to 10 people\)/);
   });
 });

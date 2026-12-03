@@ -94,7 +94,7 @@ async function insertGameKey(c: V2Ctx, eid: string, kind: "gm" | "ga" | "lh", la
 export async function keysRoute(c: V2Ctx, eid: string, rest: string): Promise<Response> {
   const { a, req, env, now, json } = c;
   const e: any = await env.DB.prepare("SELECT id, org, cancelled_ms FROM engagement WHERE id=?").bind(eid).first();
-  if (!e) return json({ error: "No such engagement." }, 404);
+  if (!e) return json({ error: "No such game." }, 404);
   const account = a.kind === "master" && !a.scopeEid && a.org === e.org;
   const own = a.kind === "master" && a.scopeEid === eid && a.org === e.org;
   if (!account && !own) return json({ error: "Only the organizer's own key can make or retire game keys.", code: "not-allowed" }, 403);

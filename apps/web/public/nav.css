@@ -1,4 +1,4 @@
-/* The one top menu (1.6.8): the Corporate Tambola badge and name on the left, six items on the right, the same on the landing page and every information page. */
+/* The one top menu (1.6.8): the Corporate Housie (Tambola) badge and name on the left, six items on the right, the same on the landing page and every information page. */
 .ct-top,.lp-bar.ct-lp{background:linear-gradient(180deg,var(--wine2,#7A1C33),var(--wine,#5A1426));border-bottom:3px solid var(--gold,#E0B872);color:#fff;position:relative}
 html[data-theme] .ct-top{background:linear-gradient(180deg,var(--wine2,#7A1C33),var(--wine,#5A1426))}
 .ct-nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;padding:10px 0;font-family:var(--sans,Inter,system-ui,sans-serif)}

@@ -1,4 +1,4 @@
-/* Corporate Tambola big screen: shows the engagement to a room on a projector or TV. No sign-in and no personal data: it only reads the public
+/* Corporate Housie (Tambola) big screen: shows the engagement to a room on a projector or TV. No sign-in and no personal data: it only reads the public
    numbers (the same ones every phone uses) and the public count of winners. It never joins the engagement. */
 (function () {
   const ZG = window.ZG;
@@ -80,9 +80,9 @@
     const allDone = !(S.cfg && S.cfg.keepCalling) && psAll.length > 0 && psAll.every((p) => p.claimed) && (S.round || 1) >= ((S.cfg && S.cfg.rounds) || 1) && log.length > 0;
     // the numbers stop at the last completion plus the one call whose claim window closes it (the phones stop at the same count)
     if (allDone) { const lastIdx = Math.max(0, ...(S.results || []).filter((r) => (r.round || 1) === (S.round || 1) && Number.isInteger(r.idx)).map((r) => r.idx + 2)); if (lastIdx > 0 && lastIdx < log.length) log = log.slice(0, lastIdx); }
-    if (S.dns) return ($app.innerHTML = `<div class="top"><div class="brand">Corporate Tambola</div></div><div class="big"><h1>This game did not start</h1><p>This game did not start. Your details have been auto-deleted.</p></div><div class="foot">${esc(location.host)}/z?e=${esc(EID)}</div>`); // nobody paid; the time and 20 hours went by
-    if (S.cancelled) return ($app.innerHTML = `<div class="top"><div class="brand">Corporate Tambola</div></div><div class="big"><h1>This game was cancelled</h1><p>This game was cancelled by the organizer.</p></div><div class="foot">${esc(location.host)}/z?e=${esc(EID)}</div>`);
-    if (S.locked) return ($app.innerHTML = `<div class="top"><div class="brand">Corporate Tambola</div></div><div class="big"><h1>Waiting for the Organizer or Host</h1><p>Waiting for the Organizer or Host to start the game.</p></div><div class="foot">${esc(location.host)}/z?e=${esc(EID)}</div>`);
+    if (S.dns) return ($app.innerHTML = `<div class="top"><div class="brand">Corporate Housie (Tambola)</div></div><div class="big"><h1>This game did not start</h1><p>This game did not start. Your details have been auto-deleted.</p></div><div class="foot">${esc(location.host)}/z?e=${esc(EID)}</div>`); // nobody paid; the time and 20 hours went by
+    if (S.cancelled) return ($app.innerHTML = `<div class="top"><div class="brand">Corporate Housie (Tambola)</div></div><div class="big"><h1>This game was cancelled</h1><p>This game was cancelled by the organizer.</p></div><div class="foot">${esc(location.host)}/z?e=${esc(EID)}</div>`);
+    if (S.locked) return ($app.innerHTML = `<div class="top"><div class="brand">Corporate Housie (Tambola)</div></div><div class="big"><h1>Waiting for the Organizer or Host</h1><p>Waiting for the Organizer or Host to start the game.</p></div><div class="foot">${esc(location.host)}/z?e=${esc(EID)}</div>`);
     const paused = S.st && S.now !== null && S.st.intervals.some((i) => S.now >= i.start && S.now < i.end);
     // host mode: the Host has not pressed for the next number yet (or the last press has reached the screen): nothing counts down
     const hostWait = cfg.callMode === "host" && !paused && S.now !== null && (!S.st || !S.st.nextRounds.length || (S.st.nextRounds[S.st.nextRounds.length - 1] <= S.now && log.length >= S.st.nextRounds.length - 90 * (S.round - 1)));
@@ -90,7 +90,7 @@
     const lostBar = lost ? `<div class="lostbar" role="alert">Connection lost. The numbers on this screen may be late. Reconnecting…</div>` : "";
     const annBar = S.ann ? `<div class="annbar" role="alert">${esc(S.ann.text)}</div>` : "";
     const bd = info.brand && typeof info.brand === "object" ? info.brand : null, bLogo = bd && typeof bd.logo === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(bd.logo) ? bd.logo : ""; // the organizer's own logo and name, or ours in writing
-    const head = `${lostBar}${annBar}<div class="top"><div class="brand">${bLogo ? `<img class="blogo" alt="" src="${esc(bLogo)}">` : ""}${esc(bd && bd.name ? bd.name : "Corporate Tambola")}</div><div class="meta" id="calledmeta">${cfg.rounds > 1 ? "Round " + S.round + " of " + cfg.rounds + " · " : ""}${esc(ZG.calledLine(log.length))}</div></div>`;
+    const head = `${lostBar}${annBar}<div class="top"><div class="brand">${bLogo ? `<img class="blogo" alt="" src="${esc(bLogo)}">` : ""}${esc(bd && bd.name ? bd.name : "Corporate Housie (Tambola)")}</div><div class="meta" id="calledmeta">${cfg.rounds > 1 ? "Round " + S.round + " of " + cfg.rounds + " · " : ""}${esc(ZG.calledLine(log.length))}</div></div>`;
     const storyState = S.cancelled ? "cancelled" : allDone ? "endedPrizes" : (log.length >= 90 && (S.round || 1) >= (cfg.rounds || 1)) ? "endedAll" : paused ? "paused" : cfg.startMode === "manual" && (!S.st || S.st.goRound == null) ? (S.now !== null && S.now >= info.startRound ? "waitStart" : "waiting") : log.length ? "running" : (secsToStart !== null && secsToStart > 0 && secsToStart <= 300 ? "countdown" : "waiting");
     const pzS = S.st && S.now !== null ? S.st.intervals.find((x) => S.now >= x.start && S.now < x.end) : null, pmS = pzS && S.cf ? (S.cf.messages || []).find((m) => m.action === "pause" && m.atBeaconRound === pzS.start) : null;
     const st0 = ZG.story({ state: storyState, role: "screen", called: log.length, manual: cfg.startMode === "manual", time: ZG.dayTimeIst((1692803367 + (info.startRound - 1) * 3) * 1000), countdown: ZG.mmss(secsToStart || 0), by: pmS && S.cf.by && S.cf.by[pmS.seq - 1] === "Host" ? "a Host" : "the Organizer" });
@@ -104,7 +104,7 @@
     }
     if (!log.length) {
       const sec = secsToStart, joinLine = `<p>Open the link on your phone and get your ticket: <b>${esc(location.host)}/z?e=${esc(EID)}</b></p>`;
-      return ($app.innerHTML = `${head}${storyBar}<div class="big">${sec !== null && sec > 120 ? `<p>The game starts in</p><div class="cd">${hms(sec - 120)}</div>${joinLine}` : sec !== null && sec > 0 ? `<h1>Your game is setting up</h1><p>We are waiting 2 minutes more for everyone to join.</p><div class="cd">${mmss(sec)}</div>${joinLine}` : hostWait ? `<h1>Waiting for the host</h1><p>The host presses for the first number.</p>` : `<h1>Get ready</h1><p>The first number is about to be called…</p>`}</div><div class="foot">Join: ${esc(location.host)}/z?e=${esc(EID)}</div>`);
+      return ($app.innerHTML = `${head}${storyBar}<div class="big">${sec !== null && sec > 120 ? `<p>The game starts in</p><div class="cd">${hms(sec - 120)}</div>${joinLine}` : sec !== null && sec > 0 ? `<h1>Your game is setting up</h1><p>The game waits 2 minutes more for everyone to join.</p><div class="cd">${mmss(sec)}</div>${joinLine}` : hostWait ? `<h1>Waiting for the host</h1><p>The host presses for the first number.</p>` : `<h1>Get ready</h1><p>The first number is about to be called…</p>`}</div><div class="foot">Join: ${esc(location.host)}/z?e=${esc(EID)}</div>`);
     }
     const last = log[log.length - 1];
     const fresh = S.lastNum !== null && S.lastNum !== last; S.lastNum = last;

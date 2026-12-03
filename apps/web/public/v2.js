@@ -1,4 +1,4 @@
-/* Corporate Tambola V2 tools (13 Nov 2026): one small panel on the organizer / Host screen, so nothing of the existing screens had to change.
+/* Corporate Housie (Tambola) V2 tools (13 Nov 2026): one small panel on the organizer / Host screen, so nothing of the existing screens had to change.
    Receipts and payment history, winner certificates, data download, game keys and Host keys, claim review, Host hand-over, and support. Every call uses the signed-in key and the game open on the screen.
    Words go through CTLang.t, so the panel follows the person's own language. Nothing typed here is ever put into the page as HTML. */
 (function () {
@@ -39,7 +39,7 @@
       var show = function (r) {
         var rows = r.receipts || []; if (!rows.length) nodes.push(msg(r.note || T("No payment has been made yet.")));
         rows.forEach(function (x) {
-          var line = [x.invoiceNumber || T("(invoice follows)"), (x.currency === "USD" ? "US$ " : "Rs ") + x.amount, x.status, when(x.paidMs || x.createdMs), x.game ? "(" + (x.gameName || x.game) + ")" : ""].filter(Boolean).join("  ·  ");
+          var line = [x.invoiceNumber || T("(invoice follows)"), (x.currency === "USD" ? "US$ " : "₹") + x.amount, x.status, when(x.paidMs || x.createdMs), x.game ? "(" + (x.gameName || x.game) + ")" : ""].filter(Boolean).join("  ·  ");
           var li = el("div", { style: "padding:6px 0;border-bottom:1px solid #e3e6ee" }, [el("div", { text: line })]);
           if (x.invoiceUrl) li.appendChild(el("a", { href: x.invoiceUrl, target: "_blank", rel: "noopener", style: "margin-right:12px", text: T("Invoice") }));
           if (x.invoicePdfUrl) li.appendChild(el("a", { href: x.invoicePdfUrl, target: "_blank", rel: "noopener", text: "PDF" }));
@@ -69,7 +69,7 @@
       var id = eid(); if (!id) return put([msg(T("Open a game first."), true)]);
       var part = el("select", { style: "min-height:40px;margin:4px 6px 4px 0" }, ["all", "results", "winners", "tickets", "payments"].map(function (p) { return el("option", { value: p, text: p }); }));
       var fmt = el("select", { style: "min-height:40px;margin:4px 6px 4px 0" }, ["json", "csv"].map(function (p) { return el("option", { value: p, text: p }); }));
-      put([msg(T("Download this game's results, winners, tickets and payments. Players' names are included only while the game still holds them (they are deleted within 24 hours after the game).")), part, fmt,
+      put([msg(T("Download this game's results, winners, tickets and payments. Participants' names are included only while the game still holds them (they are deleted within 24 hours after the game).")), part, fmt,
         btn("Download", function () { var p = part.value, f = fmt.value; if (f === "csv" && p === "all") return put([msg(T("A spreadsheet holds one part at a time: choose results, winners, tickets or payments."), true), part, fmt]); api("GET", "/api/z/" + encodeURIComponent(id) + "/v2/export?part=" + p + "&format=" + f, undefined, true).then(function (resp) { return save(resp, "tambola-" + id + "-" + p + "." + f); }, fail); })]);
     },
     keys: function () {
@@ -87,12 +87,12 @@
       var id = eid(); if (!id) return put([msg(T("Open a game first."), true)]);
       var base = "/api/z/" + encodeURIComponent(id) + "/v2/claimreview";
       api("GET", base).then(function (r) {
-        var nodes = [msg(T("A Host can approve or reject a claim with a short reason the player reads. The software still decides the winners; a rejected claim is held back from the prize hand-over."))];
+        var nodes = [msg(T("A Host can approve or reject a claim with a short reason the participant reads. The software still decides the winners; a rejected claim is held back from the prize hand-over."))];
         nodes.push(btn(r.on ? "Switch claim review off" : "Switch claim review on", function () { api("POST", base + "/mode", { on: !r.on }).then(function () { views.claims(); }, fail); }, true));
         (r.claims || []).forEach(function (c) {
           var st = c.review ? (c.review.decision === "reject" ? T("rejected") + ": " + c.review.reason : T("approved")) : T("not reviewed");
           var row = el("div", { style: "padding:6px 0;border-bottom:1px solid #e3e6ee" }, [el("div", { text: T("Ticket") + " " + c.ticket + " · " + c.pattern + " · " + st })]);
-          if (r.on) { row.appendChild(btn("Approve", function () { api("POST", base, { ticket: c.ticket, pattern: c.pattern, round: c.round, decision: "approve" }).then(function () { views.claims(); }, fail); }, true)); row.appendChild(btn("Reject", function () { var why = ask("A short reason the player will read. Please write no name and no number."); if (why === null) return; api("POST", base, { ticket: c.ticket, pattern: c.pattern, round: c.round, decision: "reject", reason: why }).then(function () { views.claims(); }, fail); }, true)); }
+          if (r.on) { row.appendChild(btn("Approve", function () { api("POST", base, { ticket: c.ticket, pattern: c.pattern, round: c.round, decision: "approve" }).then(function () { views.claims(); }, fail); }, true)); row.appendChild(btn("Reject", function () { var why = ask("A short reason the participant will read. Please write no name and no number."); if (why === null) return; api("POST", base, { ticket: c.ticket, pattern: c.pattern, round: c.round, decision: "reject", reason: why }).then(function () { views.claims(); }, fail); }, true)); }
           nodes.push(row);
         });
         put(nodes);
@@ -117,7 +117,7 @@
     support: function () {
       var id = eid();
       api("GET", "/api/v2/support").then(function (r) {
-        var nodes = [msg(T("Tell us what you need. Please do not type players' names or mobile numbers.")), btn("New ticket", function () {
+        var nodes = [msg(T("Tell the team what you need. Please do not type participants' names or mobile numbers.")), btn("New ticket", function () {
           var s = ask("A short subject"); if (s === null) return; var b = ask("What do you need?"); if (b === null) return;
           api("POST", "/api/v2/support", { subject: s, body: b, game: id || undefined }).then(function () { views.support(); }, fail);
         })];

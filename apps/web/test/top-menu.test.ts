@@ -1,11 +1,11 @@
-// RELEASE 1.6.8: the top menu is exactly six items and the Corporate Tambola badge is the logo everywhere. The look (one row on a laptop, a Menu list on a phone) is checked in real Chrome (screenshots in data/ui/housie-header-logo).
+// RELEASE 1.6.8: the top menu is exactly six items and the Corporate Housie (Tambola) badge is the logo everywhere. The look (one row on a laptop, a Menu list on a phone) is checked in real Chrome (screenshots in data/ui/housie-header-logo).
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { readPng, isBadgeRed } from "./png-pixels";
 const PUB = new URL("../public/", import.meta.url);
 const read = (f: string) => readFileSync(new URL(f, PUB), "utf8");
 const bytes = (f: string) => new Uint8Array(readFileSync(new URL(f, PUB)));
-const SIX: [string, string][] = [["How it works", "#how"], ["Free demo game", "/zc?demo=1"], ["Guide", "/organizer-guide.html"], ["Brochure", "/brochure.pdf"], ["Refer & earn", "/partner.html"], ["Log in", "https://console.corporatetambola.com/"]];
+const SIX: [string, string][] = [["How it works", "#how"], ["Free up to 10 people", "https://console.corporatetambola.com/?from=housie&amp;visit=first&amp;demo=tambola"], ["Guide", "/organizer-guide.html"], ["Brochure", "/brochure.pdf"], ["Refer & earn", "/partner.html"], ["Log in", "https://console.corporatetambola.com/"]];
 // the landing page and the 13 information pages that carry the header
 const PAGES = ["index.html", "about.html", "ai-prompt.html", "contact.html", "dpa.html", "legal.html", "legal-position.html", "organizer-guide.html", "partner-terms.html", "pricing.html", "privacy.html", "refund-policy.html", "subprocessors.html", "terms.html"];
 const menu = (h: string) => { const m = /<div class="ct-menu" id="ctMenu"><ul>([\s\S]*?)<\/ul>/.exec(h); return m ? [...m[1]!.matchAll(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((x) => [x[2]!.replace(/&amp;/g, "&"), x[1]!]) : []; };
@@ -13,7 +13,7 @@ const navOf = (h: string) => h.slice(h.indexOf('<nav class="ct-nav"'), h.indexOf
 
 describe("the top menu: exactly six items, in the owner's order, on every page that has it", () => {
   for (const f of PAGES) {
-    test(`${f}: How it works | Free demo game | Guide | Brochure | Refer & earn | Log in, nothing else`, () => {
+    test(`${f}: How it works | Free up to 10 people | Guide | Brochure | Refer & earn | Log in, nothing else`, () => {
       const items = menu(read(f)); expect(items.length).toBe(6);
       expect(items.map((x) => x[0])).toEqual(SIX.map((x) => x[0]));
       expect(items.map((x) => x[1]!.replace(/^\/#how$/, "#how"))).toEqual(SIX.map((x) => x[1]));
@@ -27,10 +27,10 @@ describe("the top menu: exactly six items, in the owner's order, on every page t
       expect(h).not.toContain('class="snav"'); expect(h).not.toContain('class="legaltop"');
     }
   });
-  test("the brand on the left is the badge with CORPORATE small above Tambola, never Housie; the Menu button opens the list", () => {
+  test("the brand on the left is the badge with CORPORATE small above Housie (Tambola) (owner ruling R2, 2 Dec 2026); the Menu button opens the list", () => {
     for (const f of PAGES) {
       const h = read(f), nav = navOf(h);
-      expect(nav).toContain('<img class="ct-badge" src="/logo-mark.svg?v=2" alt="Corporate Tambola logo"'); expect(nav).toContain('<span class="ct-word"><i>Corporate</i><b>Tambola</b></span>'); expect(nav).not.toMatch(/housie/i);
+      expect(nav).toContain('<img class="ct-badge" src="/logo-mark.svg?v=2" alt="Corporate Housie (Tambola) logo"'); expect(nav).toContain('<span class="ct-word"><i>Corporate</i><b>Housie (Tambola)</b></span>'); expect(nav).not.toContain("<b>Tambola</b>");
       expect(nav).toContain('id="ctBurger" aria-expanded="false" aria-controls="ctMenu"'); expect(h).toContain('<script src="/nav.js?v=1" defer></script>'); expect(h).toContain('href="/nav.css?v=1"');
     }
   });
@@ -51,9 +51,9 @@ describe("the top menu: exactly six items, in the owner's order, on every page t
   });
 });
 
-describe("the logo: the red Corporate Tambola badge (ticket on a red rounded square) in every file", () => {
+describe("the logo: the red Corporate Housie (Tambola) badge (ticket on a red rounded square) in every file", () => {
   test("logo-mark.svg and logo.svg are the badge: red square, ticket with the numbers, no old blue 'T' artwork", () => {
-    for (const f of ["logo-mark.svg", "logo.svg"]) { const s = read(f); expect(s).toContain('fill="#E23E57"'); expect(s).toContain("rotate(-7 32 32)"); expect(s).toContain(">45</text>"); expect(s).not.toContain("E8284F"); expect(s).not.toContain("linearGradient"); expect(s).toContain("<title>Corporate Tambola</title>"); }
+    for (const f of ["logo-mark.svg", "logo.svg"]) { const s = read(f); expect(s).toContain('fill="#E23E57"'); expect(s).toContain("rotate(-7 32 32)"); expect(s).toContain(">45</text>"); expect(s).not.toContain("E8284F"); expect(s).not.toContain("linearGradient"); expect(s).toContain("<title>Corporate Tambola</title>"); /* the logo files are the brand kit's files, pinned by hash: they keep the short name */ }
   });
   test("it is the same artwork as the badge in the games row of the landing page", () => {
     const sym = /<symbol id="i-tambola" viewBox="0 0 64 64">([\s\S]*?)<\/symbol>/.exec(read("index.html"))![1]!;
@@ -101,7 +101,7 @@ describe("the logo: the red Corporate Tambola badge (ticket on a red rounded squ
     for (const f of readdirSync(PUB).filter((x) => /\.(html|js|css|svg)$/.test(x))) { const s = read(f); expect([f, /E8284F|#E8EEFF/.test(s)]).toEqual([f, false]); }
   });
   test("the printed pieces carry the badge too: brochure, organizer one-page manual and the WhatsApp ad (the old letter-T box is gone)", () => {
-    const b = read("brochure.html"); expect(b).toContain('<img src="logo-mark.svg" alt="Corporate Tambola logo"'); expect(b).toContain("<i>Corporate</i><b>Tambola</b>");
+    const b = read("brochure.html"); expect(b).toContain('<img src="logo-mark.svg" alt="Corporate Housie (Tambola) logo"'); expect(b).toContain("<i>Corporate</i><b>Housie (Tambola)</b>");
     for (const f of ["organizer-manual.html", "whatsapp-ad.html"]) { const h = readFileSync(new URL("../../../tools/onepager/" + f, import.meta.url), "utf8"); expect(h).toContain('<img class="mark" src="../../apps/web/public/logo-mark.svg"'); expect(h).not.toContain('<div class="mark">T</div>'); }
   });
   test("the phone app cache is a new version so every phone fetches the new icons", () => { expect(read("zsw.js")).toMatch(/const CACHE = "ct-game-v(3[8-9]|[4-9]\d)"/); });
