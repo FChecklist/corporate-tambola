@@ -85,7 +85,7 @@
     { id: "family", name: "Your people and their families", line: "Each person can bring family members (you choose how many, up to 10). Every ticket is one participant.", invites: true, cats: ["family"] },
     { id: "extended", name: "Extended family", line: "Your people, their families and friends, wherever they are.", invites: true, cats: ["family", "colleagues"] },
   ];
-  const FALLBACK_PACKS = [{ upTo: 100, inr: 2399 }, { upTo: 250, inr: 3499 }, { upTo: 500, inr: 4699 }, { upTo: 1000, inr: 7099 }];
+  const FALLBACK_PACKS = [{ upTo: 100, inr: 2872 }, { upTo: 500, inr: 4872 }, { upTo: 1000, inr: 7882 }];
   const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
   /** The size choices, from the game's real pack ladder (smallest first). */
   const packChoices = (packs) => (Array.isArray(packs) && packs.length ? packs : FALLBACK_PACKS).filter((k) => Number(k.upTo) > 0).map((k) => ({ upTo: Number(k.upTo), inr: Number(k.inr) || 0, label: "Up to " + k.upTo + " participants" + (k.inr ? " · " + money(k.inr) : "") })).sort((a, b) => a.upTo - b.upTo);

@@ -62,7 +62,7 @@ const timeLabel = (t: string) => { const h = Number(t.slice(0, 2)); return `${h 
 export const startMsOf = (d: string, t: string): number => { const [y, m, dd] = d.split("-").map(Number); return Date.UTC(y!, m! - 1, dd!, Number(t.slice(0, 2)), Number(t.slice(2))) - IST; };
 export const startRoundOf = (ms: number): number => roundAt(ms);
 const validDay = (d: string | null) => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d), validTime = (t: string | null) => !!t && SLOTS.includes(t);
-const money = (n: number) => `Rs ${price(n, "INR").total.toLocaleString("en-IN")} (about USD ${price(n, "USD").total})`;
+const money = (n: number) => `₹${price(n, "INR").total.toLocaleString("en-IN")} (about USD ${price(n, "USD").total})`;
 const packFor = (cap: number) => PACKS.find((p) => p[0] >= cap)?.[0] ?? null;
 const isoOf = (ms: number) => { const p = istParts(ms); return `${p.y}-${pad(p.mo)}-${pad(p.d)}`; };
 
@@ -128,7 +128,7 @@ export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Pr
       return { say: `${dayLabel(q.get("d")!, true)}. At what time should it start? (Guests can join before; the first number is called 2 minutes after the start time.)`, choices: choices(timeRows(ctx, q, "occ")), ifWrong: WRONG };
     case "occ": if (!validDay(q.get("d")) || !validTime(q.get("t"))) return goScreen(ctx, "new", q);
       return { say: "What is the occasion?", choices: choices(Object.entries(OCCASIONS).map(([k, v]) => [v.label, L("size", { o: k })] as [string, string])), ifWrong: WRONG };
-    case "size": return { say: "How many people at most? Choose a little above your headcount (people invited by your guests count too). The price follows the size and is paid only when you are ready, before the start.", choices: choices(PACKS.map(([n]) => [`Up to ${n} people: ${money(n)}`, L("play", { c: String(n) }), n === 250] as [string, string, boolean?])), ifWrong: WRONG };
+    case "size": return { say: "How many people at most? Choose a little above your headcount (people invited by your guests count too). The price follows the size and is paid only when you are ready, before the start.", choices: choices(PACKS.map(([n]) => [`Up to ${n} people: ${money(n)}`, L("play", { c: String(n) }), n === 500] as [string, string, boolean?])), ifWrong: WRONG };
     case "play": {
       const lines = `Here is how it will play: ${st.k} ticket${st.k === 1 ? "" : "s"} per person, a number every ${st.s} seconds, ${st.r} round${st.r === 1 ? "" : "s"}. ${st.host ? "A Host presses a button for each number." : "The software calls the numbers."} ${st.manual ? "You press Start at the start time." : "It starts by itself at the start time."} ${st.share ? "On a tie, people share the prize." : "On a tie, people take the next prizes one after the other."} ${st.j ? "Invite-only." : "Open to anyone with the link."} ${st.v ? `Guests may invite up to ${st.v} more people each.` : "Guests may not invite others."}`;
       return { say: `${lines} These are the recommended choices. Change anything, or continue.`, choices: choices([["Looks good, continue", L("prizes"), true], ...([1, 2, 3] as const).filter((n) => n !== st.k).map((n) => [n === 1 ? "Give each person 1 ticket" : `Give each person ${n} tickets (more chances)`, L("play", { k: String(n) })] as [string, string, boolean?]),

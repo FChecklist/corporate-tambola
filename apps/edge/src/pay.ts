@@ -7,7 +7,7 @@
 // Needs the `nodejs_compat` flag (billing uses node:crypto HMAC). Test mode (env.TEST_MODE = "1", never in production) fulfils without Razorpay.
 import { recordFunnelForOrg } from "./visits";
 import { plainToHtml, tagSubject, withFooter } from "./brand";
-import { withMailMark } from "./mark139";
+import { withMailMark, withTextMark } from "./mark139";
 import {
   BRANDS, DEFAULT_COMPANY, companyGaps, createOrder, fetchPayment, capturePayment, paymentInfo, financialYear, formatInvoiceNumber, renderInvoiceHtml, renderInvoiceText, splitGst, toMinor,
   verifyPaymentSignature, verifyWebhookSignature, type Company, type CreatedOrder, type InvoiceData, type RazorpayConfig,
@@ -116,7 +116,7 @@ export async function sendMail(env: PayEnv, db: D1, to: string, subject: string,
   subject = tagSubject(subject); // the game tag starts every subject
   if ((await getMode(env)) === "TEST") { if (!opts.owner && !(await mailGate(env, to, subject, now))) return false; subject = "[TEST] " + subject; } // `owner` = a note to the owner of the platform (owner-mail.ts): always allowed
   const html = withMailMark(opts.html ?? plainToHtml(subject, text, env.PUBLIC_ORIGIN)); // every mail carries the brand header and footer, whoever built it
-  text = withFooter(text, env.PUBLIC_ORIGIN);
+  text = withTextMark(withFooter(text, env.PUBLIC_ORIGIN)); // the mark is the first line of the text part too (and of the copy kept in the outbox)
   if (!env.RESEND_API_KEY) { await db.prepare("INSERT INTO outbox(to_addr,subject,body,at_ms,sent) VALUES(?,?,?,?,0)").bind(to, subject, text, now).run(); return true; }
   if (opts.lane === "bulk") return bulkSend(env, db, to, subject, text, html, now, !!opts.secret); // the bulk lane: own counter, own ramp, own queue; never in front of an invoice (mail-lanes.ts)
   const ok = await resendSend(env, to, subject, text, html, opts.idem, now);
@@ -158,7 +158,7 @@ export async function sendReportMail(env: PayEnv, to: string, subject: string, t
   { const rw = await rehearsalMailWrap(env.DB, subject, text, htmlIn); subject = rw.subject; text = rw.text; html0 = rw.html; }
   subject = tagSubject(subject);
   if ((await getMode(env)) === "TEST") { if (!(await mailGate(env, to, subject, Date.now()))) return true; subject = "[TEST] " + subject; } // dropped on purpose and logged: counts as handled so the report steps carry on
-  const html = withMailMark(html0 ?? plainToHtml(subject, text, env.PUBLIC_ORIGIN)); text = withFooter(text, env.PUBLIC_ORIGIN);
+  const html = withMailMark(html0 ?? plainToHtml(subject, text, env.PUBLIC_ORIGIN)); text = withTextMark(withFooter(text, env.PUBLIC_ORIGIN));
   if (!env.RESEND_API_KEY) { sentReports.push({ to, subject, text, attachments }); return true; }
   try {
     const r = await fetch("https://api.resend.com/emails", {

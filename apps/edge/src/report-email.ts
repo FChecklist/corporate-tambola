@@ -26,7 +26,7 @@ export function tilesOf(log: GameLog): [string, string][] {
   return [
     ["Game started", log.firstNumberMs ? `${day(log.firstNumberMs)}, ${hms(log.firstNumberMs)}` : "Did not start"],
     ["Completed", log.endedAtMs ? hms(log.endedAtMs) : "Not ended"],
-    ["Players", String(log.people.joined)],
+    ["Participants", String(log.people.joined)],
     ["Numbers called", String(log.numbersCalled ?? 0)],
     ["Prizes awarded", String(log.prizes.length)],
     ["Claims", `${log.claims.length + (log.claimsMore ?? 0)} (${k.accepted + k.taken} in time, ${k.wrong} wrong, ${k.late + (log.claimsMore ?? 0)} too late)`],

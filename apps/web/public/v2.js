@@ -39,7 +39,7 @@
       var show = function (r) {
         var rows = r.receipts || []; if (!rows.length) nodes.push(msg(r.note || T("No payment has been made yet.")));
         rows.forEach(function (x) {
-          var line = [x.invoiceNumber || T("(invoice follows)"), (x.currency === "USD" ? "US$ " : "Rs ") + x.amount, x.status, when(x.paidMs || x.createdMs), x.game ? "(" + (x.gameName || x.game) + ")" : ""].filter(Boolean).join("  ·  ");
+          var line = [x.invoiceNumber || T("(invoice follows)"), (x.currency === "USD" ? "US$ " : "₹") + x.amount, x.status, when(x.paidMs || x.createdMs), x.game ? "(" + (x.gameName || x.game) + ")" : ""].filter(Boolean).join("  ·  ");
           var li = el("div", { style: "padding:6px 0;border-bottom:1px solid #e3e6ee" }, [el("div", { text: line })]);
           if (x.invoiceUrl) li.appendChild(el("a", { href: x.invoiceUrl, target: "_blank", rel: "noopener", style: "margin-right:12px", text: T("Invoice") }));
           if (x.invoicePdfUrl) li.appendChild(el("a", { href: x.invoicePdfUrl, target: "_blank", rel: "noopener", text: "PDF" }));

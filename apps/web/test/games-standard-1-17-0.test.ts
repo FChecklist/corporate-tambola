@@ -150,3 +150,51 @@ describe("X8 the address: only 'India' on every built page, the Trust page and l
     for (const s of [w("B-1", "105, ", "Shi", "pra ", "Krish", "na Vi", "sta"), w("Indira", "puram, ", "Ghazi", "abad"), w("Uttar Pra", "desh, ", "2010", "14"), w("Guru", "gram"), w("Gur", "gaon"), w("Sec", "tor 14")]) expect([s, BAD.test(s)]).toEqual([s, true]);
   });
 });
+
+// Owner rulings 3 Dec 2026: ONE price list (the three cups) read by the pricing page, the pay screen and the server; sizes offered only up to 10,000.
+import { PACKS, price } from "../../../packages/shared/src/pricing";
+describe("rulings 3 Dec 2026: one price list, sizes up to 10,000", () => {
+  const num = (s: string) => Number(s.replace(/,/g, ""));
+  const pageRows = () => [...read("pricing.html").matchAll(/<tr><td>[^<]*(?:<b>[^<]*<\/b>)?\s*<\/td><td>Up to ([\d,]+)<\/td><td>₹([\d,]+)<\/td><\/tr>/g)].map((m) => [num(m[1]!), num(m[2]!)]);
+  const payRows = () => { const m = /TB\.PACKS = (\[\[[^;]*\]\]);/.exec(read("common.js")); return (JSON.parse(m![1]!) as number[][]).map((r) => [r[0]!, r[1]!]); };
+  test("the pricing page, the pay screen (TB.PACKS) and the server table (PACKS, price()) hold the identical sizes and rupee amounts", () => {
+    const server = PACKS.map(([n]) => [n, price(n, "INR").total]);
+    expect(server).toEqual([[100, 2872], [500, 4872], [1000, 7882]]);
+    expect(pageRows()).toEqual(server);
+    expect(payRows()).toEqual(server);
+    expect(payRows()).toEqual(PACKS.map(([n, inr]) => [n, inr]));
+  });
+  test("the dollar amounts of the pay screen equal the server's", () => {
+    const m = /TB\.PACKS = (\[\[[^;]*\]\]);/.exec(read("common.js"))!; expect((JSON.parse(m[1]!) as number[][]).map((r) => r[2])).toEqual(PACKS.map((p) => p[2]));
+  });
+  test("the fallback lists in the console scripts are the same three cups", () => {
+    expect(read("pack/zc-flow.js")).toContain("[{ upTo: 100, inr: 2872 }, { upTo: 500, inr: 4872 }, { upTo: 1000, inr: 7882 }]");
+    expect(read("zc.js")).toContain("[{ upTo: 100, inr: 2872 }, { upTo: 500, inr: 4872 }, { upTo: 1000, inr: 7882 }]");
+  });
+  test("no size above 10,000 is offered anywhere, and larger groups are invited to get in touch", () => {
+    for (const [n] of PACKS) expect(n).toBeLessThanOrEqual(10000);
+    for (const f of ["zc.js", "pay.js", "site.js", "common.js", "pack/zc-flow.js"]) expect([f, /data-v="(?:[2-9]\d{4}|\d{6,})"|\b(?:[Uu]p to|than|above|over) (?:[2-9]\d,\d{3}|\d{1,2},\d{2},\d{3}|\d{3},\d{3}|\d{5,})\b|\b(?:[2-9]\d,\d{3}|\d{1,2},\d{2},\d{3}|\d{3},\d{3}) (?:people|participants)/.test(read(f))]).toEqual([f, false]);
+    expect(hits(/\b(?:1,00,000|100,000|50,000|25,000|20,000)\b/)).toEqual([]);
+    for (const f of ["zc.js", "pack/zc-flow.js"]) {
+      const s = read(f);
+      for (const m of s.matchAll(/upTo:\s*(\d+)/g)) expect([f, "upTo", Number(m[1]) <= 10000]).toEqual([f, "upTo", true]);
+      for (const m of s.matchAll(/\[([\d,\s]+)\]\.map\(\(n\) => \(\{ n,/g)) for (const n of m[1]!.split(",")) expect([f, "list", Number(n) <= 10000]).toEqual([f, "list", true]);
+    }
+    expect(read("zc.js")).toContain("A bigger group than 10,000 people? Please get in touch");
+    expect(read("zc.js")).toContain('max="10000"');
+  });
+});
+
+// Audit gaps of PR 49: the wording rules were read for a fixed list of pages only, and "players" was not a rule for pages at all.
+describe("every html page in the public folder (not only the fixed list) follows the wording rules", () => {
+  const ALL = readdirSync(PUB).filter((f) => f.endsWith(".html")).map((f) => [f, visible(read(f))] as const);
+  const bad = (re: RegExp) => ALL.filter(([, t]) => re.test(t)).map(([f]) => f);
+  test("the scan covers every page", () => { expect(ALL.length).toBeGreaterThanOrEqual(40); });
+  test("no we / our / us, no players, no erase, no 'Rs' with a number, no old name, on any page", () => {
+    expect(bad(/\b(?:We|we|Our|our|Us|us)\b/)).toEqual([]);
+    expect(bad(/\b[Pp]layers?\b/)).toEqual([]);
+    expect(bad(/\b[Ee]ras(?:e|ed|es|ing|ure)\b/)).toEqual([]);
+    expect(bad(/\bRs\.?\s?\d/)).toEqual([]);
+    expect(bad(/Corporate Tambola/)).toEqual([]);
+  });
+});

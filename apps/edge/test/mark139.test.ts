@@ -185,3 +185,46 @@ describe("mark 139: only Devanagari, in no other script, on every page and mail;
     expect(calls).toEqual(["Hello", "Namaste"]); // the plain text changed, the fixed symbol's text did not
   });
 });
+
+// Audit gaps of PR 49: the mark must be FIRST in the html of a mail, and be the first line of the TEXT part (and of the copy kept in the outbox); digits somewhere in the body must not count as "already marked".
+import { afterEach, beforeEach } from "bun:test";
+import { makeD1 } from "./d1-sqlite";
+import { sendMail, sendReportMail, sentReports, type PayEnv } from "../src/pay";
+import { MARK139_TEXT, withTextMark } from "../src/mark139";
+describe("mark 139: first place in html and text of every e-mail", () => {
+  const afterBody = (h: string) => h.slice(h.search(/<body[^>]*>/i) + /<body[^>]*>/i.exec(h)![0].length);
+  test("withMailMark puts the mark first after the body tag; a late mark is moved up; digits in the text do not count as marked", () => {
+    for (const h of ["<html><body><p>Hi</p></body></html>", `<html><body style="x"><p></p>${MARK139_MAIL}</body></html>`, `<html><body><p>Order ${DEVA}</p></body></html>`]) {
+      const out = withMailMark(h); expect(afterBody(out).startsWith(MARK139_MAIL)).toBe(true); expect(count(out, MARK139_MAIL)).toBe(1); expect(withMailMark(out)).toBe(out);
+    }
+  });
+  test("a mail with no body tag gets the mark in front", () => { expect(withMailMark(`<p>x</p>${MARK139_MAIL}`).startsWith(MARK139_MAIL)).toBe(true); });
+  test("every e-mail template has the mark as the first thing in its body", () => {
+    const O = "https://housie.corporatetambola.com";
+    for (const h of [pageHtml("t", "<tr><td>x</td></tr>", O), plainToHtml("t", "Hello", O), signInMail(O, "123456", "tok").html, draftReminderMail(O, { eid: "EV1", hours: 24, startMs: Date.now() + 86_400_000 }).html])
+      expect(afterBody(h).trimStart().startsWith(MARK139_MAIL)).toBe(true);
+  });
+  test("withTextMark: Devanagari mark on its own first line, once", () => {
+    expect(MARK139_TEXT).toBe(DEVA);
+    const t = withTextMark("Hello"); expect(t.split("\n")[0]).toBe(DEVA); expect(withTextMark(t)).toBe(t);
+    expect(withTextMark(`Order ${DEVA} here`).split("\n")[0]).toBe(DEVA); // digits further down do not stand in for the first line
+  });
+  describe("sent mails", () => {
+    let env: PayEnv; let raw: ReturnType<typeof makeD1>["raw"]; const realFetch = globalThis.fetch;
+    beforeEach(() => { const d = makeD1(); raw = d.raw; env = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "100000", PUBLIC_ORIGIN: "https://tambola.test" } as PayEnv; });
+    afterEach(() => { (globalThis as any).fetch = realFetch; });
+    test("the stored outbox text of a mail with no mail key starts with the mark", async () => {
+      await sendMail(env, env.DB as any, "a@acme.com", "Hello", "Plain body.", Date.now());
+      const body = (raw.prepare("SELECT body FROM outbox").get() as any).body as string; expect(body.split("\n")[0]).toBe(DEVA);
+    });
+    test("the text and the html sent to the mail service both start with the mark", async () => {
+      let sent: any = null; env = { ...env, RESEND_API_KEY: "re_test" } as PayEnv;
+      (globalThis as any).fetch = async (_u: string, init: any) => { sent = JSON.parse(init.body); return new Response("{}", { status: 200 }); };
+      expect(await sendMail(env, env.DB as any, "a@acme.com", "Hello", "Plain body.", Date.now())).toBe(true);
+      expect(sent.text.split("\n")[0]).toBe(DEVA); expect(afterBody(sent.html).trimStart().startsWith(MARK139_MAIL)).toBe(true);
+      sent = null; (globalThis as any).fetch = async (_u: string, init: any) => { sent = JSON.parse(init.body); return new Response("{}", { status: 200 }); };
+      expect(await sendReportMail(env, "a@acme.com", "Report", "Report body.", [{ filename: "r.pdf", content: new Uint8Array([1]) }])).toBe(true);
+      expect(sent.text.split("\n")[0]).toBe(DEVA); expect(afterBody(sent.html).trimStart().startsWith(MARK139_MAIL)).toBe(true);
+    });
+  });
+});

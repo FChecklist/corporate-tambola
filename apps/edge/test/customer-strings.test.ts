@@ -75,14 +75,20 @@ export const RULES: [string, RegExp][] = [
   ["players", /\b[Pp]layers?\b/],
   ["100,000", /100,000/],
   ["Rs and a number", /\bRs\.?\s?\d/],
+  ["Rs before a built number", /\bRs\.?\s$/], // "Rs " + n and `Rs ${n}`: the amount is put together by code, so no digit is visible in the literal (audit of PR 49)
   ["free wording", /\b[Ff]ree (?:demo|game|draft|AI|text|place|again|trial|of charge)|\bStart free\b|\b(?:are|is) free\b|\bfor free\b|\bAbsolutely free\b|\bfree to (?:build|publish)\b|\bat no cost\b|\((?:free)[,)]|, free,|\bpublish(?:ing)?(?: it| my game)?(?:,| \() ?free\b|\b(?:it|game|them|publish) free\b|\bfree (?:plan|boosters|\d)|\bFree, included/],
 ];
 
 export type Hit = { line: number; rule: string; near: string };
 /** Banned words in the customer text of one source file. */
+/** A one-word label that is itself a banned word, such as "Players" or "Engagement": the main scan skips single words (identifiers), but these exact capitalised labels are never identifiers. */
+const SINGLE = /^(?:Players?|Engagements?|Erase[ds]?|Erasing|Erasure)$/;
 export function scan(src: string): Hit[] {
   const hits: Hit[] = [];
+  src = src.replace(/(["'])\s*\+\s*\1/g, ""); // "W" + "e could not" is read as one string: a banned word cannot hide by being cut in two
   for (const l of literals(src)) {
+    const one = l.text.trim();
+    if (SINGLE.test(one)) { hits.push({ line: l.line, rule: /^Play/.test(one) ? "players" : /^Engag/.test(one) ? "engagement" : "erase", near: one }); continue; }
     if (!/\s/.test(l.text) || SQL.test(l.text)) continue;
     const t = visible(l.text);
     for (const [rule, re] of RULES) { const m = re.exec(t); if (m) hits.push({ line: l.line, rule, near: t.slice(Math.max(0, m.index - 25), m.index + 35).replace(/\s+/g, " ").trim() }); }
@@ -91,13 +97,14 @@ export function scan(src: string): Hit[] {
 }
 
 // (apps/edge/src/console-bridge is a byte-for-byte copy of the console, pinned by hash in console-bridge.test.ts: not scanned here)
-const dirs = ["apps/web/public", "apps/web/public/pack", "apps/edge/src", "packages/beacon/src", "packages/billing/src", "packages/shared/src", "packages/engine/src"];
+const dirs = ["apps/web/public", "apps/web/public/pack", "apps/web/public/lang", "apps/edge/src", "packages/beacon/src", "packages/billing/src", "packages/shared/src", "packages/engine/src"];
 const files: string[] = [];
 for (const d of dirs) {
   let names: string[] = []; try { names = readdirSync(join(ROOT, d)); } catch { continue; }
   for (const n of names) { const p = join(ROOT, d, n); if (/\.(?:js|ts)$/.test(n) && !/\.test\./.test(n) && statSync(p).isFile()) files.push(p); }
 }
 
+files.push(join(ROOT, "apps/edge/src/consent-text.json")); // the JSON the worker serves as text: its strings are customer text too
 describe("customer text built by scripts and by the worker follows the wording rules", () => {
   test("the scanned files exist", () => { expect(files.length).toBeGreaterThan(100); });
   test("the scan reads real text and finds real banned words (it is not blind)", () => {
@@ -108,6 +115,12 @@ describe("customer text built by scripts and by the worker follows the wording r
     // not text: comments, SQL, ids and values nobody reads, the approved billing sentence, a plain identifier
     expect(scan('// We erase it\n/* our players */ const a = 1; const k = "erase"; const q = "DELETE FROM x WHERE we = 1"; const h = \'<button id="erase" class="our">Delete</button>\'; const b = "We keep billing data for audit and tax reasons."; const c = "{action: erase, note}";')).toEqual([]);
     expect(scan('const s = "<input aria-label=\'Your players\'>";').map((h) => h.rule)).toEqual(["players"]);
+    // the gaps the audit of PR 49 planted (each was NOT caught before): a one-word label, a word cut in two, an amount put together by code, a template amount
+    expect(scan('t(["Players", String(n)]);').map((h) => h.rule)).toEqual(["players"]);
+    expect(scan('t({label: "Engagement"});').map((h) => h.rule)).toEqual(["engagement"]);
+    expect(scan('x("W" + "e could not load it");').map((h) => h.rule)).toEqual(["we/our/us"]);
+    expect(scan('x("Pay Rs " + n); y(`Pay Rs ${1 + 1} now`);').map((h) => h.rule)).toEqual(["Rs before a built number", "Rs before a built number"]);
+    expect(scan('const players = 1; const engagement = {}; const k = "players";').map((h) => h.rule)).toEqual([]);
   });
   for (const f of files) {
     const rel = relative(ROOT, f).replace(/\\/g, "/");

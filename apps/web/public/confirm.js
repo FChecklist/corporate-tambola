@@ -12,7 +12,7 @@
     start_engagement: "Start the game", end_engagement: "End the game", remove_people: "Remove people",
     erase_details: "Delete saved details", erase_people: "Delete saved details", raise_limit: "Raise the participant limit",
   };
-  const tool = (t) => WORDS[t] || String(t || "An action").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()).replace(/\bgames?\b/gi, "engagement").replace(/\bplayers?\b/gi, "participant").replace(/\bprizes?\b/gi, "reward").replace(/\badmin\b/gi, "organizer");
+  const tool = (t) => WORDS[t] || String(t || "An action").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()).replace(/\bplayers?\b/gi, "participant").replace(/\bprizes?\b/gi, "reward").replace(/\badmin\b/gi, "organizer");
   const paramLine = (p) => {
     if (!p || typeof p !== "object") return "";
     return Object.keys(p).filter((k) => !/token|secret/i.test(k)).map((k) => {

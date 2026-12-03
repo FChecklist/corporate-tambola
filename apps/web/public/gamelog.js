@@ -40,7 +40,7 @@
     L.push(["note", log.saved ? "Saved when the game ended. It contains ticket numbers only: no names, mobile numbers or e-mail addresses." : "The game is still running: this log is as it stands now. It contains ticket numbers only: no names, mobile numbers or e-mail addresses."]);
     { const k = { acc: 0, wrong: 0, late: 0 }; for (const c of log.claims || []) { if (c.outcome === "wrong") k.wrong++; else if (c.outcome === "too late") k.late++; else k.acc++; }
       L.push(["h", "At a glance"]);
-      L.push(["row", "Game started", log.firstNumberMs ? HMS(log.firstNumberMs) : "Did not start"]); L.push(["row", "Completed", log.endedAtMs ? HMS(log.endedAtMs) : "Not ended"]); L.push(["row", "Players", String(log.people.joined)]);
+      L.push(["row", "Game started", log.firstNumberMs ? HMS(log.firstNumberMs) : "Did not start"]); L.push(["row", "Completed", log.endedAtMs ? HMS(log.endedAtMs) : "Not ended"]); L.push(["row", "Participants", String(log.people.joined)]);
       L.push(["row", "Numbers called", String(log.numbersCalled == null ? 0 : log.numbersCalled)]); L.push(["row", "Prizes awarded", String(log.prizes.length)]); L.push(["row", "Claims", `${(log.claims || []).length + (log.claimsMore || 0)} (${k.acc} in time, ${k.wrong} wrong, ${k.late + (log.claimsMore || 0)} too late)`]); }
     L.push(["h", "The game"]);
     L.push(["row", "Start time", IST(log.startsAtMs)]);

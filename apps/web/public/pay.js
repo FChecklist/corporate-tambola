@@ -51,7 +51,7 @@
     if (S.wait) return waitCard();
     const pack = packNow();
     if (!S.info.draft && !S.info.unpaid && !isDemo()) return `${back()}${head("This game is already paid and published")}<section class="pk-card pk-single"><a class="pk-btn" href="/zc.html?e=${encodeURIComponent(eid)}">Open my game</a></section>`;
-    if (!pack) return `${back()}${head("A custom arrangement is needed", "A game for more than 10,000 participants is arranged directly. Please write from the contact page.")}`;
+    if (!pack) return `${back()}${head("A custom arrangement is needed", "A game for more than 1,000 participants is arranged directly. Please get in touch from the contact page.")}`;
     const c = cur(), known = !!PK.cur(S), x = TB.price(pack, c);
     const applied = c === "INR" ? Math.max(Number(S.credited) || 0, Number(S.info.creditApplied) || 0) : 0; // credit already put on this game (by you, or by a Host); it comes off what you pay
     const toPay = Math.max(0, Math.round((x.total - applied) * 100) / 100);

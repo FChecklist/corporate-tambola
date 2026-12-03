@@ -65,13 +65,21 @@ describe("Tambola console bridge: dark", () => {
   });
 });
 
+/** The same fixture for the three cups: at least 4 sizes (free + 3), and the quote 100 -> 500 (4,872 less the 2,872 paid). */
+const threeCups = (fx: any) => {
+  const c = structuredClone(fx); const t = JSON.stringify(c).replace('"lengthGte":8', '"lengthGte":4');
+  return JSON.parse(t.split('"toPack":250').join('"toPack":500').split('"eq":349900').join('"eq":487200').split('"eq":239900').join('"eq":287200'));
+};
 describe("Tambola console bridge: switched on", () => {
   beforeEach(async () => { await boot(); });
 
   test("the contract fixtures that do not depend on seeded data pass against the real game", async () => {
     try {
+      // Owner ruling 3 Dec 2026: the price list is the three cups. The console's copied fixtures (pinned by hash, so not edited here) still describe the old eight sizes in two places:
+      // "at least 8 sizes" and the quote 100 -> 250. Those two run below in the same form for the three cups; the console repo's fixture file must follow (listed in REPORT.md as OWNER).
+      const EIGHT = ["capabilities are public and say who the game is", "upgrade quote: bigger size = price of the new size minus what was paid"];
       for (const fx of FIXTURES.filter((f: any) => !f.gameRoute && !f.fakeOnly)) {
-        const r = await runFixture(fx, { ctx, origin, nowMs: T, fake: false });
+        const r = await runFixture(EIGHT.includes(fx.name) ? threeCups(fx) : fx, { ctx, origin, nowMs: T, fake: false });
         expect([fx.name, r.problems]).toEqual([fx.name, []]);
       }
     } finally { server.stop(true); }
@@ -83,7 +91,7 @@ describe("Tambola console bridge: switched on", () => {
       expect(validate("Capabilities", c)).toEqual([]);
       expect(c.game).toBe("tambola"); expect(c.freeDemoCap).toBe(FREE);
       if (FREE > 0) expect(c.sizes[0]).toEqual({ pack: FREE, inrMinor: 0, usdMinor: 0, free: true }); else expect(c.sizes.some((x: any) => x.free)).toBe(false);
-      expect(c.sizes.find((s: any) => s.pack === 100)).toEqual({ pack: 100, inrMinor: 239900, usdMinor: 3400, free: false });
+      expect(c.sizes.find((s: any) => s.pack === 100)).toEqual({ pack: 100, inrMinor: 287200, usdMinor: 3400, free: false });
       expect(c.features.roles).toBe(true); expect(c.features.log).toBe(false);
     } finally { server.stop(true); }
   });

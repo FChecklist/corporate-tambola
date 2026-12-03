@@ -121,7 +121,7 @@ export function layoutReport(d: ReportData): Uint8Array {
     const hmsI = (ms: number | null | undefined) => (ms ? istFull(ms).split(", ")[1]?.replace(" IST", "") ?? "-" : "-");
     pdf.h1("3b. At a glance, every claim, and what happened");
     pdf.table([{ head: "Item", width: 32 }, { head: "Detail", width: 78 }], [
-      ["Game started", d.log.firstNumberMs ? istFull(d.log.firstNumberMs) : "Did not start"], ["Completed", d.log.endedAtMs ? istFull(d.log.endedAtMs) : "Not ended"], ["Players", String(d.log.people.joined)],
+      ["Game started", d.log.firstNumberMs ? istFull(d.log.firstNumberMs) : "Did not start"], ["Completed", d.log.endedAtMs ? istFull(d.log.endedAtMs) : "Not ended"], ["Participants", String(d.log.people.joined)],
       ["Numbers called", String(d.log.numbersCalled ?? 0)], ["Prizes awarded", String(d.log.prizes.length)], ["Claims", `${d.log.claims.length + (d.log.claimsMore ?? 0)} (${d.log.claims.filter((c) => c.outcome === "accepted" || c.outcome === "prize taken").length} in time, ${d.log.claims.filter((c) => c.outcome === "wrong").length} wrong, ${d.log.claims.filter((c) => c.outcome === "too late").length + (d.log.claimsMore ?? 0)} too late)`],
     ]);
     pdf.h2("Prizes (ticket numbers only)");

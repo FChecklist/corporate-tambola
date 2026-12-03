@@ -22,7 +22,7 @@ import { logMail } from "./mode";
 import { hashMail, isHardBounce, lanesTick, mailStatus, mailStatusCached, publicMailStatus, recordState, suppress, suppressKey, type LaneEnv } from "./mail-lanes";
 import { MARK139_CSS, MARK139_HTML } from "./mark139";
 
-export const GAME_NAME = "Corporate Tambola";
+export const GAME_NAME = "Corporate Housie (Tambola)";
 export interface AdminEnv extends Env, LaneEnv { RESEND_WEBHOOK_SECRET?: string; MAIL_FROM?: string; CF_EMAIL_TOKEN?: string; CF_ACCOUNT_ID?: string }
 
 export const ADMIN_SCHEMA: string[] = [

@@ -6,7 +6,7 @@ import { sendMail, type PayEnv } from "./pay";
 import { PAYEE, type V2Ctx } from "./v2-types";
 
 const maskEmail = (e: string): string => { const [l = "", d = ""] = String(e).split("@"); return d ? `${l.slice(0, 1)}***@${d}` : ""; };
-const rs = (n: number, cur: string) => (cur === "USD" ? "US$ " : "Rs ") + (Math.round(Number(n) * 100) / 100).toFixed(2);
+const rs = (n: number, cur: string) => (cur === "USD" ? "US$ " : "₹") + (Math.round(Number(n) * 100) / 100).toFixed(2);
 
 type Row = { id: string; eid: string | null; pack: number; currency: string; amount: number; tax: number; status: string; created_ms: number; paid_ms: number | null; email: string; rzp: string | null; number: string | null; token: string | null; issued_ms: number | null };
 
