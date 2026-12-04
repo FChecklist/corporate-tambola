@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.17.2",
+    "date": "2026-12-04",
+    "releasedAtIST": "4 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "Fixes from the live four-mode test: brand colours, the dashboard after Publish, adding 100 IDs, and busy-server answers",
+    "changes": [
+      "The colour choices on the new organizer screen are now the server's own list, so every colour you pick is accepted when you save",
+      "After Publish, and when you reopen a game, the new screens ask the server again until they know whether the game is published and paid, then open the Game dashboard; they no longer stay on Saved as a draft after one lost or busy answer",
+      "Adding a list of IDs is much faster: 100 IDs no longer wait for 100 separate saves",
+      "When the server is very busy, the small signal phones use to learn about claims now answers with the last known number or a clean busy message, never an error page",
+      "The rule that a prize is won only by a claim pressed before the next number is called is now covered by a test, including the second Super Bumper House"
+    ]
+  },
+  {
     "version": "1.17.0",
     "date": "2026-12-02",
     "releasedAtIST": "2 Dec 2026; time set at deploy",
