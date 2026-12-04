@@ -1414,6 +1414,7 @@
     if (allPrizesWon()) return ZG.story({ ...base, state: "endedPrizes" });
     if (S.started && log.length >= 90 && (S.round || 1) >= ((S.cfg && S.cfg.rounds) || 1)) return ZG.story({ ...base, state: "endedAll" });
     if (S.unpaid) return ZG.story({ ...base, state: "unpaid" });
+    if (pz && S.control && S.control.claimHold) return { state: "paused", ...ZG.CLAIM_HOLD_STORY }; // 1.17.3: a claim being checked is nobody's pause
     if (pz) { const pm = S.cf ? (S.cf.messages || []).find((m) => m.action === "pause" && m.atBeaconRound === pz.start) : null; return ZG.story({ ...base, state: "paused", by: pm && S.cf.by && S.cf.by[pm.seq - 1] === "Host" ? "a Host" : "the Organizer" }); }
     if (!S.info) return ZG.story({ ...base, state: "waiting" });
     const sr = S.info.startRound, go = goRound();
@@ -1479,7 +1480,8 @@
     const strip = log.length ? log.map((n, i) => `<span class="zc-ball${i === log.length - 1 ? " last" : ""}">${n}</span>`).join("") : `<span class="zc-small zc-nomargin">No number has been called yet.</span>`;
     let pause = "";
     const pz = S.st && S.now !== null ? S.st.intervals.find((i) => S.now >= i.start && S.now < i.end) : null;
-    if (pz && !(S.control && S.control.stopped)) {
+    if (pz && S.control && S.control.claimHold && !S.control.stopped) pause = `<div class="zc-pausebanner" id="pausebanner" role="status"><b>${esc(ZG.CLAIM_HOLD_BANNER.title)}</b><span>${esc(ZG.CLAIM_HOLD_BANNER.text)}</span></div>`; // no Resume button: there is nothing to resume
+    else if (pz && !(S.control && S.control.stopped)) {
       const pm = S.cf ? (S.cf.messages || []).find((m) => m.action === "pause" && m.atBeaconRound === pz.start) : null, who = pm && S.cf.by && S.cf.by[pm.seq - 1] === "Host" ? "a Host" : "the Organizer";
       const mins = Math.max(1, Math.round((pz.end - S.now) * 3 / 60));
       pause = `<div class="zc-pausebanner" id="pausebanner" role="status"><b>PAUSED</b><span>Paused by ${who} at ${esc(hmIst(ZG.roundTimeMs(pz.start)))} India time. The numbers start again at about ${esc(hmIst(ZG.roundTimeMs(pz.end)))} (in about ${mins} ${mins === 1 ? "minute" : "minutes"}), or sooner when you press Resume.</span><button type="button" class="zc-btn zc-btn-big" data-ctl="resume"${S.ctlBusy ? " disabled" : ""}>Resume the game</button></div>`;
@@ -1707,7 +1709,7 @@
       S.control = null; S.cf = cf;
       const now = await latestRound(); S.now = now; S.nowAt = Date.now();
       let st = null;
-      if (cf) { st = ZG.resolveControl(ZG.cfgOf(cf, ZG.hostGameOf(S.cfg, S.info.startRound)), cf.messages); S.st = st; S.control = ctlStateOf(st, now); } else S.st = null;
+      if (cf) { const ccfg = ZG.cfgOf(cf, ZG.hostGameOf(S.cfg, S.info.startRound)), holds = ZG.cleanHolds(cf.holds); st = ZG.resolveControl(ccfg, cf.messages, holds); S.st = st; /* the numbers use the holds (same as the phones); the Organizer's own Pause/Resume state does NOT (a claim hold is not a pause to press Resume on) */ S.control = ctlStateOf(holds.length ? ZG.resolveControl(ccfg, cf.messages) : st, now); S.control.claimHold = ZG.claimHoldNow(ccfg, cf.messages, holds, now); } else S.st = null;
       { const cs = S.control ? (S.control.pausedNow ? "p" : S.control.pausePending ? "w" : "") : ""; if (S.ctlState && S.ctlState !== cs) S.ctlNote = ""; S.ctlState = cs; } // "Pause sent" ends once the pause reaches the phones or ends
       const stride = S.info.callSeconds / 3;
       const schedOf = (r) => Array.from({ length: 90 }, (_, k) => ZG.callRoundR(st, S.info.startRound + ZG.GRACE_ROUNDS, stride, S.cfg.breaks, r, k));

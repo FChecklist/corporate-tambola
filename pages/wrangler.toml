@@ -24,6 +24,8 @@ PAY_HOP_URL = "https://itservices-rajat-agarwal.pages.dev/payframe/"   # Option 
 # Free path through the console (owner, 1 Dec 2026): the PUBLIC key the console shows at /auth/pubkey; payment stays off.
 CONSOLE_PUBKEYS = "k1:Amt4Bl1g8-Boge_iFT2-hxCVG7q0U5kwR36pubWEi60"
 PAY_VIA_CONSOLE = "0"
+# Claim pause (owner order 4 Dec 2026: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass"): while a claim is checked the game waits for everyone (60 s at most, never in a Host-called game, never above 2,000 people), then carries on by itself. The Organizer's own Pause and Resume are untouched. The big screen, the number board, the organizer console and the game log count the holds like the phones (1.17.3).
+CLAIM_HOLD = "1"
 # PUBLIC_ORIGIN, MAIL_FROM and OWNER_NOTIFY_EMAIL are NOT set in this file. Several code paths fall back to the address of the request, and the console checks use the same fallback. If PUBLIC_ORIGIN is ever set (in the Cloudflare dashboard, not here) it must be exactly https://housie.corporatetambola.com. What the live dashboard holds was not checked when this was written.
 COMPANY_JSON = '{"email":"hello@corporatetambola.com","phone":"(+91) 96503 97480","sacDescription":"Software solutions and products"}'
 

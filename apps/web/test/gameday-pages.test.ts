@@ -141,6 +141,90 @@ describe("game-day clarity on the console", () => {
     await big.waitFor((t) => /PAUSED/.test(t) && /Paused by the Organizer at/.test(t), 30_000);
     expect(ph.$("#pausebanner")).toBeTruthy(); expect(big.$("#pausebanner")).toBeTruthy();
   });
+  // 1.17.3 (4 Dec 2026), owner order "switch on claim pause and test false claims": the claim hold (a server-stored list of rounds, the same list in the control file every screen reads) moves every call time.
+  // The phones and the server counted it from the start; the big screen, the number board, the organizer's screen and the game log did not, so after one hold they showed OTHER numbers than the phones. They all pass the
+  // stored holds now. One test per screen: after a hold the screen shows exactly the numbers the phones show (and with no hold, the same: the control). Each screen has its own game id so a failure names the screen.
+  async function heldGame(id: string, withHold: boolean) {
+    const x = await setup(id);
+    for (const ph of x.phones) { await ph.rt.boot(); expect(await ph.rt.join(ph.phone, "P" + ph.phone.slice(-1))).toBe(true); } // joined before the game starts: no late-joiner counting
+    x.goLive(); for (let i = 0; i < 30; i++) await x.step();
+    if (withHold) { const r0 = roundAt(x.now()); x.w.world.raw.prepare("INSERT INTO kv(k,v) VALUES(?,?)").run("chold/" + id, JSON.stringify({ iv: [{ start: r0 + 1, cap: r0 + 21, base: 0, k: 1, tLast: x.now() }] })); } // a hold as claimhold.ts writes it: starts next round, 60 s cap, nobody decides
+    for (let i = 0; i < 50; i++) await x.step(); // through the hold and well past it
+    const phoneLog = x.phones[0]!.rt.view().log;
+    expect(x.phones[1]!.rt.view().log).toEqual(phoneLog);
+    return { x, phoneLog };
+  }
+  const holdIds = (screen: string, withHold: boolean) => `GD-${withHold ? "H" : "N"}-${screen}`;
+  for (const withHold of [false, true]) {
+    const tag = withHold ? "AFTER a claim hold" : "(no hold: the control)";
+    test(`1.17.3: the big screen and the phones show the same numbers ${tag}`, async () => {
+      const id = holdIds("BIG", withHold), { x, phoneLog } = await heldGame(id, withHold);
+      const big = await openPage(x.w.world, { url: `http://localhost/big.html?e=${id}`, html: "big.html", scripts: ["zgame.js", "big.js"], afterLoad: (win: any, f: string) => { if (f === "zgame.js") fakeBeacon(win, x.now); } });
+      open.push(big);
+      await big.waitFor((t) => /of 90 called/.test(t), 30_000);
+      const m = /(\d+) of 90 called/.exec(big.text()), now = Number(big.$(".now .num")?.textContent), last5 = Array.from(big.win.document.querySelectorAll("#lastfew i")).map((e: any) => Number(e.textContent)).reverse(); /* the strip is newest first */
+      if (process.env.SHOW_PROOF) console.log(`PROOF ${id}: phones called ${phoneLog.length} (last 6: ${phoneLog.slice(-6).join(",")}); big screen says ${m?.[1]} called (last 6: ${[...last5, now].join(",")})`);
+      expect(Number(m![1])).toBe(phoneLog.length); expect([...last5, now]).toEqual(phoneLog.slice(-6));
+    });
+    test(`1.17.3: the number board and the phones show the same numbers ${tag}`, async () => {
+      const id = holdIds("BRD", withHold), { x, phoneLog } = await heldGame(id, withHold);
+      const b = await openPage(x.w.world, { url: `http://localhost/board.html?e=${id}#k=${x.token}`, html: "board.html", scripts: ["zgame.js", "control.js", "board.js"], afterLoad: (win: any, f: string) => { if (f === "zgame.js" && win.ZG) { if (!win.ZG.PRIZE_HOUSES) win.ZG.PRIZE_HOUSES = PRIZE_HOUSES; fakeBeacon(win, x.now); } } });
+      open.push(b);
+      const nums = () => Array.from(b.win.document.querySelectorAll("#bp-logbox .bpev")).map((e: any) => /^Number (\d+) announced/i.exec(e.textContent as string)).filter(Boolean).map((r: any) => Number(r[1])).reverse(); // the board's log is newest first
+      for (let i = 0; i < 150 && nums().length < phoneLog.length; i++) await wait(200);
+      if (process.env.SHOW_PROOF) console.log(`PROOF ${id}: phones called ${phoneLog.length} (last 6: ${phoneLog.slice(-6).join(",")}); board log has ${nums().length} (last 6: ${nums().slice(-6).join(",")})`);
+      expect(nums()).toEqual(phoneLog);
+    });
+    test(`1.17.3: the organizer's screen and the phones show the same numbers ${tag}`, async () => {
+      const id = holdIds("ORG", withHold), { x, phoneLog } = await heldGame(id, withHold);
+      const c = await consolePage(x, id);
+      const nums = () => Array.from(c.win.document.querySelectorAll("#numstrip .zc-ball")).map((e: any) => Number(e.textContent));
+      for (let i = 0; i < 150 && nums().length < phoneLog.length; i++) await wait(200);
+      if (process.env.SHOW_PROOF) console.log(`PROOF ${id}: phones called ${phoneLog.length} (last 6: ${phoneLog.slice(-6).join(",")}); organizer screen strip has ${nums().length} (last 6: ${nums().slice(-6).join(",")})`);
+      expect(nums()).toEqual(phoneLog);
+      expect(!!c.$("#pausebanner")).toBe(false); expect((c.$('[data-ctl="resume"]') as any)?.disabled).toBe(true); // a finished hold is no pause: no banner, and the Resume button of the controls stays switched off
+    });
+    test(`1.17.3: the game log and the phones show the same numbers ${tag}`, async () => {
+      const id = holdIds("LOG", withHold), { x, phoneLog } = await heldGame(id, withHold);
+      const g = await openPage(x.w.world, { url: `http://localhost/gamelog.html?e=${id}#k=${x.token}`, html: "gamelog.html", scripts: ["zgame.js", "gamelog.js"], afterLoad: (win: any, f: string) => { if (f === "zgame.js") fakeBeacon(win, x.now); } });
+      open.push(g);
+      await g.waitFor((t) => /Every number called, with its time/.test(t) && /People who joined/.test(t), 30_000);
+      const nums = () => ((g.win as any).__gamelog?.nums ?? []).map((r: any) => r.n) as number[];
+      for (let i = 0; i < 150 && nums().length < phoneLog.length; i++) await wait(200);
+      if (process.env.SHOW_PROOF) console.log(`PROOF ${id}: phones called ${phoneLog.length} (last 6: ${phoneLog.slice(-6).join(",")}); game log has ${nums().length} (last 6: ${nums().slice(-6).join(",")}); holds in the log: ${JSON.stringify((g.win as any).__gamelog?.log?.schedule?.holds ?? null)}`);
+      expect(nums()).toEqual(phoneLog);
+      expect(g.text()).toMatch(/The game was never paused\./); // a claim hold is nobody's pause: it is not listed as "paused by the Organizer"
+      expect(g.text()).not.toMatch(/Paused by/);
+    });
+  }
+  // while the hold is IN FORCE the screens say a claim is being checked, not "paused by the Organizer ... press Resume", and offer nothing to resume (nobody paused anything)
+  test("1.17.3: during a claim hold the big screen, the board and the organizer's screen say a claim is being checked: no 'paused by the Organizer', no Resume", async () => {
+    const id = "GD-INHOLD", x = await setup(id);
+    x.goLive(); for (let i = 0; i < 30; i++) await x.step();
+    const r0 = roundAt(x.now()); x.w.world.raw.prepare("INSERT INTO kv(k,v) VALUES(?,?)").run("chold/" + id, JSON.stringify({ iv: [{ start: r0 + 1, cap: r0 + 21, base: 0, k: 1, tLast: x.now() }] }));
+    for (let i = 0; i < 5; i++) await x.step(); // 15 s into the 60 s hold
+    const big = await openPage(x.w.world, { url: `http://localhost/big.html?e=${id}`, html: "big.html", scripts: ["zgame.js", "big.js"], afterLoad: (win: any, f: string) => { if (f === "zgame.js") fakeBeacon(win, x.now); } });
+    const b = await openPage(x.w.world, { url: `http://localhost/board.html?e=${id}#k=${x.token}`, html: "board.html", scripts: ["zgame.js", "control.js", "board.js"], afterLoad: (win: any, f: string) => { if (f === "zgame.js" && win.ZG) { if (!win.ZG.PRIZE_HOUSES) win.ZG.PRIZE_HOUSES = PRIZE_HOUSES; fakeBeacon(win, x.now); } } });
+    const c = await consolePage(x, id);
+    open.push(big, b);
+    await big.waitFor((t) => /CLAIM BEING CHECKED/.test(t), 30_000); await b.waitFor((t) => /CLAIM BEING CHECKED/.test(t), 30_000); await c.waitFor((t) => /CLAIM BEING CHECKED/.test(t), 30_000);
+    for (const [name, p] of [["big screen", big], ["board", b], ["organizer screen", c]] as const) {
+      const t = String(p.win.document.body.textContent ?? "").replace(/\s+/g, " "); // the whole page: the board keeps its story line in a panel beside the board
+      if (process.env.SHOW_PROOF) console.log("PROOF in-hold " + name + ": " + (String(p.$("#storyline")?.textContent ?? "").replace(/\s+/g, " ").trim() || "(no story line)") + " | banner: " + String(p.$("#pausebanner")?.textContent ?? "(none)").replace(/\s+/g, " ").trim());
+      expect([name, /A claim is being checked\./.test(t)]).toEqual([name, true]); expect([name, /carries on by itself/.test(t)]).toEqual([name, true]);
+      expect([name, /Paused by|paused by the Organizer|press Resume|Press Resume/i.test(t)]).toEqual([name, false]);
+      expect([name, !!p.$('#pausebanner [data-ctl="resume"]')]).toEqual([name, false]); // no Resume button in the banner
+    }
+    expect((c.$('[data-ctl="resume"]') as any)?.disabled).toBe(true); // the organizer's own Resume button is switched off: there is no Organizer pause to end
+    expect((b.$("#bp-resume") as any).disabled).toBe(true); // the board's own Resume stays off: there is no Organizer pause to end
+    // the Organizer's real pause is still a pause: the same screens keep saying so
+    const f = (await file(x, id))!;
+    expect((await x.w.api("POST", `/api/z/${id}/control`, { message: signControlWithSecret(KEY, nextMessage(f, roundAt(x.now()), { action: "pause", pauseForRounds: 150 })) })).status).toBe(200);
+    for (let i = 0; i < 40; i++) await x.step();
+    const c2 = await consolePage(x, id); open.push(c2);
+    await c2.waitFor((t) => /PAUSED/.test(t) && /Paused by the Organizer at/.test(t), 30_000);
+    expect(c2.$('#pausebanner [data-ctl="resume"]')).toBeTruthy();
+  });
   test("when all 90 numbers are called, the console, the phone page and the big screen all say 'All 90 numbers were called.'", async () => {
     const x = await setup("GD-END");
     x.goLive(); for (let i = 0; i < 6; i++) await x.step(120_000); // far past the 90th number

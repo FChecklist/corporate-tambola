@@ -243,6 +243,34 @@ describe("pop-ups about other tickets' claims (no pause): calm, plain, ticket nu
   });
 });
 
+describe("1.17.3: during a claim hold (CLAIM_HOLD on) every phone says so calmly, and an Organizer's own pause still says who paused", () => {
+  test("hold: chip 'Claim being checked', the pop-up 'Ticket 214 has claimed Top Line. Checking now…', then correct / not correct; the banner never says the Organizer paused or that anyone presses Resume; ticket numbers only", async () => {
+    const { ph, set } = await steered("CU-HOLD");
+    (ph.win as any).__toastMs = 60_000;
+    const base = { phase: "play", locked: false, log: LOG, claimNow: [], claimOpen: [], claimable: [], pressed: [], claimed: [], results: [], claimFeed: [] };
+    const now = Date.now(), hold = { paused: true, claimHold: true, mode: "hold", pausedInfo: { by: "the Organizer", sinceMs: now - 5_000, endMs: now + 40_000, secondsLeft: 40, restartsInSec: null } };
+    set({ ...base, paused: false, claimHold: false }); await wait(1500);
+    set({ ...base, ...hold, claimFeed: [{ id: "c1", ticket: 214, pattern: "top", bogey: false, atMs: 1 }] });
+    await ph.waitFor(() => /Ticket 214 has claimed Top Line. Checking now…/i.test(ph.$("#claimtoasts")?.textContent ?? ""), 15_000);
+    await ph.waitFor(() => !!ph.$("#pausebanner"), 15_000);
+    expect(ph.text()).toMatch(/Claim being checked/); // the chip
+    const banner = ph.$("#pausebanner")!.textContent as string;
+    expect(banner).not.toMatch(/Paused by|Organizer|Resume|press/i); expect(banner).toMatch(/claim is being checked|carries on by itself/i);
+    set({ ...base, ...hold, claimFeed: [{ id: "c1", ticket: 214, pattern: "top", bogey: false, atMs: 1 }, { id: "c2", ticket: 7, pattern: "mid", bogey: true, atMs: 2 }] });
+    await ph.waitFor(() => /Ticket 7's claim was not correct. The game continues./.test(ph.$("#claimtoasts")?.textContent ?? ""), 15_000);
+    set({ ...base, ...hold, claimFeed: [{ id: "c1", ticket: 214, pattern: "top", bogey: false, atMs: 1 }], results: [{ pattern: "top", ordinal: 1, idx: 5, count: 1, round: 1, tickets: [214] }] });
+    await ph.waitFor(() => /Ticket 214's claim is correct. Congratulations Ticket 214 on winning Top Line!/i.test(ph.$("#claimtoasts")?.textContent ?? ""), 15_000);
+    expect(ph.text()).not.toMatch(/Zainab|98d{8}/);
+  });
+  test("an Organizer's own pause is unchanged: the banner still says who paused and that they press Resume", async () => {
+    const { ph, set } = await steered("CU-ORGP");
+    const now = Date.now();
+    set({ phase: "play", locked: false, log: LOG, claimNow: [], claimOpen: [], claimable: [], pressed: [], claimed: [], results: [], claimFeed: [], paused: true, claimHold: false, mode: "hold", pausedInfo: { by: "the Organizer", sinceMs: now - 5_000, endMs: now + 600_000, secondsLeft: 600, restartsInSec: null } });
+    await ph.waitFor(() => !!ph.$("#pausebanner"), 15_000);
+    expect(ph.$("#pausebanner")!.textContent).toMatch(/Paused by the Organizer/); expect(ph.$("#pausebanner")!.textContent).toMatch(/press Resume/); expect(ph.text()).toMatch(/Paused/); expect(ph.text()).not.toMatch(/Claim being checked/);
+  });
+});
+
 describe("the sticky claim bar tells the truth about sending, and stays small with several prizes", () => {
   test("pressed but not yet taken by the store: 'Sending your claim…'; taken: 'Claim sent. Checking…'; two prizes ready: one big button and one compact", async () => {
     const { ph, set } = await steered("CU-13");

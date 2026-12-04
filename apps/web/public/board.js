@@ -31,7 +31,8 @@
       if (S.now === null) { S.err = "Waiting for the clock…"; return; }
       const lv = S.cf && S.cf.live; if (lv && S.info) S.info = { ...S.info, startRound: lv.startRound, callSeconds: lv.callSeconds, callMode: lv.callMode, startMode: lv.startMode }; // a time or mode changed after publishing: this screen follows through the file it already reads
       const cfg = { tickets: S.info.tickets, rewards: S.info.rewards, breaks: S.info.breaks, rounds: S.info.rounds || 1, callMode: S.info.callMode === "host" ? "host" : "auto", startMode: S.info.startMode === "manual" ? "manual" : "auto", keepCalling: S.info.afterPrizes === "keep" };
-      S.st = S.cf ? ZG.resolveControl(ZG.cfgOf(S.cf, ZG.hostGameOf(cfg, S.info.startRound)), S.cf.messages) : null; // host mode: the numbers come when the Host presses
+      S.holds = ZG.cleanHolds(S.cf && S.cf.holds); S.ccfg = S.cf ? ZG.cfgOf(S.cf, ZG.hostGameOf(cfg, S.info.startRound)) : null; // 1.17.3: the claim holds the server stored, the same list the phones use: without them this board showed other numbers than the phones after a hold
+      S.st = S.cf ? ZG.resolveControl(S.ccfg, S.cf.messages, S.holds) : null; // host mode: the numbers come when the Host presses
       S.cfg = cfg;
       const stride = S.info.callSeconds / 3;
       let budget = 60;
@@ -102,7 +103,7 @@
     const recent = log.slice(-6, -1).reverse().map((n) => `<span>${n}</span>`).join("");
     const ps = ZG.prizeStatus && S.cfg ? ZG.prizeStatus(S.cfg, S.results || [], S.round || 1) : [];
     const prizes = ps.length ? `<div class="ps" aria-label="Prizes"><h2>Prizes</h2><ul>${ps.map((p) => p.claimed ? `<li class="done"><s>${esc(p.name)}</s> <small>claimed</small></li>` : `<li>${esc(p.name)}${p.text ? ": <b>" + esc(p.text) + "</b>" : ""}</li>`).join("")}</ul></div>` : "";
-    const banner = paused ? `<div class="big" style="margin-bottom:1vh"><h1>Paused</h1><p>The organizer has paused the game. It will resume shortly.</p></div>` : "";
+    const banner = paused ? (holdNowB() ? `<div class="big" style="margin-bottom:1vh"><h1>${esc(ZG.CLAIM_HOLD_BANNER.title)}</h1><p>${esc(ZG.CLAIM_HOLD_BANNER.text)}</p></div>` : `<div class="big" style="margin-bottom:1vh"><h1>Paused</h1><p>The organizer has paused the game. It will resume shortly.</p></div>`) : "";
     $app.innerHTML = `${head}${banner}<div class="main"><div class="now"><div class="lbl">Number</div><div class="num ${fresh ? "fresh" : ""}">${last}</div>${hostWait && log.length < 90 ? `<p class="wait" id="hostwait">Waiting for the host</p>` : ""}<div class="recent" aria-label="Recent numbers">${recent}</div></div><div class="board" aria-label="Numbers called so far">${board}</div></div><div>${prizes}${wins ? `<div class="wins">${wins}</div>` : ""}<div class="foot">Join: ${esc(location.host)}/z?e=${esc(EID)}</div></div>`;
   }
 
@@ -124,6 +125,8 @@
   const claimLine = (c) => { const t = String(c.pid || '').match(/^(\d+)x/); const tk = t ? t[1] : c.ticket; return ZG.say(c.bogey ? 'claim.w' : 'claim.k', { t: tk, p: CN[c.pattern] || c.pattern }); };
   const SEEN = { init: false, ids: new Set(), cv: -1 };
   function boardToasts() { for (const c of P.claims || []) { const id = c.pid + "|" + c.pattern + "|" + (c.bogey ? "b" : c.idx) + "|" + c.atMs; if (SEEN.ids.has(id)) continue; SEEN.ids.add(id); if (SEEN.init) toastNote(claimLine(c)); } SEEN.init = true; }
+  /** a claim is being checked (nobody's pause): the numbers wait, but there is nothing for the Organizer to Resume */
+  const holdNowB = () => !!S.ccfg && ZG.claimHoldNow(S.ccfg, S.cf.messages, S.holds, S.now);
   const pausedNowB = () => !!(S.st && S.now !== null && S.st.intervals.some((i) => S.now >= i.start && S.now < i.end));
   function boardStory() {
     const log = S.logs[S.round] || [], cfg = S.cfg || {}, manual = cfg.startMode === "manual", go = S.st ? S.st.goRound : null, sr = S.info ? S.info.startRound : 0;
@@ -135,7 +138,7 @@
     else if (!log.length) { const left = S.now === null ? null : ((manual ? go : sr + ZG.GRACE_ROUNDS) - S.now) * 3; state = left !== null && left > 0 && left <= 300 ? "countdown" : "waiting"; }
     else state = "running";
     const left0 = S.now === null ? 0 : ((manual ? go || sr : sr + ZG.GRACE_ROUNDS) - S.now) * 3;
-    return { state, ...ZG.story({ state, role: P.who === "host" ? "host" : P.who === "cohost" ? "cohost" : "organizer", called: prizesDone ? Math.max(0, ...(S.results || []).filter((x) => Number.isInteger(x.idx)).map((x) => x.idx + 2)) : log.length, manual, time: ZG.dayTimeIst((1692803367 + (sr - 1) * 3) * 1000), countdown: ZG.mmss(left0), by: pm && S.cf.by && S.cf.by[pm.seq - 1] === "Host" ? "a Host" : "the Organizer" }) };
+    return { state, ...(state === "paused" && holdNowB() ? ZG.CLAIM_HOLD_STORY : ZG.story({ state, role: P.who === "host" ? "host" : P.who === "cohost" ? "cohost" : "organizer", called: prizesDone ? Math.max(0, ...(S.results || []).filter((x) => Number.isInteger(x.idx)).map((x) => x.idx + 2)) : log.length, manual, time: ZG.dayTimeIst((1692803367 + (sr - 1) * 3) * 1000), countdown: ZG.mmss(left0), by: pm && S.cf.by && S.cf.by[pm.seq - 1] === "Host" ? "a Host" : "the Organizer" })) };
   }
   function quietNext() {
     if ((S.cfg || {}).callMode === "host") return (S.logs[S.round] || []).length >= 90 || pausedNowB() ? "" : "The host calls the numbers"; // no gap to count: the host sets the pace
@@ -169,7 +172,7 @@
   const seatOf = (pid) => { const m = /^(\d+)x/.exec(String(pid)); return m ? m[1] : "?"; };
   function controlsHtml() {
     if (P.who !== "master" && P.who !== "host" && P.who !== "platform") return `<div class="bpbox" id="bp-controls"><h2>Controls</h2><p class="bpsmall">Pause, Resume and Next number are pressed by the Organizer or a Host.</p></div>`;
-    const paused = pausedNowB(), manual = (S.cfg || {}).startMode === "manual", go = S.st ? S.st.goRound : null, host = (S.cfg || {}).callMode === "host", running = (S.logs[S.round] || []).length > 0 && (S.logs[S.round] || []).length < 90;
+    const paused = pausedNowB() && !holdNowB(), manual = (S.cfg || {}).startMode === "manual", go = S.st ? S.st.goRound : null, host = (S.cfg || {}).callMode === "host", running = (S.logs[S.round] || []).length > 0 && (S.logs[S.round] || []).length < 90;
     const off = P.busy ? " disabled" : "", startOnly = !!(S.cf && S.cf.startOnly) && !host; // above 2,000 people only a game the software calls loses Pause (a Host-called game keeps its controls)
     return `<div class="bpbox" id="bp-controls"><h2>Controls</h2>${startOnly ? `<p class="bpsmall" id="bp-nopause">No pause on games above 2,000 people: the numbers keep coming at their own pace.</p>` : ""}<div class="bpbtns">
       ${manual && go === null ? `<button type="button" id="bp-go"${S.now !== null && S.now >= S.info.startRound ? off : " disabled"}>Start the game</button>` : ""}

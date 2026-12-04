@@ -7,6 +7,7 @@ import { hostGameOf } from "../../../packages/beacon/src/game";
 import { ordinalName } from "../../../packages/shared/src/ordinal";
 import { PRIZE_HOUSES, keysInPlay, linesFor, type EngagementCfg, type PatternKey } from "../../../packages/beacon/src/config";
 import { checkinRequired, presentCount } from "./checkin";
+import { storedHolds } from "./claimhold";
 import { changesView, readChanges } from "./modes";
 import type { D1 } from "./worker";
 
@@ -41,7 +42,7 @@ export interface GameLog {
   report: { state: string | null; sentMs: number | null };
   warnings: string[];
   /** what the page needs to work out every number called and its time */
-  schedule: { startRound: number; callSeconds: number; rounds: number; breaks: unknown[]; manualStart: boolean; goRound: number | null; messages: unknown[]; pubKey: string; hostKeys: string[]; leadRounds: number; maxPauseRounds: number; callMode: "auto" | "host"; startOnly: boolean; /** the control file's full-gap rule (see ControlConfig.fullGap): the page that shows the log needs it to work out the same numbers; absent in older logs */ fullGap?: boolean };
+  schedule: { startRound: number; callSeconds: number; rounds: number; breaks: unknown[]; manualStart: boolean; goRound: number | null; messages: unknown[]; pubKey: string; hostKeys: string[]; leadRounds: number; maxPauseRounds: number; callMode: "auto" | "host"; startOnly: boolean; /** the control file's full-gap rule (see ControlConfig.fullGap): the page that shows the log needs it to work out the same numbers; absent in older logs */ fullGap?: boolean; /** the claim holds (start/end beacon rounds): the page needs them to work out the same numbers as the phones; absent when there were none */ holds?: { start: number; end: number }[] };
 }
 
 const key = (eid: string) => `glog/${eid}`;
@@ -50,7 +51,9 @@ const key = (eid: string) => `glog/${eid}`;
 export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: EngagementCfg, now: number, end?: { endMs: number; endReason: string; numbersCalled: number; firstNumberMs: number | null }): Promise<GameLog> {
   const eid = e.id as string, db = env.DB;
   const f = await readPublished(kvOf, eid);
-  const st = f ? resolveControl(controlCfg(f, hostGameOf(cfg, e.start_round)), f.messages) : null;
+  const holds = f ? await storedHolds(env, eid).catch(() => []) : []; // the claim holds move the call times: the log shows the same numbers as the phones
+  const st = f ? resolveControl(controlCfg(f, hostGameOf(cfg, e.start_round)), f.messages, holds) : null;
+  const stOrg = f && holds.length ? resolveControl(controlCfg(f, hostGameOf(cfg, e.start_round)), f.messages) : st; // the Organizer's and Hosts' own pauses only: a claim hold is not a pause and is not listed as one
   const by = (() => { return db.prepare("SELECT v FROM kv WHERE k=?").bind(`ctlby/${eid}`).first<{ v: string }>().then((r) => { try { const a = r ? JSON.parse(r.v) : []; return Array.isArray(a) ? a : []; } catch { return []; } }).catch(() => []); })();
   const byArr: string[] = await by;
   const cnt = async (sql: string, ...b: unknown[]) => Number((await db.prepare(sql).bind(...b).first<{ c: number }>())?.c ?? 0);
@@ -82,7 +85,7 @@ export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: Engag
   });
   const luckyList = lucky.map((b, i) => { const rows = wrows.filter((w: any) => w.pattern === "lucky" && w.ordinal === i + 1); return { title: b.title || "Lucky draw", winners: Number((b as any).winners ?? rows.length) || rows.length, drawn: rows.length > 0, tickets: rows.map((w: any) => Number(w.seat)).slice(0, 100) }; });
   const pauses: GameLog["pauses"] = [];
-  if (st && f) for (const iv of st.intervals) {
+  if (stOrg && f) for (const iv of stOrg.intervals) {
     const m = f.messages.find((x) => x.action === "pause" && x.atBeaconRound === iv.start);
     pauses.push({ by: m && byArr[m.seq - 1] === "Host" ? "A Host" : "The Organizer", fromMs: roundMs(iv.start), toMs: Number.isFinite(iv.end) ? roundMs(iv.end) : null });
   }
@@ -91,7 +94,7 @@ export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: Engag
   const warnings: string[] = [];
   const nowRound = Math.floor((now / 1000 - GENESIS_S) / 3) + 1;
   if (cfg.startMode === "manual" && st && st.goRound === null && nowRound >= e.start_round) warnings.push("Nobody has pressed Start yet. Press Start, or change the start time.");
-  if (st && st.intervals.some((i) => nowRound >= i.start && nowRound < i.end)) warnings.push("The game is paused. The numbers are stopped for everybody.");
+  if (stOrg && stOrg.intervals.some((i) => nowRound >= i.start && nowRound < i.end)) warnings.push("The game is paused. The numbers are stopped for everybody.");
   if (e.pack === 0 && roundMs(e.start_round) <= now) warnings.push("The game is waiting for payment.");
   return {
     v: 1, id: eid, name: cfg.name || eid, saved: false, savedMs: null,
@@ -102,7 +105,7 @@ export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: Engag
     people: { joined, late, waiting, present, most: joined }, joins, joinsMore: Math.max(0, joinsTotal - joins.length), claims, claimsMore,
     prizes, lucky: luckyList, pauses, changes: changesView(chg).map((c) => ({ atMs: c.at, when: c.when, who: c.who, what: c.what })).reverse(),
     report: { state: life?.report_state ?? null, sentMs: life?.report_ms ?? null }, warnings,
-    schedule: { startRound: e.start_round, callSeconds: e.call_seconds, rounds: cfg.rounds, breaks: cfg.breaks, manualStart: cfg.startMode === "manual", goRound: st?.goRound ?? null, messages: f?.messages ?? [], pubKey: f?.pubKey ?? "", hostKeys: f?.hostKeys ?? [], leadRounds: f?.leadRounds ?? 0, maxPauseRounds: f?.maxPauseRounds ?? 600, callMode: cfg.callMode === "host" ? "host" : "auto", startOnly: !!f?.startOnly, ...(f?.fullGap ? { fullGap: true } : {}) },
+    schedule: { startRound: e.start_round, callSeconds: e.call_seconds, rounds: cfg.rounds, breaks: cfg.breaks, manualStart: cfg.startMode === "manual", goRound: st?.goRound ?? null, messages: f?.messages ?? [], pubKey: f?.pubKey ?? "", hostKeys: f?.hostKeys ?? [], leadRounds: f?.leadRounds ?? 0, maxPauseRounds: f?.maxPauseRounds ?? 600, callMode: cfg.callMode === "host" ? "host" : "auto", startOnly: !!f?.startOnly, ...(f?.fullGap ? { fullGap: true } : {}), ...(holds.length ? { holds } : {}) },
   };
 }
 

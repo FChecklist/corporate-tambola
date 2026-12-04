@@ -293,6 +293,12 @@ export function resolveControl(cfg: ControlConfig, log: readonly ControlMsg[], h
   return { intervals: withHolds(ivs.map((c) => ({ start: c.start, end: effEnd(c, cfg.maxPauseRounds) })), cfg.callMode === "host" ? [] : holds), stopRound: stop, ignored, applied, nextRounds, host: cfg.callMode === "host", manualStart: cfg.startMode === "manual", goRound: goAt, ...(cfg.fullGap ? { fullGap: true } : {}) };
 }
 
+/** 1.17.3: true when the game is waiting ONLY because a claim is being checked at this round (a claim hold covers it and no Organizer pause does). The big screen, the number board, the Organizer's screen and the game log use it to say "a claim is being checked" instead of "paused by the Organizer". Never in host-call mode (holds do not apply there). */
+export function claimHoldNow(cfg: ControlConfig, log: readonly ControlMsg[], holds: readonly PauseInterval[], round: number | null): boolean {
+  if (round === null || cfg.callMode === "host" || !holds.some((h) => round >= h.start && round < h.end)) return false;
+  return !resolveControl(cfg, log).intervals.some((i) => round >= i.start && round < i.end);
+}
+
 /** True while a pause is in force at the given beacon round. */
 export const pausedAt = (s: ControlState, round: number) => s.intervals.some((i) => round >= i.start && round < i.end);
 
