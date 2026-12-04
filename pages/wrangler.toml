@@ -21,9 +21,9 @@ JOIN_PER_IP_DAY = "20000"    # and in a day (the game size is the real limit)
 ONLY_12S = "1"   # new games use one speed, 12 seconds; older games keep theirs (the Worker refuses any other speed for a NEW game)
 AI_LINK_MAIL_AT_SIGNUP = "0"   # the AI work link is hidden in the console, so its welcome e-mail is not sent
 PAY_HOP_URL = "https://itservices-rajat-agarwal.pages.dev/payframe/"   # Option 1: the Razorpay window runs on the website registered with Razorpay
-# Free path through the console (owner, 1 Dec 2026): the PUBLIC key the console shows at /auth/pubkey; payment stays off.
+# Through the console (owner, 1 Dec 2026 free path; 4 Dec 2026 payment switched on): the PUBLIC key the console shows at /auth/pubkey; payment is made in the console.
 CONSOLE_PUBKEYS = "k1:Amt4Bl1g8-Boge_iFT2-hxCVG7q0U5kwR36pubWEi60"
-PAY_VIA_CONSOLE = "0"
+PAY_VIA_CONSOLE = "1"
 # PUBLIC_ORIGIN, MAIL_FROM and OWNER_NOTIFY_EMAIL are NOT set in this file. Several code paths fall back to the address of the request, and the console checks use the same fallback. If PUBLIC_ORIGIN is ever set (in the Cloudflare dashboard, not here) it must be exactly https://housie.corporatetambola.com. What the live dashboard holds was not checked when this was written.
 COMPANY_JSON = '{"email":"hello@corporatetambola.com","phone":"(+91) 96503 97480","sacDescription":"Software solutions and products"}'
 

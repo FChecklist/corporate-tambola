@@ -574,7 +574,7 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
   const rzp = rzpOf(env); const mode = payMode(env);
   const busy = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
 
-  if (req.method === "GET" && p === "/api/payments/status") { const co = company(env); return json({ mode: (await getMode(env)) === "TEST" ? "test" : mode, siteMode: await getMode(env), freeLaunch: freeLaunch(env), freeCap: FREE_CAP, brand: brand.name, legalEntity: co.legalName, missingCompanyDetails: companyGaps(co), international: env.RAZORPAY_INTERNATIONAL === "1" }); }
+  if (req.method === "GET" && p === "/api/payments/status") { const co = company(env); return json({ mode: (await getMode(env)) === "TEST" ? "test" : mode, siteMode: await getMode(env), freeLaunch: freeLaunch(env), freeCap: FREE_CAP, brand: brand.name, legalEntity: co.legalName, missingCompanyDetails: companyGaps(co), international: env.RAZORPAY_INTERNATIONAL === "1", viaConsole: env.PAY_VIA_CONSOLE === "1", consoleOrigin: ((env as { CONSOLE_ORIGIN?: string }).CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }); }
 
   // The public pay link (paylink.ts): anyone holding the token sees the game's name, start and price, and may pay for THIS game only.
   const plm = p.match(/^\/api\/paylink\/([0-9a-f]{48})(\/checkout)?$/);

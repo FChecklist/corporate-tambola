@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.1",
+    "date": "2026-12-04",
+    "releasedAtIST": "4 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "Payment for a game is now made in the console",
+    "changes": [
+      "An organizer pays in the console with credits. When credits fall short, the secure payment window of IT Services by Rajat Agarwal opens (Razorpay), and the console then tells this game that the payment was made",
+      "The game's own pay screen no longer shows a Pay button: it says that payment is made in the console and links to it",
+      "Prices, the price table, the refund wording and the seller name are not changed. Free up to 10 people stays as it was"
+    ]
+  },
+  {
     "version": "1.17.0",
     "date": "2026-12-02",
     "releasedAtIST": "2 Dec 2026; time set at deploy",

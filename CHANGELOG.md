@@ -2,6 +2,16 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.1 - 2026-12-04
+Owner go in chat, 4 Dec 2026: payment through the console is switched on. Branch `housie-1.17.1-pay-on`, built on 1.17.0 (67dd26c). Not deployed.
+### Added / changed
+- `pages/wrangler.toml`: `PAY_VIA_CONSOLE = "1"` (was "0"). `CONSOLE_PUBKEYS` and every other setting unchanged. No price, refund wording or seller name changed.
+- `pay.ts` `/api/payments/status` also answers `viaConsole` and `consoleOrigin`; `pay.js` shows "Payment for this game is made in your console" with a link instead of the Razorpay Pay button when the flag is on (the old screen stays when it is off).
+- Tests: `console-free-path.test.ts` now pins the paid state (flag "1", go-live ready with no problems, old pay / credit / proforma routes answer the console reply, health ok) and the pay screen with the flag on and off. The tests that pin flag "0" set it themselves and stay.
+- Version 1.17.1: `package.json`, `releases.json`, `release-1-11-2.test.ts`, service worker cache v50, knowledge note 18.
+### Not done
+- Checkout price list (`common.js` PACKS) is unchanged by order; Moneypenny prices already follow `TB.PACKS`.
+
 ## 1.17.0 - 2026-12-02
 Owner rulings of 2 Dec 2026 (BOSS-PROMPT section 12, X1-X7) applied to Housie. Branch `feat/games-standard-1-17-0-2026-12-02`. Ops-register rows: G-1, G-2, G-3, G-4, G-8, G-9, G-10, B-F2. No payment code changed; payment stays OFF.
 ### Added / changed
