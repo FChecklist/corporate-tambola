@@ -212,3 +212,72 @@
   setInterval(load, 8000);
   coHostEntry(); load(); paint();
 })();
+
+/* 1.17.2 (F4): the colour swatches of Step 4 come from the server's one list (BRAND_COLORS in packages/beacon/src/config.ts), read from the public /api/z/ai-manifest (choices.brand_colors).
+   The shared pack file is not edited: its own six-colour list differed from the server's, so four swatches were refused ("Pick one of the brand colours from the list.").
+   Until the list arrives, or if it cannot be read, only the two colours the pack and the server have always shared are offered, so a swatch can never be refused. */
+(() => {
+  if (typeof window === "undefined" || !window.ZFLOW || !window.ZFLOW.state || !window.ZFLOW.registry || !window.ZFLOW.registry[4]) return;
+  const Z = window.ZFLOW, ORIG4 = Z.registry[4], SAFE = ["#0B3D91", "#B3261E"];
+  let list = null, asked = null;
+  const ask = () => asked || (asked = Z.call("GET", "/api/z/ai-manifest").then((m) => {
+    const c = m && m.choices && m.choices.brand_colors;
+    if (Array.isArray(c) && c.length && c.every((x) => /^#[0-9A-Fa-f]{6}$/.test(x))) list = c;
+  }).catch(() => { /* keep the two safe colours */ }));
+  const swatches = (group) => {
+    const b = Z.brandForm.brand;
+    group.textContent = "";
+    for (const c of list || SAFE) group.append(Z.el("button", { type: "button", role: "radio", class: "zf-swatch" + (b.color === c ? " on" : ""), "aria-checked": String(b.color === c), "aria-label": "Colour " + c, style: "background:" + c, "data-color": c, onclick: () => { b.color = c; Z.draw(); } }));
+  };
+  Z.registry[4] = (box, ctx) => {
+    ORIG4(box, ctx);
+    const group = box.querySelector('[role="radiogroup"][aria-label="Colour"]');
+    if (!group) return;
+    swatches(group);
+    if (!list) ask().then(() => { if (list && group.isConnected) swatches(group); });
+  };
+})();
+
+/* 1.17.2 (F3): the new screens read "published" and "paid" from the SERVER, after Publish and on reload, and then open the dashboard.
+   The shared pack reads the game once, with no retry: one slow or refused answer (a busy server, a lost connection, a Publish answer that never reached the phone although the server had published)
+   left the Game ID bar saying "Saved as a draft. Nobody can join yet", the Game dashboard step shut, and a reload showing the first-step wizard again, while the server had the game published and paid.
+   The pack file is not edited: this reads the same answer (GET /api/z/{id}/info: no `draft` = published, no `unpaid` = paid) again until it gets one, then opens the dashboard exactly as the pack does. */
+(() => {
+  if (typeof window === "undefined" || !window.ZFLOW || !window.ZFLOW.state || !window.ZFLOW.registry || !window.ZFLOW.registry[5] || !window.ZFLOW.STEPS) return;
+  const Z = window.ZFLOW, st = Z.state, ORIG5 = Z.registry[5];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const DELAYS = (window.ZFLOW_SYNC_DELAYS || [700, 1500, 3000, 6000, 10000]);
+  let running = null;
+  /** Reads the game's info, trying again after a busy or lost answer. A refusal (401, 403, 404) is final: it is not a slow server. */
+  async function readInfo() {
+    for (let k = 0; k <= DELAYS.length; k++) {
+      try { return await Z.call("GET", "/api/z/" + st.eid + "/info"); }
+      catch (e) { if (e && (e.status === 401 || e.status === 403 || e.status === 404)) return null; if (k < DELAYS.length) await wait(DELAYS[k]); }
+    }
+    return null;
+  }
+  /** True when the server says the game is published; then the screen shows what the server says and opens the dashboard. */
+  function sync() {
+    if (!st.eid) return Promise.resolve(false);
+    if (running) return running;
+    running = (async () => {
+      const i = await readInfo();
+      if (!i || i.draft || !i.startMs) return false;
+      st.raw = i; st.info = { ...(st.info || {}), published: true, paid: !i.unpaid, startMs: i.startMs };
+      for (const s of Z.STEPS) st.done[s.n] = true;
+      if (st.view !== "dash") st.view = "dash";
+      Z.draw();
+      return true;
+    })().finally(() => { running = null; });
+    return running;
+  }
+  Z.syncFromServer = sync;
+  /** After Publish: whatever the pack saw, ask the server until the screen has the server's own answer (raw is the info the Game ID bar and the dashboard read). */
+  Z.registry[5] = (box, ctx) => {
+    ORIG5(box, ctx);
+    const btn = box.querySelector("#zf-publish");
+    if (btn) btn.addEventListener("click", () => { setTimeout(() => { if (!(st.raw && !st.raw.draft && st.info && st.info.published)) sync(); }, DELAYS[0] + 300); });
+  };
+  /** A reload of a game the server already has published: if the pack's own single read did not open the dashboard, read again. */
+  if (st.eid) setTimeout(() => { if (st.view !== "dash" && !(st.raw && !st.raw.draft)) sync(); }, 1200);
+})();

@@ -12,7 +12,7 @@
 //   Winners: nobody posts them. Phones report what they worked out and a result is accepted when several different phones agree (winners.ts, quorumFor).
 //   nobody        - phones: join, send claims, read results counts, read the engagement info and the signed control file.
 
-import { DEMO_CAP, GRACE_ROUNDS, claimLateText, claimWindowOf, HOUSE_ORDER, PRIZE_HOUSES, brandMomentsFor, defaultCfg, validateCfg, type EngagementCfg } from "../../../packages/beacon/src/config";
+import { DEMO_CAP, GRACE_ROUNDS, claimLateText, claimWindowOf, HOUSE_ORDER, PRIZE_HOUSES, brandMomentsFor, BRAND_COLORS, defaultCfg, validateCfg, type EngagementCfg } from "../../../packages/beacon/src/config";
 import { openPii, openText, sealPii, sealText } from "./pii";
 import { TEST_LOGINS, TEST_LOGIN_CODE, TEST_LOGINS_PER_IP_DAY } from "./testlogins";
 import { deviceMatches, checkinRequired, checkinRoute, presenceRoute, presentMsOf, seatOfPidText } from "./checkin";
@@ -649,14 +649,30 @@ async function signInResult(env: Env, req: Request, acct: { org: string } | null
   return { ok: true, token, kind, roles, ...(alt ? { alt } : {}), ...(kind === "host" ? { ready } : {}) };
 }
 
-/** The claim signal (see bumpCv): answered BEFORE anything else (no maintenance check, no engagement lookup), from the edge cache for a second, so a crowd of phones costs the database about one read a second. */
-async function cvFast(env: Env, eid: string): Promise<Response> {
-  const cache = typeof caches !== "undefined" ? (caches as any).default : null, ck = new Request(`https://cv.invalid/${eid}`);
-  const hit = cache ? await cache.match(ck).catch(() => null) : null; if (hit) return hit;
-  const row = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`cv/${eid}`).first<{ v: string }>();
-  const res = new Response(String(Number(row?.v ?? 0) || 0), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=1" } });
-  if (cache) await cache.put(ck, res.clone()).catch(() => {});
-  return res;
+/** The last claim-signal number this server instance read for each game, and when. When the database cannot answer (it is turning requests away, or has a hiccup), a phone gets this number if it is recent,
+ *  otherwise a clean 503 "busy" it already knows how to wait out. It never gets a 500: 1.17.2 (F7), after about 730 HTTP 500 on /cv in a 250-player game. The number only ever tells a phone to look at the seat list sooner;
+ *  a late number costs one slow-poll cycle and never changes who wins. */
+const cvLast = new Map<string, { v: string; ms: number }>();
+export const CV_STALE_MS = 30_000, CV_REMEMBER = 500;
+/** The claim signal (see bumpCv): answered BEFORE anything else (no maintenance check, no engagement lookup), from the edge cache for a second, so a crowd of phones costs the database about one read a second.
+ *  Nothing in here may throw: this route runs ahead of handle()'s own error handling, so an exception here is a bare HTTP 500 to every phone. */
+async function cvFast(env: Env, eid: string, now = Date.now()): Promise<Response> {
+  const cache = typeof caches !== "undefined" ? (caches as any).default : null;
+  try {
+    const ck = new Request(`https://cv.invalid/${eid}`);
+    const hit = cache ? await cache.match(ck).catch(() => null) : null; if (hit) return hit;
+    const row = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`cv/${eid}`).first<{ v: string }>();
+    const v = String(Number(row?.v ?? 0) || 0);
+    if (cvLast.size >= CV_REMEMBER && !cvLast.has(eid)) cvLast.delete(cvLast.keys().next().value as string); // bounded: the oldest game is forgotten first
+    cvLast.set(eid, { v, ms: now });
+    const res = new Response(v, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=1" } });
+    if (cache) await cache.put(ck, res.clone()).catch(() => {});
+    return res;
+  } catch {
+    const last = cvLast.get(eid);
+    if (last && now - last.ms <= CV_STALE_MS) return new Response(last.v, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-cv-stale": "1" } }); // a recent answer, not cached anywhere
+    return busyReply(true);
+  }
 }
 import { overloadedBeforeRun, transientDb } from "./transient";
 export { transientDb };
@@ -680,7 +696,7 @@ export const isSetupStep = (method: string, pathname: string): boolean => method
 export const retryKind = (method: string, pathname: string): "read" | "write" | "once" => method === "GET" || method === "HEAD" ? "read" : method !== "OPTIONS" && (SAFE_WRITE.test(pathname) || (method === "POST" && RETRY_POST_EXACT.has(pathname))) ? "write" : "once";
 const busyReply = (read = false): Response => new Response(JSON.stringify({ error: read ? "The doors are very busy just now. Please wait a few seconds; nothing is lost, and the page will try again by itself." : "The doors are very busy just now, with many guests arriving at the very same moment. Please wait a few seconds; the seat is still waiting, and the page will try again by itself.", code: "busy", retryAfter: 3 }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": "3" } });
 export async function handle(req: Request, env: Env, now = Date.now(), waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
-  if (req.method === "GET") { const cm = /^\/api\/z\/([A-Za-z0-9_-]{4,40})\/cv$/.exec(new URL(req.url).pathname); if (cm) return cvFast(env, cm[1]!); }
+  if (req.method === "GET") { const cm = /^\/api\/z\/([A-Za-z0-9_-]{4,40})\/cv$/.exec(new URL(req.url).pathname); if (cm) return cvFast(env, cm[1]!, now); }
   const off = await maintenanceGate(req, env, now).catch(() => null);
   if (off) return off;
   // The seat and claim list carries the claim signal's number in its address (&v=N): every phone that has seen the same number asks for the SAME address, so the edge cache answers all of them
@@ -919,7 +935,7 @@ export const AI_MANIFEST = {
   your_role: "You are the organizer's event planner. Talk with them in plain, friendly words, never in API terms. Work through the steps in `conversation` IN ORDER, ONE question at a time, offering 2 to 4 clear options with a recommended default, and wait for their answer before moving on. Never invent details for them. They can watch everything you create appear live in their console (the openUrl returned when you create the game).",
   conversation: CONVERSATION.map((t) => t.replace(/\{api\}/g, "/api")),
   packs: PACKS.map(([n]) => ({ upTo: n, inr: price(n, "INR").total, usd: price(n, "USD").total })),
-  choices: { call_seconds: [12], tickets: [1, 2, 3], rewards: PRIZE_HOUSES.map((h) => h.id === "full2" ? "full2 (two tickets: pattern full, scope two_ticket)" : h.id), winners_per_reward: "1 up to the house maximum: Full House and full2 10, Top/Middle/Bottom Line 2, every other house 1", break_kinds: ["file", "youtube", "slides", "speech", "lucky (1, 3, 5 or 10 winners)"], rounds: "1 to 5" },
+  choices: { call_seconds: [12], tickets: [1, 2, 3], brand_colors: [...BRAND_COLORS], rewards: PRIZE_HOUSES.map((h) => h.id === "full2" ? "full2 (two tickets: pattern full, scope two_ticket)" : h.id), winners_per_reward: "1 up to the house maximum: Full House and full2 10, Top/Middle/Bottom Line 2, every other house 1", break_kinds: ["file", "youtube", "slides", "speech", "lucky (1, 3, 5 or 10 winners)"], rounds: "1 to 5" },
   you_can: [
     { do: "Make the pay link a person opens to pay for a game that is not yet paid for (you pay nothing; the person pays)", call: "POST /api/z/{id}/paylink -> {url, expiresMs}; one open link per game, a new one cancels the old; 409 if the game is already paid for or cancelled" },
     { do: "Turn the organizer's chosen date and time into the startRound the game needs, and check it is in the future", call: "GET /api/z/schedule?at=2026-10-03T16:00:00+05:30 -> {startRound, startMs, startsInMinutes, startsAtIST}" },
