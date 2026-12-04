@@ -141,6 +141,24 @@ describe("game-day clarity on the console", () => {
     await big.waitFor((t) => /PAUSED/.test(t) && /Paused by the Organizer at/.test(t), 30_000);
     expect(ph.$("#pausebanner")).toBeTruthy(); expect(big.$("#pausebanner")).toBeTruthy();
   });
+  // 1.17.3 (4 Dec 2026): why CLAIM_HOLD is NOT switched on yet. The phones and the server count the claim hold (the numbers after it are called later); the big screen, the number board, the organizer console and the game log do not,
+  // so after one hold they show other numbers than the phones. The control (no hold) must always pass. The hold case is KNOWN TO FAIL today: test.failing turns green while it fails and RED the day the screens are fixed:
+  // that day delete test.failing here, and only then may pages/wrangler.toml say CLAIM_HOLD = "1" (claim-hold-modes-1-17-3.test.ts refuses it before).
+  for (const withHold of [false, true]) (withHold ? test.failing : test)(`1.17.3: the big screen and the phones show the same numbers ${withHold ? "AFTER a claim hold (KNOWN DEFECT, see above)" : "(no hold: the control)"}`, async () => {
+    const id = withHold ? "GD-HOLD" : "GD-NOHOLD", x = await setup(id);
+    for (const ph of x.phones) { await ph.rt.boot(); expect(await ph.rt.join(ph.phone, "P" + ph.phone.slice(-1))).toBe(true); } // joined before the game starts: no late-joiner counting
+    x.goLive(); for (let i = 0; i < 30; i++) await x.step();
+    if (withHold) { const r0 = roundAt(x.now()); x.w.world.raw.prepare("INSERT INTO kv(k,v) VALUES(?,?)").run("chold/" + id, JSON.stringify({ iv: [{ start: r0 + 1, cap: r0 + 21, base: 0, k: 1, tLast: x.now() }] })); } // a hold as claimhold.ts writes it: starts next round, 60 s cap, nobody decides
+    for (let i = 0; i < 50; i++) await x.step(); // through the hold and well past it
+    const phoneLog = x.phones[0]!.rt.view().log, phone2 = x.phones[1]!.rt.view().log;
+    const big = await openPage(x.w.world, { url: `http://localhost/big.html?e=${id}`, html: "big.html", scripts: ["zgame.js", "big.js"], afterLoad: (win: any, f: string) => { if (f === "zgame.js") fakeBeacon(win, x.now); } });
+    open.push(big);
+    await big.waitFor((t) => /of 90 called/.test(t), 30_000);
+    const m = /(\d+) of 90 called/.exec(big.text()), now = Number(big.$(".now .num")?.textContent), last5 = Array.from(big.win.document.querySelectorAll("#lastfew i")).map((e: any) => Number(e.textContent)).reverse(); /* the strip is newest first */
+    if (process.env.SHOW_PROOF) console.log(`PROOF ${id}: phones called ${phoneLog.length} (last 6: ${phoneLog.slice(-6).join(",")}); big screen says ${m?.[1]} called (last 6: ${[...last5, now].join(",")})`);
+    expect(phone2).toEqual(phoneLog);
+    expect(Number(m![1])).toBe(phoneLog.length); expect([...last5, now]).toEqual(phoneLog.slice(-6));
+  });
   test("when all 90 numbers are called, the console, the phone page and the big screen all say 'All 90 numbers were called.'", async () => {
     const x = await setup("GD-END");
     x.goLive(); for (let i = 0; i < 6; i++) await x.step(120_000); // far past the 90th number

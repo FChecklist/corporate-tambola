@@ -2,6 +2,22 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.3 - 2026-12-04
+Owner order of 4 Dec 2026 evening: "switch on claim pause and test false claims", on condition that it is safe. Branch `housie-1.17.3-claim-hold`, built on 1.17.2 (ede2ee7, whose commits are not rewritten). Live is 1.17.0. No payment flag or payment code is touched. Not pushed, not deployed.
+### Result: the claim pause is NOT switched on
+- The pause (owner order of 1 Nov 2026; built in 1.4.4 behind `CLAIM_HOLD`, never set in `pages/wrangler.toml`, so it has never run live) was checked before switching it on. It ends by itself (60 s), never stops a game for good, is not used when a Host calls the numbers or above 2,000 people, and works with auto and manual start. But the big screen (`big.js`), the number board (`board.js`), the game log page (`gamelog.js`), the organizer console (`zc.js`) and the server's game log (`gamelog.ts`) work out the call times WITHOUT the holds, which the phones and the server's claim window count. After one hold they show other numbers than the phones. Proved in `apps/web/test/gameday-pages.test.ts` (no hold: the same numbers; after a 60 s hold: phones 28 numbers ending 7,20,9,32,35,83, big screen 39 numbers ending 72,84,18,83,50,69). That test case is a KNOWN DEFECT held by `test.failing`. The line in `pages/wrangler.toml` is a comment that says so.
+### Changed
+- `apps/edge/src/worker.ts` (claims): writing the hold is wrapped in try/catch. A database error while saving the hold used to be able to turn a claim that was already stored into a 500 and to skip the claim signal the phones' pop-ups depend on; now the claim answers 200 as before and the signal moves. No effect while the pause is off.
+- `apps/web/public/z.js` (the player's page): during a claim hold the chip, the story line and the banner say "Claim being checked ... carries on by itself", not "Paused by the Organizer ... when they press Resume" (a hold is nobody's pause). The Organizer's own pause text is unchanged. No effect while the pause is off.
+### Tests
+- `apps/edge/test/claim-hold-modes-1-17-3.test.ts` (15 tests): CLAIM_HOLD may not be set to "1" in `pages/wrangler.toml` unless the five schedule readers above count the holds; the hold in all four modes (a hold never applies when the Host calls the numbers); a game above 2,000 people never gets a hold; a hold never lasts more than 60 seconds and no call time is ever infinite; a database error while writing the hold does not fail the claim; tickets that send false claims on purpose (worst case and normal case, the share of time held is measured).
+- `apps/web/test/claim-ui-pages.test.ts` (+2): the phone during a hold, and an Organizer's own pause unchanged. `apps/web/test/gameday-pages.test.ts` (+2): the big screen against the phones, with and without a hold.
+- `release-1-11-2.test.ts` follows the version (the list moved down by one) and pins the pause as off.
+### Not changed
+- The hold's rules (`claimhold.ts`), the 60 second cap, the claim window, the winners rules, the big screen, the number board, the console, payment flags and payment code, spend and traffic limits.
+### Version
+- `package.json`, `apps/edge/src/releases.json`, this file and `docs/KNOWLEDGE/19-RELEASE-1.17.3.md` say 1.17.3.
+
 ## 1.17.2 - 2026-12-04
 Fixes from the owner's live four-mode test of 4 Dec 2026 (live is 1.17.0). Branch `housie-1.17.2-fixes`, built on 90b927b. No payment flag or payment code is touched (the separate branch `housie-1.17.1-pay-on` owns that). No spend or traffic limit was changed. Not deployed.
 ### Fixed

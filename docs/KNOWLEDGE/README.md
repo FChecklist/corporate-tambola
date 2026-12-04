@@ -31,6 +31,7 @@ One question was the owner's and is now decided (14 Nov 2026): a winner's name, 
 | [16-RELEASE-1.16.1.md](16-RELEASE-1.16.1.md) | Release 1.16.1: the games strip sends Bingo and Lucky Draw through the console |
 | [17-RELEASE-1.17.0.md](17-RELEASE-1.17.0.md) | Release 1.17.0: Housie follows the Corporate Games standard (name, one free line, plain words, three games, three cups) |
 | [18-RELEASE-1.17.2.md](18-RELEASE-1.17.2.md) | Release 1.17.2: fixes from the owner's live four-mode test (brand colours, dashboard after Publish, adding 100 IDs, the claim signal never a 500, the second Super Bumper rule) |
+| [19-RELEASE-1.17.3.md](19-RELEASE-1.17.3.md) | Release 1.17.3: the claim pause was checked and is NOT switched on (the screens disagree with the phones after a hold); what was tested about false claims |
 | [OWNER-NOTE.md](OWNER-NOTE.md) | The note written for the owner, in plain words |
 | [HANDOVER.md](HANDOVER.md) | The builder's hand-over note |
 

@@ -2115,7 +2115,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
     }
-    if (stored && (await startClaimHold(env, eid!, now))) await mirrorControl(env, eid!); /* the game waits for everyone while the claim is checked (flag CLAIM_HOLD) */
+    if (stored) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* the hold is a convenience: a database error while writing it must never fail a claim that is already stored, or skip the claim signal below (1.17.3) */ } } /* the game waits for everyone while the claim is checked (flag CLAIM_HOLD) */
     if (stored || late) await bumpCv(env.DB, eid!);
     if (late && !stored) return json({ error: claimLateText(claimWindowOf(cfgOf(e))), code: "claim-late", stored: 0, atMs: now }, 409); // nothing was recorded: the phone says it kindly and stops sending it
     return json({ ok: true, stored, ...(late ? { late } : {}), atMs: now }); // atMs: the store's clock, the time that decides whether the claim came before the next number
