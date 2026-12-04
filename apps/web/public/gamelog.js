@@ -18,7 +18,7 @@
     if (!sc.startRound) return [];
     const cf = { v: 1, engagementId: EID, pubKey: sc.pubKey || "00".repeat(32), hostKeys: sc.hostKeys || [], leadRounds: sc.leadRounds || 13, maxPauseRounds: sc.maxPauseRounds || 600, messages: sc.messages || [], ...(sc.startOnly ? { startOnly: true } : {}), ...(sc.fullGap ? { fullGap: true } : {}) };
     const cfg = { breaks: sc.breaks || [], rounds: sc.rounds || 1, callMode: sc.callMode === "host" ? "host" : "auto", startMode: sc.manualStart ? "manual" : "auto" };
-    const st = sc.pubKey ? ZG.resolveControl(ZG.cfgOf(cf, ZG.hostGameOf(cfg, sc.startRound)), cf.messages) : null;
+    const st = sc.pubKey ? ZG.resolveControl(ZG.cfgOf(cf, ZG.hostGameOf(cfg, sc.startRound)), cf.messages, ZG.cleanHolds(sc.holds)) : null;
     const store = new ZG.RoundStore({}), stride = sc.callSeconds / 3, out = [];
     const now = (await ZG.fetchRound("latest"))?.round ?? Infinity;
     for (let r = 1; r <= cfg.rounds; r++) {

@@ -28,12 +28,12 @@ describe("1.11.2: the version rule (a change after a deploy is a new version)", 
     expect(read("docs/KNOWLEDGE/README.md")).toContain("11-RELEASE-1.11.2.md");
     expect(read("docs/KNOWLEDGE/05-OPEN-ITEMS.md")).toContain("## Release 1.11.2");
   });
-  test("1.17.3 (owner order 4 Dec 2026): the claim pause is pinned OFF in the production settings (not safe yet: the screens ignore the holds), and the release says so", () => {
+  test("1.17.3 (owner order 4 Dec 2026: \"switch on claim pause and test false claims\" and \"deploy claim pause once both audits pass\"): the claim pause is pinned ON in the production settings, and the release says so", () => {
     const toml = read("pages/wrangler.toml"), from = toml.indexOf("[vars]"), vars = toml.slice(from, toml.indexOf("[[", from));
-    expect(vars).not.toMatch(/^CLAIM_HOLD\s*=/m); // FALSIFIED BY: CLAIM_HOLD set in [vars]. The day the screens count the holds this line and claim-hold-modes-1-17-3.test.ts change together.
-    expect(vars).toMatch(/^# Claim pause \(CLAIM_HOLD\) is deliberately NOT set/m);
-    expect(rel[0]!.version).toBe("1.17.3"); expect(rel[0]!.changes.join(" ")).toMatch(/stays switched off/);
-    expect(read("CHANGELOG.md")).toMatch(/^## 1\.17\.3 - 2026-12-04$/m); expect(read("CHANGELOG.md")).toContain("the claim pause is NOT switched on"); expect(read("docs/KNOWLEDGE/README.md")).toContain("19-RELEASE-1.17.3.md"); expect(existsSync(join(ROOT, "docs/KNOWLEDGE/19-RELEASE-1.17.3.md"))).toBe(true);
+    expect(vars.match(/^CLAIM_HOLD\s*=.*$/gm)).toEqual(['CLAIM_HOLD = "1"']); // FALSIFIED BY: CLAIM_HOLD missing, "0" or any other value in [vars]. Owner order of 4 Dec 2026, quoted above; claim-hold-modes-1-17-3.test.ts keeps the guard that the screens count the holds.
+    expect(vars).toMatch(/^# Claim pause \(owner order 4 Dec 2026: "switch on claim pause and test false claims"/m);
+    expect(rel[0]!.version).toBe("1.17.3"); expect(rel[0]!.changes.join(" ")).toMatch(/claim pause is switched on/);
+    expect(read("CHANGELOG.md")).toMatch(/^## 1\.17\.3 - 2026-12-04$/m); expect(read("CHANGELOG.md")).toContain("the claim pause is switched on"); expect(read("docs/KNOWLEDGE/README.md")).toContain("19-RELEASE-1.17.3.md"); expect(existsSync(join(ROOT, "docs/KNOWLEDGE/19-RELEASE-1.17.3.md"))).toBe(true);
   });
   test("the release notes are plain: no code names, no file names, no settings written as code", () => {
     for (const c of rel[0]!.changes) { expect(c).not.toMatch(/`|\.ts\b|\.js\b|DATAREQ_|HD_INVITE|kv\b/); expect(c.length).toBeLessThan(520); }

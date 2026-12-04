@@ -62,6 +62,10 @@ export function storyTodo(i: Pick<StoryIn, "state" | "role" | "manual">): string
 
 export const story = (i: StoryIn): { state: StoryState; say: string; doNow: string } => ({ state: i.state, say: storySay(i), doNow: storyTodo(i) });
 
+/** 1.17.3: what every screen says while a claim hold (not an Organizer pause) keeps the numbers back. One place, so the phone, the big screen, the board and the Organizer's screen say the same words. */
+export const CLAIM_HOLD_STORY = { say: "A claim is being checked.", doNow: "The game waits for everyone while it is checked, then carries on by itself. Please wait." } as const;
+export const CLAIM_HOLD_BANNER = { title: "CLAIM BEING CHECKED", text: "The game waits for everyone while the claim is checked, then carries on by itself. Keep this page open." } as const;
+
 /** "Sat 6:30 pm" in India time: the same on every screen. */
 export const dayTimeIst = (ms: number): string => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", hour: "numeric", minute: "2-digit", hour12: true }).replace(",", "").replace(/ (am|pm)$/i, (m) => m.toLowerCase());
 /** "3:05": minutes and seconds. */

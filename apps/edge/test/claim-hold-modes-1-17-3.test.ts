@@ -1,19 +1,22 @@
-// 1.17.3 (owner order 4 Dec 2026: "switch on claim pause and test false claims", on condition that it is safe).
-// RESULT: it is NOT switched on. After a claim hold the phones and the server count the hold (the numbers after it come later) but the big screen, the number board, the organizer console and the game log do not,
-// so they show other numbers than the phones (apps/web/test/gameday-pages.test.ts, "the big screen and the phones show the same numbers AFTER a claim hold", a KNOWN DEFECT held by test.failing).
-// This file (1) refuses CLAIM_HOLD = "1" in pages/wrangler.toml until those readers use the holds, and (2) checks the hold itself is safe once it is on: four modes (auto / manual start x software / Host calls), a game above 2,000 people, the 60 s limit, finite call times, and tickets that send false claims on purpose.
-// FALSIFIED BY: CLAIM_HOLD = "1" set while a screen ignores the holds; a hold that applies in host-call mode or in a big game; a hold longer than 60 s; a call time that stays infinite; a hold write that can fail a claim.
+// 1.17.3 (owner order 4 Dec 2026: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass").
+// The first 1.17.3 commit did NOT switch it on: the big screen, the number board, the organizer console and the game log ignored the holds and showed other numbers than the phones after a hold. That is fixed
+// (all five readers below pass the stored holds; apps/web/test/gameday-pages.test.ts proves, one test per screen, that each shows the phones' numbers after a hold) and CLAIM_HOLD = "1" is now set in pages/wrangler.toml.
+// This file (1) pins the flag at "1" and keeps the guard that it may only be "1" while all five readers count the holds, and (2) checks the hold itself is safe: four modes (auto / manual start x software / Host calls),
+// a game above 2,000 people, the 60 s limit, finite call times, and tickets that send false claims on purpose.
+// FALSIFIED BY: CLAIM_HOLD missing or not "1"; a screen that ignores the holds while the flag is on; a hold that applies in host-call mode or in a big game; a hold longer than 60 s; a call time that stays infinite; a hold write that can fail a claim.
 import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 setDefaultTimeout(60_000);
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { join } from "node:path";
 import { withDevice } from "./device";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { makeD1 } from "./d1-sqlite";
 import { HOUSE_ORDER } from "../../../packages/beacon/src/config";
-import { ControlTracker, SAFETY_STANDARD, callRound, nextMessage, publicKeyFromSecret, readPublished, signControlWithSecret, type KV } from "../../../packages/beacon/src/control";
+import { ControlTracker, SAFETY_STANDARD, callRound, cleanHolds, claimHoldNow, resolveControl, nextMessage, publicKeyFromSecret, readPublished, signControlWithSecret, type KV } from "../../../packages/beacon/src/control";
 import { callTimeMs } from "../src/lifecycle";
+import { CLAIM_HOLD_STORY, CLAIM_HOLD_BANNER } from "../../../packages/beacon/src/story";
 
 const MAX_HOLD_ROUNDS = 20; // 60 seconds at 3 seconds a round: written here as a plain number, so a change of the real limit in control.ts is noticed
 const ROOT = join(import.meta.dir, "..", "..", "..");
@@ -50,22 +53,24 @@ const claim = (id: string, pid: string, pattern: string, idx: number, now: numbe
 const control = async (id: string, now: number) => j(await call("GET", `/api/z/${id}/control`, undefined, {}, now));
 const holdRows = (id: string) => (raw.query("SELECT COUNT(*) AS c FROM kv WHERE k=?").get(`chold/${id}`) as any).c as number;
 
-describe("the flag in pages/wrangler.toml: not on until every screen reads the holds", () => {
+describe("the flag in pages/wrangler.toml: on, and only while every screen reads the holds", () => {
   const toml = () => readFileSync(join(ROOT, "pages", "wrangler.toml"), "utf8"), vars = () => { const t = toml(), from = t.indexOf("[vars]"); return t.slice(from, t.indexOf("[[", from)); }; // the [vars] table only
   const src = (f: string) => readFileSync(join(ROOT, f), "utf8");
-  // each reader of the call schedule that is not a phone, and the pattern that proves it counts the holds
-  const READERS: [string, RegExp][] = [
-    ["apps/web/public/big.js", /resolveControl\([^;]*\.holds/], ["apps/web/public/board.js", /resolveControl\([^;]*\.holds/], ["apps/web/public/gamelog.js", /resolveControl\([^;]*\.holds/], ["apps/web/public/zc.js", /resolveControl\([^;]*\.holds/],
-    ["apps/edge/src/gamelog.ts", /resolveControl\([^;]*storedHolds/],
+  // each reader of the call schedule that is not a phone, and the patterns that prove it counts the holds
+  const READERS: [string, RegExp[]][] = [
+    ["apps/web/public/big.js", [/S\.holds = ZG\.cleanHolds\(S\.cf && S\.cf\.holds\)/, /resolveControl\(S\.ccfg, S\.cf\.messages, S\.holds\)/]],
+    ["apps/web/public/board.js", [/S\.holds = ZG\.cleanHolds\(S\.cf && S\.cf\.holds\)/, /resolveControl\(S\.ccfg, S\.cf\.messages, S\.holds\)/]],
+    ["apps/web/public/gamelog.js", [/resolveControl\([^;]*cf\.messages, ZG\.cleanHolds\(sc\.holds\)\)/]],
+    ["apps/web/public/zc.js", [/holds = ZG\.cleanHolds\(cf\.holds\)/, /resolveControl\(ccfg, cf\.messages, holds\)/]],
+    ["apps/edge/src/gamelog.ts", [/const holds = f \? await storedHolds\(env, eid\)/, /resolveControl\(controlCfg\(f, hostGameOf\(cfg, e\.start_round\)\), f\.messages, holds\)/, /\.\.\.\(holds\.length \? \{ holds \} : \{\}\)/]],
   ];
-  test("CLAIM_HOLD is either absent or exactly \"1\" in [vars] (never \"0\", never another word that looks like off)", () => {
-    expect(vars()).not.toMatch(/^CLAIM_HOLD\s*=\s*"(?!1")/m);
+  test("CLAIM_HOLD is set to exactly \"1\" in [vars], once (owner order 4 Dec 2026: \"switch on claim pause and test false claims\" and \"deploy claim pause once both audits pass\"): not missing, never \"0\" or another word", () => {
+    expect(vars().match(/^CLAIM_HOLD\s*=.*$/gm)).toEqual(['CLAIM_HOLD = "1"']);
   });
-  test("if CLAIM_HOLD = \"1\" is set in production, every screen that works out the call times counts the holds (the big screen, the number board, the organizer console, the game log page and the server's game log)", () => {
-    if (!/^CLAIM_HOLD\s*=\s*"1"/m.test(vars())) return; // off today: nothing to check. The day it is set, the five readers below must count the holds.
-    for (const [f, re] of READERS) expect([f, re.test(src(f))]).toEqual([f, true]);
+  test("CLAIM_HOLD = \"1\" is only allowed because every screen that works out the call times counts the holds (the big screen, the number board, the organizer console, the game log page and the server's game log)", () => {
+    for (const [f, res] of READERS) for (const re of res) expect([f, String(re), re.test(src(f))]).toEqual([f, String(re), true]);
   });
-  test("the guard itself can fail: the five readers named above exist, and each one calls resolveControl (so the pattern above is looking at the right place)", () => {
+  test("the guard itself can fail: the five readers named above exist and each one calls resolveControl (so the patterns above look at the right place)", () => {
     for (const [f] of READERS) expect([f, /resolveControl\(/.test(src(f))]).toEqual([f, true]);
   });
   test("the hold limit in the code is 20 rounds = 60 seconds (the owner's \"at most 60 s\")", async () => {
@@ -179,5 +184,34 @@ describe("claim hold ON, tickets that send false claims on purpose", () => {
     let held = 0; for (const h of f) held += h.end - h.start; const span = roundAt(end) - roundAt(t0), share = held / span;
     const lateBy = (await times(id, 0, 90)).map((x, k) => (x! - quiet[k]!) / 1000); console.log(`ABUSE decided in 6 s: ${stored} false claims, ${f.length} holds, ${held} of ${span} rounds held (${(share * 100).toFixed(1)}%); number 30 is ${lateBy[30]} s late, number 60 is ${lateBy[60]} s late, number 89 is ${lateBy[89]} s late`);
     expect(share).toBeLessThan(0.1);
+  });
+});
+
+// 1.17.3: the pages (big screen, board, console, game log page) call these four from the shipped apps/web/public/zgame.js. That file is a built bundle and is OLDER than the source in one other place
+// (the "More games" list), so it was patched by hand with these four exports instead of being rebuilt (see CHANGELOG 1.17.3). This test keeps the patch honest: the shipped bundle must answer exactly like the source.
+describe("the shipped zgame.js has the holds helpers the screens call, and they answer like the source", () => {
+  const load = () => {
+    const ctx: any = vm.createContext({ console, crypto, performance, setTimeout, clearTimeout, TextEncoder, TextDecoder, URL, URLSearchParams });
+    ctx.globalThis = ctx; vm.runInContext(readFileSync(join(ROOT, "apps", "web", "public", "zgame.js"), "utf8"), ctx);
+    return ctx.ZG;
+  };
+  const cfg = (callMode: "auto" | "host") => ({ pubKey: "00".repeat(32), maxPauseRounds: 600, leadRounds: 13, callMode });
+  test("cleanHolds, claimHoldNow and the wording", () => {
+    const ZG = load();
+    expect(typeof ZG.cleanHolds).toBe("function"); expect(typeof ZG.claimHoldNow).toBe("function");
+    const dirty = [{ start: 5, end: 9 }, { start: 5, end: 99 }, { start: -1, end: 4 }, { start: 3.5, end: 8 }, null, "x", { start: 20, end: 41 }];
+    expect(JSON.parse(JSON.stringify(ZG.cleanHolds(dirty)))).toEqual(cleanHolds(dirty));
+    expect(JSON.parse(JSON.stringify(ZG.cleanHolds(undefined)))).toEqual([]);
+    const holds = [{ start: 100, end: 120 }];
+    for (const mode of ["auto", "host"] as const) for (const round of [null, 99, 100, 119, 120]) {
+      expect([mode, round, ZG.claimHoldNow(cfg(mode), [], holds, round)]).toEqual([mode, round, claimHoldNow(cfg(mode), [], holds, round)]);
+    }
+    expect(ZG.claimHoldNow(cfg("auto"), [], holds, 110)).toBe(true); expect(ZG.claimHoldNow(cfg("host"), [], holds, 110)).toBe(false); expect(ZG.claimHoldNow(cfg("auto"), [], [], 110)).toBe(false);
+    expect(JSON.parse(JSON.stringify(ZG.CLAIM_HOLD_STORY))).toEqual(CLAIM_HOLD_STORY); expect(JSON.parse(JSON.stringify(ZG.CLAIM_HOLD_BANNER))).toEqual(CLAIM_HOLD_BANNER);
+  });
+  test("the bundle's resolveControl moves call times with the holds exactly like the source (the screens' numbers come from it)", () => {
+    const ZG = load(), holds = [{ start: 100, end: 120 }], c = cfg("auto");
+    expect(JSON.parse(JSON.stringify(ZG.resolveControl(c, [], holds).intervals))).toEqual(resolveControl(c, [], holds).intervals);
+    expect(JSON.parse(JSON.stringify(ZG.resolveControl(cfg("host"), [], holds).intervals))).toEqual([]);
   });
 });

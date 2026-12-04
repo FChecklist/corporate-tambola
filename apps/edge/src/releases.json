@@ -4,11 +4,14 @@
     "date": "2026-12-04",
     "releasedAtIST": "4 Dec 2026; time set at deploy",
     "commit": "this release",
-    "title": "The claim pause is checked and prepared; it stays off until every screen shows the same numbers as the phones",
+    "title": "The claim pause is switched on: the game waits while a claim is checked, and every screen shows the same numbers as the phones",
     "changes": [
-      "The pause while a claim is checked was tested in all four ways a game can run (starts by itself or by a press, numbers called by the software or by a Host), in a game above 2,000 people, and against players who send wrong claims on purpose: it never lasts more than 60 seconds and never stops a game for good",
-      "It stays switched off for now: after a pause the big screen, the number board, the organizer console and the game log would show different numbers from the phones, and a test now stops it being switched on before that is fixed",
-      "When the pause is on, phones say that a claim is being checked and never that the Organizer paused the game",
+      "While a claim is being checked the game now waits for everyone and carries on by itself: it never lasts more than 60 seconds, never stops a game for good, and is not used when a Host calls the numbers or in a game above 2,000 people",
+      "The claim pause is switched on",
+      "The big screen, the number board, the organizer screen and the game log now show exactly the numbers the phones show after a claim check; before, they would have shown other numbers",
+      "While a claim is being checked, these screens and the phones say that a claim is being checked, never that the Organizer paused the game, and there is nothing to resume; the Organizer's own Pause and Resume work as before",
+      "The game log no longer lists a claim check as a pause by the Organizer",
+      "Tested against players who send wrong claims on purpose: a wrong claim never wins a prize",
       "A claim that is saved can no longer fail because the pause could not be written to the database"
     ]
   },
