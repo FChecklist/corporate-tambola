@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.17.5",
+    "date": "2026-12-05",
+    "releasedAtIST": "5 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "Main button goes to the console; the site no longer opens its own checkout (owner rule: every game only through console)",
+    "changes": [
+      "The home page's main button, Create your Corporate Housie (Tambola), now opens the console, the same as the Free up to 10 people button",
+      "The price card's Create your game and Start your demo game buttons open the console too; the site's own sign-up and order windows no longer open from the home page",
+      "The site no longer loads Razorpay's checkout window on any page; every payment is made in the console, which pays through Moneypenny, IT Services by Rajat Agarwal and Razorpay",
+      "With payments in the console switched on, the site's own order and payment routes politely refuse and point to the console, on every path, also when the central payment service cannot be reached"
+    ]
+  },
+  {
     "version": "1.17.4",
     "date": "2026-12-05",
     "releasedAtIST": "5 Dec 2026; time set at deploy",

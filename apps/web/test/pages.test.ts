@@ -745,9 +745,13 @@ describe("Refer & Earn page", () => {
     expect(p.win.document.body.classList.contains("signed")).toBe(true);
     expect(p.errors).toEqual([]);
   });
-  test("Create your engagement pop-up: brand top right, role pill, eight true bullets, an email field (not work email), one button, trust line, Esc closes, the sign-up still works", async () => {
+  test("Create your engagement pop-up (the switched-off own path only: since 1.17.5 #payBtn is a console link and nothing on the live page opens this sheet): brand top right, role pill, eight true bullets, an email field (not work email), one button, trust line, Esc closes", async () => {
     const o = await organizer();
-    const p = await page(o, "/", "index.html", ["common.js", "site.js"], {});
+    const p = await page(o, "/", "index.html", ["common.js"], {});
+    const own = readFileSync(join(import.meta.dir, "../public/site.js"), "utf8").replace("const OWN_FLOW = false;", "const OWN_FLOW = true;");
+    expect(own).toContain("const OWN_FLOW = true;");
+    new Function("window", `with (window) { ${own}
+}`).call(p.win, p.win);
     p.click("#payBtn"); await new Promise((r) => setTimeout(r, 200));
     const t = (p.$("#sheet") as any).textContent as string; expect(t).toMatch(/Create your game/);
     expect(t).toContain("Build it and publish it before you pay."); expect(t).not.toMatch(/Pay (only )?before it starts/); expect(t).toMatch(/For the organizer or host/);

@@ -1,0 +1,17 @@
+# Release 1.17.5 (5 Dec 2026): every game only through the console
+
+- Version note: Main button goes to the console; the site no longer opens its own checkout (owner rule: every game only through console).
+- Owner rule (SOP, 5 Dec 2026): "any website / any product goes only through console and that goes through moneypenny and that goes through it services by rajat agarwal and that goes through razorpay". Games never take money themselves.
+- Faults closed (ops-register `checklists/LIVE-PAY-RECHECK-2026-12-05.md` G3/G4, `REGISTER-AUDIT-A-2026-12-05.md` rows A-NEW-0101, S0201, S0228, S0456, S0631, A-NEW-0601/0602, S1005).
+- Home page (`index.html`, `site.js?v=4`):
+  - `#payBtn` ("Create your Corporate Housie (Tambola)") is now a link (`<a>`) to `https://console.corporatetambola.com/?from=housie&visit=first&demo=tambola`, the same address as the hero "Free up to 10 people".
+  - The price card's "Create your game" (`[data-buy]`) and "Start your demo game" (`[data-demo]`) are drawn as the same console link (`ctaTag`).
+  - One constant in `site.js`, `OWN_FLOW = false`: the click handlers let the browser follow the link; `openCheckout` and `startDemo` go to the console (`toConsole`). The own sign-up sheet (`openFree`) and order sheet stay in the file for the switched-off path only and cannot be opened from the page. Other pages (pricing, about, menus) were already plain console links; `#login` still goes to the console sign-in unless a flow is waiting for it (unchanged).
+- `common.js`: the Razorpay checkout loader (`checkout.razorpay.com/v1/checkout.js`) is removed. `TB.pay` opens a payment window only inside the IT Services page the server names (`hop`, `PAY_HOP_URL`); with no hop it opens nothing and answers "Payments for this game are made in the console. Please open the console to pay.". Service-worker cache `ct-game-v51` (common.js is in its list), so phones drop the old file.
+- Edge (`pay.ts`):
+  - `ownOrderRefusal` / `OWN_ORDER_ROUTE`: with `PAY_VIA_CONSOLE=1`, `payRoute` itself answers 410 `{ error: "Payments for this game are made in your console.", console: <CONSOLE_ORIGIN> }` for `/api/checkout`, `/api/payments/test`, `/api/payments/paytest`, `/api/payments/verify` and `/api/paylink/<token>` (and its `/checkout`), before any consent, payment row or outbound call. The worker's earlier lock (`payViaConsoleBlock`, console-adapter.ts) is unchanged; this second lock does not depend on its order. Webhook and status stay open.
+  - `placeOrder` fails closed: any written `PAY_VIA_CONSOLE` other than `"0"` (a typo too) opens no order, neither with IT Services nor the direct Razorpay fallback. Unset or `"0"`: as before.
+  - Razorpay keys, prices, seller, brand breaks, other flags and TEST_MODE are unchanged.
+- Tests: `apps/web/test/console-only-1-17-5.test.ts` (a: #payBtn and every main CTA link to the console, no sheet opens; b: no customer JS/page loads checkout.razorpay.com, TB.pay without hop opens nothing), `apps/edge/test/own-order-refused-1-17-5.test.ts` (c: own-order routes refuse with the flag on, fallback fails closed, flag 0 pinned). Each fails on f90f104 and passes after. `pages.test.ts` (the sign-up sheet test) and `stale-common-js.test.ts` now switch `OWN_FLOW` on for their own run, since the sheet only exists on the switched-off path.
+- Not changed: the CSP of /pay, /paylink, /paytest still allows checkout.razorpay.com (nothing loads it any more); the organizer screens' flag-on console words (1.17.4).
+- Rollback: deploy 1.17.4 again (f90f104).

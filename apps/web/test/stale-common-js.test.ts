@@ -13,8 +13,8 @@ describe("old cached common.js beside new site.js / paykit.js", () => {
     const p = await openPage(w, { url: "http://localhost/", html: "index.html", scripts: ["keep.js", "common.js", "google.js"], afterLoad: (win, f) => { if (f === "common.js") delete win.TB.mailNote; } }); // the OLD common.js: no mailNote
     expect(p.win.TB.mailNote).toBeUndefined();
     // the paid path of site.js is switched off on the live site (free launch); turn it on for this test only, and show a finished order
-    const code = read("site.js").replace("const FREE = { on: true,", "const FREE = { on: false,");
-    expect(code).toContain("const FREE = { on: false,");
+    const code = read("site.js").replace("const FREE = { on: true,", "const FREE = { on: false,").replace("const OWN_FLOW = false;", "const OWN_FLOW = true;"); // 1.17.5: the own order sheet is only on the switched-off path
+    expect(code).toContain("const FREE = { on: false,"); expect(code).toContain("const OWN_FLOW = true;");
     new Function("window", `with (window) { ${code}\n}`).call(p.win, p.win);
     p.win.fetch = async (input: any) => {
       const u = String(input);

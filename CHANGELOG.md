@@ -2,6 +2,14 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.5 - 2026-12-05
+Main button goes to the console; the site no longer opens its own checkout (owner rule: every game only through console). Branch `housie-1.17.5-console-only`, built on 1.17.4 (f90f104). Notes: docs/KNOWLEDGE/21-RELEASE-1.17.5.md.
+- Home page: `#payBtn` "Create your Corporate Housie (Tambola)" is a link to the console (same address as the hero "Free up to 10 people"); the price card's "Create your game" and "Start your demo game" too. `site.js` `OWN_FLOW = false`: the own sign-up and order sheets cannot open from the page (code kept for the switched-off path).
+- `common.js`: the Razorpay checkout loader is removed; `TB.pay` opens a window only inside the IT Services page (hop), otherwise nothing. Service-worker cache v51.
+- Edge: with `PAY_VIA_CONSOLE=1`, `payRoute` refuses every own-order route with 410 and the console address before anything is written or called; `placeOrder` fails closed on any switch value other than "0".
+- Faults: LIVE-PAY-RECHECK G3/G4; register A-NEW-0101, S0201, S0228, S0456, S0631, A-NEW-0601/0602, S1005.
+- Tests: `apps/web/test/console-only-1-17-5.test.ts`, `apps/edge/test/own-order-refused-1-17-5.test.ts` (fail on f90f104, pass after); `pages.test.ts` and `stale-common-js.test.ts` switch `OWN_FLOW` on for their own run. Audits: to be added after they run.
+
 ## 1.17.4 - 2026-12-05
 Owner orders of 5 Dec 2026: better occasion options (online meets and parties, nothing picked by default), and a mark beside every organizer/host question: dark blue "Completed" or maroon "Please recheck" with what to fix. Branch `housie-1.17.4-occasions`, built on 1.17.3 (525e9c4). Notes: docs/KNOWLEDGE/20-RELEASE-1.17.4.md.
 - Occasions: Employee online meet, Employee and their family online party, Vendor online meet, Customer online party, Office online party, New Year online party, Others (you can name it).
