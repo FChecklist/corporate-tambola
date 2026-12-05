@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.17.7",
+    "date": "2026-12-06",
+    "releasedAtIST": "6 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "Prices in your own currency: rupees in India, US dollars elsewhere, with a switch",
+    "changes": [
+      "The pricing and payment pages show prices in the visitor's currency, picked by the visitor's country: India in rupees (₹), everywhere else in US$; an unknown country shows rupees",
+      "A small ₹ INR / US$ switch lets the visitor change the currency; the choice is remembered in this browser",
+      "The button to the console carries the chosen currency, so the host lands on the same currency there; every figure comes from the one price list of 8 sizes",
+      "Every place that reads the console-payment setting now reads it the same way, so a mistyped value can never leave a game unpayable",
+      "The Cloudflare check script on the pricing and payment pages is no longer blocked by the page's security rules"
+    ]
+  },
+  {
     "version": "1.17.6",
     "date": "2026-12-05",
     "releasedAtIST": "5 Dec 2026; time set at deploy",

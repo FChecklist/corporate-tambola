@@ -23,6 +23,12 @@
   };
   const back = () => `<p style="margin:0 0 6px"><a class="pk-link" id="pkback" href="/zc.html?e=${encodeURIComponent(eid)}">← Back to my game</a></p>`;
   const head = (title, lead) => `<h1 class="pk-h1" id="pk-h1" tabindex="-1">${esc(title)}</h1>${lead ? `<p class="pk-lead">${lead}</p>` : ""}`;
+  // 1.17.7 (owner, 6 Dec 2026): the price list in the visitor's currency (IP: India -> INR, elsewhere US$; switch kept in this browser, cur.js), every size from TB.PACKS,
+  // no GST line; the console button carries the chosen currency (?currency=INR|USD, the console's own parameter) so the host lands on the same currency.
+  const payCur = () => (window.TBCUR ? window.TBCUR.now() : "INR");
+  const consoleLink = () => { const u = new URL((S.consoleOrigin || "https://console.corporatetambola.com").replace(/\/+$/, "") + "/"); u.searchParams.set("currency", payCur()); return u.toString(); };
+  const consolePrices = () => { const c = payCur(); return `<p class="pk-sub" id="curline">${window.TBCUR ? window.TBCUR.switchHtml() : ""}</p><table class="pk-prices" id="curprices"><tbody>${TB.PACKS.map((p) => `<tr data-pack="${p[0]}"><td>Up to ${nf(p[0])} people</td><td class="pk-amt">${c === "INR" ? "₹" + Number(p[1]).toLocaleString("en-IN") : "US$" + Number(p[2]).toLocaleString("en-US")}</td></tr>`).join("")}</tbody></table>`; };
+  document.addEventListener("tb-cur", () => { if (document.getElementById("viaconsole")) draw(); });
   const packFor = (cap) => { const p = TB.PACKS.find((x) => x[0] >= cap); return p ? p[0] : null; };
   const isDemo = () => !!(S.info && S.info.demo);
   /** the pack being paid for: the smallest that fits the game, or, for a demo game being made real, the one the payer chose */
@@ -53,7 +59,7 @@
     if (!S.info) return `${back()}${S.err ? head("This game could not be opened", esc(S.err)) : PK.layout({ title: "Publish your game", lead: "Loading the game details…", wait: 1, step: 1, aside: PK.summarySkeleton(), col: '<section class="pk-card" aria-busy="true"><div class="pk-skel l1"></div><div class="pk-skel l2"></div><div class="pk-skel l3"></div></section>' })}`;
     if (S.wait) return waitCard();
     if (S.viaConsole === null) return `${back()}${head("Payment", PAY_TRY)}<section class="pk-card pk-single" id="paycheck"><a class="pk-btn" href="">Try again</a></section>`; // unknown switch: no pay screen at all (audit E6)
-    if (S.viaConsole && (S.info.draft || S.info.unpaid || isDemo())) return `${back()}${head("Payment for this game is made in your console", "Choose the number of people and pay in your console. The game is saved and nothing is lost. When the payment is confirmed, the game is ready here.")}<section class="pk-card pk-single" id="viaconsole"><a class="pk-btn" href="${esc(S.consoleOrigin || "https://console.corporatetambola.com")}/" rel="noopener">Open my console</a></section>`;
+    if (S.viaConsole && (S.info.draft || S.info.unpaid || isDemo())) return `${back()}${head("Payment for this game is made in your console", "Choose the number of people and pay in your console. The game is saved and nothing is lost. When the payment is confirmed, the game is ready here.")}<section class="pk-card pk-single" id="viaconsole">${consolePrices()}<a class="pk-btn" id="payBtn" href="${esc(consoleLink())}" rel="noopener">Open my console</a></section>`;
     const pack = packNow();
     if (!S.info.draft && !S.info.unpaid && !isDemo()) return `${back()}${head("This game is already paid and published")}<section class="pk-card pk-single"><a class="pk-btn" href="/zc.html?e=${encodeURIComponent(eid)}">Open my game</a></section>`;
     if (!pack) return `${back()}${head("A custom arrangement is needed", "A game for more than 10,000 participants is arranged directly. Please get in touch from the contact page.")}`;

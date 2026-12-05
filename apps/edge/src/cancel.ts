@@ -8,6 +8,7 @@
 import { creditExpiryMs, creditFromPayment, creditLastDay, isConsolePayment, mailTeam, MONEYPENNY_CREDIT_LINE, NO_REFUND_LINE, restoreCreditUses, rs, teamEmails, type CreditRow } from "./credit";
 import type { PayEnv } from "./pay";
 import type { D1 } from "./worker";
+import { payViaConsoleOn } from "./pay-flag";
 
 export { teamEmails };
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -28,7 +29,7 @@ const istStamp = (ms: number) => new Date(ms).toLocaleString("en-IN", { timeZone
 /** 1.17.4 (owner ruling 5 Dec 2026): with PAY_VIA_CONSOLE=1, a game paid through the console gets its money back from the console as Moneypenny Credits when it is cancelled before
  *  its start (console 0.4.7). This game then keeps no credit of its own, and such a cancelled game can never be moved back: its money has already gone back to Moneypenny. Flag 0: the words are unchanged, but the move stays refused (audit E1). */
 export const CONSOLE_CREDIT_REOPEN = "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.";
-const viaConsoleOn = (env: PayEnv) => (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE === "1";
+const viaConsoleOn = (env: PayEnv) => payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string });
 /** Any payment of this game recorded by the console bridge (GAME- id or meta.via "console"; Housie's own are pay_...), WHATEVER the flag: the console has already given its money back, so the move guard must hold after a roll back to PAY_VIA_CONSOLE=0 too (audit E1/E9). */
 export async function hasConsolePayment(env: PayEnv, eid: string): Promise<boolean> { return (await paymentsOfGame(env.DB, eid)).some(isConsolePayment); }
 /** The same, for the WORDS only (the owner's Moneypenny sentence): flag 1. */

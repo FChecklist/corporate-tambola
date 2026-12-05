@@ -39,7 +39,7 @@ test("pricing page: three cups (100, 250 Most chosen, 500) then the other sizes 
   const rows = [...h.matchAll(/<tr>(?:<td>(?:Small|Medium <b>\(Most chosen\)<\/b>|Large)<\/td>)?<td>Up to ([0-9,]+)(?: participants)?<\/td><td>₹([0-9,]+)<\/td><td>US\$ ([0-9]+)<\/td><\/tr>/g)].map((m) => [Number(m[1]!.replace(/,/g, "")), Number(m[2]!.replace(/,/g, "")), Number(m[3])]);
   expect(rows).toEqual(PACKS.map((p) => [p[0], p[1], p[2]])); // every size once, with the table prices
   expect(h).toContain("Medium <b>(Most chosen)</b></td><td>Up to 250</td>"); expect(h).toContain('href="#all-sizes">See all sizes</a>');
-  expect(h.indexOf("Price in India (INR)")).toBeLessThan(h.indexOf("Price abroad (USD)"));
+  expect(h.indexOf("Price in India (INR)")).toBeLessThan(h.indexOf("Price abroad (US$)"));
   expect(h).toContain("(Most chosen)"); expect(h).toContain("Buyers outside India are billed in US dollars"); expect(h).not.toMatch(/Rs ?0/);
 });
 

@@ -14,6 +14,7 @@ import { REPORT_LINK_MS } from "./lifecycle";
 import { activeCreditSummary } from "./credit";
 import RELEASES from "./releases.json";
 import { BRAND } from "./brand";
+import { payViaConsoleOn } from "./pay-flag";
 
 /** the biggest game that is published at Rs 0 in this game (0 = this game has none yet) */
 const FREE_DEMO: number = DEMO_CAP;
@@ -205,7 +206,7 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
 }
 
 /** With PAY_VIA_CONSOLE written and not "1" (this site's setting is "0") the console takes no payment for this game: nothing is payable and no paid notice is accepted. The same rule as Corporate Lucky Draw. */
-const payOff = (env: Env): boolean => { const f = (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE; return f !== undefined && f !== "1"; };
+const payOff = (env: Env): boolean => { const f = (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE; return f !== undefined && !payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }); }; // 1.17.7: the shared reader (pay-flag.ts)
 
 /** Until when the results of a game that is over may still be read through the console, or null (not over, cancelled, or the report period has passed). */
 export async function reportUntil(env: Env, eid: string, now: number): Promise<number | null> {

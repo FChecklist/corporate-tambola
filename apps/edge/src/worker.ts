@@ -560,7 +560,7 @@ export async function remindUnpaid(env: Env, now: number): Promise<void> {
     const due = await env.DB.prepare("SELECT e.id, e.start_round, (SELECT v FROM kv WHERE k='pub/'||e.id) AS pub FROM engagement e WHERE e.pack=0 AND EXISTS (SELECT 1 FROM kv WHERE k='pub/'||e.id)").all<{ id: string; start_round: number; pub: string }>();
     for (const x of due.results ?? []) {
       const at = roundMs(x.start_round);
-      const viaConsole = (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE === "1", consoleAt = String((env as { CONSOLE_ORIGIN?: string }).CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/+$/, "") + "/";
+      const viaConsole = payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }), consoleAt = String((env as { CONSOLE_ORIGIN?: string }).CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/+$/, "") + "/";
       if (viaConsole) { if (at > now && at - now < 36 * 3_600_000 && now - (Number(x.pub) || 0) >= 2 * 3_600_000) await nudge(env, x.id, "remind", now, `Payment pending for your game ${x.id}: it starts ${istTime(at)}`, `Your game ${x.id} starts ${istTime(at)}. It is not paid yet, and a game that is not paid for does not begin.\n\nYou can pay at any time until the guest data is auto-deleted (20 hours after the game was meant to end). If you pay late, the first number comes 2 minutes after the payment is confirmed.\n\nThe Organizer pays in the console: ${consoleAt}`); continue; } // payments through the console: only the Organizer pays, there; no payment link to hand on
       if (at > now && at - now < 36 * 3_600_000 && now - (Number(x.pub) || 0) >= 2 * 3_600_000) await nudge(env, x.id, "remind", now, `Payment pending for your game ${x.id}: it starts ${istTime(at)}`, `Your game ${x.id} starts ${istTime(at)}. It is not paid yet, and a game that is not paid for does not begin.\n\nYou can pay at any time until the guest data is auto-deleted (20 hours after the game was meant to end). If you pay late, the first number comes 2 minutes after the payment is confirmed.\n\nPay now (about 2 minutes): ${(env as PayEnv).PUBLIC_ORIGIN ?? ""}/pay.html?e=${x.id}\n\nDoes your finance team pay? Open your console, go to the step "Last step: pay before the start", tap "Copy payment link" and send them that link. They need no account and no sign-in. It works until the game is paid, for 7 days, or until the game starts if that is later.`);
     }
@@ -604,7 +604,7 @@ export async function runTick(env: Env, now: number) {
   await adminTick(env.DB, now); // old error counters and old mail events go (admin.ts)
   await remindUnpaid(env, now);
   await remindDrafts(env, now);
-  const ledgerC = (env as PayEnv).PAY_VIA_CONSOLE === "1" ? null : await ledgerCTick(env as PayEnv, now); // off when payments go through the console (the old own-payment ledger job); // ledger C -> B: a few commission rows and, every 30 minutes, the monthly figures (ledgerc.ts)
+  const ledgerC = payViaConsoleOn(env as PayEnv) ? null : await ledgerCTick(env as PayEnv, now); // off when payments go through the console (the old own-payment ledger job); // ledger C -> B: a few commission rows and, every 30 minutes, the monthly figures (ledgerc.ts)
   const life = await lifecycleTick(env as any, now);
   const purged = await purgeOld(env, now);
   const mailRetried = await retryRecentOutbox(env as PayEnv, now).catch(() => 0); // a mail that failed (an invoice, a paid note) is tried again within minutes, not at the next daily job (RCA 2026-11-20)
@@ -678,6 +678,7 @@ async function cvFast(env: Env, eid: string, now = Date.now()): Promise<Response
   }
 }
 import { overloadedBeforeRun, transientDb } from "./transient";
+import { payViaConsoleOn } from "./pay-flag";
 export { transientDb };
 /** A repeat of a request that already failed points to the original request (set by handle() only, so a caller cannot forge it); `counted` holds the originals whose sign-in try really WAS counted (set right after the count succeeded): a repeat then does not count the same 6-digit try twice, and a repeat of a try that was never counted (the hiccup came first) still counts it. */
 const repeatOf = new WeakMap<Request, Request>();
