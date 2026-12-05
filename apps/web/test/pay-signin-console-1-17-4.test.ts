@@ -56,7 +56,7 @@ describe("E6: a 503 JSON status answer", () => {
     expect((await w.api("POST", "/api/z", { id: "SIGN-3", startRound: roundAt(T) + 1200, callSeconds: 9, cap: 100 }, s.aiKey)).status).toBe(200);
     const p = await openPage(w.world, { url: "http://localhost/pay?e=SIGN-3", html: "pay.html", scripts: ["common.js", "payfields.js", "paykit.js", "pay.js"], session: { "ctz-org": s.token, "ctz-email": "boss@acme.com", "ctz-phone": "98765 43210" }, afterLoad: status503 });
     open.push(p);
-    await p.waitFor((x) => /We are still checking how this game is paid/.test(x));
+    await p.waitFor((x) => /The system is still checking how this game is paid/.test(x));
     expect(has(p, "#paycheck")).toBe(true); expect(has(p, "#viaconsole")).toBe(false);
     expect(/Pay now|Razorpay|Pay ₹/.test(p.text())).toBe(false);
   });

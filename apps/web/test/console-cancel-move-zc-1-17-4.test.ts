@@ -13,7 +13,7 @@ import { PRIZE_HOUSES } from "../../../packages/beacon/src/config";
 setDefaultTimeout(120_000);
 const EMAIL = "boss@acme.com";
 const NO_MOVE = "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.";
-const TRY = "We are still checking how this game is paid. Please try again in a moment.";
+const TRY = "The system is still checking how this game is paid. Please try again in a moment.";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 let open: Page[] = [];
 afterEach(async () => { for (const p of open) await p.close(); open = []; });
@@ -80,7 +80,7 @@ describe("D1: a cancelled game paid through the console cannot be moved", () => 
 describe("D6: the payment switch could not be read", () => {
   test("flag on, status fails: no Pay button, no Copy payment link, no console button; the please-try-again line", async () => {
     const w = await setup("1"); await publishedGame(w, "R4-FAIL1");
-    const p = await zc(w, "R4-FAIL1", true); await p.waitFor((x) => /We are still checking how this game is paid/.test(x));
+    const p = await zc(w, "R4-FAIL1", true); await p.waitFor((x) => /The system is still checking how this game is paid/.test(x));
     expect(p.text().includes(TRY)).toBe(true);
     expect(Array.from(p.win.document.querySelectorAll('a[href*="pay.html"]')).length).toBe(0);
     for (const n of [7, 8]) { openStep(p, n); expect(!!p.$("#copypaylink")).toBe(false); expect(!!p.$("#usecredit")).toBe(false); } // the buttons (the help text may still describe the usual way)
@@ -97,7 +97,7 @@ describe("D6: the payment switch could not be read", () => {
 describe("E5: the old screens while the payment switch is unknown", () => {
   test("a 503 JSON answer: step 8's (i) text and About say nothing of the payment link or Housie's own credit", async () => {
     const w = await setup("1"); await publishedGame(w, "R4-FAIL3");
-    const p = await zc(w, "R4-FAIL3", "json503"); await p.waitFor((x) => /We are still checking how this game is paid/.test(x));
+    const p = await zc(w, "R4-FAIL3", "json503"); await p.waitFor((x) => /The system is still checking how this game is paid/.test(x));
     openStep(p, 8);
     (p.win.document.querySelector('[data-info="step8"]') as any)?.click();
     const t = p.win.document.body.textContent!.replace(/\s+/g, " ");
@@ -106,7 +106,7 @@ describe("E5: the old screens while the payment switch is unknown", () => {
   });
   test("a status call that never answers: after the time limit the console opens with the please-try-again line (not Loading... for ever), and no pay button", async () => {
     const w = await setup("1"); await publishedGame(w, "R4-FAIL4");
-    const p = await zc(w, "R4-FAIL4", "hang"); await p.waitFor((x) => /We are still checking how this game is paid/.test(x));
+    const p = await zc(w, "R4-FAIL4", "hang"); await p.waitFor((x) => /The system is still checking how this game is paid/.test(x));
     expect(Array.from(p.win.document.querySelectorAll('a[href*="pay.html"]')).length).toBe(0);
     expect(!!p.$("#payconsole")).toBe(false);
   });

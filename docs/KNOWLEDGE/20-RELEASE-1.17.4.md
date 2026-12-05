@@ -42,7 +42,8 @@
   - E4: tickets-three-flow fixture picks an occasion (9/9); the round-4 note is corrected above.
   - E5: old screens (zc.js): while the switch is unknown, help, About, step 8 (i) and its questions drop the payment-link and own-credit sentences; the status call has an 8-second limit, so a hung call no longer leaves "Loading..." for ever. With the flag on, the step 8 (i) questions no longer say "send the payment link".
   - E6: pay.js reads the switch safely (non-OK, no viaConsole true/false, or no answer in 8 s = unknown): signed out shows neither line; signed in shows a try-again card and no pay screen.
-  - E8: the line is now "We are still checking how this game is paid. Please try again in a moment."
+  - E8: the line is now "The system is still checking how this game is paid. Please try again in a moment."
+- fix round 6: PAY_TRY wording third person (audit F F1).
 - Rollback: deploy 1.17.3 again (deploy a672773b).
 
 ## Owner ruling 5 Dec 2026: payment SOP and refund

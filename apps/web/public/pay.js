@@ -35,7 +35,7 @@
 
   /** audit E6: the payment switch, read safely: a non-OK answer, an answer without a viaConsole true/false, or no answer within 8 seconds counts as unknown (null), and the page then fails closed like zc.js */
   const readStatus = () => Promise.race([fetch("/api/payments/status").then(async (r) => { if (!r.ok) throw new Error("status " + r.status); const st = await r.json(); if (!st || typeof st.viaConsole !== "boolean") throw new Error("status: no switch"); return st; }), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]);
-  const PAY_TRY = "We are still checking how this game is paid. Please try again in a moment.";
+  const PAY_TRY = "The system is still checking how this game is paid. Please try again in a moment.";
   function view() {
     if (!secret) return `${head("Please sign in first")}<section class="pk-card"><p class="pk-sub">Open your console from the home page, or sign in with your e-mail: a 6-digit code is sent to you.</p>${S.viaConsole === true ? `<p class="pk-sub" id="signconsole">Paying for someone else, for example from a finance team? The Organizer pays for this game in the console, so there is no payment link to pass on.</p>` : S.viaConsole === false ? `<p class="pk-sub" id="signlink">Paying for someone else, for example from a finance team? Ask the organizer for the payment link. It needs no sign-in.</p>` : ""}<a class="pk-btn" href="/#login" id="goLogin">Sign in with email</a></section>`;
     if (S.done) {

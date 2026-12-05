@@ -63,7 +63,7 @@
   // 1.17.4: when payments go through the console (PAY_VIA_CONSOLE=1, read from /api/payments/status), only the Organizer pays, in the console
   // 1.17.4 round 4 (audit D6): S.viaConsole is null when /api/payments/status could not be read: fail closed, no pay buttons at all (as with the console) and a "please try again" line
   const payUnknown = () => S.viaConsole === null;
-  const PAY_TRY = "We are still checking how this game is paid. Please try again in a moment.";
+  const PAY_TRY = "The system is still checking how this game is paid. Please try again in a moment.";
   const viaCon = () => S.viaConsole === true || payUnknown();
   const consoleUrl = () => (S.consoleOrigin || "https://console.corporatetambola.com").replace(/\/+$/, "") + "/";
   const consoleBtn = (cls) => payUnknown() ? "" : `<a class="${cls}" id="payconsole" href="${esc(consoleUrl())}" rel="noopener">Open my console</a>`;

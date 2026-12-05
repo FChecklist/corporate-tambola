@@ -54,8 +54,10 @@ Owner orders of 5 Dec 2026: better occasion options (online meets and parties, n
 - E4: tickets-three-flow fixture picks an occasion (9/9). Correction: its 7 failures came from 1.17.4, not from live, as round 4 wrongly said.
 - E5: old screens: neutral help/About/(i) words while the switch is unknown, 8-second limit on the status call; flag on, the step 8 (i) questions no longer mention a payment link.
 - E6: pay.js treats a non-OK or switch-less status answer as unknown and fails closed.
-- E8: "We are still checking how this game is paid. Please try again in a moment."
+- E8: "The system is still checking how this game is paid. Please try again in a moment."
 - Tests (each new or changed assertion fails on 1da911a = 80e7a39 plus the wording commit): edge `console-cancel-credit-1-17-4` (flag-off block now expects 409, plus an own-checkout game that still moves), `console-words-ai-1-17-4` (+ real-origin front door); web `zc-flow-console-round4-1-17-4` (+ slow and hung status), `console-cancel-move-zc-1-17-4` (+ 503 JSON words, hung status, flag-on (i) questions), `pay-signin-console-1-17-4` (+ 503 signed out and signed in), `tickets-three-flow` (fixture).
+### Fix round 6 (after audit housie-1174-F, AUDIT: FAIL on 04c260f)
+- fix round 6: PAY_TRY wording third person (audit F F1): "The system is still checking how this game is paid. Please try again in a moment." in zc.js, pack/zc-flow.js and pay.js; TRY text in the 3 web tests updated to match.
 ## 1.17.3 - 2026-12-04
 Owner order of 4 Dec 2026 evening: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass". Branch `housie-1.17.3-claim-hold`, built on 1.17.2 (ede2ee7, whose commits are not rewritten). Live is 1.17.0. No payment flag or payment code is touched. Not pushed, not deployed.
 ### Release record (added 5 Dec 2026, docs only)
