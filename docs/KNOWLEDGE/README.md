@@ -32,6 +32,7 @@ One question was the owner's and is now decided (14 Nov 2026): a winner's name, 
 | [17-RELEASE-1.17.0.md](17-RELEASE-1.17.0.md) | Release 1.17.0: Housie follows the Corporate Games standard (name, one free line, plain words, three games, three cups) |
 | [18-RELEASE-1.17.2.md](18-RELEASE-1.17.2.md) | Release 1.17.2: fixes from the owner's live four-mode test (brand colours, dashboard after Publish, adding 100 IDs, the claim signal never a 500, the second Super Bumper rule) |
 | [19-RELEASE-1.17.3.md](19-RELEASE-1.17.3.md) | Release 1.17.3: the claim pause is switched on; the big screen, board, console and game log show the phones' numbers after a hold; what was tested about false claims |
+| [20-RELEASE-1.17.4.md](20-RELEASE-1.17.4.md) | Release 1.17.4: online occasions (nothing picked for a new game) and a Completed / Please recheck mark beside every organizer question |
 | [OWNER-NOTE.md](OWNER-NOTE.md) | The note written for the owner, in plain words |
 | [HANDOVER.md](HANDOVER.md) | The builder's hand-over note |
 

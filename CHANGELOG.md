@@ -2,6 +2,12 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.4 - 2026-12-05
+Owner orders of 5 Dec 2026: better occasion options (online meets and parties, nothing picked by default), and a mark beside every organizer/host question: dark blue "Completed" or maroon "Please recheck" with what to fix. Branch `housie-1.17.4-occasions`, built on 1.17.3 (525e9c4). Notes: docs/KNOWLEDGE/20-RELEASE-1.17.4.md.
+- Occasions: Employee online meet, Employee and their family online party, Vendor online meet, Customer online party, Office online party, New Year online party, Others (you can name it).
+- Marks on every question in steps 1-4 of the organizer page and step 1 of the new flow; the step heading says how many answers to recheck.
+- Tests updated to the new occasions; audits and live tests: to be added after they run.
+
 ## 1.17.3 - 2026-12-04
 Owner order of 4 Dec 2026 evening: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass". Branch `housie-1.17.3-claim-hold`, built on 1.17.2 (ede2ee7, whose commits are not rewritten). Live is 1.17.0. No payment flag or payment code is touched. Not pushed, not deployed.
 ### Release record (added 5 Dec 2026, docs only)

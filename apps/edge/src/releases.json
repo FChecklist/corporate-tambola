@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.17.4",
+    "date": "2026-12-05",
+    "releasedAtIST": "5 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "New online occasions to choose from, and every question in the organizer steps says Completed or Please recheck",
+    "changes": [
+      "The occasions are now: Employee online meet, Employee and their family online party, Vendor online meet, Customer online party, Office online party, New Year online party, and Others (you can name it)",
+      "Nothing is picked for a new game: the organizer chooses the occasion, and Save asks for it kindly if it was missed",
+      "Games made earlier keep their names",
+      "Every question in the organizer steps shows a small dark blue Completed once it is saved, or a small maroon Please recheck with one line saying what to fix",
+      "When something needs a fix, the page moves to that question, and the step heading says how many answers to recheck"
+    ]
+  },
+  {
     "version": "1.17.3",
     "date": "2026-12-04",
     "releasedAtIST": "4 Dec 2026; time set at deploy",
