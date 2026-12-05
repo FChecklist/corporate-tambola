@@ -28,7 +28,7 @@ const IT_ADDRESSES: { head: string; rows: [string, string][] }[] = [
     ["Any https address", "A video or audio file link the organizer adds."],
   ] },
   { head: "Only the organizer, a Host or a Co-host, or whoever pays", rows: [
-    ["checkout.razorpay.com, api.razorpay.com", "Payment through Razorpay. Participants never pay."],
+    ["console.corporatetambola.com", "Payment is made only in the console, kindly handled by Moneypenny, IT Services by Rajat Agarwal and Razorpay. Participants never pay."],
     ["itservices-rajat-agarwal.pages.dev", "The payment record page of IT Services by Rajat Agarwal, shown inside the payment page."],
     ["accounts.google.com", "Only if someone presses Continue with Google to sign in."],
   ] },
