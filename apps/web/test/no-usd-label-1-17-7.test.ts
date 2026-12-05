@@ -7,10 +7,10 @@ import { join } from "node:path";
 
 const PUB = join(import.meta.dir, "..", "public");
 const src = (f: string) => readFileSync(join(PUB, f), "utf8");
-/** Pull the option-label expression `}, <expr>));` that follows `el("option", ...` and evaluate it for one currency row. */
+/** Pull the option-label expression `}, <expr>));` of the currency option `el("option", { value: c[0], ...` and evaluate it for one currency row. */
 function labelFor(file: string, row: string[]): string {
   const s = src(file);
-  const i = s.indexOf('el("option"');
+  const i = s.indexOf('el("option", { value: c[0]');
   expect(i).toBeGreaterThan(-1);
   const m = s.slice(i).match(/\}\s*\)\s*\}\s*,\s*([^;]*?)\)\)/);
   expect(m).not.toBeNull();
