@@ -189,24 +189,9 @@
     save(o) { try { const keep = {}; for (const k of ["name", "email", "phone", "pcode", "org", "tax"]) if (typeof o[k] === "string" && o[k].trim()) keep[k] = o[k].trim().slice(0, 120); localStorage.setItem("ct-payer", JSON.stringify(keep)); } catch { /* private mode: fine */ } },
     mark(root) { const v = TB.payer.load(); for (const [id, k] of [["nm", "name"], ["em", "email"], ["ph", "phone"], ["org", "org"], ["tax", "tax"]]) { const e = root.querySelector("#" + id); if (!e || !v[k] || e.value !== v[k]) continue; e.classList.add("pfill"); e.addEventListener("input", () => e.classList.remove("pfill"), { once: true }); } },
   };
-  TB.pay = (rz, paymentId, hop) => hop ? payViaHop(rz, paymentId, hop) : new Promise((resolve, reject) => {    const open = () => {
-      try {
-        const box = new window.Razorpay({
-          key: rz.keyId, order_id: rz.orderId, amount: rz.amount, currency: rz.currency, name: rz.name, description: rz.description, prefill: rz.prefill, notes: rz.notes, theme: rz.theme, ...(rz.config ? { config: rz.config } : {}),
-          handler: async (resp) => {
-            try { resolve(await TB.api("POST", "/api/payments/verify", { paymentId, razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature })); }
-            catch (e) { reject(maybePaid(e)); }
-          },
-          modal: { ondismiss: () => reject(Object.assign(new Error("Payment was cancelled. Nothing was charged."), { cancelled: true })) },
-        });
-        box.on && box.on("payment.failed", (r) => reject(new Error((r && r.error && r.error.description) || "The payment failed. Nothing was charged.")));
-        box.open();
-      } catch (e) { reject(new Error("Could not open the payment window. Please try again.")); }
-    };
-    if (window.Razorpay) return open();
-    const s = document.createElement("script"); s.src = "https://checkout.razorpay.com/v1/checkout.js"; s.onload = open; s.onerror = () => reject(new Error("Could not reach the payment service. Check your internet and try again."));
-    document.head.appendChild(s);
-  });
+  // 1.17.5 (owner rule, 5 Dec 2026: every game only through the console -> Moneypenny -> IT Services by Rajat Agarwal -> Razorpay): this site no longer loads
+  // Razorpay's checkout script on any page. A payment window can only open inside the IT Services page the server names (hop); with no hop, nothing opens.
+  TB.pay = (rz, paymentId, hop) => hop ? payViaHop(rz, paymentId, hop) : Promise.reject(Object.assign(new Error("Payments for this game are made in the console. Please open the console to pay."), { console: true }));
 
   TB.QR = (el, text) => { /* optional: uses qrcodejs if the page loaded it */ if (window.QRCode && el) { el.innerHTML = ""; new window.QRCode(el, { text, width: 140, height: 140 }); } };
 })();

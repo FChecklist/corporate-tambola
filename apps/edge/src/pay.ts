@@ -70,7 +70,7 @@ const rzpOf = (env: PayEnv): (RazorpayConfig) | null => (env.RAZORPAY_KEY_ID && 
  * Without PAY_SERVICE_KEY, or if the central service cannot be reached, the order is opened directly with Razorpay exactly as before (the webhook still reaches the ledger).
  */
 async function placeOrder(env: PayEnv, rzp: RazorpayConfig, o: { amountMinor: number; currency: "INR" | "USD"; receipt: string; notes: Record<string, string>; plan: string; user?: string | null; email?: string; gameId?: string | null }): Promise<CreatedOrder> {
-  if (env.PAY_VIA_CONSOLE === "1") throw new Error("payments go through the console"); // owner order 27 Nov 2026 (F2): with the flag on this game never opens an order, neither centrally nor straight with Razorpay
+  if (env.PAY_VIA_CONSOLE !== undefined && env.PAY_VIA_CONSOLE !== "0") throw new Error("payments go through the console"); // 1.17.5: fail closed, any written value other than "0" (a typo too) opens nothing. Owner order 27 Nov 2026 (F2): with the flag on this game never opens an order, neither centrally nor straight with Razorpay
   const c = centralOf(env);
   if (c) {
     try {
@@ -568,13 +568,23 @@ const publicReceipt = (r: any) => { const { organizerKey, ...rest } = r ?? {}; r
 
 /** Which keys may pay a game of their account, and how the payment is shown. */
 export const PAYER: Record<string, string> = { master: "organizer", host: "host", cohost: "co-host" };
+/** 1.17.5 (owner rule, 5 Dec 2026: every game only through the console -> Moneypenny -> IT Services by Rajat Agarwal -> Razorpay): with PAY_VIA_CONSOLE=1 every
+ *  route of this file that could open an order of this site's own (checkout, the labelled test payment, the public payment test, a pay link and its checkout)
+ *  or confirm one (verify) answers 410 here, before any order, consent or payment row is made. The worker shuts the same routes earlier (console-adapter.ts
+ *  payViaConsoleBlock); this second lock does not depend on the order of the worker's checks. Razorpay's webhook and the read-only status stay open. */
+export const OWN_ORDER_ROUTE = /^\/api\/(checkout|payments\/(test|paytest|verify))$|^\/api\/paylink\/[0-9a-f]{48}(\/checkout)?$/;
+export function ownOrderRefusal(env: { PAY_VIA_CONSOLE?: string; CONSOLE_ORIGIN?: string }, method: string, path: string): Response | null {
+  if (env.PAY_VIA_CONSOLE !== "1" || method === "OPTIONS" || !OWN_ORDER_ROUTE.test(path)) return null;
+  return json({ error: "Payments for this game are made in your console.", console: (env.CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }, 410);
+}
 /** Returns a Response for payment routes, or null when the path is not one of ours. */
 export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n: number) => Promise<boolean>): Promise<Response | null> {
   const url = new URL(req.url); const p = url.pathname; const db = env.DB;
   const rzp = rzpOf(env); const mode = payMode(env);
   const busy = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
+  { const own = ownOrderRefusal(env as PayEnv & { CONSOLE_ORIGIN?: string }, req.method, p); if (own) return own; } // PAY_VIA_CONSOLE=1: no order of this site's own, on any path
 
-  if (req.method === "GET" && p === "/api/payments/status") { const co = company(env); return json({ mode: (await getMode(env)) === "TEST" ? "test" : mode, siteMode: await getMode(env), freeLaunch: freeLaunch(env), freeCap: FREE_CAP, brand: brand.name, legalEntity: co.legalName, missingCompanyDetails: companyGaps(co), international: env.RAZORPAY_INTERNATIONAL === "1" }); }
+  if (req.method === "GET" && p === "/api/payments/status") { const co = company(env); return json({ mode: (await getMode(env)) === "TEST" ? "test" : mode, siteMode: await getMode(env), freeLaunch: freeLaunch(env), freeCap: FREE_CAP, brand: brand.name, legalEntity: co.legalName, missingCompanyDetails: companyGaps(co), international: env.RAZORPAY_INTERNATIONAL === "1", viaConsole: env.PAY_VIA_CONSOLE === "1", consoleOrigin: ((env as { CONSOLE_ORIGIN?: string }).CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }); }
 
   // The public pay link (paylink.ts): anyone holding the token sees the game's name, start and price, and may pay for THIS game only.
   const plm = p.match(/^\/api\/paylink\/([0-9a-f]{48})(\/checkout)?$/);

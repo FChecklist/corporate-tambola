@@ -18,9 +18,9 @@ const T = Date.UTC(2026, 10, 21, 10, 0, 0);
 
 describe("1.11.2: the version rule (a change after a deploy is a new version)", () => {
   test("releases.json (it feeds the footer, /version.json and the owner's release page), package.json, CHANGELOG and the knowledge page all say 1.11.2, with 1.11.1 and 1.11.0 right under it", () => {
-    expect(rel.slice(9, 12).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
-    expect(rel[9]!.date).toMatch(/^2026-11-2\d$/); expect(rel[9]!.changes.length).toBeGreaterThan(3);
-    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.3");
+    expect(rel.slice(11, 14).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
+    expect(rel[11]!.date).toMatch(/^2026-11-2\d$/); expect(rel[11]!.changes.length).toBeGreaterThan(3);
+    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.5");
     const log = read("CHANGELOG.md");
     expect(log).toMatch(/^## 1\.11\.2 - 2026-11-2\d$/m); expect(log.indexOf("## 1.11.2")).toBeLessThan(log.indexOf("## 1.11.1"));
     expect(existsSync(join(ROOT, "docs/KNOWLEDGE/11-RELEASE-1.11.2.md"))).toBe(true);
@@ -32,14 +32,14 @@ describe("1.11.2: the version rule (a change after a deploy is a new version)", 
     const toml = read("pages/wrangler.toml"), from = toml.indexOf("[vars]"), vars = toml.slice(from, toml.indexOf("[[", from));
     expect(vars.match(/^CLAIM_HOLD\s*=.*$/gm)).toEqual(['CLAIM_HOLD = "1"']); // FALSIFIED BY: CLAIM_HOLD missing, "0" or any other value in [vars]. Owner order of 4 Dec 2026, quoted above; claim-hold-modes-1-17-3.test.ts keeps the guard that the screens count the holds.
     expect(vars).toMatch(/^# Claim pause \(owner order 4 Dec 2026: "switch on claim pause and test false claims"/m);
-    expect(rel[0]!.version).toBe("1.17.3"); expect(rel[0]!.changes.join(" ")).toMatch(/claim pause is switched on/);
+    const r1173 = rel.find((r) => r.version === "1.17.3")!; expect(r1173.changes.join(" ")).toMatch(/claim pause is switched on/);
     expect(read("CHANGELOG.md")).toMatch(/^## 1\.17\.3 - 2026-12-04$/m); expect(read("CHANGELOG.md")).toContain("the claim pause is switched on"); expect(read("docs/KNOWLEDGE/README.md")).toContain("19-RELEASE-1.17.3.md"); expect(existsSync(join(ROOT, "docs/KNOWLEDGE/19-RELEASE-1.17.3.md"))).toBe(true);
   });
   test("the release notes are plain: no code names, no file names, no settings written as code", () => {
     for (const c of rel[0]!.changes) { expect(c).not.toMatch(/`|\.ts\b|\.js\b|DATAREQ_|HD_INVITE|kv\b/); expect(c.length).toBeLessThan(520); }
   });
   test("the 1.11.1 entry does not promise more than it did: it says one GAME, and points to 1.11.2 for the rest", () => {
-    expect(rel[10]!.changes[0]).toMatch(/ONE game/); expect(rel[10]!.changes[0]).toContain("1.11.2");
+    expect(rel[12]!.changes[0]).toMatch(/ONE game/); expect(rel[12]!.changes[0]).toContain("1.11.2");
   });
 });
 

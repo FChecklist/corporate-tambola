@@ -60,6 +60,22 @@
     open: 0, sheet: false, q: -1, f: null, sum: null, team: null, teamNote: "", teamLinks: {}, teamWa: {}, myId: "", coh: null, cohErr: "", done: {}, mode: "type", recent: [], acct: false, hostN: 0, unsaved: {} };
   const role = () => (S.kind === "cohost" ? "cohost" : S.kind === "host" ? "host" : /^(partner|refer|sales)/.test(S.kind) ? "partner" : "organizer");
   const isOrg = () => role() === "organizer";
+  // 1.17.4: when payments go through the console (PAY_VIA_CONSOLE=1, read from /api/payments/status), only the Organizer pays, in the console
+  // 1.17.4 round 4 (audit D6): S.viaConsole is null when /api/payments/status could not be read: fail closed, no pay buttons at all (as with the console) and a "please try again" line
+  const payUnknown = () => S.viaConsole === null;
+  const PAY_TRY = "The system is still checking how this game is paid. Please try again in a moment.";
+  const viaCon = () => S.viaConsole === true || payUnknown();
+  const consoleUrl = () => (S.consoleOrigin || "https://console.corporatetambola.com").replace(/\/+$/, "") + "/";
+  const consoleBtn = (cls) => payUnknown() ? "" : `<a class="${cls}" id="payconsole" href="${esc(consoleUrl())}" rel="noopener">Open my console</a>`;
+  const consolePayLine = () => (payUnknown() ? PAY_TRY : isOrg() ? "The Organizer pays in the console." : "The Organizer pays for this game in the console.");
+  // Credit and refund words while payments go through the console (decided 5 Dec 2026: the money goes console, Moneypenny, IT Services, Razorpay; a refund is Moneypenny Credits).
+  // ONE switch for every such sentence: "decided" = the places below say CON_CREDIT (About 8 and the step 8 (i) keep no credit line); "original" = each screen keeps its usual credit sentence; "neutral" = every place says CON_CREDIT.
+  const CONSOLE_CREDIT_WORDS = "decided";
+  const CON_CREDIT = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+  const CREDIT_DECIDED = { help: "neutral", about7: "neutral", cancel: "neutral", move: "neutral", credits: "neutral", makereal: "neutral", cancelled: "neutral", about8: "drop", info8: "drop" };
+  /** the sentence for one place: unchanged with the console switch off; otherwise as CONSOLE_CREDIT_WORDS says */
+  const creditWords = (place, orig, neutral = CON_CREDIT, dropped = "") => { if (S.viaConsole !== true) return orig; const how = CONSOLE_CREDIT_WORDS === "decided" ? CREDIT_DECIDED[place] || "original" : CONSOLE_CREDIT_WORDS; return how === "original" ? orig : how === "drop" ? dropped : neutral; };
+  const consolePayBlock = () => `<div class="zc-box" id="payinconsole"><p><b>${consolePayLine()}</b></p>${isOrg() ? `<div class="zc-chips">${consoleBtn("zc-btn")}</div>` : ""}</div>`;
   const canRun = () => role() === "organizer" || role() === "host"; // the full game console
   const fmtDay = (ms) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   const pad2 = (n) => String(n).padStart(2, "0");
@@ -120,7 +136,9 @@
   const WHO = { organizer: "Organizer", host: "Host", "co-host": "Co-host", cohost: "Co-host" };
 
   // ---------- the choices (the form state: it lives here, so a refresh never loses what you are typing) ----------
-  const OCC = ["Diwali party", "Dealer meet", "Annual day", "Team party", "Customer event", "Family day", "Weekend Fun", "Christmas Party", "Eid Party", "Holi Party", "Other"];
+  // 1.17.4 (owner, 5 Dec): online occasions; nothing is picked for a new game; "Other" stays the saved value, shown as "Others (you can name it)".
+  const OCC = ["Employee online meet", "Employee and their family online party", "Vendor online meet", "Customer online party", "Office online party", "New Year online party", "Other"];
+  const occLabel = (o) => (o === "Other" ? "Others (you can name it)" : o);
   const TIMES = [["10:00", "10 am"], ["12:00", "12 pm"], ["16:00", "4 pm"], ["18:00", "6 pm"], ["19:00", "7 pm"], ["20:00", "8 pm"], ["other", "Other time"]];
   const HS = HOUSES.map((h) => [h.id, h.label, h.how, h.max]); // [id, label, how to win, most winners]
   const maxOf = (k) => (HS.find((h) => h[0] === k) || [0, 0, 0, 100])[3];
@@ -200,7 +218,7 @@
     const start = inf.startMs ? new Date(inf.startMs + 5.5 * 3600000) : new Date(Date.now() + 86400000 + 5.5 * 3600000);
     const date = istDateStr(start), time = pad2(start.getUTCHours()) + ":" + pad2(start.getUTCMinutes());
     const nm = (c.name || "").trim();
-    const f = { occ: nm ? (OCC.includes(nm) && nm !== "Other" ? nm : "Other") : "Diwali party", oname: nm && !OCC.includes(nm) ? nm : "", day: blank ? "" : dayOpts().some((d) => d[0] === date) ? date : "other", dayo: blank ? "" : date, time: blank ? "" : TIMES.some((x) => x[0] === time) ? time : "other", timeo: blank ? "" : time,
+    const f = { occ: nm ? (OCC.includes(nm) && nm !== "Other" ? nm : "Other") : "", oname: nm && (!OCC.includes(nm) || nm === "Other") ? nm : "" /* a game named exactly "Other" keeps its name */, day: blank ? "" : dayOpts().some((d) => d[0] === date) ? date : "other", dayo: blank ? "" : date, time: blank ? "" : TIMES.some((x) => x[0] === time) ? time : "other", timeo: blank ? "" : time,
       cap: String(inf.cap || 250), tix: String(t), spd: String(inf.callSeconds || 12), rnd: String(c.rounds || 1), who: whoNow(), ver: c.verify === "id" || c.verify === "either" || c.verify === "both" ? c.verify : "mobile", emp: !!c.employeesOnly, mode: (c.callMode || inf.callMode) === "host" ? "host" : "auto", start: (c.startMode || inf.startMode) === "manual" ? "manual" : "auto", after: (c.keepCalling || inf.afterPrizes === "keep") ? "keep" : "end", cw: String(c.claimWindow || inf.claimWindow || 1),
       inv: !!(c.invites && c.invites.on), per: String((c.invites && c.invites.per) || 4), cats: ((c.invites && c.invites.cats) || ["family", "colleagues"]).slice(), bundle: "", hs: {}, ph: "", ties: c.ties === "share" ? "share" : "next", demo: c.demo ? "1" : "0" };
     for (const [k] of HS) f.hs[k] = { on: false, n: 1, pt: "later", pd: "", orig: [] };
@@ -216,11 +234,59 @@
     return f;
   }
   const getP = (path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), S.f);
-  const setP = (path, v) => { const ks = path.split("."), last = ks.pop(); const o = ks.reduce((x, k) => x[k], S.f); o[last] = v; };
+  const setP = (path, v) => { const ks = path.split("."), last = ks.pop(); const o = ks.reduce((x, k) => x[k], S.f); const was = o[last]; o[last] = v; if (JSON.stringify(was) !== JSON.stringify(v)) qClear(path); }; // a tap that changes nothing (the chosen chip again) keeps the cross
+  /* 1.17.4 (owner, 5 Dec): every question in steps 1-4 says where it stands. A dark blue "Completed" once it is saved and unchanged;
+     a maroon "Please recheck" with one line saying what to fix, only after a Save found it wrong (never before the person has tried).
+     S.bad holds one entry per question: occ, oname, day (also for the typed date), time (also for the typed time), cap, cats, ..., hs (the prizes),
+     "op.0" / "mid.2" / "cl.1" (one brand moment), opN / midN (the count rules of step 4), brand. The cross clears the moment that answer changes. */
+  const qTop = (path) => String(path).split(".")[0];
+  const qStep = (top) => [1, 2, 3, 4].find((n) => GROUPS[n].includes(top)) || 0;
+  const qKey = (path) => { const p = String(path).split("."), t = p[0]; if (t === "dayo") return "day"; if (t === "timeo") return "time"; if (t === "hs") return p.length > 1 ? "" : "hs"; /* never on "How many winners?": only on "Tick the prizes" */ if (["op", "mid", "cl", "lucky"].includes(t) && /^\d+$/.test(p[1] || "")) return t + "." + p[1]; return t; };
+  const qid = (k) => "qbad-" + String(k).replace(/[^A-Za-z0-9_-]/g, "-");
+  /** fieldErr(question, toast words, { why: the line under the question, focus: a selector of the control to focus, also: [[question, line], ...] more questions wrong at once }) */
+  const fieldErr = (field, msg, o = {}) => Object.assign(new Error(msg), { field, why: o.why || msg, focus: o.focus || "", also: o.also || [] });
+  function qClear(path) { // the answer to this question changed: its cross goes (and the crosses that depend on it)
+    if (!S.bad) return; const t = qTop(path), del = (k) => { if (k && S.bad[k]) { delete S.bad[k]; S.qCleared = true; } };
+    del(qKey(path));
+    if (t === "hs" || t === "bundle" || t === "ph") del("hs");
+    if (t === "occ") del("oname");
+    if (t === "op" || t === "opN") del("opN");
+    if (t === "mid" || t === "midN" || t === "lucky" || t === "tix") del("midN");
+    if (t === "inv" || t === "emp" || t === "aud") { del("cats"); del("per"); } // the guests' kinds are hidden once invites are off: no count of a question that is not on the screen
+  }
+  let qShown = {}; // a cross and its line are drawn once per question (unique ids; a screen reader hears the line once)
+  const qSkip = (path) => (path === "day" && S.f && S.f.day === "other") || (path === "time" && S.f && S.f.time === "other"); // the typed date or time box carries the mark
+  const qDone = (top) => { const n = qStep(top); if (!n || !S.f || !S.fBase || !isDone(n) || (S.unsaved && S.unsaved[n])) return false; const v = S.f[top]; if (v === undefined || v === null || v === "") return false; return JSON.stringify(v) === JSON.stringify(S.fBase[top]); };
+  const qMark = (path) => { const k = qKey(path); if (!k) return ""; if (S.bad && S.bad[k]) { if (qSkip(path) || qShown[k + "/m"]) return ""; qShown[k + "/m"] = 1; return `<span class="zc-qm zc-qm-bad" data-qm="${esc(k)}"><span aria-hidden="true">&#10007;</span> Please recheck</span>`; } if (!qDone(qTop(path)) || qShown[k + "/ok"]) return ""; qShown[k + "/ok"] = 1; /* one Completed per question (the day chips and "Pick the date" are one question) */ return `<span class="zc-qm zc-qm-ok" data-qm="${esc(k)}"><span aria-hidden="true">&#10003;</span> Completed</span>`; };
+  const qWhy = (path) => { const k = qKey(path); if (!k || !S.bad || !S.bad[k] || qSkip(path) || qShown[k + "/w"]) return ""; qShown[k + "/w"] = 1; return `<span class="zc-qbad" id="${qid(k)}" role="alert">${esc(S.bad[k])}</span>`; };
+  const badIn = (n) => (S.bad ? Object.keys(S.bad).filter((k) => S.bad[k] && qStep(qTop(k)) === n).length : 0);
+  /** After a failed Save: scroll to the line under the wrong question and put the keyboard on its control (a chip question too: the page is drawn first, then focused). */
+  function goBad(g, n) {
+    const line = document.getElementById(qid(g.k)); if (!line) return;
+    try { if (line.scrollIntoView) line.scrollIntoView({ block: "center", behavior: "auto" }); } catch { /* not every browser */ }
+    const sel = "input:not([type=hidden]),select,textarea,button", seen = (x) => x && !x.closest("[hidden]");
+    let t = null; if (g.focus) { const sec = document.getElementById("sec" + n); t = (sec && sec.querySelector(g.focus)) || document.querySelector(g.focus); if (!seen(t)) t = null; }
+    for (let x = line.nextElementSibling, i = 0; !t && x && i < 8; x = x.nextElementSibling, i++) { if (!seen(x)) continue; const c = x.matches(sel) ? x : x.querySelector(".zc-chip.on:not([hidden])") || x.querySelector(sel); if (seen(c)) t = c; }
+    if (t && t.focus) { try { t.focus(); } catch { /* not focusable */ } }
+  }
+  /** A refusal from the server that is about one answer (status 400) marks that question; anything else (409, 500, no connection) stays a message only. */
+  function serverTag(n, e) {
+    if (!e || e.field || e.status !== 400) return null; const m = String(e.message || ""), c = e.code || "", f = S.f || {}, T = (field, focus) => ({ field, why: m, focus: focus || "", also: [] });
+    if (n === 1) { if (c === "too-far" || c === "after-paid-window") return T("day", f.day === "other" ? "#f-dayo" : ""); if (/start time|day and time/i.test(m)) return T("time", f.time === "other" ? "#f-timeo" : ""); if (/name/i.test(m)) return f.occ === "Other" ? T("oname", "#f-oname") : T("occ"); }
+    if (n === 2) { if (/number of people|participants/i.test(m)) return T("cap"); if (/kinds? of guests?/i.test(m)) return T("cats"); if (/family members/i.test(m)) return T("per"); if (/tickets/i.test(m)) return T("tix"); if (/rounds/i.test(m)) return T("rnd"); }
+    if (n === 3 && /reward|house|prize|winner/i.test(m)) return T("hs", "[data-hc]");
+    if (n === 4) {
+      if (/brand name|brand needs|brand colours|logo/i.test(m)) return T("brand", "#f-brand-name");
+      if (/^Openings|opening lasts/i.test(m)) return T("opN");
+      if (/during the game|break starts/i.test(m)) return T("midN");
+      if (/link/i.test(m)) for (const g of ["op", "mid", "cl"]) { const i = f[g] ? f[g].slice(0, Number(f[g + "N"]) || 0).findIndex((x) => String(x.v || "").trim()) : -1; if (i >= 0) return T(g + "." + i, "#" + fid(g + "." + i + ".v")); }
+    }
+    return null;
+  }
   const usedMoments = () => { const f = S.f, t = Number(f.tix) || 1, lim = maxFor(t); const n = (rows, N, cap) => rows.slice(0, Math.min(N, cap)).filter((m) => !momentEmpty(m)).length; return n(f.op, f.opN, lim.op) + n(f.mid, f.midN, lim.mid) + f.lucky.length + n(f.cl, f.clN, lim.cl); };
 
   // ---------- small pieces ----------
-  const lbl = (id, t) => `<label class="zc-lbl" for="${id}">${t}</label>`;
+  const lbl = (id, t) => { const path = String(id).startsWith("f-") && id !== "f-cap" /* the size question carries the mark, also when the own number is shown */ ? String(id).slice(2).replace(/-/g, ".") : "", key = path ? qKey(path) : ""; return key && qStep(qTop(path)) ? `<span class="zc-lblrow"><label class="zc-lbl" for="${id}">${t}</label>${qMark(path)}</span>${qWhy(path)}` : `<label class="zc-lbl" for="${id}">${t}</label>`; };
   const fid = (path) => "f-" + path.replace(/\./g, "-");
   const inp = (path, o = {}) => `<input id="${fid(path)}" class="zc-in" data-fi="${path}"${o.type ? ` type="${o.type}"` : ""}${o.ph ? ` placeholder="${esc(o.ph)}"` : ""}${o.max ? ` maxlength="${o.max}"` : ""}${o.attrs ? " " + o.attrs : ""} value="${esc(getP(path))}">`;
   const chip = (path, v, l, multi) => { const cur = getP(path); const on = multi ? (cur || []).includes(v) : String(cur) === String(v); return `<button type="button" class="zc-chip${on ? " on" : ""}" data-ck="${path}" data-v="${esc(v)}"${multi ? ' data-multi="1"' : ""} aria-pressed="${on}">${esc(l)}</button>`; };
@@ -375,7 +441,7 @@
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-info]"); if (b) { e.preventDefault(); e.stopPropagation(); openInfo(b.getAttribute("data-info")); } }, true);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeInfo(); });
   const hintOf = (path) => (HINTS[path] ? `<span class="zc-hint2">${HINTS[path]}</span>` : "");
-  const grp = (path, label, opts, multi) => `<span class="zc-lblrow"><span class="zc-lbl" id="${gid(path)}">${label}</span>${iBtn(path)}</span><div class="zc-chips" role="group" aria-labelledby="${gid(path)}">${opts.map(([v, l]) => chip(path, v, l, multi)).join("")}</div>${hintOf(path)}`;
+  const grp = (path, label, opts, multi) => `<span class="zc-lblrow"><span class="zc-lbl" id="${gid(path)}">${label}</span>${iBtn(path)}${qMark(path)}</span>${qWhy(path)}<div class="zc-chips" role="group" aria-labelledby="${gid(path)}">${opts.map(([v, l]) => chip(path, v, l, multi)).join("")}</div>${hintOf(path)}`;
   // Who is this game for? One plain choice that sets the existing settings (who can join, only my employees, guests may invite, what a person must give). See docs/ORGANIZER_FLOW_DESIGN_2026-10-25.md
   const AUD = [["1", "Only my employees (the list I upload)"], ["2", "My employees, plus their friends and family"], ["3", "A list of people I choose (customers, vendors, members)"], ["4", "A list of people I choose, plus the people they invite"]]; // 20 Nov 2026: "Anyone with the link" (5 and 6) is gone: a person who is not on the list always waits for a yes
   const audOf = (f) => (f.emp ? "1" : f.inv ? (f.ver === "mobile" || !f.ver ? "4" : "2") : "3");
@@ -418,7 +484,7 @@
     if (!S.f) return small("Loading…");
     if (lockedGame()) return lockedNote() + readBack();
     const f = S.f, min = istDateStr(istNow()), max = istDateStr(new Date(S.info && S.info.moveUntilMs ? S.info.moveUntilMs - 1 : istNow().getTime() + 30 * 86400000)); // an unpaid game: 30 days; a paid one: as far as its credit lasts, 365 days from the payment
-    return (S.cloneNew === eid && S.cloneDated !== eid ? `<div class="zc-box" id="newgameread"><b class="zc-bt">This is a new game. Nothing is paid or published yet.</b>${readBack()}</div>` : "") + grp("occ", "What is the occasion?", OCC.map((o) => [o, o]))
+    return (S.cloneNew === eid && S.cloneDated !== eid ? `<div class="zc-box" id="newgameread"><b class="zc-bt">This is a new game. Nothing is paid or published yet.</b>${readBack()}</div>` : "") + grp("occ", "What is the occasion?", OCC.map((o) => [o, occLabel(o)]))
       + (f.occ === "Other" ? `<div class="zc-gap">${lbl("f-oname", "Name your game")}${inp("oname", { max: 60, ph: "Name your game" })}</div>` : "")
       + grp("day", "Which day? (India time)", dayOpts().concat([["other", "Pick another date"]]))
       + (f.day === "other" ? `<div class="zc-gap">${lbl("f-dayo", "Pick the date")}${inp("dayo", { type: "date", attrs: `min="${min}" max="${max}"` })}</div>` : "")
@@ -445,7 +511,7 @@
     const demoNow = Number(f.cap) > 0 && Number(f.cap) <= DEMO_CAP; f.demo = demoNow ? "1" : "0"; // a game of 10 people or fewer costs Rs 0; it is a real game in every other way
     const custom = !!f.capOther || !capOptions().some((p) => String(p.n) === String(f.cap)); // the sizes above are the choices; a different number is only for a crowd that fits none of them
     const own = `<div class="zc-gap"${custom ? "" : " hidden"}>${lbl("f-cap", "Your own number of participants")}${inp("cap", { type: "number", ph: "For example 180", attrs: `inputmode="numeric" min="1" max="10000" step="1"` })}</div>` + (custom ? "" : `<div class="zc-chips zc-gap"><button type="button" class="zc-mini" data-bool="capOther">My crowd is a different size</button></div>`);
-    return `<span class="zc-lbl zc-sec zc-sub">How many participants</span>` + `<span class="zc-lbl" id="gl-cap">How many people at most?</span><div class="zc-chips" role="group" aria-labelledby="gl-cap">${caps}</div>` + own + small("A bigger group than 10,000 people? Please get in touch from the contact page: a game for a larger group can be arranged.") + (paidPack() ? small("Your payment covers up to " + paidPack() + " people. For more people, make a new game like this one in step 7.") : isFree10() && !S.draft ? small("Free up to 10 people. To invite more, choose a bigger size in step 8 and pay: the game carries on.") : "") + small(demoNow ? "Invited guests count too. Free up to 10 people." : "Invited guests count too. The price is shown when you pay.")
+    return `<span class="zc-lbl zc-sec zc-sub">How many participants</span>` + `<span class="zc-lblrow"><span class="zc-lbl" id="gl-cap">How many people at most?</span>${qMark("cap")}</span>${qWhy("cap")}<div class="zc-chips" role="group" aria-labelledby="gl-cap">${caps}</div>` + own + small("A bigger group than 10,000 people? Please get in touch from the contact page: a game for a larger group can be arranged.") + (paidPack() ? small("Your payment covers up to " + paidPack() + " people. For more people, make a new game like this one in step 7.") : isFree10() && !S.draft ? small("Free up to 10 people. To invite more, choose a bigger size in step 8 and pay: the game carries on.") : "") + small(demoNow ? "Invited guests count too. Free up to 10 people." : "Invited guests count too. The price is shown when you pay.")
       + `<span class="zc-lbl zc-sec zc-sub">How the game runs</span>` + modeQuestions(f)
       + small(f.start === "manual" ? "Start can be pressed only from the start time on. To start earlier, change the start time first." : f.mode === "host" ? "The order of the numbers still comes from the public random numbers, so nobody can choose a number." : "You pick the gap between the numbers just below.")
       + (f.mode === "host" ? small("A Host presses a button for each number, so there is no fixed gap: you decide the pace on game day.", 'id="nospeed"') : grp("spd", "Duration (gap) between two numbers", spdOpts(f.spd)))
@@ -497,7 +563,7 @@
     if (lockedGame()) return lockedNote() + readBack();
     const two = Number(S.f.tix) === 2;
     return grp("bundle", "Start from", ["Classic", "Simple", "Rich", "Choose myself"].map((b) => [b, b]))
-      + `<span class="zc-lbl">Tick the prizes. Each one says how to win.</span>` + small("Just like a real housie: numbers are called one by one, each participant marks their own ticket and calls Claim, early prizes come first, then the lines, and the Full House last.") + HS.filter(([k]) => k !== "full2" || two).map(houseBox).join("")
+      + `<span class="zc-lblrow"><span class="zc-lbl" id="gl-hs">Tick the prizes. Each one says how to win.</span>${qMark("hs")}</span>${qWhy("hs")}` + small("Just like a real housie: numbers are called one by one, each participant marks their own ticket and calls Claim, early prizes come first, then the lines, and the Full House last.") + HS.filter(([k]) => k !== "full2" || two).map(houseBox).join("")
       + hideWrap(`<div class="zc-block">${grp("ties", "If two or more people finish on the same number", [["next", "They take the next prizes, one after the other"], ["share", "They share that prize"]])}${small(S.f.ties === "share" ? "Everyone who finishes on the same number wins that same prize." : "A fixed, public order decides who gets the earlier prize, so nobody can steer it. Each person wins one prize of that house.")}</div>`)
       + small("You give the prizes. Corporate Housie (Tambola) provides the software.") + save(3);
   }
@@ -536,7 +602,7 @@
   }
   // ---------- a payment link anyone can open ----------
   function payLinkBlock() {
-    if (S.draft || isCancelled() || didNotStart() || payState().paid || payState().confirming) return "";
+    if (viaCon() || S.draft || isCancelled() || didNotStart() || payState().paid || payState().confirming) return ""; // through the console only the Organizer pays, so there is no link to hand on
     return `<div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="copypaylink"${S.payBusy ? " disabled" : ""}>${S.payUrl ? "Copy payment link again" : "Copy payment link"}</button></div>${small(S.payUrl ? "Tap again to copy the same link. Nothing new is made, so the link you sent stays good." : "Making a new link stops the link you made before. Only make a new one if you have lost the first.")}${S.payLinkNote ? `<p class="zc-small" id="paylinknote" role="status">${esc(S.payLinkNote)}</p>` : ""}${S.payUrl && !S.payCopied ? `<div class="zlink" id="paylinkurl">${esc(S.payUrl)}</div>` : ""}`;
   }
   // ---------- step 4: brand moments ----------
@@ -585,7 +651,7 @@
   /** The read-back of steps 1 to 4: what is saved, with a Change button for each. */
   function readBack() {
     const f = S.f, c = S.cfg, inf = S.info; if (!f || !c || !inf) return "";
-    const name = c.name || (f.occ === "Other" ? f.oname || "Your game" : f.occ);
+    const name = c.name || (f.occ === "Other" || !f.occ ? f.oname || "Your game" : f.occ);
     const prizes = (c.rewards || []).length, wait = (c.rewards || []).filter((r) => !r.text).length;
     const t = c.tickets, used = (c.opening || []).length + (c.breaks || []).length + (c.closing || []).length;
     const blankDate = S.cloneNew === eid && S.cloneDated !== eid;
@@ -599,9 +665,9 @@
   function roleCards(only) {
     const li = (ok, t) => `<li class="${ok ? "zc-yes" : "zc-no"}"><span aria-hidden="true">${ok ? "&#10003;" : "&#10007;"}</span> <span class="zc-sr">${ok ? "Can: " : "Cannot: "}</span>${t}</li>`;
     const card = (c, name, items) => `<div class="zc-role" style="background:var(--bg-tint-${c});color:var(--text-tint-${c})"><b>${name}</b><ul>${items.join("")}</ul></div>`;
-    const all = { organizer: card("blue", "Organizer", [li(1, "Everything in the game"), li(1, "Sign-in keys, e-mail, close account"), li(1, "Add Hosts and Co-hosts"), li(1, "Pay")]),
-      host: card("aqua", "Host", [li(1, "Change the game, prizes and brand moments"), li(1, "Publish and run the game day"), li(1, "See the guest list"), li(1, "Add Co-hosts"), li(1, "Pay"), li(0, "The account: keys, e-mail, close account"), li(0, "Add Hosts")]),
-      cohost: card("green", "Co-host", [li(1, "Invite people with their own link"), li(1, "Add and see their own people"), li(1, "See how many they brought"), li(1, "Pay"), li(0, "Change the game"), li(0, "See anyone else's list"), li(0, "Add Hosts or Co-hosts")])};
+    const all = { organizer: card("blue", "Organizer", [li(1, "Everything in the game"), li(1, "Sign-in keys, e-mail, close account"), li(1, "Add Hosts and Co-hosts"), li(1, viaCon() ? "Pay, in the console" : "Pay")]),
+      host: card("aqua", "Host", [li(1, "Change the game, prizes and brand moments"), li(1, "Publish and run the game day"), li(1, "See the guest list"), li(1, "Add Co-hosts"), li(viaCon() ? 0 : 1, "Pay"), li(0, "The account: keys, e-mail, close account"), li(0, "Add Hosts")]),
+      cohost: card("green", "Co-host", [li(1, "Invite people with their own link"), li(1, "Add and see their own people"), li(1, "See how many they brought"), li(viaCon() ? 0 : 1, "Pay"), li(0, "Change the game"), li(0, "See anyone else's list"), li(0, "Add Hosts or Co-hosts")])};
     return `<div class="zc-roles">${only ? all[only] : all.organizer + all.host + all.cohost}</div>`;
   }
   const coLimit = () => Number((S.sum && S.sum.coHostLimit) || 100);
@@ -892,8 +958,9 @@
     const waiting = S.people.length;
     const fmtLeft = (s) => (s >= 86400 ? Math.floor(s / 86400) + " d " + Math.floor((s % 86400) / 3600) + " h" : s >= 3600 ? Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " min" : Math.max(0, Math.floor(s / 60)) + " min");
     const people = waiting ? `<b>${waiting} ${waiting === 1 ? "person has" : "people have"} already joined your link.</b> ` : "Your link is live. ";
-    if (S.locked || left <= 0) return `<div class="zc-alert zc-alert-bad"><h3>Your game could not begin: payment is due</h3><p>${people}They are waiting, and nothing will start until it is paid. <b>Pay now and the game starts 2 minutes after your payment, for everyone already waiting.</b> One payment is enough, from the Organizer, a Host or a Co-host.</p><a class="zc-btn zc-btn-bad" href="/pay.html?e=${encodeURIComponent(eid)}">Pay now and start</a></div>`;
-    return `<div class="zc-alert"><h3>Last step: pay before the start</h3><p>${people}Your game starts <b>${esc(whenS)}</b> (in ${fmtLeft(left)}).</p><p><b>If payment is not made before then, the game will not begin</b> and everyone you invited will be left waiting. It takes about 2 minutes.</p><a class="zc-btn" href="/pay.html?e=${encodeURIComponent(eid)}">Pay now</a></div>`;
+    const vc = viaCon(), btn = (cls, label) => (vc ? (isOrg() ? consoleBtn(cls) : "") : `<a class="${cls}" href="/pay.html?e=${encodeURIComponent(eid)}">${label}</a>`); // through the console: the Organizer's console button, no Pay button for a Host
+    if (S.locked || left <= 0) return `<div class="zc-alert zc-alert-bad"><h3>Your game could not begin: payment is due</h3><p>${people}They are waiting, and nothing will start until it is paid. <b>${vc ? "Once it is paid, the game starts 2 minutes later, for everyone already waiting." : "Pay now and the game starts 2 minutes after your payment, for everyone already waiting."}</b> ${vc ? consolePayLine() : "One payment is enough, from the Organizer, a Host or a Co-host."}</p>${btn("zc-btn zc-btn-bad", "Pay now and start")}</div>`;
+    return `<div class="zc-alert"><h3>Last step: pay before the start</h3><p>${people}Your game starts <b>${esc(whenS)}</b> (in ${fmtLeft(left)}).</p><p><b>If payment is not made before then, the game will not begin</b> and everyone you invited will be left waiting.${vc ? " " + consolePayLine() : " It takes about 2 minutes."}</p>${btn("zc-btn", "Pay now")}</div>`;
   }
   const paidRow = () => { const p = payState(); return `<div class="zc-rowl zc-paid"><span><b>Paid</b><br><span class="zc-small zc-nomargin">${p.paidBy ? "Paid by the " + esc(WHO[p.paidBy] || p.paidBy) : "Paid"}${p.paidMs ? " on " + esc(dmy(p.paidMs)) : ""}. The game is on.</span></span><span aria-hidden="true">&#10003;</span></div>`; };
   // ---------- cancel the game (Organizer and Host): three taps, each more serious; the server wants confirmations: 3 ----------
@@ -907,13 +974,14 @@
     if (!I.rescheduleUntilMs) return "";
     if (M.done) return `<p class="zc-small" id="movedone" role="status"><b>Your game is moved.</b> Send your guests the link again: they need to join again.</p>`;
     const until = esc(dayIst(I.rescheduleUntilMs));
-    if (I.canReschedule === false) return `<p class="zc-small" id="movecant">This game can no longer be moved. Your payment stays as credit for a new game.</p>`;
+    if (I.canReschedule === false && I.consoleCredit) return `<p class="zc-small" id="movecant">${esc(I.rescheduleReason || "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.")}</p>`; // paid through the console: its credit went back to Moneypenny, so no date box and no Move button
+    if (I.canReschedule === false) return `<p class="zc-small" id="movecant">This game can no longer be moved. ${esc(creditWords("move", "Your payment stays as credit for a new game."))}</p>`;
     return `<div id="moveblock"><p class="zc-small"><b>You can move this game to a new date until ${until}.</b> Your payment then stays with this game and nothing more is due. If you use the credit for another game first, this game can no longer be moved.</p><div class="zc-chips"><input type="datetime-local" id="movedt" aria-label="New date and time"> <button type="button" class="zc-btn zc-btn-s" id="movego"${M.busy ? " disabled" : ""}>Move my game to this date</button></div>${M.err ? `<p class="zc-small zc-warnt" role="status" id="moveerr">${esc(M.err)}</p>` : ""}</div>`;
   }
   function cancelBlock() {
     if (!canRun() || !S.info || S.draft) return "";
     const C = S.cancel || { stage: 0 }, name = (S.cfg && S.cfg.name) || (S.info && S.info.name) || "this game";
-    if (isCancelled()) return `<div class="zc-block" id="cancelled"><h3>This game was cancelled</h3>${small("Guests see that the game was cancelled. Nothing more is needed from you.")}${C.credit ? `<p class="zc-small" id="creditnote"><b>Your payment of ${esc(money(C.credit.amountInr))} stays as credit until ${esc(dayIst(C.credit.expiresMs))}.</b> Use it for your next game.</p>` : small("If you had paid, your payment stays as credit for your next game. You can see it in Your account.")}${moveBlock()}${cloneButton()}</div>`;
+    if (isCancelled()) return `<div class="zc-block" id="cancelled"><h3>This game was cancelled</h3>${small("Guests see that the game was cancelled. Nothing more is needed from you.")}${C.credit ? `<p class="zc-small" id="creditnote"><b>Your payment of ${esc(money(C.credit.amountInr))} stays as credit until ${esc(dayIst(C.credit.expiresMs))}.</b> Use it for your next game.</p>` : small(esc(creditWords("cancelled", "If you had paid, your payment stays as credit for your next game. You can see it in Your account.")))}${moveBlock()}${cloneButton()}</div>`;
     let b = "";
     if (C.stage === 0) b = small("You can cancel before the game starts. Guests will be told.") + `<div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancelopen">Cancel this game</button></div>`;
     else if (C.err) b = `<p class="zc-small zc-warnt" role="status">${esc(C.err)}</p><div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">Close</button></div>`;
@@ -924,7 +992,7 @@
       const n = C.stage, head = ["", "1st confirmation", "2nd confirmation", "Final confirmation"][n];
       const warn = `<p class="zc-cw-warn"><b>You are cancelling the game.</b> You need to confirm 3 times before the game is cancelled.</p>`;
       let inner;
-      if (n === 1) inner = `<p><b>Do you want to cancel ${esc(name)}?</b></p>${C.preview && C.preview.paid ? `<p class="zc-small" id="norefund">Your payment stays as credit for your next game, valid for 365 days.</p>` : ""}<div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">No, keep my game</button><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelresched">Change the date instead</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel1">Yes, go to the 2nd confirmation</button></div>`;
+      if (n === 1) inner = `<p><b>Do you want to cancel ${esc(name)}?</b></p>${C.preview && C.preview.paid ? `<p class="zc-small" id="norefund">${esc(creditWords("cancel", "Your payment stays as credit for your next game, valid for 365 days."))}</p>` : ""}<div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">No, keep my game</button><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelresched">Change the date instead</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel1">Yes, go to the 2nd confirmation</button></div>`;
       else if (n === 2) inner = `<p><b>This is what happens.</b></p><p class="zc-small" id="cancelwhat">${C.preview && C.preview.credit ? esc(creditText(C.preview.credit)) + " " : ""}Guests will be told. Their names and numbers will be auto-deleted. You cannot undo this.</p><label class="zc-check" for="cancelagree"><input type="checkbox" id="cancelagree"${C.agree ? " checked" : ""}> I understand that cancelling cannot be undone</label><div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelprev">Go back</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel2"${C.agree ? "" : " disabled"}>Submit</button></div>`;
       else inner = `<p><b>This will cancel ${esc(name)} for good.</b></p><div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">No, keep my game</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel3"${C.busy ? " disabled" : ""}>Yes, ${esc(name)} is cancelled</button></div>`;
       b = `<div class="zc-cwarn" id="cancelpanel" role="alertdialog" aria-labelledby="cancelhead" aria-describedby="cancelwarn"><div class="zc-small zc-nomargin" id="cancelprog">Step ${n} of 3</div><h4 id="cancelhead">${head}</h4><div id="cancelwarn">${warn}</div>${inner}</div>`;
@@ -1007,7 +1075,7 @@
         + (S.pubNote ? `<p class="zc-small"><b>${esc(S.pubNote)}</b></p>` : "") + `</div>`;
     } else {
       h += rowl(`<b>Published</b><br><span class="zc-small zc-nomargin">${isFree10() ? "Your game is live. Nothing to pay." : "Your link is live."}</span>`, `<span aria-hidden="true">&#10003;</span>`);
-      h += isCancelled() ? "" : isFree10() ? small("Want more than 10 people? Choose a bigger size in step 8, at any time.") : small("Next: pay in step 8. One payment is enough.");
+      h += isCancelled() ? "" : isFree10() ? small("Want more than 10 people? Choose a bigger size in step 8, at any time.") : small(viaCon() ? "Next: payment. " + consolePayLine() : "Next: pay in step 8. One payment is enough.");
     }
     return h + rehCards() + (S.cloneNew === eid && S.draft ? `<div class="zc-box" id="newgamenote2">This is a new game. Nothing is paid or published yet.${unnamedPrizes().length ? " The prizes copied from the first game that have no name are listed above." : ""}</div>` : "") + previewButton() + cancelBlock() + (S.draft || isCancelled() ? "" : cloneButton()) + (S.draft ? "" : cont(7)); // a draft has one obvious button, Publish
   }
@@ -1015,7 +1083,7 @@
   const creditTotal = () => Number((S.sum && S.sum.credit) || 0) || 0;
   const creditExpiry = () => (S.creditInfo && S.creditInfo.nextExpiryMs) || 0;
   function creditOffer() {
-    const st = payState(); if (st.paid || st.confirming || S.draft || isCancelled()) return "";
+    const st = payState(); if (viaCon() || st.paid || st.confirming || S.draft || isCancelled()) return ""; // through the console, credit is used there
     if (S.creditMsg) return `<div class="zc-box" id="creditoffer"><p id="creditmsg" role="status"><b>${esc(S.creditMsg)}</b></p></div>`;
     const t = creditTotal(); if (!(t > 0)) return "";
     return `<div class="zc-box" id="creditoffer"><p>You have credit of <b>${esc(money(t))}</b>${creditExpiry() ? ` (valid until ${esc(dayIst(creditExpiry()))})` : ""}. Use it for this game.</p><div class="zc-chips"><button type="button" class="zc-btn zc-btn-s" id="usecredit">Use my credit</button></div>${S.creditErr ? `<p class="zc-small zc-warnt" role="status">${esc(S.creditErr)}</p>` : ""}</div>`;
@@ -1027,7 +1095,7 @@
       const when2 = c.status === "expired" ? `lapsed on ${dayIst(c.expiresMs)}` : c.status === "used" ? `used ${(c.uses || []).map((u) => dayIst(u.atMs) + (u.game ? " for " + u.game : "")).join(", ") || ""}` : `valid until ${dayIst(c.expiresMs)}`;
       return rowl(`${esc(money(c.status === "active" ? c.remainingInr : c.amountInr))}${c.status === "active" && c.remainingInr !== c.amountInr ? ` of ${esc(money(c.amountInr))}` : ""}<br><span class="zc-small zc-nomargin">${esc(when2)}${c.sourceGame ? " · from " + esc(c.sourceGame) : ""} · made ${esc(dayIst(c.createdMs))}</span>`, `<span class="zc-stt zc-stt-${st === "Active" ? "joined" : st === "Used" ? "invited" : "removed"}">${st}</span>`);
     };
-    return `<div class="zc-block" id="creditsblock"><h3>Your credit</h3>${C.credits.length ? C.credits.map(row).join("") : small("You have no credit.")}${small("If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days. Unused credit lapses at the end of day 365.")}</div>`;
+    return `<div class="zc-block" id="creditsblock"><h3>Your credit</h3>${C.credits.length ? C.credits.map(row).join("") : small("You have no credit.")}${small(creditWords("credits", "If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days. Unused credit lapses at the end of day 365."))}</div>`;
   }
   async function loadCredits() { try { S.credits = await call("GET", "/api/org/credit"); } catch { S.credits = null; } }
   // ---------- games that wait for a payment, or did not start ----------
@@ -1051,7 +1119,7 @@
     if (isFree10()) return makeRealBlock() + erasureLine();
     const st = payState();
     const cr = creditOffer();
-    const body = st.paid ? paidRow() : st.confirming ? rowl(`<b>Confirming your payment...</b><br><span class="zc-small zc-nomargin">The game starts only after the bank says yes. Nothing more to do.</span>`, "") : (payDueCard() || rowl("<b>Pay</b><br>Waiting for the payment.", `<a class="zc-btn zc-btn-s" href="/pay.html?e=${encodeURIComponent(eid)}">Pay</a>`));
+    const body = st.paid ? paidRow() : st.confirming ? rowl(`<b>Confirming your payment...</b><br><span class="zc-small zc-nomargin">The game starts only after the bank says yes. Nothing more to do.</span>`, "") : (payDueCard() || (viaCon() ? consolePayBlock() : rowl("<b>Pay</b><br>Waiting for the payment.", `<a class="zc-btn zc-btn-s" href="/pay.html?e=${encodeURIComponent(eid)}">Pay</a>`)));
     return price + cr + body + payLinkBlock() + erasureLine() + small("Paid late? The game starts 2 minutes after your payment is confirmed.");
   }
 
@@ -1063,7 +1131,9 @@
     const chips = packs.map((k) => `<button type="button" class="zc-chip${pick === k.upTo ? " on" : ""}" data-realpack="${k.upTo}" aria-pressed="${pick === k.upTo}">Up to ${k.upTo} people${k.inr ? " \u00b7 " + esc(money(k.inr)) : ""}</button>`).join("");
     const head = `<div class="zc-rowl zc-paid"><span><b>Free up to ${DEMO_CAP} people</b><br><span class="zc-small zc-nomargin">Nothing to pay for this game.</span></span><span aria-hidden="true">&#10003;</span></div>`;
     if (ended) return head + `<div class="zc-block" id="makereal"><h3>Create a new game like this one</h3>${small("A new game with the same settings, prizes and brand is made for you: pick the date and time and the number of people, then publish.")}<div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s" data-clonebtn="1" id="makerealclone">Make a real game like this one</button></div></div>`;
-    return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(S.started ? "You can do this now, during the game. The game carries on as it is: the same link, the same people, the same numbers. More people can join, up to the number you choose." : "Choose the number of people and pay. The game stays as it is: the same link, the same settings. More people can join, up to the number you choose.")}<span class="zc-lbl" id="gl-realpack">How many people?</span><div class="zc-chips" role="group" aria-labelledby="gl-realpack">${chips}</div><div class="zc-foot"><a class="zc-btn" id="makerealgo" href="/pay.html?e=${encodeURIComponent(eid)}&pack=${pick}">Choose ${pick} people and pay</a></div>${small("If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days.")}</div>`;
+    const keep = creditWords("makereal", "If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days.");
+    if (viaCon()) return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(isOrg() ? "Choose a bigger size and pay in the console. The game stays as it is: the same link, the same settings. More people can join, up to the number you choose." : "The Organizer chooses a bigger size and pays for this game in the console. The game stays as it is: the same link, the same settings.")}${isOrg() ? `<div class="zc-foot">${consoleBtn("zc-btn")}</div>` : ""}${keep ? small(esc(keep)) : ""}</div>`; // through the console only the Organizer pays: no pay page, no Pay button for a Host
+    return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(S.started ? "You can do this now, during the game. The game carries on as it is: the same link, the same people, the same numbers. More people can join, up to the number you choose." : "Choose the number of people and pay. The game stays as it is: the same link, the same settings. More people can join, up to the number you choose.")}<span class="zc-lbl" id="gl-realpack">How many people?</span><div class="zc-chips" role="group" aria-labelledby="gl-realpack">${chips}</div><div class="zc-foot"><a class="zc-btn" id="makerealgo" href="/pay.html?e=${encodeURIComponent(eid)}&pack=${pick}">Choose ${pick} people and pay</a></div>${small(keep)}</div>`;
   }
   // ---------- step 9: game day ----------
   const MSGS = ["Welcome! The game starts soon.", "Please take your seats", "Dinner is served", "Rewards at the stage in 10 minutes", "Starting in 5 minutes", "Thank you for joining"];
@@ -1232,7 +1302,7 @@
       ${rowl("People you brought", `<b>${Number(c.brought) || 0}</b>`)}${small("You can invite people up to your limit.")}
       ${peopleBlock()}${small("Want your guests to invite their own friends? Ask the Organizer or a Host to switch it on. You cannot switch it on yourself.")}${cont(2)}`;
     const p = payState();
-    return `<p class="zc-small">Status: <b>${payLabel(p)}</b></p>` + (p.paid ? paidRow() : p.confirming ? rowl(`<b>Confirming your payment...</b><br><span class="zc-small zc-nomargin">The game starts only after the bank says yes.</span>`, "") : rowl(`<b>Pay</b>${c.startMs ? " before " + esc(when(c.startMs)) : ""}<br><span class="zc-small zc-nomargin">${c.price ? esc(typeof c.price === "number" ? money(c.price) : String(c.price)) + ". " : ""}Pay once, from any one of you.</span>`, `<a class="zc-btn zc-btn-s" href="/pay.html?e=${encodeURIComponent(eid)}">Pay</a>`)) + payLinkBlock() + cont(3, "All done");
+    return `<p class="zc-small">Status: <b>${payLabel(p)}</b></p>` + (p.paid ? paidRow() : p.confirming ? rowl(`<b>Confirming your payment...</b><br><span class="zc-small zc-nomargin">The game starts only after the bank says yes.</span>`, "") : viaCon() ? `<div id="payinconsole">${rowl(`<b>Payment</b><br><span class="zc-small zc-nomargin">The Organizer pays for this game in the console.</span>`, "")}</div>` : rowl(`<b>Pay</b>${c.startMs ? " before " + esc(when(c.startMs)) : ""}<br><span class="zc-small zc-nomargin">${c.price ? esc(typeof c.price === "number" ? money(c.price) : String(c.price)) + ". " : ""}Pay once, from any one of you.</span>`, `<a class="zc-btn zc-btn-s" href="/pay.html?e=${encodeURIComponent(eid)}">Pay</a>`)) + payLinkBlock() + cont(3, "All done");
   }
 
   // ---------- the page: top bar, strips, progress, steps, help ----------
@@ -1283,7 +1353,7 @@
   function payNote() {
     if (!inGame() || role() === "partner" || payState().paid || isCancelled() || didNotStart() || S.draft) return ""; // a draft has nothing to pay yet: publishing (step 7) comes first
     if (payState().confirming) return `<div class="zc-paynote" id="paynote" role="note"><b>Confirming your payment...</b> This takes a moment. The game starts only after the bank says yes. Nothing more to do.</div>`;
-    return `<div class="zc-paynote" id="paynote" role="note"><b>A payment is pending for this game.</b> Just one of you needs to make it: the Organizer, a Host or a Co-host. Guests pay nothing. It is for this one game only, with no commitment and no repeat charges.${erasureMsOf() && role() !== "cohost" ? ` <span id="erasurestrip">Guest data will be auto-deleted on ${esc(dmy(erasureMsOf()))} if the game does not start.</span>` : ""}</div>`;
+    return `<div class="zc-paynote" id="paynote" role="note"><b>A payment is pending for this game.</b> ${viaCon() ? (payUnknown() ? PAY_TRY : "The Organizer pays for this game in the console.") : "Just one of you needs to make it: the Organizer, a Host or a Co-host."} Guests pay nothing. It is for this one game only, with no commitment and no repeat charges.${erasureMsOf() && role() !== "cohost" ? ` <span id="erasurestrip">Guest data will be auto-deleted on ${esc(dmy(erasureMsOf()))} if the game does not start.</span>` : ""}</div>`;
   }
   function aiStrip() {
     return ""; // the AI work link is not offered to the organizer or the host: the screens themselves do the work
@@ -1317,6 +1387,37 @@
     10: ["Corporate Housie (Tambola) is designed to follow the US privacy laws, the EU GDPR and India's Digital Personal Data Protection (DPDP) Act.", "A few minutes after the game, a link to the full game report is e-mailed to the Organizer. From then on, the data of the game is in the Organizer's custody.", "All participant names and details are deleted within 24 hours of the game.", "For invoicing and tax, and as the law requires, only the details of the Organizer, the Hosts and the winners are kept for 365 days. After that everything is deleted, except the invoice and tax records that the law requires to be kept.", "You can delete participant data earlier, at any time."],
   };
   const ABOUT_COH = { 1: ["You can see the game and what you may do."], 2: ["Add your people. Each gets their own WhatsApp link. You can bring up to your limit."], 3: ["One payment is enough. If someone has paid, you will see Paid.", "\"Copy payment link\" makes a link anyone can open to pay for this game."] };
+  /** PAY_VIA_CONSOLE=1: only the Organizer pays, in the console. The guide, help and step texts say so; with the switch off nothing here runs and every text stays as it was. */
+  /** audit E5: while the payment switch is unknown (payUnknown), the help, About and step 8 (i) texts drop the sentences about the payment link and Housie's own credit: neither may be true */
+  function unknownWords() {
+    if (!payUnknown() || S.uwDone) return; S.uwDone = true;
+    const RX = /payment link|stays as credit|Use my credit|credit for your next game|Anyone can pay/i;
+    const keep = (t) => String(t).split(/(?<=\.)\s+/).filter((s) => !RX.test(s)).join(" ");
+    const list = (a) => { const out = a.map(keep).filter(Boolean); return out.length ? out : [PAY_TRY]; };
+    INFOTXT.step8.does = list(INFOTXT.step8.does); INFOTXT.step8.not = list(INFOTXT.step8.not);
+    for (const h of HELP) { if (RX.test(h[1])) h[1] = keep(h[1]) || PAY_TRY; }
+    for (const k of Object.keys(ABOUT)) ABOUT[k] = list(ABOUT[k]);
+    for (const k of Object.keys(ABOUT_COH)) ABOUT_COH[k] = list(ABOUT_COH[k]);
+    for (const k of Object.keys(INFOQA)) INFOQA[k] = INFOQA[k].map(([q, x]) => [q, RX.test(x) ? keep(x) || PAY_TRY : x]).filter(([q]) => !/someone else pays/i.test(q));
+  }
+  function consoleWords() {
+    if (S.viaConsole !== true || S.cwDone) return; S.cwDone = true; // only when the server said so (not when payUnknown)
+    const NO_COH_PAY = (t) => t.replace(" A Co-host invites people and can pay.", " A Co-host invites people.").replace("A Co-host invites people and can pay.", "A Co-host invites people.");
+    FULL[7][3] = "The Organizer pays in the console, before the start time.";
+    COH[2][3] = "The Organizer pays for this game in the console.";
+    COH[0][3] = "See the game and whether it is paid.";
+    ROLE_NOTE.cohost = "You can invite people. Nothing else.";
+    INFOTXT.step5.does = INFOTXT.step5.does.map((t) => (/can also pay/.test(t) ? "Only the Organizer pays for the game, in the console. A Host or Co-host does not pay." : t));
+    INFOTXT.step8.does = ["Only the Organizer pays, in the console. Choose the size of your game there and pay.", "When the payment is done the game unlocks by itself and the invoice is e-mailed to you."];
+    INFOQA.step8 = [["What if the payment fails?", "Nothing is taken and the game stays unpaid. Try again in the console."], ["Who pays?", "Only the Organizer, in the console. There is no payment link to hand on."]]; // the (i) questions too (found in round 5: they still said "send the payment link")
+    INFOTXT.step8.not = [creditWords("info8", INFOTXT.step8.not[0]), "A Host or Co-host does not pay and does not see the invoice details.", "There is no payment link to hand on: the payment is made in the console."].filter(Boolean);
+    for (const h of HELP) { if (h[0] === "Who pays?") h[1] = "The Organizer, in the console. Only one payment is needed. Guests pay nothing."; if (h[0] === "Can I get a refund?") h[1] = creditWords("help", h[1]); h[1] = NO_COH_PAY(h[1]); }
+    ABOUT[7] = ABOUT[7].map((t) => (/stays as credit/.test(t) ? creditWords("about7", t, "You can cancel before the start time, or change the date instead. " + CON_CREDIT, "You can cancel before the start time, or change the date instead.") : t));
+    ABOUT[5] = ABOUT[5].map(NO_COH_PAY);
+    const c8 = creditWords("about8", "Before it, your payment stays as credit for 365 days.");
+    ABOUT[8] = ["The Organizer pays in the console, before the start time.", "A Host or a Co-host does not pay. A game for 10 people or fewer has nothing to pay.", "Paid late? The game starts 2 minutes after your payment is confirmed.", "A paid game cannot be cancelled after the start time." + (c8 ? " " + c8 : "")];
+    ABOUT_COH[3] = ["The Organizer pays for this game in the console. If it is paid, you will see Paid."];
+  }
   const aboutBox = (n) => { const L = (role() === "cohost" ? ABOUT_COH : ABOUT)[n]; return L ? `<div class="zc-about" id="about${n}"><b>About this step</b>${role() === "cohost" ? "" : iBtn("step" + n)}${L.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""; };
   const badge = (s) => `<span class="zc-num" style="background:var(--text-tint-${s[2]})">${s[0]}</span>`;
   function synHtml() {
@@ -1325,7 +1426,7 @@
   const stepBody = (n) => (role() === "cohost" ? cohStep(n) : [stepGame, stepPlay, stepPrizes, stepBrand, stepTeam, stepShare, stepPublish, stepPay, stepDay, stepAfter][n - 1]());
   function secHtml(s) {
     const n = s[0], isOpen = S.open === n, tc = touched(n), d = isDone(n) && !tc, c = s[2], sm = tc && !isOpen ? "Not saved yet. Open this step and press Save and continue." : sum(n);
-    return `<section class="zc-card${isOpen ? " open" : ""}" id="sec${n}" style="${isOpen ? `border-color:var(--text-tint-${c})` : ""}"><button type="button" class="zc-sech" data-open="${n}" aria-expanded="${isOpen}" aria-controls="secb${n}" style="background:var(--bg-tint-${c});color:var(--text-tint-${c})">${badge(s)}<span class="zc-syntx"><b>${esc(s[1])}</b><br><span class="zc-hint">${esc(isOpen || !sm ? s[3] : sm)}</span></span><span class="zc-st${d ? " ok" : " pend"}" aria-label="${d ? "Done" : "To do"}">${d ? "&#10003;<span class=\"zc-sr\"> Done</span>" : "&#9675;<span class=\"zc-sr\"> To do</span>"}</span><span class="zc-caret" aria-hidden="true">${isOpen ? "&#9650;" : "&#9660;"}</span></button>`
+    return `<section class="zc-card${isOpen ? " open" : ""}" id="sec${n}" style="${isOpen ? `border-color:var(--text-tint-${c})` : ""}"><button type="button" class="zc-sech" data-open="${n}" aria-expanded="${isOpen}" aria-controls="secb${n}" style="background:var(--bg-tint-${c});color:var(--text-tint-${c})">${badge(s)}<span class="zc-syntx"><b>${esc(s[1])}</b><br><span class="zc-hint">${esc(isOpen || !sm ? s[3] : sm)}</span></span>${badIn(n) ? `<span class="zc-qm zc-qm-bad zc-qm-head"><span aria-hidden="true">&#10007;</span> ${badIn(n)} to recheck</span>` : `<span class="zc-st${d ? " ok" : " pend"}" aria-label="${d ? "Done" : "To do"}">${d ? "&#10003;<span class=\"zc-sr\"> Done</span>" : "&#9675;<span class=\"zc-sr\"> To do</span>"}</span>`}<span class="zc-caret" aria-hidden="true">${isOpen ? "&#9650;" : "&#9660;"}</span></button>`
       + (isOpen ? `<div class="zc-secb" id="secb${n}" style="border-left:5px solid var(--text-tint-${c});background:linear-gradient(0deg,var(--bg-tint-${c}) 0,var(--bg-tint-${c}) 100%);background-color:var(--bg-tint-${c})"><div class="zc-say" style="background:var(--bg-tint-${c});color:var(--text-tint-${c})${tc ? ";background:#FFF4D0;color:#5B4300;font-weight:700" : ""}">${tc ? "Not saved yet. Press Save and continue below." : d ? (n === 8 ? (payState().paid ? "Nothing more to pay." : esc(s[4])) : "Saved. You can change it any time.") : esc(s[4])}</div>${aboutBox(n)}${S.toast && n > 4 ? `<div class="zc-toast" role="status">${esc(S.toast)}</div>` : ""}${stepBody(n)}</div>` : "") + `</section>`;
   }
   /** The game is over (every number called, or the report already went out): the hint must not send the organizer back to step 1. */
@@ -1413,7 +1514,7 @@
     if (S.control && S.control.stopNow) return ZG.story({ ...base, state: "endedByOrganizer" });
     if (allPrizesWon()) return ZG.story({ ...base, state: "endedPrizes" });
     if (S.started && log.length >= 90 && (S.round || 1) >= ((S.cfg && S.cfg.rounds) || 1)) return ZG.story({ ...base, state: "endedAll" });
-    if (S.unpaid) return ZG.story({ ...base, state: "unpaid" });
+    if (S.unpaid) { const st = ZG.story({ ...base, state: "unpaid" }); return viaCon() ? { ...st, doNow: consolePayLine() } : st; } // through the console only the Organizer pays
     if (pz && S.control && S.control.claimHold) return { state: "paused", ...ZG.CLAIM_HOLD_STORY }; // 1.17.3: a claim being checked is nobody's pause
     if (pz) { const pm = S.cf ? (S.cf.messages || []).find((m) => m.action === "pause" && m.atBeaconRound === pz.start) : null; return ZG.story({ ...base, state: "paused", by: pm && S.cf.by && S.cf.by[pm.seq - 1] === "Host" ? "a Host" : "the Organizer" }); }
     if (!S.info) return ZG.story({ ...base, state: "waiting" });
@@ -1504,14 +1605,14 @@
     const side = `<aside class="zc-side"><div class="zc-me"><span class="zc-num zc-num-dark">${esc(ROLE_LABEL[r].charAt(0))}</span><span><span class="zc-muted">Signed in as</span><br><b>${esc(rolePill().replace(/^Signed in as /, ""))}</b></span></div><div class="zc-small zc-nomargin">Your game at a glance</div>${synHtml()}<div class="zc-small">Payment: <b>${payState().paid ? (isFree10() ? "Free up to 10 people" : "Paid") : payState().confirming ? "Confirming..." : "Pending"}</b></div></aside>`;
     return frame(`<div class="zc-body">${side}<div class="zc-main">${mainHtml()}</div></div>`, true);
   }
-  const roleAcceptView = () => frame(`<div class="zc-body"><div class="zc-main"><div class="zc-block" id="roleaccept"><h3>Before you start</h3>${small("Tick the box to take the Co-host role. You can then invite people and pay.")}${CBConsent.html("K5")}${S.roleErr ? `<p class="zc-small zc-warnt" role="alert">${esc(S.roleErr)}</p>` : ""}<div class="zc-foot"><button class="zc-btn" type="button" id="roleacceptgo" data-needs="K5" disabled aria-disabled="true">Accept the Co-host role</button></div></div></div></div>`, false);
+  const roleAcceptView = () => frame(`<div class="zc-body"><div class="zc-main"><div class="zc-block" id="roleaccept"><h3>Before you start</h3>${small(viaCon() ? "Tick the box to take the Co-host role. You can then invite people." : "Tick the box to take the Co-host role. You can then invite people and pay.")}${CBConsent.html("K5")}${S.roleErr ? `<p class="zc-small zc-warnt" role="alert">${esc(S.roleErr)}</p>` : ""}<div class="zc-foot"><button class="zc-btn" type="button" id="roleacceptgo" data-needs="K5" disabled aria-disabled="true">Accept the Co-host role</button></div></div></div></div>`, false);
   /** The Co-host knows less: when the game starts, whether it is paid, and how it ended. The words are the same ones everybody reads. */
   function cohostStory() {
     const c = S.coh || {}, base = { role: "cohost" };
     if (c.cancelled) return ZG.story({ ...base, state: "cancelled" });
     if (c.didNotStart) return ZG.story({ ...base, state: "neverStarted" });
     if (c.ended) { const why = String(c.ended.reason || ""); return ZG.story({ ...base, state: /^All prizes/.test(why) ? "endedPrizes" : /ended by the organizer/.test(why) ? "endedByOrganizer" : "endedAll", called: c.ended.numbers ?? undefined }); }
-    if (c.price != null) return ZG.story({ ...base, state: "unpaid" });
+    if (c.price != null) { const st = ZG.story({ ...base, state: "unpaid" }); return viaCon() ? { ...st, doNow: payUnknown() ? PAY_TRY : "The Organizer pays for this game in the console." } : st; }
     if (c.startMs && c.startMs > Date.now()) return ZG.story({ ...base, state: "waiting", time: ZG.dayTimeIst(c.startMs) });
     return ZG.story({ ...base, state: "running" });
   }
@@ -1566,8 +1667,8 @@
     const f = S.f;
     const caps = capOptions().map((p) => `<button type="button" class="zc-chip${String(f.cap) === String(p.n) ? " on" : ""}" data-ck="cap" data-v="${p.n}" aria-pressed="${String(f.cap) === String(p.n)}"><span>Up to ${p.n} people</span></button>`).join("");
     const houses = HS.filter(([k]) => k !== "full2").map(([k, n, how, mx]) => `<div class="zc-box"><label class="zc-check" for="qk-h-${k}"><input type="checkbox" id="qk-h-${k}" data-hc="${k}" ${f.hs[k].on ? "checked" : ""}> ${n}</label><p class="zc-small zc-how">${esc(how || "")}</p>${mx > 1 ? grp(`hs.${k}.n`, "Winners", [1, 2, 3, 4, 5, 10, 20].filter((x) => x <= mx).map((x) => [String(x), String(x)])) : ""}${lbl("qk-t-" + k, "What is the prize? (up to 80 characters; you can fill this in later)")}<input id="qk-t-${k}" class="zc-in" data-qkprize="${k}" maxlength="80" value="${esc(f.hs[k].pt === "later" ? "" : prizeText(f.hs[k].pt, f.hs[k].pd))}"></div>`).join("");
-    const main = `<div class="zc-block"><h3>1. Which game?</h3>${lbl("qk-name", "Name of the game (optional)")}<input id="qk-name" class="zc-in" data-fi="oname" maxlength="60" placeholder="Diwali party" value="${esc(f.oname)}">
-        ${grp("occ", "Occasion", OCC.map((o) => [o, o]))}${lbl("qk-date", "Day (India time)")}<input id="qk-date" class="zc-in" type="date" data-fi="dayo" value="${esc(f.dayo)}" min="${istDateStr(istNow())}">${lbl("qk-time", "Start time (India time)")}<input id="qk-time" class="zc-in" type="time" data-fi="timeo" step="300" value="${esc(f.timeo)}">
+    const main = `<div class="zc-block"><h3>1. Which game?</h3>${lbl("qk-name", "Name of the game (optional)")}<input id="qk-name" class="zc-in" data-fi="oname" maxlength="60" placeholder="Office online party" value="${esc(f.oname)}">
+        ${grp("occ", "Occasion", OCC.map((o) => [o, occLabel(o)]))}${lbl("qk-date", "Day (India time)")}<input id="qk-date" class="zc-in" type="date" data-fi="dayo" value="${esc(f.dayo)}" min="${istDateStr(istNow())}">${lbl("qk-time", "Start time (India time)")}<input id="qk-time" class="zc-in" type="time" data-fi="timeo" step="300" value="${esc(f.timeo)}">
         ${small("Guests can join before. The first number is called 2 minutes after the start time. Choose a time at least 2 hours ahead.")}</div>
       <div class="zc-block"><h3>2. How will it play?</h3><span class="zc-lbl" id="gl-cap">How many people at most? (people invited by your guests count too)</span><div role="group" aria-labelledby="gl-cap">${caps}</div>${modeQuestions(f)}${f.mode === "host" ? small("A Host presses a button for each number, so there is no fixed gap.") : grp("spd", "Duration (gap) between two numbers", spdOpts(f.spd))}${grp("tix", "Tickets for each person (participant)", [["1", "1 ticket"], ["2", "2 tickets (more chances)"]])}${grp("rnd", "How many full games in this event? (rounds)", [1, 2, 3, 4, 5].map((n) => [String(n), String(n)]))}${small("Most events play 1 game. Choose 2 or more to play the full game again straight after, with new tickets and new numbers. This is not the same as the 1 or 2 tickets each person holds.")}${f.emp ? "" : `<div class="zc-chips zc-gap">${bchip("inv", "Let each guest invite up to 4 family or colleagues")}</div>`}</div>
       <div class="zc-block"><h3>3. Prizes</h3>${grp("bundle", "Start from", ["Classic", "Simple", "Rich"].map((b) => [b, b]))}${houses}${small("You give the prizes; Corporate Housie (Tambola) only provides the software. Videos, messages and a lucky draw are added on the next page.")}</div>
@@ -1643,7 +1744,7 @@
   /** Brings the form in line with what the server holds, step by step, but never over a step the person has started changing (an AI may be changing the draft at the same time). */
   const snapGroup = (n) => { S.fSnap = S.fSnap || {}; for (const k of GROUPS[n]) S.fSnap[k] = JSON.stringify(S.f[k]); }; const unsavedSteps = () => { try { if (!S.f || !S.fSnap || S.fFor !== eid) return []; return [1, 2, 3, 4].filter((n) => GROUPS[n].filter((k) => k !== "demo").some((k) => S.fSnap[k] !== undefined && JSON.stringify(S.f[k]) !== S.fSnap[k])); } catch { return []; } }; function syncForm() {
     const fresh = formFromServer();
-    if (!S.f || S.fFor !== eid) { S.f = fresh; S.fBase = JSON.parse(JSON.stringify(fresh)); S.fFor = eid; S.touched = {}; S.unsaved = {}; return; }
+    if (!S.f || S.fFor !== eid) { S.f = fresh; S.fBase = JSON.parse(JSON.stringify(fresh)); S.fFor = eid; S.touched = {}; S.unsaved = {}; S.bad = {}; return; } // another game: no cross from the last one follows the person
     for (const n of [1, 2, 3, 4]) { if (GROUPS[n].every((k) => JSON.stringify(S.f[k]) === JSON.stringify(S.fBase[k]))) { GROUPS[n].forEach((k) => (S.f[k] = fresh[k])); snapGroup(n); } }
     S.fBase = JSON.parse(JSON.stringify(fresh));
   }
@@ -1699,7 +1800,7 @@
       while (S.people.length < pr.total) { const more = await call("GET", `/api/z/${eid}/participants?offset=${S.people.length}`); if (!more.participants.length) break; S.people.push(...more.participants); } // a long list arrives in pages
       S.cfg = { name: pr.name, tickets: pr.tickets, rewards: pr.rewards, breaks: pr.breaks, opening: pr.opening || [], closing: pr.closing || [], rounds: pr.rounds || 1, invites: pr.invites, callMode: S.info.callMode === "host" ? "host" : "auto", startMode: S.info.startMode === "manual" ? "manual" : "auto", keepCalling: S.info.afterPrizes === "keep", demo: pr.demo === true, verify: pr.verify, employeesOnly: pr.employeesOnly === true, ties: pr.ties }; // verify, employeesOnly and ties must come back into the form, or the next Save would send the defaults and wipe them
       try { S.sum = await call("GET", `/api/z/${eid}/summary`); } catch { S.sum = S.sum || null; }
-      if (canRun() && Number(S.sum && S.sum.credit) > 0) { try { S.creditInfo = await call("GET", "/api/org/credit"); } catch { S.creditInfo = null; } } else S.creditInfo = null;
+      if (!viaCon() && canRun() && Number(S.sum && S.sum.credit) > 0) { try { S.creditInfo = await call("GET", "/api/org/credit"); } catch { S.creditInfo = null; } } else S.creditInfo = null;
       try { S.claims = (await call("GET", `/api/z/${eid}/claims`)).claims; } catch (e) { if (isOrg()) throw e; S.claims = []; }
       try { S.reqs = (await call("GET", `/api/z/${eid}/control/request`)).requests; } catch { S.reqs = []; }
       // an engagement made by the AI has no pause key until the organizer opens it here. A Host's browser adds its own key beside it (also during the game: a Host can join in to press Next number),
@@ -1758,6 +1859,7 @@
   const CB = {}; // the ticks of each Terms point while the page redraws itself: never ticked in advance, never kept between visits
   const cbWire = () => ["K1", "K5"].forEach((k) => { if ($app.querySelector(`[data-cbc="${k}"]`)) CBConsent.wire($app, k, CB[k] || (CB[k] = {})); });
   function view() {
+    qShown = {}; // a fresh page: each question's cross is drawn once
     if (!secret) return loginView(S.loginMsg || "");
     if (S.deadLink && /^ct[hc]_/.test(secret)) return deadLinkView(); // a Host or Co-host key (cth_ / ctc_) that the server no longer accepts
     if (role() === "host" && S.setup && S.setup.ready === false) return setupView();
@@ -1820,7 +1922,11 @@
   const MSG_PAST = "Please choose a start time in the future (at least 2 hours ahead is best).";
   function startOf(f) {
     const date = f.day === "other" ? f.dayo : f.day, time = f.time === "other" ? f.timeo : f.time;
-    if (!date || !time) throw new Error("Pick the day and the time." + (date ? " The time is still missing: tap one of the times, or type your own." : time ? " The day is still missing: tap Today, Tomorrow or another day, or pick a date." : ""));
+    if (!date || !time) { // 1.17.4: the empty question is marked (a game made "like this one" has neither: both are marked)
+      const dayWhy = "Please pick the day: tap Today, Tomorrow or another day, or pick a date.", timeWhy = "Please pick the time: tap one of the times, or type your own.";
+      const dayFocus = f.day === "other" ? "#f-dayo" : "", timeFocus = f.time === "other" ? "#f-timeo" : "";
+      throw fieldErr(!date ? "day" : "time", "Pick the day and the time." + (date ? " The time is still missing: tap one of the times, or type your own." : time ? " The day is still missing: tap Today, Tomorrow or another day, or pick a date." : ""), !date ? { why: dayWhy, focus: dayFocus, also: time ? [] : [["time", timeWhy]] } : { why: timeWhy, focus: timeFocus });
+    }
     const [y, mo, d] = date.split("-").map(Number), [h, mi] = time.split(":").map(Number);
     return Date.UTC(y, mo - 1, d, h, mi) - 5.5 * 3600000;
   }
@@ -1848,24 +1954,25 @@
       if (momentEmpty(m)) return;
       const at = "Moment " + (i + 1) + " " + where[g] + ": ", b = momentOut(m, g === "mid"), u = b.mediaUrl || "", sec = String(m.s || "").trim();
       if (m.k !== "msg" && m.k !== "slides" && !u) notes.push("Moment " + (i + 1) + " " + where[g] + " had no link, so it shows your message only. Paste the link and save again to play a video or audio.");
-      if (u && u[0] !== "/" && !/^https:\/\/[^\s<>"'`]+$/i.test(u)) throw new Error(at + "the link must start with https:// and have no spaces.");
-      if (b.kind === "youtube" && !YT_HOST.test(u)) throw new Error(at + "that is not a YouTube video link. Copy it again from the YouTube Share button, or tap \"Paste video file link\" for a video file.");
-      if ((m.t || "").trim().length === 1) throw new Error(at + "write a little more: the message needs at least 2 letters.");
+      const q = g + "." + i, box = (x) => ({ focus: "#" + fid(q + "." + x) }); // 1.17.4: each refusal marks this moment's own question and focuses the box to fix
+      if (u && u[0] !== "/" && !/^https:\/\/[^\s<>"'`]+$/i.test(u)) throw fieldErr(q, at + "the link must start with https:// and have no spaces.", box("v"));
+      if (b.kind === "youtube" && !YT_HOST.test(u)) throw fieldErr(q, at + "that is not a YouTube video link. Copy it again from the YouTube Share button, or tap \"Paste video file link\" for a video file.", box("v"));
+      if ((m.t || "").trim().length === 1) throw fieldErr(q, at + "write a little more: the message needs at least 2 letters.", box("t"));
       if (g !== "cl" && sec) {
         const n = Number(sec), hi = g === "op" ? 120 : 600;
-        if (!(n >= 15 && n <= hi)) throw new Error(at + "how long must be from 15 to " + hi + " seconds. Clear the box to use 60.");
+        if (!(n >= 15 && n <= hi)) throw fieldErr(q, at + "how long must be from 15 to " + hi + " seconds. Clear the box to use 60.", box("s"));
         if (n % 3) { m.s = String(Math.round(n / 3) * 3); notes.push("Moment " + (i + 1) + " " + where[g] + " lasts " + m.s + " seconds: the game counts in steps of 3."); }
       }
     });
     const op = momentsOut(f).opening.reduce((s, x) => s + (x.seconds || 60), 0);
-    if (op > 120) throw new Error("The opening moments last " + op + " seconds together, but the game waits only 120 seconds (2 minutes) before the first number. Make them shorter. A moment with no time typed counts as 60 seconds.");
+    if (op > 120) throw fieldErr("opN", "The opening moments last " + op + " seconds together, but the game waits only 120 seconds (2 minutes) before the first number. Make them shorter. A moment with no time typed counts as 60 seconds.", { focus: "#" + fid("op.0.s") });
     const mid = momentsOut(f).breaks.length;
-    if (mid > lim.mid) throw new Error("During the game you can have " + lim.mid + " things in all, moments and lucky draws together. You have " + mid + ". Remove " + (mid - lim.mid) + ", then press Save again.");
+    if (mid > lim.mid) throw fieldErr("midN", "During the game you can have " + lim.mid + " things in all, moments and lucky draws together. You have " + mid + ". Remove " + (mid - lim.mid) + ", then press Save again.");
     return notes;
   }
   async function saveStep(n) { // one Save at a time: a second press while the first is working would save twice and jump the page under the person's finger
-    if (S.saving) return; S.saving = n; S.toast = ""; redraw();
-    try { await saveStepWork(n); if (!S.toast && n <= 4 && S.f && !S.midEdit) snapGroup(n); } finally { S.saving = 0; redraw(); }
+    if (S.saving) return; S.saving = n; S.toast = ""; S.qGo = null; redraw();
+    try { await saveStepWork(n); if (!S.toast && n <= 4 && S.f && !S.midEdit) snapGroup(n); } finally { S.saving = 0; redraw(); if (S.qGo) { const g = S.qGo; S.qGo = null; goBad(g, n); } } // the focus is put on the wrong question after the last redraw, so it stays there
   }
   async function saveStepWork(n) {
     S.toast = ""; S.midEdit = false;
@@ -1873,9 +1980,23 @@
     try {
       const f = S.f;
       if (role() === "cohost") { markDone(n); return advance(n); }
-      if (n === 1) { const name = f.occ === "Other" ? (f.oname || "").trim() : f.occ, ms = startOf(f); if (!(ms > Date.now())) throw new Error((f.day === "other" ? f.dayo : f.day) === istDateStr(istNow()) ? "That time has already passed today. Tap a later time, or tap Tomorrow." : MSG_PAST); const lastMs = S.info && S.info.moveUntilMs ? S.info.moveUntilMs - 1 : Date.now() + 30 * 86400000; if (ms > lastMs) throw new Error(S.info && S.info.moveUntilMs ? "Your credit and your game last 365 days from the payment, so a paid game can be moved to any day within 365 days of it. Please pick an earlier date." : "A game that is not paid for yet can start at most 30 days from today. Once it is paid, the Organizer can move it to any day within 365 days of the payment."); mark(); await call("PATCH", `/api/z/${eid}/settings`, { name, startRound: ZG.roundAt(ms) } /* who calls the numbers is saved by step 2 only */); }
-      else if (n === 2) { { const c = Number(f.cap); if (!Number.isInteger(c) || c < 1) throw new Error("Please give the number of participants, for example 180."); if (c > 10000) throw new Error("For more than 10,000 participants, please write to hello@corporatetambola.com and it will be arranged."); f.demo = c <= DEMO_CAP ? "1" : "0"; /* the number just typed decides, not the last time the page was drawn */ { const bought = paidPack(); if (bought && c > bought) throw new Error("Your payment covers up to " + bought + " people. Choose " + bought + " or fewer, or make a new game like this one in step 7 for a bigger crowd."); } } if (!f.emp && f.inv && !f.cats.length) throw new Error("Pick at least one kind of guest."); mark(); await call("PATCH", `/api/z/${eid}/settings`, { callMode: f.mode === "host" ? "host" : "auto", startMode: f.start === "manual" ? "manual" : "auto", afterPrizes: f.after === "keep" ? "keep" : "end", claimWindow: Number(f.cw) > 1 ? Number(f.cw) : 1, cap: Number(f.cap), callSeconds: Number(f.spd), tickets: Number(f.tix), rounds: Number(f.rnd), whoCanJoin: "list", verify: "id", employeesOnly: !!f.emp, invites: { on: !f.emp && !!f.inv, per: Number(f.per) || 4, cats: f.cats }, ...(paidPack() || (S.demo && !S.draft) ? {} : { demo: f.demo === "1" }) }); try { S.sum = await call("GET", `/api/z/${eid}/summary`); } catch { /* shown at the next load */ } /* the page must know the new audience and what people give (employee ID or mobile) before step 6 reads the list */ }
-      else if (n === 3) { const rewards = rewardsOut(f); if (!rewards.length) throw new Error("Tick at least one prize."); mark(); await call("PATCH", `/api/z/${eid}/settings`, { tickets: Number(f.tix), ties: f.ties === "share" ? "share" : "next", rewards }); }
+      if (n === 1) {
+        // 1.17.4: every wrong answer of step 1 is found at once and marked on its own question (an empty "Others" name too: it never saves silently)
+        const errs = [], dayFocus = f.day === "other" ? "#f-dayo" : "", timeFocus = f.time === "other" ? "#f-timeo" : "";
+        if (!f.occ) errs.push(fieldErr("occ", "Please choose the occasion."));
+        else if (f.occ === "Other" && !(f.oname || "").trim()) errs.push(fieldErr("oname", "Please type a name for your game.", { focus: "#f-oname" }));
+        let ms = 0; try { ms = startOf(f); } catch (e) { errs.push(e); }
+        if (ms) {
+          const dStr = f.day === "other" ? f.dayo : f.day, today = istDateStr(istNow());
+          if (!(ms > Date.now())) errs.push(dStr < today ? fieldErr("day", MSG_PAST, { why: "That day has already gone. Please pick today or a later day.", focus: dayFocus }) : fieldErr("time", dStr === today ? "That time has already passed today. Tap a later time, or tap Tomorrow." : MSG_PAST, { focus: timeFocus }));
+          else { const lastMs = S.info && S.info.moveUntilMs ? S.info.moveUntilMs - 1 : Date.now() + 30 * 86400000; if (ms > lastMs) errs.push(fieldErr("day", S.info && S.info.moveUntilMs ? "Your credit and your game last 365 days from the payment, so a paid game can be moved to any day within 365 days of it. Please pick an earlier date." : "A game that is not paid for yet can start at most 30 days from today. Once it is paid, the Organizer can move it to any day within 365 days of the payment.", { focus: dayFocus })); }
+        }
+        if (errs.length) { const e0 = errs[0]; e0.also = (e0.also || []).concat(...errs.slice(1).map((x) => [[x.field, x.why], ...(x.also || [])])); throw e0; }
+        const name = f.occ === "Other" ? (f.oname || "").trim() : f.occ;
+        mark(); await call("PATCH", `/api/z/${eid}/settings`, { name, startRound: ZG.roundAt(ms) } /* who calls the numbers is saved by step 2 only */);
+      }
+      else if (n === 2) { { const c = Number(f.cap), capFocus = !!f.capOther || !capOptions().some((p) => String(p.n) === String(f.cap)) ? "#f-cap" : '[data-ck="cap"].on'; /* the own-number box when it is on the screen, else the chosen size */ if (!Number.isInteger(c) || c < 1) throw fieldErr("cap", "Please give the number of participants, for example 180.", { focus: capFocus }); if (c > 10000) throw fieldErr("cap", "For more than 10,000 participants, please write to hello@corporatetambola.com and it will be arranged.", { focus: capFocus }); f.demo = c <= DEMO_CAP ? "1" : "0"; /* the number just typed decides, not the last time the page was drawn */ { const bought = paidPack(); if (bought && c > bought) throw fieldErr("cap", "Your payment covers up to " + bought + " people. Choose " + bought + " or fewer, or make a new game like this one in step 7 for a bigger crowd.", { focus: capFocus }); } } if (!f.emp && f.inv && !f.cats.length) throw fieldErr("cats", "Pick at least one kind of guest.", { focus: '[data-ck="cats"]' }); mark(); await call("PATCH", `/api/z/${eid}/settings`, { callMode: f.mode === "host" ? "host" : "auto", startMode: f.start === "manual" ? "manual" : "auto", afterPrizes: f.after === "keep" ? "keep" : "end", claimWindow: Number(f.cw) > 1 ? Number(f.cw) : 1, cap: Number(f.cap), callSeconds: Number(f.spd), tickets: Number(f.tix), rounds: Number(f.rnd), whoCanJoin: "list", verify: "id", employeesOnly: !!f.emp, invites: { on: !f.emp && !!f.inv, per: Number(f.per) || 4, cats: f.cats }, ...(paidPack() || (S.demo && !S.draft) ? {} : { demo: f.demo === "1" }) }); try { S.sum = await call("GET", `/api/z/${eid}/summary`); } catch { /* shown at the next load */ } /* the page must know the new audience and what people give (employee ID or mobile) before step 6 reads the list */ }
+      else if (n === 3) { const rewards = rewardsOut(f); if (!rewards.length) throw fieldErr("hs", "Tick at least one prize.", { focus: "[data-hc]" }); mark(); await call("PATCH", `/api/z/${eid}/settings`, { tickets: Number(f.tix), ties: f.ties === "share" ? "share" : "next", rewards }); }
       else if (n === 4) {
         // The company strip is optional and never stops a person: a name without a colour gets the first colour; a logo or colour without a name is simply not used yet (the game is saved and the person is told, calmly).
         const calmNotes = brandCheck(f); // every refusal names the moment and says what to do, before anything is sent
@@ -1888,10 +2009,11 @@
         if (nameNote) S.brandNote = nameNote; else if (stripUnused) S.brandNote = "Saved. Your " + (bl ? "logo" : "colour") + " is not on the tickets yet, because there is no company name. You can add the name in step 4 any time.";
         if (calmNotes.length) S.brandNote = (S.brandNote || "Saved.") + " " + calmNotes.join(" ");
       }
-      if (n === 1 && S.cloneNew === eid) S.cloneDated = eid; if (S.touched) S.touched[n] = 0; const savedNote = n === 1 && f.occ === "Other" && !(f.oname || "").trim() ? "Saved. Your game has no name yet: you can type one under Other in step 1 any time." : n === 2 && Number(f.tix) === 1 && ((S.cfg && S.cfg.rewards) || []).some((r) => r.scope === "two_ticket") ? "Saved. The Super Bumper House prize was removed, because it needs 2 tickets." : "Saved.";
+      if (S.bad) for (const k of Object.keys(S.bad)) if (qStep(qTop(k)) === n) delete S.bad[k]; // saved: this step has nothing left to recheck (a moment's own entry, "op.0", too)
+      if (n === 1 && S.cloneNew === eid) S.cloneDated = eid; if (S.touched) S.touched[n] = 0; const savedNote = n === 2 && Number(f.tix) === 1 && ((S.cfg && S.cfg.rewards) || []).some((r) => r.scope === "two_ticket") ? "Saved. The Super Bumper House prize was removed, because it needs 2 tickets." : "Saved.";
       if (n === 2) S.passMsg = ""; if (n <= 4 && S.f && S.fBase) { for (const k of GROUPS[n] || []) S.fBase[k] = JSON.parse(sent ? sent[k] : JSON.stringify(S.f[k] === undefined ? null : S.f[k])); S.midEdit = !!sent && (GROUPS[n] || []).some((k) => JSON.stringify(S.f[k] === undefined ? null : S.f[k]) !== sent[k]); } /* what was just saved is the new baseline: a refresh that finishes a moment later must not take a later change of the person for 'unchanged' and overwrite it */ if (n <= 4) { markDone(n); S.unsaved[n] = S.midEdit; if (S.midEdit && n <= 2) (S.touched = S.touched || {})[n] = 1; /* a change made while the Save was on its way is still not saved: it stays on the screen, flagged */ if (n === 4 && S.brandNote) setTimeout(() => scrollToId("zcnote"), 0); S.note = (n === 4 && S.brandNote) || savedNote; S.brandNote = ""; if (n === 4 && S.note !== "Saved.") setTimeout(() => go("zcnote"), 0); refreshEng().catch(() => {}); return advance(n); } // move on at once; the fresh numbers arrive a moment later and redraw (a slow connection no longer leaves the person looking at a frozen screen)
       if (n >= 7 && !steps().some((s) => s[0] > n && !isDone(s[0]))) { S.note = gameEnded() ? "Nothing more to do here." : "Nothing more to do here until the game is played."; redraw(); return go("zc-top"); } if (n <= 6) markDone(n); advance(n);
-    } catch (e) { S.toast = friendly(e); S.redo = { err: e, fn: () => saveStep(n) }; redraw(); const ft = document.querySelector("#sec" + n + " .zc-toast-foot"); if (ft && ft.scrollIntoView) { try { ft.scrollIntoView({ block: "center", behavior: "auto" }); } catch { /* not every browser */ } } else go("sec" + n); }
+    } catch (e) { S.toast = friendly(e); S.bad = S.bad || {}; const tag = e && e.field ? e : serverTag(n, e); /* an unknown refusal (409, 500, no connection) keeps the message only */ if (tag && n <= 4) { S.bad[tag.field] = tag.why || tag.message; for (const [k, w] of tag.also || []) S.bad[k] = w; S.qGo = { k: tag.field, focus: tag.focus }; } S.redo = { err: e, fn: () => saveStep(n) }; redraw(); if (tag && n <= 4 && document.getElementById(qid(tag.field))) return; /* saveStep scrolls and focuses after its last redraw */ const ft = document.querySelector("#sec" + n + " .zc-toast-foot"); if (ft && ft.scrollIntoView) { try { ft.scrollIntoView({ block: "center", behavior: "auto" }); } catch { /* not every browser */ } } else go("sec" + n); }
   }
 
   // ---------- quick setup: make the draft ----------
@@ -1904,7 +2026,7 @@
     if (r) await call("PATCH", `/api/z/${id}/settings`, { verify: "id", ...(r.employeesOnly ? { employeesOnly: true } : {}) }); // 20 Nov 2026: every new game is an ID game; a person who is not on the list waits for a yes
     if (r && r.invite) await call("PATCH", `/api/z/${id}/settings`, { invites: { on: true, per: 4, cats: ["family", "colleagues"] } });
     let k = { ok: false, reason: "" }; try { k = await TBControl.ensureKey(id, { token: secret, base: BASE, prefix: "/api/z" }); } catch { /* the pause key is optional: the game does not depend on it */ }
-    eid = id; history.replaceState(null, "", "?e=" + id + (BASE ? "&api=" + encodeURIComponent(BASE) : "")); S.store = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.touched = {}; S.openInit = ""; S.cfg = null; S.info = null; S.sum = null; S.screen = "eng";
+    eid = id; history.replaceState(null, "", "?e=" + id + (BASE ? "&api=" + encodeURIComponent(BASE) : "")); S.store = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.bad = {}; S.touched = {}; S.openInit = ""; S.cfg = null; S.info = null; S.sum = null; S.screen = "eng";
     return k;
   }
   function quickSummary() {
@@ -1961,7 +2083,8 @@
   const markHsDirty = (path) => { if (/^hs\.[a-z0-9]+\.(pd|per\.\d+\.pd)$/.test(path)) S.f.hs[path.split(".")[1]].dirty = true; }; // a changed prize text (typed, or the cash amount or currency) is sent on Save, not the saved one
   function onField(el) {
     const path = el.dataset.fi;
-    setP(path, el.value); edited();
+    S.qCleared = false; setP(path, el.value); edited();
+    if (S.qCleared) { S.qCleared = false; redraw(); } // 1.17.4: the cross goes as the person types; the box keeps its focus, its text and its cursor (draw keeps them)
     markHsDirty(path);
     const lk = document.querySelector(`[data-lk="${path.replace(/\.(v|t|s)$/, "")}"]`);
     if (lk && /\.v$/.test(path)) lk.innerHTML = noteHtml(path.replace(/\.v$/, ""));
@@ -1988,7 +2111,7 @@
     if ($("goLogin")) $("goLogin").onclick = () => { const em = ($("lem") && $("lem").value || "").trim(), bad = $("lerr"); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { if (bad) { bad.textContent = em ? "That does not look like an e-mail address. Check it for a typing slip, then press Continue." : "Type your e-mail address in the box above, then press Continue."; bad.style.display = ""; } if ($("lem")) $("lem").focus(); return; } try { sessionStorage.setItem("ctz-next", location.pathname + location.search); if (em) sessionStorage.setItem("ctz-login-email", em); } catch {} location.href = "/#login"; }; // the website's login box does the rest (new account or 6-digit code) and brings the person back here
     if ($("lem")) $("lem").oninput = () => { const x = $("lerr"); if (x) x.style.display = "none"; }; if ($("lem")) $("lem").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("goLogin").click(); } };
     if ($("in")) $("in").onclick = () => { secret = $("sec").value.trim(); ss.set("ctz-org", secret); S.loginMsg = ""; bootstrap(); };
-    const leaveGame = () => { saveLast(null); S.clone = null; S.deadLink = false; eid = ""; S.cfg = null; S.info = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.touched = {}; S.openInit = ""; S.note = ""; S.sum = null; S.store = null; S.history = null; S.team = null; S.hostN = 0; S.becomeErr = ""; history.replaceState(null, "", location.pathname + (BASE ? "?api=" + encodeURIComponent(BASE) : "")); };
+    const leaveGame = () => { saveLast(null); S.clone = null; S.deadLink = false; eid = ""; S.cfg = null; S.info = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.bad = {}; S.touched = {}; S.openInit = ""; S.note = ""; S.sum = null; S.store = null; S.history = null; S.team = null; S.hostN = 0; S.becomeErr = ""; history.replaceState(null, "", location.pathname + (BASE ? "?api=" + encodeURIComponent(BASE) : "")); };
     const takeKey = (key, mark) => { const me = { kind: isOrg() ? "organizer" : "host", token: secret }; ss.set("ctz-alt", JSON.stringify(me)); secret = key; ss.set("ctz-org", secret); S.kind = ""; leaveGame(); if (mark) S.note = mark; bootstrap(); };
     if ($("signout")) $("signout").onclick = () => { if (window.CTK) window.CTK.signOut(); else { ss.set("ctz-org", ""); ss.set("ctz-alt", ""); } location.href = "/zc.html" + (BASE ? "?api=" + encodeURIComponent(BASE) : ""); }; // signing in again is the same two e-mail ways: nothing to remember
     if ($("switchrole")) $("switchrole").onclick = () => { const a = altRole(); if (a) takeKey(a.token, a.kind === "host" ? "You are now in your Host view." : "You are now in your Organizer view."); };
@@ -1999,7 +2122,7 @@
       try { const r = await call("POST", "/api/host/become-organizer", { consent: CBConsent.payload($app, "K2") }); S.becomeErr = ""; takeKey(r.token, "Your Organizer account is ready. Start your new game below."); }
       catch (e) { S.becomeErr = friendly(e); redraw(); }
     };
-    if ($("back")) $("back").onclick = () => { saveLast(null); S.clone = null; S.deadLink = false; eid = ""; S.cfg = null; S.info = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.touched = {}; S.openInit = ""; S.note = ""; S.sum = null; history.replaceState(null, "", location.pathname + (BASE ? "?api=" + encodeURIComponent(BASE) : "")); refreshHome(); };
+    if ($("back")) $("back").onclick = () => { saveLast(null); S.clone = null; S.deadLink = false; eid = ""; S.cfg = null; S.info = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.bad = {}; S.touched = {}; S.openInit = ""; S.note = ""; S.sum = null; history.replaceState(null, "", location.pathname + (BASE ? "?api=" + encodeURIComponent(BASE) : "")); refreshHome(); };
     if ($("mk")) $("mk").onclick = async () => { if (S.creating) return; S.creating = true; redraw(); try { await startNew(); } catch (e) { S.note = friendly(e); } finally { S.creating = false; redraw(); } };
     if (NEWDEMO && !eid && secret && !S.autoDemo && $("mk")) { S.autoDemo = true; $("mk").disabled = true; startNew(true).catch((e) => noteAndDraw(friendly(e))); } // the website's "Start a demo game" link lands here signed in
     // moving around
@@ -2021,10 +2144,10 @@
     all("[data-cashamt]", (el) => (el.oninput = () => { edited(); const path = el.dataset.cashamt, cur = cashParse(getP(path)).cur; setP(path, cashJoin(cur, el.value)); markHsDirty(path); const clean = cashParse(getP(path)).amt; if (el.value !== clean) el.value = clean; /* digits only: the k of 50k never stays in the box looking like 50,000 while 50 is saved */ }));
     all("[data-cashcur]", (el) => (el.onclick = () => { edited(); const path = el.dataset.cashcur, amt = cashParse(getP(path)).amt; setP(path, cashJoin(el.dataset.v, amt)); markHsDirty(path); redraw(); }));
     all("[data-qkprize]", (el) => (el.oninput = () => { const h = S.f.hs[el.dataset.qkprize]; h.pt = el.value.trim() ? "other" : "later"; h.pd = el.value; quickSummary(); }));
-    all("[data-hc]", (c) => (c.onchange = () => { edited(); const h = S.f.hs[c.dataset.hc]; h.on = c.checked; if (c.checked) S.f.ph = c.dataset.hc; h.dirty = true; redraw(); if ($("qk-summary")) quickSummary(); }));
+    all("[data-hc]", (c) => (c.onchange = () => { edited(); const h = S.f.hs[c.dataset.hc]; h.on = c.checked; qClear("hs"); /* a prize ticked or unticked: "Tick at least one prize" goes */ if (c.checked) S.f.ph = c.dataset.hc; h.dirty = true; redraw(); if ($("qk-summary")) quickSummary(); }));
     all("[data-ph]", (b) => (b.onclick = () => { S.f.ph = b.dataset.ph; redraw(); }));
-    all("[data-luckyadd]", (b) => (b.onclick = () => { if (momentsOut(S.f).breaks.length >= maxFor(Number(S.f.tix) || 1).mid) { redraw(); return; } /* the places were filled by typing since the button was drawn: show "All places are used" now */ edited(); S.f.lucky.push({ win: "3", style: "draw", pt: "phone", pd: "" }); redraw(); }));
-    all("[data-luckydel]", (b) => (b.onclick = () => { edited(); S.f.lucky.splice(Number(b.dataset.luckydel), 1); redraw(); }));
+    all("[data-luckyadd]", (b) => (b.onclick = () => { if (momentsOut(S.f).breaks.length >= maxFor(Number(S.f.tix) || 1).mid) { redraw(); return; } /* the places were filled by typing since the button was drawn: show "All places are used" now */ edited(); S.f.lucky.push({ win: "3", style: "draw", pt: "phone", pd: "" }); qClear("lucky"); redraw(); }));
+    all("[data-luckydel]", (b) => (b.onclick = () => { edited(); S.f.lucky.splice(Number(b.dataset.luckydel), 1); qClear("lucky"); redraw(); }));
     if ($("seeguests")) $("seeguests").onclick = () => { const n = $("previewnote"), un = !!(S.unsaved[3] || S.unsaved[4]); if (n) { n.textContent = un ? "You have changes that are not saved yet, so the new tab shows the saved game. Press Save and continue, then look again." : ""; if (un) n.removeAttribute("hidden"); else n.setAttribute("hidden", ""); } }; // the preview shows the SAVED game: say so beside the button, at the click, when something is not saved yet (the tab still opens)
     all("[data-test]", (btn) => (btn.onclick = () => {
       const [g, i] = btn.dataset.test.split("."), m = S.f[g][Number(i)], w = { op: "opening", mid: "break", cl: "closing" }[g], u = fixUrl((m.v || "").trim());
@@ -2153,10 +2276,10 @@
       const f = $("brandlogo").files && $("brandlogo").files[0]; if (!f) return;
       if (!/^image\/(png|jpeg|webp)$/.test(f.type || "")) { S.logoNote = "Please choose a PNG, JPEG or WebP picture."; return redraw(); }
       if (f.size > 5 * 1024 * 1024) { S.logoNote = "That picture is bigger than 5 MB. Please choose a smaller one."; return redraw(); }
-      try { S.f.brand.logo = await fitLogo(f); S.logoNote = ""; clearToast(); S.unsaved[4] = true; /* only a picture that was really taken is a change */ } catch (e) { S.logoNote = e && e.message === "small" ? "That picture is too small. It must be at least 64 x 64 pixels." : e && e.message === "thin" ? "That picture is too long and thin. It may be at most 4 times wider than tall." : "That picture could not be used. Try a smaller or simpler one."; }
+      try { S.f.brand.logo = await fitLogo(f); qClear("brand"); S.logoNote = ""; clearToast(); S.unsaved[4] = true; /* only a picture that was really taken is a change */ } catch (e) { S.logoNote = e && e.message === "small" ? "That picture is too small. It must be at least 64 x 64 pixels." : e && e.message === "thin" ? "That picture is too long and thin. It may be at most 4 times wider than tall." : "That picture could not be used. Try a smaller or simpler one."; }
       redraw();
     };
-    if ($("logorm")) $("logorm").onclick = () => { edited(); S.f.brand.logo = ""; S.logoNote = ""; redraw(); };
+    if ($("logorm")) $("logorm").onclick = () => { edited(); S.f.brand.logo = ""; qClear("brand"); S.logoNote = ""; redraw(); };
     if ($("copypaylink")) $("copypaylink").onclick = async () => { if (S.payBusy) return; if (S.payUrl) { S.payCopied = await copyText(S.payUrl); S.payLinkNote = PAYNOTE(S.payCopied); return redraw(); } S.payBusy = true; redraw(); /* same link again: a new one stops the one already sent */
       try { const r = await call("POST", `/api/z/${eid}/paylink`, {}); S.payUrl = r.url || ""; S.payCopied = S.payUrl ? await copyText(S.payUrl) : false; S.payLinkNote = S.payUrl ? PAYNOTE(S.payCopied) : "The link could not be made. Please try again."; }
       catch (e) { S.payUrl = ""; S.payLinkNote = friendly(e); } S.payBusy = false;
@@ -2287,7 +2410,7 @@
       try {
         const r = await call("POST", `/api/z/${K.from}/clone`, { ...(K.hasPeople && K.withPeople ? { withPeople: true } : {}) });
         eid = r.id; history.replaceState(null, "", "?e=" + encodeURIComponent(r.id) + (BASE ? "&api=" + encodeURIComponent(BASE) : ""));
-        S.store = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.touched = {}; S.openInit = ""; S.cfg = null; S.info = null; S.sum = null; S.life = null; S.people = []; S.pp.list = null; S.pp.sentFor = ""; S.cancel = null; S.cancelDone = false; S.creditMsg = ""; S.screen = "eng";
+        S.store = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.bad = {}; S.touched = {}; S.openInit = ""; S.cfg = null; S.info = null; S.sum = null; S.life = null; S.people = []; S.pp.list = null; S.pp.sentFor = ""; S.cancel = null; S.cancelDone = false; S.creditMsg = ""; S.screen = "eng";
         S.clone = null; S.cloneNew = r.id; S.cloneDated = ""; S.note = "Your new game is ready to check. Pick the date and time, then publish.";
         refreshTeam(); refreshEng();
       } catch (e) { K.busy = false; K.err = e.status === 404 ? "This is not switched on yet. Please try again a little later." : friendly(e); redraw(); }
@@ -2302,7 +2425,7 @@
       const id = b.dataset.delDraft; if (S.delArm !== id) { S.delArm = id; return redraw(); }
       S.delArm = ""; try { await call("POST", `/api/z/${id}/discard`, {}); S.note = "Draft deleted."; } catch (e) { S.note = friendly(e); } await refreshHome(); redraw();
     }));
-    all("[data-open-game]", (b) => (b.onclick = () => { S.note = ""; S.toast = ""; S.deadLink = false; if (S.clone && S.clone.from !== b.dataset.openGame) S.clone = null; /* a panel made for another game must not follow the person into this one */ eid = b.dataset.openGame; S.store = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.touched = {}; S.openInit = ""; S.cfg = null; S.info = null; refreshTeam(); refreshEng(); }));
+    all("[data-open-game]", (b) => (b.onclick = () => { S.note = ""; S.toast = ""; S.deadLink = false; if (S.clone && S.clone.from !== b.dataset.openGame) S.clone = null; /* a panel made for another game must not follow the person into this one */ eid = b.dataset.openGame; S.store = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.bad = {}; S.touched = {}; S.openInit = ""; S.cfg = null; S.info = null; refreshTeam(); refreshEng(); }));
     all("[data-reuse]", (b) => (b.onclick = async () => {
       try { // a new game that starts with the earlier roster already on it
         const now = await latestRound(); const id = randId();
@@ -2310,7 +2433,7 @@
         await call("POST", "/api/z", { id, startRound: now + 20 * 20, callSeconds: 12, cap: Math.max(old.participants + 50, 500) });
         const r = await call("POST", `/api/z/${id}/reuse`, { from: b.dataset.reuse });
         await TBControl.ensureKey(id, { token: secret, base: BASE, prefix: "/api/z" });
-        eid = id; history.replaceState(null, "", "?e=" + id); S.store = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.touched = {}; S.openInit = ""; S.cfg = null; S.info = null; S.screen = "eng";
+        eid = id; history.replaceState(null, "", "?e=" + id); S.store = null; S.f = null; S.fFor = ""; S.unsaved = {}; S.bad = {}; S.touched = {}; S.openInit = ""; S.cfg = null; S.info = null; S.screen = "eng";
         S.note = `Created with ${r.copied} participants from the earlier game. It starts in 20 minutes; participants use the new link.`; refreshEng();
       } catch (e) { noteAndDraw(e.message); }
     }));
@@ -2352,6 +2475,8 @@
     inited = true;
     if (secret) { try { const wh = await call("GET", "/api/whoami"); S.kind = wh.kind || ""; S.email = wh.email || ss.get("ctz-login-email") || ss.get("ctz-email") || "";  } catch { /* an old or wrong key is handled by the screens below */ } if (!isOrg()) S.shield = false; } // only the Organizer has the AI helper switch
     loadPacks(); loadAuthConfig();
+    try { const st = await Promise.race([fetch(BASE + "/api/payments/status").then((x) => { if (!x.ok) throw new Error("status " + x.status); return x.json(); }), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); /* audit E5: a hung call counts as no answer after 8 seconds */ S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = null; } // the same switch pay.html reads; an older server says nothing and everything stays as it was; no answer at all: fail closed (payUnknown)
+    consoleWords(); unknownWords();
     if (!secret) return redraw();
     const r = role();
     if (r === "host") { try { S.setup = await call("GET", "/api/host/setup"); } catch { S.setup = null; } if (S.setup && S.setup.ready === false) return redraw(); } // an older server has no Finish setup: the Host goes straight in

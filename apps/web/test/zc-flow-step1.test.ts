@@ -40,7 +40,7 @@ test("times that have passed in the chosen zone are disabled", () => {
 
 test("the plain problems: name, day and time, past, too far", () => {
   const F = page().ZFLOW;
-  const ok = { occ: "Team party", oname: "", date: day, time: "18:00", zone: "Asia/Kolkata", zoneOther: "" };
+  const ok = { occ: "Office online party", oname: "", date: day, time: "18:00", zone: "Asia/Kolkata", zoneOther: "" };
   expect(F.whenProblems(ok, NOW)).toEqual([]);
   expect(F.whenProblems({ ...ok, occ: "Other", oname: "  " }, NOW)[0]).toContain("name");
   expect(F.whenProblems({ ...ok, time: "" }, NOW)[0]).toContain("day and a time");
@@ -61,13 +61,14 @@ test("Save and continue makes the draft once, then changes it; step 2 opens and 
   const win = page();
   const d = win.document;
   const set = (id: string, v: string) => { const n = d.getElementById(id); n.value = v; n.dispatchEvent(new win.Event("change")); };
+  (d.querySelector('[data-occ="Office online party"]') as any).click(); // 1.17.4: nothing is picked for a new game
   set("zf-date", soon());
   set("zf-time", "18:00");
   d.getElementById("zf-save1").click();
   await new Promise((r) => setTimeout(r, 30));
   expect(calls.length).toBe(1);
   expect(calls[0].method).toBe("POST");
-  expect(calls[0].body.name).toBe("Team party");
+  expect(calls[0].body.name).toBe("Office online party");
   expect(calls[0].body.startRound).toBe(Math.floor(win.ZFLOW.wallToMs(soon(), "18:00", "Asia/Kolkata") / 3000));
   expect(win.ZFLOW.state.open).toBe(2);
   expect(win.location.search).toContain("e=" + calls[0].body.id);
@@ -84,6 +85,7 @@ test("Save is refused with a plain line when the time has passed", async () => {
   const win = page();
   const d = win.document;
   const set = (id: string, v: string) => { const n = d.getElementById(id); n.value = v; n.dispatchEvent(new win.Event("change")); };
+  (d.querySelector('[data-occ="Office online party"]') as any).click();
   set("zf-date", "2020-01-01");
   d.getElementById("zf-time").value = "10:00";
   win.ZFLOW.form.time = "10:00";

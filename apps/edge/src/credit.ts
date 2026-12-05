@@ -64,14 +64,19 @@ export async function mailTeam(env: PayEnv, org: string | null, eid: string | nu
 }
 
 /** The rule in one sentence, for e-mails and pages. */
-export const NO_REFUND_LINE = "If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days. Unused credit lapses at the end of day 365.";
+/** With PAY_VIA_CONSOLE=1 a game paid through the console gets its money back from the console as Moneypenny Credits (owner ruling, 5 Dec 2026); this game keeps none of its own. */
+export { MONEYPENNY_CREDIT_LINE } from "./console-words";
+/** A payment the console marked (console-adapter.ts markPaid): amount 0 here, meta.via "console", the Moneypenny order id (GAME-...) as its id. */
+export const isConsolePayment = (p: { id?: string | null; meta?: string | null }): boolean => { if (String(p.id ?? "").startsWith("GAME-")) return true; try { return JSON.parse(p.meta ?? "{}").via === "console"; } catch { return false; } };
+export const NO_REFUND_LINE ="If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days. Unused credit lapses at the end of day 365.";
 
 // ------------------------------------------------------------------------------------------------ making credit
 /**
  * Turns money paid into credit (once per payment: the unique index on payment_id makes a second call return the first credit). Returns null when there is nothing to keep.
  * Valid for 365 days from the date of the ORIGINAL payment.
  */
-export async function creditFromPayment(db: D1, p: { id: string; org?: string | null; amount: number; currency: string; paid_ms?: number | null; is_test?: number | null }, org: string, eid: string | null, now: number, kind: "cancel" | "late"): Promise<CreditRow | null> {
+export async function creditFromPayment(db: D1, p: { id: string; org?: string | null; amount: number; currency: string; paid_ms?: number | null; is_test?: number | null; meta?: string | null }, org: string, eid: string | null, now: number, kind: "cancel" | "late"): Promise<CreditRow | null> {
+  if (isConsolePayment(p)) return null; // paid through the console: the credit comes back from the console (Moneypenny), never from this game
   const have = await db.prepare("SELECT * FROM credit WHERE payment_id=?").bind(p.id).first<CreditRow>();
   if (have) return have;
   if (!(p.amount > 0.004)) return null;

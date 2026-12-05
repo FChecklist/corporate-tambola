@@ -51,6 +51,7 @@ describe('console steps 1 and 2: told what is wrong, and how to put it right', (
     const o = await organizer(); await make(o, 'IP-PAST');
     const p = await consolePage(o, 'IP-PAST'); await p.waitFor((x) => /Hello/.test(x));
     expect(p.$(`[data-ck='day'][aria-pressed='true']`)!.textContent).toContain('Today'); // the game starts one hour after the test clock, so Today is chosen
+    p.click(ck('occ', 'Office online party')); // 1.17.4: nothing is picked for a new game
     p.click(ck('time', '10:00'));
     expect(p.$(ck('time', '10:00'))!.textContent).toContain('(passed)'); expect(p.$(ck('time', '20:00'))!.textContent).not.toContain('passed');
     p.click(`[data-save='1']`);
@@ -67,7 +68,7 @@ describe('console steps 1 and 2: told what is wrong, and how to put it right', (
   test('a missing day, or a missing time, says which one it is and how to fix it', async () => {
     const o = await organizer(); await make(o, 'IP-MISS');
     const p = await consolePage(o, 'IP-MISS'); await p.waitFor((x) => /Hello/.test(x));
-    p.click(ck('day', 'other')); setField(p, '#f-dayo', ''); p.click(`[data-save='1']`);
+    p.click(ck('occ', 'Office online party')); p.click(ck('day', 'other')); setField(p, '#f-dayo', ''); p.click(`[data-save='1']`);
     await p.waitFor((x) => x.includes('The day is still missing: tap Today, Tomorrow or another day'));
     await idle(p);
     p.click(ck('day', '2026-10-02')); p.click(ck('time', 'other')); setField(p, '#f-timeo', ''); p.click(`[data-save='1']`);
@@ -139,7 +140,7 @@ describe('console steps 1 and 2: told what is wrong, and how to put it right', (
     const modeOnServer = async () => (await o.json(await o.api('GET', '/api/z/IP-LEAK/info', undefined, o.aiKey))).callMode;
     openStep(p, 2); p.click(ck('mode', 'host'));
     const base0 = (p.win as any).__zc.fBase;
-    openStep(p, 1); p.click(`[data-save='1']`); await idle(p);
+    openStep(p, 1); p.click(ck('occ', 'Office online party')); p.click(`[data-save='1']`); await idle(p);
     await p.waitFor(() => (p.win as any).__zc.fBase !== base0, 10_000); // the refresh that follows the save has put the form in line with the server
     expect(pw.patches.length).toBe(1); expect('callMode' in pw.patches[0]).toBe(false);
     expect(await modeOnServer()).toBe('auto');

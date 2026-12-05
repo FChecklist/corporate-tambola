@@ -1,5 +1,34 @@
 [
   {
+    "version": "1.17.5",
+    "date": "2026-12-05",
+    "releasedAtIST": "5 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "Main button goes to the console; the site no longer opens its own checkout (owner rule: every game only through console)",
+    "changes": [
+      "The home page's main button, Create your Corporate Housie (Tambola), now opens the console, the same as the Free up to 10 people button",
+      "The price card's Create your game and Start your demo game buttons open the console too; the site's own sign-up and order windows no longer open from the home page",
+      "The site no longer loads Razorpay's checkout window on any page; every payment is made in the console, which pays through Moneypenny, IT Services by Rajat Agarwal and Razorpay",
+      "With payments in the console switched on, the site's own order and payment routes politely refuse and point to the console, on every path, also when the central payment service cannot be reached"
+    ]
+  },
+  {
+    "version": "1.17.4",
+    "date": "2026-12-05",
+    "releasedAtIST": "5 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "New online occasions to choose from, and every question in the organizer steps says Completed or Please recheck",
+    "changes": [
+      "The occasions are now: Employee online meet, Employee and their family online party, Vendor online meet, Customer online party, Office online party, New Year online party, and Others (you can name it)",
+      "Nothing is picked for a new game: the organizer chooses the occasion, and Save asks for it kindly if it was missed",
+      "Games made earlier keep their names",
+      "Every question in the organizer steps shows a small dark blue Completed once it is saved, or a small maroon Please recheck with one line saying what to fix",
+      "When something needs a fix, the page moves to that question, and the step heading says how many answers to recheck",
+      "Paying for a game is now done in the console: the game's own pay page says so and sends the organizer there (switched on in this release; built 4 Dec 2026 as 1.17.1 and never released on its own)",
+      "How payment works (owner ruling, 5 Dec 2026): any website or product, then the console, then Moneypenny, then IT Services by Rajat Agarwal, then Razorpay. A refund is Moneypenny Credits, valid for 365 days, ending at the end of the 365th day. With payment in the console, Housie keeps no credit of its own: the console gives the credit back when a paid game is cancelled before its start"
+    ]
+  },
+  {
     "version": "1.17.3",
     "date": "2026-12-04",
     "releasedAtIST": "4 Dec 2026; time set at deploy",

@@ -257,3 +257,10 @@ a.zc-chip::before,.zc-chips .zc-chip[data-mode]::before{display:none}
 
 /* 1.8.5 browser check 3: radio rows 44px high */
 html .zf-opt{min-height:44px;display:flex;align-items:center;gap:8px}
+/* 1.17.4 (owner, 5 Dec): a mark beside every question. Dark blue "Completed", maroon "Please recheck" with one line saying what to fix. */
+.zc-qm{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.5;color:#fff;white-space:nowrap}
+.zc-qm-ok{background:#0B2F6B}
+.zc-qm-bad{background:#7A1F2B}
+.zc-qm-head{margin-left:8px;flex:none}
+.zc-qbad{display:block;margin:0 0 6px;font-size:13px;color:#7A1F2B}
+.zc-qbad + .zc-chips,.zc-qbad + .zc-in,.zc-qbad + select{outline:2px solid #7A1F2B;outline-offset:2px;border-radius:8px}

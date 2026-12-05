@@ -7,6 +7,13 @@
   const isDemo = () => S.pack === DEMO;
   const packOptions = (sel) => `<option value="${DEMO}" ${sel === DEMO ? "selected" : ""}>Demo game (up to 10 participants)</option>` + TB.PACKS.map(([n]) => `<option value="${n}" ${n === sel ? "selected" : ""}>Up to ${nf(n)} participants</option>`).join("");
   const FREE = { on: true, cap: 1e9 }; // the process: sign in, build the engagement, pay only when publishing
+  // 1.17.5 (owner rule, 5 Dec 2026: every game only through the console, and the console pays through Moneypenny, IT Services by Rajat Agarwal and Razorpay):
+  // every "create" button on this page goes to the console, exactly like the hero "Free up to 10 people" link. The site's own sign-up and order sheets
+  // (openFree, openCheckout) stay in the file for the switched-off path only: with OWN_FLOW false nothing on the page can open them.
+  const OWN_FLOW = false;
+  const CONSOLE_START = "https://console.corporatetambola.com/?from=housie&visit=first&demo=tambola";
+  const toConsole = () => { location.href = CONSOLE_START; };
+  const ctaTag = (attrs, label) => OWN_FLOW ? `<button type="button" ${attrs}>${label}</button>` : `<a ${attrs} href="${esc(CONSOLE_START)}">${label}</a>`;
   let ORDER = null;
 
   // ---------- price display ----------
@@ -24,7 +31,7 @@
     { const pb = $("payBtn"), bt = pb && pb.querySelector(".bt"); if (bt) bt.textContent = isDemo() ? "Start your demo game" : "Create your Corporate Housie (Tambola)"; }
     if (isDemo()) { // the free demo game: same process (sign in, then the draft), nothing to pay
       if ($("heroBrk")) $("heroBrk").innerHTML = `<span>Total <b>Free up to 10 people</b></span><span>Demo game · up to 10 people · every screen says DEMO GAME</span>`;
-      $("packs").innerHTML = `<div class="pcard"><div class="pwho"><label for="pack2">How many participants?</label><div class="selwrap"><select id="pack2" aria-label="Number of participants">${packOptions(S.pack)}</select><svg class="ic chev"><use href="#i-chev"/></svg></div></div><div class="pmain"><div class="pamt"><span class="tot"><small>Demo game</small> Free up to 10 people</span></div><button type="button" class="btn pcta" data-demo="1" aria-label="Start your demo game">Start your demo game ${ic("arrow")}</button></div><ul class="pperks"><li><span class="tick" aria-hidden="true">&#10003;</span>Up to 10 people, no payment</li><li><span class="tick" aria-hidden="true">&#10003;</span>Every screen says DEMO GAME</li><li><span class="tick" aria-hidden="true">&#10003;</span>Make it a real game whenever you like</li></ul></div>`;
+      $("packs").innerHTML = `<div class="pcard"><div class="pwho"><label for="pack2">How many participants?</label><div class="selwrap"><select id="pack2" aria-label="Number of participants">${packOptions(S.pack)}</select><svg class="ic chev"><use href="#i-chev"/></svg></div></div><div class="pmain"><div class="pamt"><span class="tot"><small>Demo game</small> Free up to 10 people</span></div>${ctaTag('class="btn pcta" data-demo="1" aria-label="Start your demo game"', `Start your demo game ${ic("arrow")}`)}</div><ul class="pperks"><li><span class="tick" aria-hidden="true">&#10003;</span>Up to 10 people, no payment</li><li><span class="tick" aria-hidden="true">&#10003;</span>Every screen says DEMO GAME</li><li><span class="tick" aria-hidden="true">&#10003;</span>Make it a real game whenever you like</li></ul></div>`;
       if ($("pack2")) $("pack2").value = String(S.pack);
       $("priceNote").textContent = "Free up to 10 people. Sign in with your e-mail and build the demo game the same way as a real game."; return;
     }
@@ -36,7 +43,7 @@
       $("packs").innerHTML = `<div class="pcard"><div class="pwho"><label for="pack2">How many participants?</label><div class="selwrap"><select id="pack2" aria-label="Number of participants">${opts}</select><svg class="ic chev"><use href="#i-chev"/></svg></div></div>` +
         `<div class="pmain">` +
         `<div class="pamt"><span class="tot"><small>Price</small> ${TB.money(shown, S.cur)}</span></div>` +
-        `<button type="button" class="btn pcta" data-buy="${n}" aria-label="Create your game for up to ${nf(n)} participants">Create your game ${ic("arrow")}</button></div>` +
+        `${ctaTag(`class="btn pcta" data-buy="${n}" aria-label="Create your game for up to ${nf(n)} participants"`, `Create your game ${ic("arrow")}`)}</div>` +
         `<ul class="pperks">${perks.map((t) => `<li><span class="tick" aria-hidden="true">&#10003;</span>${t}</li>`).join("")}</ul></div>`;
     }
     if ($("pack2")) $("pack2").value = String(S.pack);
@@ -45,6 +52,7 @@
   }
   document.addEventListener("click", (e) => {
     const c = e.target.closest("[data-c]"); if (c) { S.cur = c.dataset.c; renderPrices(); if ($("ordSum")) sumRefresh(); return; }
+    if (!OWN_FLOW && e.target.closest("[data-demo], [data-buy], #payBtn")) return; // a plain link to the console: the browser follows it
     if (e.target.closest("[data-demo]")) { startDemo(); return; }
     const b = e.target.closest("[data-buy]"); if (b) { S.pack = +b.dataset.buy; renderPrices(); openCheckout(S.pack); return; }
     if (e.target.closest("[data-close]")) TB.closeSheet();
@@ -52,8 +60,8 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") TB.closeSheet(); });
   $("pack").addEventListener("change", (e) => { S.pack = e.target.value === DEMO ? DEMO : +e.target.value; renderPrices(); });
   document.addEventListener("change", (e) => { if (e.target && e.target.id === "pack2") { S.pack = e.target.value === DEMO ? DEMO : +e.target.value; renderPrices(); const f = $("pack2"); if (f) f.focus(); } });
-  function startDemo() { try { sessionStorage.setItem("ctz-next", "/zc.html?demo=1"); } catch {} const t = (() => { try { return CTK.get("ctz-org"); } catch { return null; } })(); if (t) location.href = "/zc.html?demo=1"; else openLogin(""); } // signed in already: straight to the demo draft; otherwise the same sign-in as every game
-  $("payBtn").addEventListener("click", () => (isDemo() ? startDemo() : openCheckout(S.pack)));
+  function startDemo() { if (!OWN_FLOW) return toConsole(); try { sessionStorage.setItem("ctz-next", "/zc.html?demo=1"); } catch {} const t = (() => { try { return CTK.get("ctz-org"); } catch { return null; } })(); if (t) location.href = "/zc.html?demo=1"; else openLogin(""); } // signed in already: straight to the demo draft; otherwise the same sign-in as every game
+  $("payBtn").addEventListener("click", (e) => { if (!OWN_FLOW) return; e.preventDefault(); isDemo() ? startDemo() : openCheckout(S.pack); }); // OWN_FLOW false: #payBtn is a link to the console
   // The Log in link in the top bar is a plain link to the ONE sign-in page (the console); it no longer opens the sheet below.
 
   // ---------- helpers ----------
@@ -82,6 +90,7 @@
     S.cur = india ? "INR" : "USD"; renderPrices(); sumRefresh();
   }
   function openCheckout(pack) {
+    if (!OWN_FLOW) return toConsole(); // fail closed: no own order sheet on this site
     if (FREE.on) return openFree();
     ORDER = { pack };
     const def = TB.guessCountry();

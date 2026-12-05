@@ -33,7 +33,7 @@ async function pick(from: string, label: RegExp) {
   expect(c.url.length).toBeLessThan(250); const r = await open(c.url); expect(r.status).toBe(200); return r.text;
 }
 /** Day, time, occasion and size picked; returns the "how it plays" screen. */
-async function toPlay(base: string, size = /Up to 100/) { let t = (await open(`${base}/go/new`)).text; t = await pick(t, /^Tomorrow/); t = await pick(t, /^4 pm/); t = await pick(t, /Diwali/); return pick(t, size); }
+async function toPlay(base: string, size = /Up to 100/) { let t = (await open(`${base}/go/new`)).text; t = await pick(t, /^Tomorrow/); t = await pick(t, /^4 pm/); t = await pick(t, /Office online party/); return pick(t, size); }
 const dayLabels = (t: string) => choicesOf(t).map((c) => c.label).filter((l) => !/later day|month later|earlier day/.test(l));
 
 describe("1. the day picker reaches every allowed day", () => {
@@ -93,7 +93,7 @@ describe("2. how it plays: every question has numbered choices and a recommendat
     expect(t).toMatch(/- 1 ticket per person, a number every 12 seconds, 3 rounds/); expect(t).toMatch(/- A Host presses a button for each number/); expect(t).toMatch(/- Tie rule: people finishing on the same number share that prize/);
     for (const l of t.split("\n").filter((l) => l.startsWith("- "))) expect(l).not.toMatch(/callMode|callSeconds|ties|startRound|PATCH|JSON/); // plain words only
     t = await pick(t, /Yes, save/); expect(t).toMatch(/Your draft is saved/);
-    const sm = await j(await call("GET", `/ai/${o.key}/z/DIWALI-1002/summary`));
+    const sm = await j(await call("GET", `/ai/${o.key}/z/OFFICE-PARTY-1002/summary`));
     expect(sm).toMatchObject({ callSeconds: 12, callMode: "host", rounds: 3, ties: "share", tickets: 1 });
   });
   test("1.15.0: the guided path offers 1, 2 or 3 tickets (never more), shows the number, and saves it", async () => {
@@ -112,7 +112,7 @@ describe("2. how it plays: every question has numbered choices and a recommendat
     t = await pick(t, /Looks good/); t = await pick(t, /^Simple/); t = await pick(t, /^1 Full House winner$/); t = await pick(t, /No brand moment/);
     expect(t).toMatch(/- 3 tickets per person, a number every 12 seconds/);
     t = await pick(t, /Yes, save/); expect(t).toMatch(/Your draft is saved/);
-    expect(t).toContain("code is DIWALI-1002"); const id = "DIWALI-1002";
+    expect(t).toContain("code is OFFICE-PARTY-1002"); const id = "OFFICE-PARTY-1002";
     const sm = await j(await call("GET", `/ai/${o.key}/z/${id}/summary`)); expect(sm.tickets).toBe(3);
   });
   test("a game larger than 1,000 people is told plainly that the software calls the numbers, and the Host choice is not offered", async () => {
@@ -131,7 +131,7 @@ describe("3. prizes: the counts are links, the names are the one self-built writ
     t = await pick(t, /^2 winners/); t = await pick(t, /No brand moment/);
     expect(t).toMatch(/- Prizes: Rich: Early 5, the three lines, Four corners, Star and Full house; 3 Full House winners, 2 winners for each line \(you name each prize afterwards\)/);
     t = await pick(t, /Yes, save/); expect(t).toContain(`1. Name the prizes. ${PRIZE_NAMES_NOTE}`);
-    const sm = await j(await call("GET", `/ai/${o.key}/z/DIWALI-1002/summary`));
+    const sm = await j(await call("GET", `/ai/${o.key}/z/OFFICE-PARTY-1002/summary`));
     expect(sm.rewards.map((r: any) => `${r.pattern}${r.ordinal}`)).toEqual(["early51", "top1", "top2", "mid1", "mid2", "bot1", "bot2", "corners1", "star1", "full1", "full2", "full3"]);
     expect(sm.rewards.every((r: any) => r.text === "")).toBe(true); // the names are not in any link
   });
@@ -151,10 +151,10 @@ describe("4. brand moments come as presets", () => {
     const labels = choicesOf(t).map((c) => c.label); expect(choicesOf(t)[0]).toMatchObject({ label: "No brand moment", rec: true });
     expect(labels[1]).toMatch(/^A 1-minute speech break midway: the numbers pause after number 45 and you or a Host speak live/); expect(labels[2]).toMatch(/^An opening message while guests wait/); expect(labels[3]).toMatch(/^Both: the opening message and the 1-minute speech break after number 45/); expect(labels[4]).toMatch(/^A lucky draw \(1 winner, after number 45/);
     const save = async (from: string, re: RegExp, code: string) => { let r = await pick(from, re); expect(r).toMatch(/Nothing has been saved yet/); r = await pick(r, /Yes, save/); expect(r).toContain(`code is ${code}`); return j(await call("GET", `/ai/${o.key}/z/${code}/summary`)); };
-    let sm = await save(t, /speech break midway/, "DIWALI-1002"); expect(sm.breaks).toMatchObject([{ kind: "speech", after: 45, seconds: 60 }]); expect(sm.opening).toEqual([]);
-    sm = await save(await toExtras(), /^An opening message/, "DIWALI-1002-2"); expect(sm.breaks).toEqual([]); expect(sm.opening).toMatchObject([{ kind: "speech", title: expect.stringMatching(/Welcome/) }]);
-    sm = await save(await toExtras(), /^Both/, "DIWALI-1002-3"); expect(sm.breaks).toMatchObject([{ kind: "speech", after: 45 }]); expect(sm.opening.length).toBe(1);
-    sm = await save(await toExtras(), /^A lucky draw/, "DIWALI-1002-4"); expect(sm.breaks).toMatchObject([{ kind: "lucky", winners: 1, after: 45 }]);
+    let sm = await save(t, /speech break midway/, "OFFICE-PARTY-1002"); expect(sm.breaks).toMatchObject([{ kind: "speech", after: 45, seconds: 60 }]); expect(sm.opening).toEqual([]);
+    sm = await save(await toExtras(), /^An opening message/, "OFFICE-PARTY-1002-2"); expect(sm.breaks).toEqual([]); expect(sm.opening).toMatchObject([{ kind: "speech", title: expect.stringMatching(/Welcome/) }]);
+    sm = await save(await toExtras(), /^Both/, "OFFICE-PARTY-1002-3"); expect(sm.breaks).toMatchObject([{ kind: "speech", after: 45 }]); expect(sm.opening.length).toBe(1);
+    sm = await save(await toExtras(), /^A lucky draw/, "OFFICE-PARTY-1002-4"); expect(sm.breaks).toMatchObject([{ kind: "lucky", winners: 1, after: 45 }]);
     t = await pick(await toExtras(), /^Both/); expect(t).toMatch(/- An opening message while guests wait, and a 1-minute speech break after number 45/); // the read-back names the moment
     expect(choicesOf(t).some((c) => /Change the brand moment/.test(c.label))).toBe(true);
   });
@@ -183,10 +183,10 @@ describe("5 to 8. the rule, the links, the next steps, the 308", () => {
     expect(t).toContain(`- How a prize is won: ${HOUSIE_RULE}`); expect(HOUSIE_RULE).toBe("Your guests tap each number as it is called and press Claim before the next number; a wrong claim is a Bogey; two Bogeys on the same prize put that ticket out of it.");
     t = await pick(t, /Yes, save/); expect(t).toContain(`How a prize is won: ${HOUSIE_RULE}`);
     const cs = choicesOf(t); const by = (re: RegExp) => cs.find((c) => re.test(c.label))!.url;
-    expect(by(/Write the welcome message/)).toBe(`${o.base}/go/msg?id=DIWALI-1002`); expect(by(/Load the guest list: in your console \(names never pass through me\)/)).toBe(`${ORIGIN}/zc.html?e=DIWALI-1002`);
-    expect(by(/^Publish: the organizer taps once/)).toBe(`${ORIGIN}/zc.html?e=DIWALI-1002&do=publish`); expect(by(/^Pay: the organizer pays/)).toBe(`${ORIGIN}/pay.html?e=DIWALI-1002`);
+    expect(by(/Write the welcome message/)).toBe(`${o.base}/go/msg?id=OFFICE-PARTY-1002`); expect(by(/Load the guest list: in your console \(names never pass through me\)/)).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`);
+    expect(by(/^Publish: the organizer taps once/)).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(by(/^Pay: the organizer pays/)).toBe(`${ORIGIN}/pay.html?e=OFFICE-PARTY-1002`);
     const msg = (await open(by(/Write the welcome message/))).text; expect(msg).toMatch(/Messages can be sent only after you publish/); expect(msg).toMatch(/come back here to send the welcome message/);
-    expect(choicesOf(msg)[0]!.url).toBe(`${ORIGIN}/zc.html?e=DIWALI-1002&do=publish`);
+    expect(choicesOf(msg)[0]!.url).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`);
     for (const line of t.split("\n")) expect(line).not.toMatch(/\bPATCH\b|\bPOST\b|JSON|_body|startRound/); // plain words on the save page
   });
   test("9. the front door stays short and comes first; the manual below mentions the 308 and the one self-built address", async () => {

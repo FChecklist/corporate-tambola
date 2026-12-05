@@ -75,7 +75,7 @@ describe("console frame: nothing happens out of sight", () => {
     const p = await consolePage(o, "FR-RETRY", rules((m, u) => (m === "PATCH" && u.pathname === "/api/z/FR-RETRY/settings" && mode.bad ? reply(502, "<html>Bad gateway</html>", "text/html") : undefined)));
     await p.waitFor((x) => /Hello/.test(x));
     let ctx: any = null; p.win.CTG = { wrap() { /* the guide is replaced by a stub here */ }, watch(_e: any, c: any) { ctx = c; } };
-    p.click('[data-save="1"]'); await until(() => !!ctx);
+    p.click('[data-ck="occ"][data-v="Office online party"]'); p.click('[data-save="1"]'); await until(() => !!ctx);
     const t = await p.waitFor((x) => /Something went wrong\. Please try again in a minute\./.test(x)); expect(t).not.toMatch(/http 502/);
     mode.bad = false; await ctx.retry(); // what the guide's Try again button calls
     await p.waitFor((x) => /1 of 10 done/.test(x)); expect(p.$("#sec2")!.className).toMatch(/open/); expect(p.$(".zc-toast-foot")).toBeNull();
@@ -86,7 +86,7 @@ describe("console frame: nothing happens out of sight", () => {
     const st = { fail: false, hits: 0 };
     const p = await consolePage(o, "FR-NOTE", rules((m, u) => { if (m === "GET" && u.pathname === "/api/z/FR-NOTE/info" && st.fail) { st.hits++; return reply(500, { error: "Something went wrong. Please try again." }); } return undefined; }));
     await p.waitFor((x) => /Hello/.test(x));
-    st.fail = true; p.click('[data-save="1"]');
+    p.click('[data-ck="occ"][data-v="Office online party"]'); st.fail = true; p.click('[data-save="1"]');
     await p.waitFor((x) => /1 of 10 done/.test(x)); await until(() => st.hits >= 1); await new Promise((r) => setTimeout(r, 150));
     expect(p.$("#zcnote")!.textContent).toBe("Saved."); expect(p.text()).not.toMatch(/Could not refresh/);
     const q = await consolePage(o, "FR-NOTE", rules((m, u) => (m === "GET" && u.pathname === "/api/z/FR-NOTE/info" ? reply(403, { error: "Forbidden" }) : undefined)));
@@ -154,7 +154,7 @@ describe("console frame: nothing happens out of sight", () => {
     openStep(p, 5); expect(p.$("#about5")!.textContent).toMatch(/Give a name and a mobile number or an e-mail/);
     openStep(p, 6); const a6 = p.$("#about6")!.textContent as string; expect(a6).toMatch(/uploading a PDF or a CSV/); expect(a6).not.toMatch(/pasting from Excel/);
     for (const n of [7, 9, 10]) { openStep(p, n); expect([n, p.$(`[data-save="${n}"]`)]).toEqual([n, null]); }
-    openStep(p, 1); p.click('[data-ck="occ"][data-v="Team party"]'); // tapped, not saved
+    openStep(p, 1); p.click('[data-ck="occ"][data-v="Office online party"]'); // tapped, not saved
     expect((p.win as any).__ctDirty()).toBe(true);
     openStep(p, 7); expect(p.$("#unsaved1")).toBeTruthy(); expect(p.$('#unsaved1 [data-open="1"]')).toBeTruthy();
     openStep(p, 1); p.click('[data-save="1"]'); await p.waitFor((x) => /1 of 10 done/.test(x)); await until(() => !(p.win as any).__zc.saving);

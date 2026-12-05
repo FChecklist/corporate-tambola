@@ -20,10 +20,16 @@ export interface Screen { say: string; choices: Choice[]; ifWrong?: string; done
 export interface GoCtx { base: string; origin: string; now: number; api: (method: string, path: string, body?: unknown) => Promise<{ status: number; json: any }> }
 
 const IST = 19_800_000;
-export const OCCASIONS: Record<string, { label: string; code: string }> = {
+/** 1.17.4 (owner, 5 Dec): the occasions the AI link offers, in this order. */
+export const OCCASION_MENU = ["employee", "employeefamily", "vendor", "customeronline", "office", "newyear", "other"];
+/** Every occasion key the AI link accepts: the menu above, plus the older keys so links made before 1.17.4 still work. */
+export const OCCASIONS: Record<string, { label: string; code: string; menu?: string }> = {
+  employee: { label: "Employee online meet", code: "EMPLOYEE-MEET" }, employeefamily: { label: "Employee and their family online party", code: "EMPLOYEE-FAMILY-PARTY" },
+  vendor: { label: "Vendor online meet", code: "VENDOR-MEET" }, customeronline: { label: "Customer online party", code: "CUSTOMER-PARTY" },
+  office: { label: "Office online party", code: "OFFICE-PARTY" }, newyear: { label: "New Year online party", code: "NEW-YEAR-PARTY" },
   diwali: { label: "Diwali party", code: "DIWALI" }, dealer: { label: "Dealer meet", code: "DEALER-MEET" }, annual: { label: "Annual day", code: "ANNUAL-DAY" },
   team: { label: "Team party", code: "TEAM-PARTY" }, customer: { label: "Customer event", code: "CUSTOMER-EVENT" }, family: { label: "Family day", code: "FAMILY-DAY" },
-  weekend: { label: "Weekend Fun", code: "WEEKEND-FUN" }, christmas: { label: "Christmas Party", code: "CHRISTMAS-PARTY" }, eid: { label: "Eid Party", code: "EID-PARTY" }, holi: { label: "Holi Party", code: "HOLI-PARTY" }, other: { label: "Corporate event", code: "EVENT" },
+  weekend: { label: "Weekend Fun", code: "WEEKEND-FUN" }, christmas: { label: "Christmas Party", code: "CHRISTMAS-PARTY" }, eid: { label: "Eid Party", code: "EID-PARTY" }, holi: { label: "Holi Party", code: "HOLI-PARTY" }, other: { label: "Corporate event", code: "EVENT", menu: "Others (you can name it)" }, // 1.17.4 F12: the menu says what the owner listed; the saved name and code stay (the organizer renames the game in the console)
 };
 const SLOTS = ["1000", "1200", "1600", "1800", "1900", "2000"];
 export const PRESET_MESSAGES = ["Welcome! The game starts soon. Please keep this page open.", "The game starts in about 10 minutes. Please keep this page open.", "Thank you for joining. Good luck, everyone!", "A short break is coming. Please stay on this page."];
@@ -127,7 +133,7 @@ export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Pr
     case "time": if (!validDay(q.get("d"))) return goScreen(ctx, "new", q);
       return { say: `${dayLabel(q.get("d")!, true)}. At what time should it start? (Guests can join before; the first number is called 2 minutes after the start time.)`, choices: choices(timeRows(ctx, q, "occ")), ifWrong: WRONG };
     case "occ": if (!validDay(q.get("d")) || !validTime(q.get("t"))) return goScreen(ctx, "new", q);
-      return { say: "What is the occasion?", choices: choices(Object.entries(OCCASIONS).map(([k, v]) => [v.label, L("size", { o: k })] as [string, string])), ifWrong: WRONG };
+      return { say: "What is the occasion?", choices: choices(OCCASION_MENU.map((k) => [OCCASIONS[k]!.menu ?? OCCASIONS[k]!.label, L("size", { o: k })] as [string, string])), ifWrong: WRONG };
     case "size": return { say: "How many people at most? Choose a little above your headcount (people invited by your guests count too). The price follows the size and is paid only when you are ready, before the start.", choices: choices(PACKS.map(([n]) => [`Up to ${n} people: ${money(n)}`, L("play", { c: String(n) }), n === 500] as [string, string, boolean?])), ifWrong: WRONG };
     case "play": {
       const lines = `Here is how it will play: ${st.k} ticket${st.k === 1 ? "" : "s"} per person, a number every ${st.s} seconds, ${st.r} round${st.r === 1 ? "" : "s"}. ${st.host ? "A Host presses a button for each number." : "The software calls the numbers."} ${st.manual ? "You press Start at the start time." : "It starts by itself at the start time."} ${st.share ? "On a tie, people share the prize." : "On a tie, people take the next prizes one after the other."} ${st.j ? "Invite-only." : "Open to anyone with the link."} ${st.v ? `Guests may invite up to ${st.v} more people each.` : "Guests may not invite others."}`;
