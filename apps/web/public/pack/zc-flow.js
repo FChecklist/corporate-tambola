@@ -262,6 +262,7 @@
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
     deleted: "The information of this game has been deleted. Only the Game ID and the payment record remain.",
   };
+  const CANCELLED_CONSOLE = "This game was cancelled. If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day. You can make a copy of it any time.";
   const BANNER_KIND = { draft: "off", pending: "unpaid", paid: "paid", free: "paid", overdue: "overdue", live: "live", paused: "paused", completed: "done", cancelled: "off", refund: "paused", deleted: "off" };
   /** The one banner of a status. Pending and paid keep the owner's exact words (bannerOf); a free game reads like a paid one. */
   function statusBanner(status, startText) {
@@ -269,6 +270,7 @@
     if (status === "pending") return { kind, text: BANNER_UNPAID };
     if (status === "paid") return { kind, text: bannerOf({ published: true, paid: true }, startText).text };
     if (status === "free") return { kind, text: "Congratulations, your game is on! It is Free up to 10 people. It will begin at " + startText + ". You can postpone or change it up to 5 minutes before the game begins." };
+    if (status === "cancelled" && dash.viaConsole === true) return { kind, text: CANCELLED_CONSOLE }; // payments through the console: the refund is Moneypenny games credit (5 Dec 2026)
     return { kind, text: STATUS_WORDS[status] || "" };
   }
 
@@ -760,18 +762,21 @@
   /* Payments through the console (PAY_VIA_CONSOLE=1, read from /api/payments/status like pay.js and zc.js): only the Organizer pays, in the console.
      Then there is no Pay now, no Copy payment link and no payment-link print; the Organizer gets the console line and button, a Host or Co-host the line only. With the switch off nothing changes. */
   const PAY_CONSOLE_ORG = "The Organizer pays in the console.", PAY_CONSOLE_OTHER = "The Organizer pays for this game in the console.";
-  const viaCon = () => dash.viaConsole === true;
+  /* 1.17.4 round 4 (audit D6): dash.viaConsole is null when /api/payments/status could not be read: fail closed, no pay buttons (as with the console), a "please try again" line, and the next refresh asks again */
+  const PAY_TRY = "We could not check how this game is paid. Please try again in a moment.";
+  const payUnknown = () => dash.viaConsole === null;
+  const viaCon = () => dash.viaConsole === true || payUnknown();
   const payIsOrg = () => dash.kind !== "host" && dash.kind !== "cohost";
   const consoleHref = () => { const o = String(dash.consoleOrigin || G.consoleOrigin || "").replace(/\/+$/, ""); return o ? o + "/" : ""; };
   function consolePay(id) {
-    const p = el("p", { class: "zf-small", id }, el("b", { text: payIsOrg() ? PAY_CONSOLE_ORG : PAY_CONSOLE_OTHER }));
-    if (payIsOrg() && consoleHref()) p.append(" ", el("a", { class: "zf-go", id: id + "-go", href: consoleHref(), rel: "noopener" }, "Open my console"));
+    const p = el("p", { class: "zf-small", id }, el("b", { text: payUnknown() ? PAY_TRY : payIsOrg() ? PAY_CONSOLE_ORG : PAY_CONSOLE_OTHER }));
+    if (!payUnknown() && payIsOrg() && consoleHref()) p.append(" ", el("a", { class: "zf-go", id: id + "-go", href: consoleHref(), rel: "noopener" }, "Open my console"));
     return p;
   }
   async function loadPayMode() {
     if (dash.payMode) return; dash.payMode = true;
-    try { const s = await (await fetch(BASE + "/api/payments/status")).json(); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = false; }
-    if (dash.viaConsole) { try { dash.kind = String((await call("GET", "/api/whoami")).kind || ""); } catch { dash.kind = ""; } }
+    try { const r = await fetch(BASE + "/api/payments/status"); if (!r.ok) throw new Error("status " + r.status); const s = await r.json(); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = null; dash.payMode = false; }
+    if (dash.viaConsole === true) { try { dash.kind = String((await call("GET", "/api/whoami")).kind || ""); } catch { dash.kind = ""; } }
   }
   async function refreshDash() {
     if (!state.eid) return;

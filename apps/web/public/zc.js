@@ -61,17 +61,20 @@
   const role = () => (S.kind === "cohost" ? "cohost" : S.kind === "host" ? "host" : /^(partner|refer|sales)/.test(S.kind) ? "partner" : "organizer");
   const isOrg = () => role() === "organizer";
   // 1.17.4: when payments go through the console (PAY_VIA_CONSOLE=1, read from /api/payments/status), only the Organizer pays, in the console
-  const viaCon = () => S.viaConsole === true;
+  // 1.17.4 round 4 (audit D6): S.viaConsole is null when /api/payments/status could not be read: fail closed, no pay buttons at all (as with the console) and a "please try again" line
+  const payUnknown = () => S.viaConsole === null;
+  const PAY_TRY = "We could not check how this game is paid. Please try again in a moment.";
+  const viaCon = () => S.viaConsole === true || payUnknown();
   const consoleUrl = () => (S.consoleOrigin || "https://console.corporatetambola.com").replace(/\/+$/, "") + "/";
-  const consoleBtn = (cls) => `<a class="${cls}" id="payconsole" href="${esc(consoleUrl())}" rel="noopener">Open my console</a>`;
-  const consolePayLine = () => (isOrg() ? "The Organizer pays in the console." : "The Organizer pays for this game in the console.");
+  const consoleBtn = (cls) => payUnknown() ? "" : `<a class="${cls}" id="payconsole" href="${esc(consoleUrl())}" rel="noopener">Open my console</a>`;
+  const consolePayLine = () => (payUnknown() ? PAY_TRY : isOrg() ? "The Organizer pays in the console." : "The Organizer pays for this game in the console.");
   // Credit and refund words while payments go through the console (decided 5 Dec 2026: the money goes console, Moneypenny, IT Services, Razorpay; a refund is Moneypenny games credit).
   // ONE switch for every such sentence: "decided" = the places below say CON_CREDIT (About 8 and the step 8 (i) keep no credit line); "original" = each screen keeps its usual credit sentence; "neutral" = every place says CON_CREDIT.
   const CONSOLE_CREDIT_WORDS = "decided";
   const CON_CREDIT = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
   const CREDIT_DECIDED = { help: "neutral", about7: "neutral", cancel: "neutral", move: "neutral", credits: "neutral", makereal: "neutral", cancelled: "neutral", about8: "drop", info8: "drop" };
   /** the sentence for one place: unchanged with the console switch off; otherwise as CONSOLE_CREDIT_WORDS says */
-  const creditWords = (place, orig, neutral = CON_CREDIT, dropped = "") => { if (!viaCon()) return orig; const how = CONSOLE_CREDIT_WORDS === "decided" ? CREDIT_DECIDED[place] || "original" : CONSOLE_CREDIT_WORDS; return how === "original" ? orig : how === "drop" ? dropped : neutral; };
+  const creditWords = (place, orig, neutral = CON_CREDIT, dropped = "") => { if (S.viaConsole !== true) return orig; const how = CONSOLE_CREDIT_WORDS === "decided" ? CREDIT_DECIDED[place] || "original" : CONSOLE_CREDIT_WORDS; return how === "original" ? orig : how === "drop" ? dropped : neutral; };
   const consolePayBlock = () => `<div class="zc-box" id="payinconsole"><p><b>${consolePayLine()}</b></p>${isOrg() ? `<div class="zc-chips">${consoleBtn("zc-btn")}</div>` : ""}</div>`;
   const canRun = () => role() === "organizer" || role() === "host"; // the full game console
   const fmtDay = (ms) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -971,6 +974,7 @@
     if (!I.rescheduleUntilMs) return "";
     if (M.done) return `<p class="zc-small" id="movedone" role="status"><b>Your game is moved.</b> Send your guests the link again: they need to join again.</p>`;
     const until = esc(dayIst(I.rescheduleUntilMs));
+    if (I.canReschedule === false && I.consoleCredit) return `<p class="zc-small" id="movecant">${esc(I.rescheduleReason || "This game's payment came back as Moneypenny games credit. Please create a new game and use the credit.")}</p>`; // paid through the console: its credit went back to Moneypenny, so no date box and no Move button
     if (I.canReschedule === false) return `<p class="zc-small" id="movecant">This game can no longer be moved. ${esc(creditWords("move", "Your payment stays as credit for a new game."))}</p>`;
     return `<div id="moveblock"><p class="zc-small"><b>You can move this game to a new date until ${until}.</b> Your payment then stays with this game and nothing more is due. If you use the credit for another game first, this game can no longer be moved.</p><div class="zc-chips"><input type="datetime-local" id="movedt" aria-label="New date and time"> <button type="button" class="zc-btn zc-btn-s" id="movego"${M.busy ? " disabled" : ""}>Move my game to this date</button></div>${M.err ? `<p class="zc-small zc-warnt" role="status" id="moveerr">${esc(M.err)}</p>` : ""}</div>`;
   }
@@ -1349,7 +1353,7 @@
   function payNote() {
     if (!inGame() || role() === "partner" || payState().paid || isCancelled() || didNotStart() || S.draft) return ""; // a draft has nothing to pay yet: publishing (step 7) comes first
     if (payState().confirming) return `<div class="zc-paynote" id="paynote" role="note"><b>Confirming your payment...</b> This takes a moment. The game starts only after the bank says yes. Nothing more to do.</div>`;
-    return `<div class="zc-paynote" id="paynote" role="note"><b>A payment is pending for this game.</b> ${viaCon() ? "The Organizer pays for this game in the console." : "Just one of you needs to make it: the Organizer, a Host or a Co-host."} Guests pay nothing. It is for this one game only, with no commitment and no repeat charges.${erasureMsOf() && role() !== "cohost" ? ` <span id="erasurestrip">Guest data will be auto-deleted on ${esc(dmy(erasureMsOf()))} if the game does not start.</span>` : ""}</div>`;
+    return `<div class="zc-paynote" id="paynote" role="note"><b>A payment is pending for this game.</b> ${viaCon() ? (payUnknown() ? PAY_TRY : "The Organizer pays for this game in the console.") : "Just one of you needs to make it: the Organizer, a Host or a Co-host."} Guests pay nothing. It is for this one game only, with no commitment and no repeat charges.${erasureMsOf() && role() !== "cohost" ? ` <span id="erasurestrip">Guest data will be auto-deleted on ${esc(dmy(erasureMsOf()))} if the game does not start.</span>` : ""}</div>`;
   }
   function aiStrip() {
     return ""; // the AI work link is not offered to the organizer or the host: the screens themselves do the work
@@ -1385,7 +1389,7 @@
   const ABOUT_COH = { 1: ["You can see the game and what you may do."], 2: ["Add your people. Each gets their own WhatsApp link. You can bring up to your limit."], 3: ["One payment is enough. If someone has paid, you will see Paid.", "\"Copy payment link\" makes a link anyone can open to pay for this game."] };
   /** PAY_VIA_CONSOLE=1: only the Organizer pays, in the console. The guide, help and step texts say so; with the switch off nothing here runs and every text stays as it was. */
   function consoleWords() {
-    if (!viaCon() || S.cwDone) return; S.cwDone = true;
+    if (S.viaConsole !== true || S.cwDone) return; S.cwDone = true; // only when the server said so (not when payUnknown)
     const NO_COH_PAY = (t) => t.replace(" A Co-host invites people and can pay.", " A Co-host invites people.").replace("A Co-host invites people and can pay.", "A Co-host invites people.");
     FULL[7][3] = "The Organizer pays in the console, before the start time.";
     COH[2][3] = "The Organizer pays for this game in the console.";
@@ -1595,7 +1599,7 @@
     if (c.cancelled) return ZG.story({ ...base, state: "cancelled" });
     if (c.didNotStart) return ZG.story({ ...base, state: "neverStarted" });
     if (c.ended) { const why = String(c.ended.reason || ""); return ZG.story({ ...base, state: /^All prizes/.test(why) ? "endedPrizes" : /ended by the organizer/.test(why) ? "endedByOrganizer" : "endedAll", called: c.ended.numbers ?? undefined }); }
-    if (c.price != null) { const st = ZG.story({ ...base, state: "unpaid" }); return viaCon() ? { ...st, doNow: "The Organizer pays for this game in the console." } : st; }
+    if (c.price != null) { const st = ZG.story({ ...base, state: "unpaid" }); return viaCon() ? { ...st, doNow: payUnknown() ? PAY_TRY : "The Organizer pays for this game in the console." } : st; }
     if (c.startMs && c.startMs > Date.now()) return ZG.story({ ...base, state: "waiting", time: ZG.dayTimeIst(c.startMs) });
     return ZG.story({ ...base, state: "running" });
   }
@@ -2458,7 +2462,7 @@
     inited = true;
     if (secret) { try { const wh = await call("GET", "/api/whoami"); S.kind = wh.kind || ""; S.email = wh.email || ss.get("ctz-login-email") || ss.get("ctz-email") || "";  } catch { /* an old or wrong key is handled by the screens below */ } if (!isOrg()) S.shield = false; } // only the Organizer has the AI helper switch
     loadPacks(); loadAuthConfig();
-    try { const st = await fetch(BASE + "/api/payments/status").then((x) => x.json()); S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = false; } // the same switch pay.html reads; an older server says nothing and everything stays as it was
+    try { const st = await fetch(BASE + "/api/payments/status").then((x) => { if (!x.ok) throw new Error("status " + x.status); return x.json(); }); S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = null; } // the same switch pay.html reads; an older server says nothing and everything stays as it was; no answer at all: fail closed (payUnknown)
     consoleWords();
     if (!secret) return redraw();
     const r = role();

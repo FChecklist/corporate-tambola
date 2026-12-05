@@ -34,7 +34,7 @@
   const open = (label) => `<a class="pk-btn" href="/zc.html?e=${encodeURIComponent(label)}">Open my game</a>`;
 
   function view() {
-    if (!secret) return `${head("Please sign in first")}<section class="pk-card"><p class="pk-sub">Open your console from the home page, or sign in with your e-mail: a 6-digit code is sent to you.</p><p class="pk-sub">Paying for someone else, for example from a finance team? Ask the organizer for the payment link. It needs no sign-in.</p><a class="pk-btn" href="/#login" id="goLogin">Sign in with email</a></section>`;
+    if (!secret) return `${head("Please sign in first")}<section class="pk-card"><p class="pk-sub">Open your console from the home page, or sign in with your e-mail: a 6-digit code is sent to you.</p>${S.viaConsole === true ? `<p class="pk-sub" id="signconsole">Paying for someone else, for example from a finance team? The Organizer pays for this game in the console, so there is no payment link to pass on.</p>` : S.viaConsole === false ? `<p class="pk-sub" id="signlink">Paying for someone else, for example from a finance team? Ask the organizer for the payment link. It needs no sign-in.</p>` : ""}<a class="pk-btn" href="/#login" id="goLogin">Sign in with email</a></section>`;
     if (S.done) {
       const d = S.done, gid = d.eid || eid, pack = d.pack || (S.info && packNow()) || 0;
       return PK.layout({
@@ -137,7 +137,11 @@
   window.ctzFocus = () => { location.href = "/zc.html?e=" + encodeURIComponent(eid); }; // the guide's "Take me there" buttons open the game console
 
   (async () => {
-    if (!secret) return draw();
+    if (!secret) { // 1.17.4 round 4 (audit D5): the sign-in card names the right payer: the payment link (flag off) or the Organizer in the console (flag on); nothing until the server has answered
+      draw();
+      try { const st = await fetch("/api/payments/status").then((r) => r.json()); S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { /* unknown: the card shows neither line */ }
+      return draw();
+    }
     draw();
     if (!eid) { S.err = "No game was chosen."; return draw(); }
     try {

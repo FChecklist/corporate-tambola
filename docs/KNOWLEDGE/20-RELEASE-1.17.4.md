@@ -28,6 +28,12 @@
   - C5: one "Completed" per question (`qMark` draws the blue pill once, like the cross): a saved "Pick another date" day showed it twice.
   - Not touched, as asked: C6 (occasion wording), C8 (Co-host accept tick box).
   - Tests: `zc-flow-dashboard.test.ts` (+3: flag on Organizer, flag on Host, flag off), `pay-via-console-zc-1-17-4.test.ts` (+6: C2 Organizer, Host, flag off, the one switch and its sentence, refund words flag on and flag off), `question-marks-1-17-4-r1.test.ts` (+1, C5), `apps/edge/test/ai-functions-pay-1-17-4.test.ts` (C4). The flag-on, C5 and C4 tests fail on 00ba211 and pass after.
+- Fix round 4 (console 0.4.7 "cancel credit", branch console-cancel-credit 291e335, and audit housie-1174-D, FAIL on 5e302d4; everything under `PAY_VIA_CONSOLE=1` only):
+  - A console-paid game cancelled before its start: no Housie credit (`creditFromPayment` returns null for `isConsolePayment`), the cancel preview/answer/e-mail give the owner's sentence, and `reopenGame` refuses the move (409 `console-credit`); `zc.js` shows the reason instead of the date box (D1, D4).
+  - `remindUnpaid`: the flag-on reminder points the Organizer to the console, with no pay link, finance team or 7 days (D2).
+  - AI texts: one leaf module `apps/edge/src/console-words.ts` (`MONEYPENNY_CREDIT_LINE`, `CONSOLE_NO_PAYLINK`, `CONSOLE_PAY_NOTE`) feeds facts 8/9 (Trust page, llms.txt: run `bun tools/make-trust.ts`), the function map, the AI link manual and the AI manifest; the static texts name the switch (`viaConsole: true`) so they are true in both states (D3).
+  - pay.js sign-in card (D5); `zc.js`/`zc-flow.js` fail closed when the status cannot be read: `viaConsole` null means no pay buttons and a please-try-again line (D6); new-flow cancelled banner (item 3).
+  - Tests: see CHANGELOG "Fix round 4". Known, not from this round: `tickets-three-flow.test.ts` 7 fail and `zc-flow-step1` "other zones" fail on 5e302d4 too.
 - Rollback: deploy 1.17.3 again (deploy a672773b).
 
 ## Owner ruling 5 Dec 2026: payment SOP and refund
