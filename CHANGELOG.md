@@ -10,6 +10,7 @@ Currency by IP (INR + US$) and the audit Lows carried from 1.17.6 (A1176-L1, the
 - `apps/edge/src/pay-flag.ts` (new): the one `payViaConsoleOn` reader (written and not "0"), now used by worker.ts (status page, ledger C tick), lifecycle.ts (credit tick), cancel.ts, console-origin.ts (goLiveState) and console-adapter.ts `payOff`.
 - Unchanged: PAY_VIA_CONSOLE, own-order routes 410, no razorpay in the CSP, the refund sentence, the free flow up to 10, prices, seller.
 - Tests: `apps/edge/test/currency-1-17-7.test.ts`, `apps/web/test/cur-1-17-7.test.ts` (new); release pins moved by one entry.
+- Fix round (audits A/B, 6 Dec): the organizer prize-currency dropdowns (`pack/zc-flow.js`, `zc-flow-prizes.js`) show "US$", not "$ USD" (value stays "USD"); `console-adapter.ts` `payViaConsoleBlock` and `pay.ts` `placeOrder` now read the flag through `payViaConsoleOn` (no inline read left). Tests: `apps/web/test/no-usd-label-1-17-7.test.ts`, `apps/edge/test/pay-flag-sites-1-17-7.test.ts` (new).
 
 ## 1.17.6 - 2026-12-05
 Audit Lows from 1.17.5 (H175-L1, H175-L2). Branch `housie-1.17.6-lows`, built on 1.17.5 (87ab860). Notes: docs/KNOWLEDGE/22-RELEASE-1.17.6.md.

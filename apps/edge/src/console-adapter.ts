@@ -245,6 +245,6 @@ export function scopedKeyMayCall(eid: string, method: string, path: string): boo
  *  NOT blocked: Razorpay's own notice (/api/payments/webhook) and read-only status, so a payment made before the switch is still recorded; invoices already issued stay readable. */
 export const PAY_VIA_CONSOLE_BLOCKED = /^\/api\/(checkout|proforma|org\/credit|payments\/(test|paytest|verify))(\/|$)|^\/api\/z\/[A-Za-z0-9_-]{4,40}\/(pay-with-credit|apply-credit|paylink)$|^\/api\/paylink\/[0-9a-f]{48}(\/checkout)?$/;
 export function payViaConsoleBlock(env: { PAY_VIA_CONSOLE?: string; CONSOLE_ORIGIN?: string }, method: string, path: string): Response | null {
-  if (env.PAY_VIA_CONSOLE === undefined || env.PAY_VIA_CONSOLE === "0" || method === "OPTIONS" || !PAY_VIA_CONSOLE_BLOCKED.test(path)) return null; // 1.17.6 (H175-L1): fail closed, any written value other than "0" blocks, the same rule as placeOrder
+  if (!payViaConsoleOn(env) || method === "OPTIONS" || !PAY_VIA_CONSOLE_BLOCKED.test(path)) return null; // 1.17.7 fix (B-7/A-L1): the ONE shared reader (pay-flag.ts)
   return new Response(JSON.stringify({ error: "Payments for this game are made in your console.", console: (env.CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }), { status: 410, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }

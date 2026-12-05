@@ -70,7 +70,7 @@ const rzpOf = (env: PayEnv): (RazorpayConfig) | null => (env.RAZORPAY_KEY_ID && 
  * Without PAY_SERVICE_KEY, or if the central service cannot be reached, the order is opened directly with Razorpay exactly as before (the webhook still reaches the ledger).
  */
 async function placeOrder(env: PayEnv, rzp: RazorpayConfig, o: { amountMinor: number; currency: "INR" | "USD"; receipt: string; notes: Record<string, string>; plan: string; user?: string | null; email?: string; gameId?: string | null }): Promise<CreatedOrder> {
-  if (env.PAY_VIA_CONSOLE !== undefined && env.PAY_VIA_CONSOLE !== "0") throw new Error("payments go through the console"); // 1.17.5: fail closed, any written value other than "0" (a typo too) opens nothing. Owner order 27 Nov 2026 (F2): with the flag on this game never opens an order, neither centrally nor straight with Razorpay
+  if (payViaConsoleOn(env)) throw new Error("payments go through the console"); // 1.17.5: fail closed, any written value other than "0" (a typo too) opens nothing. Owner order 27 Nov 2026 (F2): with the flag on this game never opens an order, neither centrally nor straight with Razorpay
   const c = centralOf(env);
   if (c) {
     try {
