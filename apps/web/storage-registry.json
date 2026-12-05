@@ -221,6 +221,14 @@
       "keys": [
         "ctz-return"
       ]
+    },
+    {
+      "id": "price-currency",
+      "store": "localStorage",
+      "say": "On the pricing and payment pages: the currency you chose for prices (rupees or US dollars), so the next visit shows the same.",
+      "keys": [
+        "tb-cur"
+      ]
     }
   ],
   "cookies": [
