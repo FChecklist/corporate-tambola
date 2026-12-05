@@ -1,6 +1,6 @@
 {
  "note": "Copied from the console repo (packages/game-pack). Do not edit here: change it there, then run tools/vendor-pack.mjs --game <this game>.",
- "local": "Housie 1.17.4 (5 Dec 2026): zc-flow.js (step 1 question marks, the day box gets the keyboard when the day is more than 30 days ahead; with payments through the console (PAY_VIA_CONSOLE=1, /api/payments/status) the dashboard shows the console line and button instead of Pay now, Copy payment link and the payment-link print, and the cancelled banner gives the Moneypenny games credit sentence; if /api/payments/status cannot be read, no pay buttons and a please-try-again line; the occasion list is read from this game's zc-flow-game.js: occasions, otherLabel, occasionDefault) and zc-flow.css (question marks, dark-mode line) are changed here and are not yet in the console's packages/game-pack (Bingo branch game-pack-question-marks is adding the marks there). Their hashes below are of these files (LF). Bring these changes into the console pack before the next vendor-pack run, or that run removes them. gamelog.html, gamelog.js, polish.js and runbar.js already differed from these hashes before 1.17.4.",
+ "local": "Housie 1.17.4 (5 Dec 2026): zc-flow.js (step 1 question marks, the day box gets the keyboard when the day is more than 30 days ahead; with payments through the console (PAY_VIA_CONSOLE=1, /api/payments/status) the dashboard shows the console line and button instead of Pay now, Copy payment link and the payment-link print, and the cancelled banner gives the Moneypenny Credits sentence; if /api/payments/status cannot be read, no pay buttons and a please-try-again line; the occasion list is read from this game's zc-flow-game.js: occasions, otherLabel, occasionDefault) and zc-flow.css (question marks, dark-mode line) are changed here and are not yet in the console's packages/game-pack (Bingo branch game-pack-question-marks is adding the marks there). Their hashes below are of these files (LF). Bring these changes into the console pack before the next vendor-pack run, or that run removes them. gamelog.html, gamelog.js, polish.js and runbar.js already differed from these hashes before 1.17.4.",
  "files": {
   "confirm.js": "67057b6682771d49fb70dd5ad9c33b911a401a30c15db6a026054923d23f4e55",
   "gamelog.html": "dd9e7de8be39b6e471f5ac2e4f7826029f652badd1bd0d21489116c5e4af021b",
@@ -9,6 +9,6 @@
   "polish.js": "2023f6c7bb2f64a3ea31942c614838e0967006c7be46775bbd810f29de337bd3",
   "runbar.js": "eedb015d9f64feb03e751ae458b4743a02b72660995abeb8ad861cd5d5e3451d",
   "zc-flow.css": "572e93f16e960492c9c1d7d31494cdaa5a36edd0d370ff2767a0868ce464dff7",
-  "zc-flow.js": "881df09936824f8a2ab49328b9c7820f00190eb0ee232d07090db5db2a41d62c"
+  "zc-flow.js": "a3f1d795b3a778d303cdc37df6b8890fcc4025022faf31bc54e2714a679fc3c6"
  }
 }

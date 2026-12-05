@@ -4,7 +4,7 @@
 // changes when it is on. FALSIFIED BY: a fact, function or manual line that promises a pay link or "Use my credit" with no console condition.
 
 /** the owner's sentence (5 Dec 2026), exact */
-export const MONEYPENNY_CREDIT_LINE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
+export const MONEYPENNY_CREDIT_LINE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 
 /** the condition the AI can check itself */
 export const WHEN_CONSOLE = "If GET /api/payments/status says viaConsole: true";

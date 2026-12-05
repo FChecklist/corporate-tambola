@@ -1,5 +1,5 @@
 // 1.17.4 round 4 (owner ruling 5 Dec 2026; audit housie-1174-D, D1 and D6) on the organizer console (zc.js), with the real server behind it:
-//  - D1: a game paid through the console (PAY_VIA_CONSOLE=1) and then cancelled before its start gets its money back as Moneypenny games credit, so the cancelled block
+//  - D1: a game paid through the console (PAY_VIA_CONSOLE=1) and then cancelled before its start gets its money back as Moneypenny Credits, so the cancelled block
 //    offers no "move this game to a new date / your payment then stays with this game": no date box, no Move button, and the Moneypenny line instead.
 //    With the flag off, the same cancelled paid game still offers the move (the old screen).
 //  - D6: if /api/payments/status cannot be read, the console fails closed: no Pay button, no Copy payment link, no console button, and a "please try again" line.
@@ -12,7 +12,7 @@ import { PRIZE_HOUSES } from "../../../packages/beacon/src/config";
 
 setDefaultTimeout(120_000);
 const EMAIL = "boss@acme.com";
-const NO_MOVE = "This game's payment came back as Moneypenny games credit. Please create a new game and use the credit.";
+const NO_MOVE = "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.";
 const TRY = "We could not check how this game is paid. Please try again in a moment.";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 let open: Page[] = [];

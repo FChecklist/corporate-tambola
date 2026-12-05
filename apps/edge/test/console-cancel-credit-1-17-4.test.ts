@@ -1,5 +1,5 @@
 // 1.17.4 round 4 (owner ruling 5 Dec 2026; console 0.4.7, branch console-cancel-credit): with PAY_VIA_CONSOLE=1, a game paid through the console that is cancelled before its start
-// gets its money back from the console as Moneypenny games credit. Housie then keeps no credit of its own, says the owner's sentence in the cancel preview and mail, and refuses to move
+// gets its money back from the console as Moneypenny Credits. Housie then keeps no credit of its own, says the owner's sentence in the cancel preview and mail, and refuses to move
 // (reopen) that cancelled game, because its money has already gone back to Moneypenny. With the flag off the old behaviour stays.
 // FALSIFIED BY: a Housie credit row made from a console payment; the old "stays as credit ... move this game" mail for a console-paid game; a reopen that succeeds for it; a summary that offers the Move box.
 import { afterEach, describe, expect, test } from "bun:test";
@@ -12,8 +12,8 @@ import { makeCtx, buildAssertion } from "./console-contract/kit.mjs";
 const T = Date.UTC(2026, 9, 1, 10, 0, 0), GEN = 1692803367;
 const roundOf = (ms: number) => Math.floor((ms / 1000 - GEN) / 3) + 1;
 const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, "0")).join("");
-const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
-const NO_MOVE = "This game's payment came back as Moneypenny games credit. Please create a new game and use the credit.";
+const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+const NO_MOVE = "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.";
 let env: Env, ctx: any, n = 0, raw: any;
 const origin = "https://tambola.test";
 const realFetch = globalThis.fetch;

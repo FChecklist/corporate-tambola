@@ -99,7 +99,7 @@ describe("PAY_VIA_CONSOLE=0: the old screens are unchanged", () => {
 // exactly as it was (the credit and refund words wait for the owner: one switch, CONSOLE_CREDIT_WORDS in zc.js). Flag 0: the old block.
 const makeFree = async (o: O, id: string) => { expect((await o.api("POST", "/api/z", { id, startRound: START, callSeconds: 9, cap: 10, demo: true }, o.aiKey)).status).toBe(200); await publish(o, id); };
 const CREDIT = "If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days.";
-const MP_CREDIT = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day."; // decided 5 Dec 2026, flag on only
+const MP_CREDIT = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day."; // decided 5 Dec 2026, flag on only
 describe("C2: free game, more than 10 people", () => {
   test("flag on, Organizer: the console button, no pay page", async () => {
     const o = await organizer("1"); await makeFree(o, "VC-FREE");
@@ -128,7 +128,7 @@ describe("C2: free game, more than 10 people", () => {
   });
 });
 
-// The credit and refund words with the flag on (audit C3/C7, decided 5 Dec 2026): one switch, set to the Moneypenny games credit sentence.
+// The credit and refund words with the flag on (audit C3/C7, decided 5 Dec 2026): one switch, set to the Moneypenny Credits sentence.
 test("credit words: one switch in zc.js, set to the decided words", () => {
   const src = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "../public/zc.js"), "utf8") as string;
   expect((src.match(/const CONSOLE_CREDIT_WORDS = "([a-z-]+)";/) || [])[1]).toBe("decided");
@@ -136,7 +136,7 @@ test("credit words: one switch in zc.js, set to the decided words", () => {
   expect((src.match(/const CONSOLE_CREDIT_WORDS =/g) || []).length).toBe(1);
 });
 
-describe("refund words with the flag on (decided 5 Dec 2026): Moneypenny games credit; flag off: the old words", () => {
+describe("refund words with the flag on (decided 5 Dec 2026): Moneypenny Credits; flag off: the old words", () => {
   const HELP_OLD = "If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days. Unused credit lapses at the end of day 365.";
   for (const flag of ["1", "0"]) test("help 'Can I get a refund?' and About step 7, flag " + flag, async () => {
     const o = await organizer(flag); await make(o, "VC-RF" + flag); await publish(o, "VC-RF" + flag);

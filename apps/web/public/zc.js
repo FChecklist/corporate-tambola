@@ -68,10 +68,10 @@
   const consoleUrl = () => (S.consoleOrigin || "https://console.corporatetambola.com").replace(/\/+$/, "") + "/";
   const consoleBtn = (cls) => payUnknown() ? "" : `<a class="${cls}" id="payconsole" href="${esc(consoleUrl())}" rel="noopener">Open my console</a>`;
   const consolePayLine = () => (payUnknown() ? PAY_TRY : isOrg() ? "The Organizer pays in the console." : "The Organizer pays for this game in the console.");
-  // Credit and refund words while payments go through the console (decided 5 Dec 2026: the money goes console, Moneypenny, IT Services, Razorpay; a refund is Moneypenny games credit).
+  // Credit and refund words while payments go through the console (decided 5 Dec 2026: the money goes console, Moneypenny, IT Services, Razorpay; a refund is Moneypenny Credits).
   // ONE switch for every such sentence: "decided" = the places below say CON_CREDIT (About 8 and the step 8 (i) keep no credit line); "original" = each screen keeps its usual credit sentence; "neutral" = every place says CON_CREDIT.
   const CONSOLE_CREDIT_WORDS = "decided";
-  const CON_CREDIT = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
+  const CON_CREDIT = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
   const CREDIT_DECIDED = { help: "neutral", about7: "neutral", cancel: "neutral", move: "neutral", credits: "neutral", makereal: "neutral", cancelled: "neutral", about8: "drop", info8: "drop" };
   /** the sentence for one place: unchanged with the console switch off; otherwise as CONSOLE_CREDIT_WORDS says */
   const creditWords = (place, orig, neutral = CON_CREDIT, dropped = "") => { if (S.viaConsole !== true) return orig; const how = CONSOLE_CREDIT_WORDS === "decided" ? CREDIT_DECIDED[place] || "original" : CONSOLE_CREDIT_WORDS; return how === "original" ? orig : how === "drop" ? dropped : neutral; };
@@ -974,7 +974,7 @@
     if (!I.rescheduleUntilMs) return "";
     if (M.done) return `<p class="zc-small" id="movedone" role="status"><b>Your game is moved.</b> Send your guests the link again: they need to join again.</p>`;
     const until = esc(dayIst(I.rescheduleUntilMs));
-    if (I.canReschedule === false && I.consoleCredit) return `<p class="zc-small" id="movecant">${esc(I.rescheduleReason || "This game's payment came back as Moneypenny games credit. Please create a new game and use the credit.")}</p>`; // paid through the console: its credit went back to Moneypenny, so no date box and no Move button
+    if (I.canReschedule === false && I.consoleCredit) return `<p class="zc-small" id="movecant">${esc(I.rescheduleReason || "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.")}</p>`; // paid through the console: its credit went back to Moneypenny, so no date box and no Move button
     if (I.canReschedule === false) return `<p class="zc-small" id="movecant">This game can no longer be moved. ${esc(creditWords("move", "Your payment stays as credit for a new game."))}</p>`;
     return `<div id="moveblock"><p class="zc-small"><b>You can move this game to a new date until ${until}.</b> Your payment then stays with this game and nothing more is due. If you use the credit for another game first, this game can no longer be moved.</p><div class="zc-chips"><input type="datetime-local" id="movedt" aria-label="New date and time"> <button type="button" class="zc-btn zc-btn-s" id="movego"${M.busy ? " disabled" : ""}>Move my game to this date</button></div>${M.err ? `<p class="zc-small zc-warnt" role="status" id="moveerr">${esc(M.err)}</p>` : ""}</div>`;
   }

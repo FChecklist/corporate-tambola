@@ -262,7 +262,7 @@
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
     deleted: "The information of this game has been deleted. Only the Game ID and the payment record remain.",
   };
-  const CANCELLED_CONSOLE = "This game was cancelled. If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day. You can make a copy of it any time.";
+  const CANCELLED_CONSOLE = "This game was cancelled. If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day. You can make a copy of it any time.";
   const BANNER_KIND = { draft: "off", pending: "unpaid", paid: "paid", free: "paid", overdue: "overdue", live: "live", paused: "paused", completed: "done", cancelled: "off", refund: "paused", deleted: "off" };
   /** The one banner of a status. Pending and paid keep the owner's exact words (bannerOf); a free game reads like a paid one. */
   function statusBanner(status, startText) {
@@ -270,7 +270,7 @@
     if (status === "pending") return { kind, text: BANNER_UNPAID };
     if (status === "paid") return { kind, text: bannerOf({ published: true, paid: true }, startText).text };
     if (status === "free") return { kind, text: "Congratulations, your game is on! It is Free up to 10 people. It will begin at " + startText + ". You can postpone or change it up to 5 minutes before the game begins." };
-    if (status === "cancelled" && dash.viaConsole === true) return { kind, text: CANCELLED_CONSOLE }; // payments through the console: the refund is Moneypenny games credit (5 Dec 2026)
+    if (status === "cancelled" && dash.viaConsole === true) return { kind, text: CANCELLED_CONSOLE }; // payments through the console: the refund is Moneypenny Credits (5 Dec 2026)
     return { kind, text: STATUS_WORDS[status] || "" };
   }
 

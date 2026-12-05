@@ -11,7 +11,7 @@ import { FUNCTIONS } from "../src/ai-functions";
 import { aiPaste, manualText } from "../src/ai-link";
 import { AI_MANIFEST } from "../src/worker";
 
-const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
+const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 const WHEN = "If GET /api/payments/status says viaConsole: true";
 const root = join(import.meta.dir, "..", "..", "..");
 const KEY = "cta_" + "a".repeat(48);

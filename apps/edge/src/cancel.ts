@@ -25,9 +25,9 @@ const roundMs = (r: number) => (GENESIS + (r - 1) * 3) * 1000;
 const demoGame = (e: { config?: string | null }) => { try { return !!(e.config && JSON.parse(e.config).demo); } catch { return false; } };
 const istStamp = (ms: number) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) + " IST";
 
-/** 1.17.4 (owner ruling 5 Dec 2026): with PAY_VIA_CONSOLE=1, a game paid through the console gets its money back from the console as Moneypenny games credit when it is cancelled before
+/** 1.17.4 (owner ruling 5 Dec 2026): with PAY_VIA_CONSOLE=1, a game paid through the console gets its money back from the console as Moneypenny Credits when it is cancelled before
  *  its start (console 0.4.7). This game then keeps no credit of its own, and such a cancelled game can never be moved back: its money has already gone back to Moneypenny. Flag 0: unchanged. */
-export const CONSOLE_CREDIT_REOPEN = "This game's payment came back as Moneypenny games credit. Please create a new game and use the credit.";
+export const CONSOLE_CREDIT_REOPEN = "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.";
 const viaConsoleOn = (env: PayEnv) => (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE === "1";
 export async function consolePaidGame(env: PayEnv, eid: string): Promise<boolean> { return viaConsoleOn(env) && (await paymentsOfGame(env.DB, eid)).some(isConsolePayment); }
 
@@ -103,7 +103,7 @@ export async function reopenGame(env: PayEnv, e: any, startRound: unknown, now: 
   const db = env.DB;
   const fail = (status: number, error: string, code: string) => ({ status, body: { error, code } });
   if (!e.cancelled_ms) return fail(409, "This game is not cancelled.", "not-cancelled");
-  if (e.pack !== 0 && (await consolePaidGame(env, e.id))) return fail(409, CONSOLE_CREDIT_REOPEN, "console-credit"); // its money already went back to Moneypenny as games credit
+  if (e.pack !== 0 && (await consolePaidGame(env, e.id))) return fail(409, CONSOLE_CREDIT_REOPEN, "console-credit"); // its money already went back to Moneypenny as Moneypenny Credits
   const rb = await reopenBlocker(db, e, now);
   if (rb.reason) return fail(409, rb.reason, e.pack === 0 ? "unpaid" : "credit-gone");
   if (typeof startRound !== "number" || !Number.isInteger(startRound) || startRound < 1) return fail(400, "Pick the new start date and time.", "start");
@@ -167,7 +167,7 @@ export async function cancelGame(env: PayEnv, e: any, now: number, by: string): 
   let name = e.id; try { name = JSON.parse(e.config ?? "{}").name || e.id; } catch { /* the id */ }
   const who = by === "host" ? "a Host" : by === "master" ? "the Organizer" : "the platform owner";
   const test = made.some((c) => c.is_test);
-  const con = e.pack !== 0 && (await consolePaidGame(env, e.id)); // paid through the console: the console gives the credit back as Moneypenny games credit; no credit here, no move
+  const con = e.pack !== 0 && (await consolePaidGame(env, e.id)); // paid through the console: the console gives the credit back as Moneypenny Credits; no credit here, no move
   const lines = [
     `The game "${name}" (${e.id}) was cancelled by ${who} on ${istStamp(now)}. It was due to start on ${istStamp(roundMs(e.start_round))}.`,
     "Guests who open the link are told: This game was cancelled by the organizer. Their names and mobile numbers are deleted within 24 hours.",

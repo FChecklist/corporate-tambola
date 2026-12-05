@@ -64,7 +64,7 @@ export async function mailTeam(env: PayEnv, org: string | null, eid: string | nu
 }
 
 /** The rule in one sentence, for e-mails and pages. */
-/** With PAY_VIA_CONSOLE=1 a game paid through the console gets its money back from the console as Moneypenny games credit (owner ruling, 5 Dec 2026); this game keeps none of its own. */
+/** With PAY_VIA_CONSOLE=1 a game paid through the console gets its money back from the console as Moneypenny Credits (owner ruling, 5 Dec 2026); this game keeps none of its own. */
 export { MONEYPENNY_CREDIT_LINE } from "./console-words";
 /** A payment the console marked (console-adapter.ts markPaid): amount 0 here, meta.via "console", the Moneypenny order id (GAME-...) as its id. */
 export const isConsolePayment = (p: { id?: string | null; meta?: string | null }): boolean => { if (String(p.id ?? "").startsWith("GAME-")) return true; try { return JSON.parse(p.meta ?? "{}").via === "console"; } catch { return false; } };

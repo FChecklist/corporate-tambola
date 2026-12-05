@@ -1,5 +1,5 @@
 // 1.17.4 round 4 (owner ruling 5 Dec 2026; audit housie-1174-D, item 3 and D6) on the new organizer dashboard (pack/zc-flow.js):
-//  - item 3: with payments through the console, the cancelled banner gives the owner's Moneypenny games credit sentence; with the flag off it stays as before.
+//  - item 3: with payments through the console, the cancelled banner gives the owner's Moneypenny Credits sentence; with the flag off it stays as before.
 //  - D6: if /api/payments/status cannot be read, the dashboard fails closed: no Pay now, no Copy payment link, no console button, and a "please try again" line.
 // FALSIFIED BY: the old cancelled words with the flag on, or the new ones with the flag off; a Pay now / Copy payment link shown when the status could not be read.
 import { expect, test } from "bun:test";
@@ -9,7 +9,7 @@ import { Window } from "happy-dom";
 
 const src = ["zc-flow-game.js", "pack/zc-flow.js"].map((f) => readFileSync(join(import.meta.dir, "../public", f), "utf8")).join("\n");
 const START = Date.UTC(2099, 10, 1, 12, 30);
-const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny games credit, valid for 365 days. Unused credit ends at the end of the 365th day.";
+const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
 const TRY = "We could not check how this game is paid. Please try again in a moment.";
 let info: any = { unpaid: true, startMs: START };
 /** what /api/payments/status does: an answer, "fail" (the network throws) or "500" (a server error page) */
@@ -33,7 +33,7 @@ function page() {
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const banner = (d: any) => String(d.getElementById("zf-banner")?.textContent || "");
 
-test("item 3, flag on: a cancelled game's banner gives the Moneypenny games credit sentence", async () => {
+test("item 3, flag on: a cancelled game's banner gives the Moneypenny Credits sentence", async () => {
   info = { cancelled: true, unpaid: false, startMs: START }; payStatus = { viaConsole: true, consoleOrigin: "https://console.test" };
   try {
     const d = page().document; await wait();
