@@ -2,6 +2,16 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.7 - 2026-12-06
+Currency by IP (INR + US$) and the audit Lows carried from 1.17.6 (A1176-L1, the blocked inline script on /pay). Branch `housie-1.17.7-currency`, built on 1.17.6 (master 6019a6d). Notes: docs/KNOWLEDGE/23-RELEASE-1.17.7.md.
+- `apps/edge/src/visitor-currency.ts` (new) + `pages/functions/_middleware.ts`: /pay and /pricing get `<meta name="tb-cur">` from `request.cf.country`, else `CF-IPCountry` (IN -> INR, other country -> USD, unknown/XX/T1 -> INR), a per-request CSP nonce in script-src (Cloudflare adds it to its injected JavaScript Detections script, which the CSP used to block), `Cache-Control: private, no-store`.
+- `apps/web/public/cur.js` (new): INR / US$ switch, remembered in localStorage `tb-cur`; the pricing tables show only the chosen column (both stay in the page without script). Pricing header reads "Price abroad (US$)" (no "USD" shown).
+- `pay.js`: the console card lists the 8 sizes from `TB.PACKS` in the chosen currency (no GST line) and the button opens the console with `?currency=INR|USD`.
+- `apps/edge/src/pay-flag.ts` (new): the one `payViaConsoleOn` reader (written and not "0"), now used by worker.ts (status page, ledger C tick), lifecycle.ts (credit tick), cancel.ts, console-origin.ts (goLiveState) and console-adapter.ts `payOff`.
+- Unchanged: PAY_VIA_CONSOLE, own-order routes 410, no razorpay in the CSP, the refund sentence, the free flow up to 10, prices, seller.
+- Tests: `apps/edge/test/currency-1-17-7.test.ts`, `apps/web/test/cur-1-17-7.test.ts` (new); release pins moved by one entry.
+- Fix round (audits A/B, 6 Dec): the organizer prize-currency dropdowns (`pack/zc-flow.js`, `zc-flow-prizes.js`) show "US$", not "$ USD" (value stays "USD"); `console-adapter.ts` `payViaConsoleBlock` and `pay.ts` `placeOrder` now read the flag through `payViaConsoleOn` (no inline read left). Tests: `apps/web/test/no-usd-label-1-17-7.test.ts`, `apps/edge/test/pay-flag-sites-1-17-7.test.ts` (new).
+
 ## 1.17.6 - 2026-12-05
 Audit Lows from 1.17.5 (H175-L1, H175-L2). Branch `housie-1.17.6-lows`, built on 1.17.5 (87ab860). Notes: docs/KNOWLEDGE/22-RELEASE-1.17.6.md.
 - CSP: `checkout.razorpay.com`, `api.razorpay.com`, `lumberjack.razorpay.com` removed from `pages/build.mjs` (CSP, PAYCSP) and `apps/web/public/_headers` (/pay.html, /pay). The IT Services frame stays.

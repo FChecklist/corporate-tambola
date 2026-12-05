@@ -70,7 +70,7 @@ const rzpOf = (env: PayEnv): (RazorpayConfig) | null => (env.RAZORPAY_KEY_ID && 
  * Without PAY_SERVICE_KEY, or if the central service cannot be reached, the order is opened directly with Razorpay exactly as before (the webhook still reaches the ledger).
  */
 async function placeOrder(env: PayEnv, rzp: RazorpayConfig, o: { amountMinor: number; currency: "INR" | "USD"; receipt: string; notes: Record<string, string>; plan: string; user?: string | null; email?: string; gameId?: string | null }): Promise<CreatedOrder> {
-  if (env.PAY_VIA_CONSOLE !== undefined && env.PAY_VIA_CONSOLE !== "0") throw new Error("payments go through the console"); // 1.17.5: fail closed, any written value other than "0" (a typo too) opens nothing. Owner order 27 Nov 2026 (F2): with the flag on this game never opens an order, neither centrally nor straight with Razorpay
+  if (payViaConsoleOn(env)) throw new Error("payments go through the console"); // 1.17.5: fail closed, any written value other than "0" (a typo too) opens nothing. Owner order 27 Nov 2026 (F2): with the flag on this game never opens an order, neither centrally nor straight with Razorpay
   const c = centralOf(env);
   if (c) {
     try {
@@ -574,7 +574,8 @@ export const PAYER: Record<string, string> = { master: "organizer", host: "host"
  *  payViaConsoleBlock); this second lock does not depend on the order of the worker's checks. Razorpay's webhook and the read-only status stay open. */
 export const OWN_ORDER_ROUTE = /^\/api\/(checkout|payments\/(test|paytest|verify))$|^\/api\/paylink\/[0-9a-f]{48}(\/checkout)?$/;
 /** 1.17.6 (audit H175-L1): the same fail-closed rule as placeOrder. Any written PAY_VIA_CONSOLE value other than "0" (a typo such as "true" too) means payments are in the console. Unset = the old own checkout (rollback, by design). */
-export const payViaConsoleOn = (env: { PAY_VIA_CONSOLE?: string }): boolean => env.PAY_VIA_CONSOLE !== undefined && env.PAY_VIA_CONSOLE !== "0";
+import { payViaConsoleOn } from "./pay-flag";
+export { payViaConsoleOn };
 export function ownOrderRefusal(env: { PAY_VIA_CONSOLE?: string; CONSOLE_ORIGIN?: string }, method: string, path: string): Response | null {
   if (!payViaConsoleOn(env) || method === "OPTIONS" || !OWN_ORDER_ROUTE.test(path)) return null;
   return json({ error: "Payments for this game are made in your console.", console: (env.CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }, 410);

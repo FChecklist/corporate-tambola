@@ -14,6 +14,7 @@ import { REPORT_LINK_MS } from "./lifecycle";
 import { activeCreditSummary } from "./credit";
 import RELEASES from "./releases.json";
 import { BRAND } from "./brand";
+import { payViaConsoleOn } from "./pay-flag";
 
 /** the biggest game that is published at Rs 0 in this game (0 = this game has none yet) */
 const FREE_DEMO: number = DEMO_CAP;
@@ -205,7 +206,7 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
 }
 
 /** With PAY_VIA_CONSOLE written and not "1" (this site's setting is "0") the console takes no payment for this game: nothing is payable and no paid notice is accepted. The same rule as Corporate Lucky Draw. */
-const payOff = (env: Env): boolean => { const f = (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE; return f !== undefined && f !== "1"; };
+const payOff = (env: Env): boolean => { const f = (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE; return f !== undefined && !payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }); }; // 1.17.7: the shared reader (pay-flag.ts)
 
 /** Until when the results of a game that is over may still be read through the console, or null (not over, cancelled, or the report period has passed). */
 export async function reportUntil(env: Env, eid: string, now: number): Promise<number | null> {
@@ -244,6 +245,6 @@ export function scopedKeyMayCall(eid: string, method: string, path: string): boo
  *  NOT blocked: Razorpay's own notice (/api/payments/webhook) and read-only status, so a payment made before the switch is still recorded; invoices already issued stay readable. */
 export const PAY_VIA_CONSOLE_BLOCKED = /^\/api\/(checkout|proforma|org\/credit|payments\/(test|paytest|verify))(\/|$)|^\/api\/z\/[A-Za-z0-9_-]{4,40}\/(pay-with-credit|apply-credit|paylink)$|^\/api\/paylink\/[0-9a-f]{48}(\/checkout)?$/;
 export function payViaConsoleBlock(env: { PAY_VIA_CONSOLE?: string; CONSOLE_ORIGIN?: string }, method: string, path: string): Response | null {
-  if (env.PAY_VIA_CONSOLE === undefined || env.PAY_VIA_CONSOLE === "0" || method === "OPTIONS" || !PAY_VIA_CONSOLE_BLOCKED.test(path)) return null; // 1.17.6 (H175-L1): fail closed, any written value other than "0" blocks, the same rule as placeOrder
+  if (!payViaConsoleOn(env) || method === "OPTIONS" || !PAY_VIA_CONSOLE_BLOCKED.test(path)) return null; // 1.17.7 fix (B-7/A-L1): the ONE shared reader (pay-flag.ts)
   return new Response(JSON.stringify({ error: "Payments for this game are made in your console.", console: (env.CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }), { status: 410, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }

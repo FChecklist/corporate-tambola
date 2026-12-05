@@ -167,7 +167,7 @@ test("the pay screen with PAY_VIA_CONSOLE 1 sends the organizer to the console; 
       const txt = await p.waitFor((x) => /made in your console/.test(x));
       expect(txt).toMatch(/Open my console/);
       expect(p.$("#paygo")).toBeNull();
-      expect((p.$("#viaconsole a") as any).href).toBe("https://console.corporatetambola.com/");
+      expect((p.$("#viaconsole a") as any).href).toBe("https://console.corporatetambola.com/?currency=INR"); // 1.17.7: the console link carries the visitor's currency (no IP meta in a test -> INR)
       expect(txt).not.toMatch(/opens soon|switched on|coming soon/i);
     } else {
       await p.waitFor((x) => /Pay\b/.test(x) && !!p.$("#paygo"));

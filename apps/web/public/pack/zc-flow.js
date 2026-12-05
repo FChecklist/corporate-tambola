@@ -565,7 +565,7 @@
     if (G.tickets.length > 1) box.append(tx);
     box.append(el("label", { for: "zf-cur", text: "Currency for “Worth up to” (it stays for every prize)" }));
     const cs = el("select", { id: "zf-cur", onchange: (e) => { prizes.cur = e.target.value; draw(); } });
-    for (const c of CURRENCIES) cs.append(el("option", { value: c[0], ...(prizes.cur === c[0] ? { selected: "" } : {}) }, c[1].trim() + " " + c[0]));
+    for (const c of CURRENCIES) cs.append(el("option", { value: c[0], ...(prizes.cur === c[0] ? { selected: "" } : {}) }, c[0] === "USD" ? "US$" : c[1].trim() + " " + c[0])); // 1.17.7 fix (B-4): never the letters "USD" on screen
     box.append(cs);
     const rowFor = (key, title, how, h, extra, maxN) => {
       const row = el("div", { class: "zf-prize" + (h.on ? " on" : ""), "data-house": key });
