@@ -448,7 +448,7 @@
       box.append(el("div", { class: "zf-else", id: "zf-else" }, el("b", { text: "What time it is for people elsewhere" }), el("ul", {}, elsewhere(ms, zone).map((x) => el("li", { text: x })))));
     }
     /** After a failed Save: scroll to the first wrong question and put the keyboard on its control. */
-    const goBad = () => { const q = form.bad.occ ? "occ" : "when", line = document.getElementById("qbad-" + q); if (!line) return; try { if (line.scrollIntoView) line.scrollIntoView({ block: "center", behavior: "auto" }); } catch {} const t = q === "occ" ? (form.occ === "Other" && document.getElementById("zf-oname")) || document.querySelector('#zf-sec1 [data-occ]') : (!form.date ? document.getElementById("zf-date") : document.getElementById("zf-time")); if (t && t.focus) t.focus(); };
+    const goBad = () => { const q = form.bad.occ ? "occ" : "when", line = document.getElementById("qbad-" + q); if (!line) return; try { if (line.scrollIntoView) line.scrollIntoView({ block: "center", behavior: "auto" }); } catch {} const t = q === "occ" ? (form.occ === "Other" && document.getElementById("zf-oname")) || document.querySelector('#zf-sec1 [data-occ]') : (!form.date || /30 days|days from|too far/i.test(String(form.bad.when || "")) ? document.getElementById("zf-date") : document.getElementById("zf-time")); /* too far ahead is fixed in the day box, a passed time in the time box */ if (t && t.focus) t.focus(); };
     const go = el("button", { type: "button", class: "zf-go", id: "zf-save1", onclick: async () => {
       const bad = whenProblems(form, Date.now());
       form.bad = {};

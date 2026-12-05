@@ -70,6 +70,16 @@ test("F6: typing the game's name clears the cross at once, keeping the keyboard 
   expect(win.document.activeElement.id).toBe("zf-oname"); expect(win.document.activeElement.value).toBe("D"); expect(win.document.activeElement.selectionStart).toBe(1);
 });
 
+// fix round 2 (audit housie-1174-B I3): more than 30 days ahead is fixed in the day box, so the keyboard goes there, not to the time.
+test("I3: a day more than 30 days ahead puts the keyboard in the day box", async () => {
+  reply = { status: 200 }; const win = page();
+  (win.document.querySelector('[data-occ="Office online party"]') as any).click();
+  set(win, "zf-date", new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10)); set(win, "zf-time", "18:00");
+  await save(win);
+  expect(!!(bad(win, "when"))).toBe(true); expect(win.document.getElementById("qbad-when").textContent).toMatch(/30 days/);
+  expect(win.document.activeElement.id).toBe("zf-date");
+});
+
 test("the occasion list is Housie's own (zc-flow-game.js), not written into the shared pack", () => {
   const housie = page().document; const shared = page(["pack/zc-flow.js"]).document;
   const labels = (d: any) => Array.from(d.querySelectorAll("[data-occ]")).map((b: any) => b.textContent.trim());

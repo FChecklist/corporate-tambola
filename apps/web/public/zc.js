@@ -60,6 +60,12 @@
     open: 0, sheet: false, q: -1, f: null, sum: null, team: null, teamNote: "", teamLinks: {}, teamWa: {}, myId: "", coh: null, cohErr: "", done: {}, mode: "type", recent: [], acct: false, hostN: 0, unsaved: {} };
   const role = () => (S.kind === "cohost" ? "cohost" : S.kind === "host" ? "host" : /^(partner|refer|sales)/.test(S.kind) ? "partner" : "organizer");
   const isOrg = () => role() === "organizer";
+  // 1.17.4: when payments go through the console (PAY_VIA_CONSOLE=1, read from /api/payments/status), only the Organizer pays, in the console
+  const viaCon = () => S.viaConsole === true;
+  const consoleUrl = () => (S.consoleOrigin || "https://console.corporatetambola.com").replace(/\/+$/, "") + "/";
+  const consoleBtn = (cls) => `<a class="${cls}" id="payconsole" href="${esc(consoleUrl())}" rel="noopener">Open my console</a>`;
+  const consolePayLine = () => (isOrg() ? "The Organizer pays in the console." : "The Organizer pays for this game in the console.");
+  const consolePayBlock = () => `<div class="zc-box" id="payinconsole"><p><b>${consolePayLine()}</b></p>${isOrg() ? `<div class="zc-chips">${consoleBtn("zc-btn")}</div>` : ""}</div>`;
   const canRun = () => role() === "organizer" || role() === "host"; // the full game console
   const fmtDay = (ms) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   const pad2 = (n) => String(n).padStart(2, "0");
@@ -586,7 +592,7 @@
   }
   // ---------- a payment link anyone can open ----------
   function payLinkBlock() {
-    if (S.draft || isCancelled() || didNotStart() || payState().paid || payState().confirming) return "";
+    if (viaCon() || S.draft || isCancelled() || didNotStart() || payState().paid || payState().confirming) return ""; // through the console only the Organizer pays, so there is no link to hand on
     return `<div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="copypaylink"${S.payBusy ? " disabled" : ""}>${S.payUrl ? "Copy payment link again" : "Copy payment link"}</button></div>${small(S.payUrl ? "Tap again to copy the same link. Nothing new is made, so the link you sent stays good." : "Making a new link stops the link you made before. Only make a new one if you have lost the first.")}${S.payLinkNote ? `<p class="zc-small" id="paylinknote" role="status">${esc(S.payLinkNote)}</p>` : ""}${S.payUrl && !S.payCopied ? `<div class="zlink" id="paylinkurl">${esc(S.payUrl)}</div>` : ""}`;
   }
   // ---------- step 4: brand moments ----------
@@ -649,9 +655,9 @@
   function roleCards(only) {
     const li = (ok, t) => `<li class="${ok ? "zc-yes" : "zc-no"}"><span aria-hidden="true">${ok ? "&#10003;" : "&#10007;"}</span> <span class="zc-sr">${ok ? "Can: " : "Cannot: "}</span>${t}</li>`;
     const card = (c, name, items) => `<div class="zc-role" style="background:var(--bg-tint-${c});color:var(--text-tint-${c})"><b>${name}</b><ul>${items.join("")}</ul></div>`;
-    const all = { organizer: card("blue", "Organizer", [li(1, "Everything in the game"), li(1, "Sign-in keys, e-mail, close account"), li(1, "Add Hosts and Co-hosts"), li(1, "Pay")]),
-      host: card("aqua", "Host", [li(1, "Change the game, prizes and brand moments"), li(1, "Publish and run the game day"), li(1, "See the guest list"), li(1, "Add Co-hosts"), li(1, "Pay"), li(0, "The account: keys, e-mail, close account"), li(0, "Add Hosts")]),
-      cohost: card("green", "Co-host", [li(1, "Invite people with their own link"), li(1, "Add and see their own people"), li(1, "See how many they brought"), li(1, "Pay"), li(0, "Change the game"), li(0, "See anyone else's list"), li(0, "Add Hosts or Co-hosts")])};
+    const all = { organizer: card("blue", "Organizer", [li(1, "Everything in the game"), li(1, "Sign-in keys, e-mail, close account"), li(1, "Add Hosts and Co-hosts"), li(1, viaCon() ? "Pay, in the console" : "Pay")]),
+      host: card("aqua", "Host", [li(1, "Change the game, prizes and brand moments"), li(1, "Publish and run the game day"), li(1, "See the guest list"), li(1, "Add Co-hosts"), li(viaCon() ? 0 : 1, "Pay"), li(0, "The account: keys, e-mail, close account"), li(0, "Add Hosts")]),
+      cohost: card("green", "Co-host", [li(1, "Invite people with their own link"), li(1, "Add and see their own people"), li(1, "See how many they brought"), li(viaCon() ? 0 : 1, "Pay"), li(0, "Change the game"), li(0, "See anyone else's list"), li(0, "Add Hosts or Co-hosts")])};
     return `<div class="zc-roles">${only ? all[only] : all.organizer + all.host + all.cohost}</div>`;
   }
   const coLimit = () => Number((S.sum && S.sum.coHostLimit) || 100);
@@ -942,8 +948,9 @@
     const waiting = S.people.length;
     const fmtLeft = (s) => (s >= 86400 ? Math.floor(s / 86400) + " d " + Math.floor((s % 86400) / 3600) + " h" : s >= 3600 ? Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " min" : Math.max(0, Math.floor(s / 60)) + " min");
     const people = waiting ? `<b>${waiting} ${waiting === 1 ? "person has" : "people have"} already joined your link.</b> ` : "Your link is live. ";
-    if (S.locked || left <= 0) return `<div class="zc-alert zc-alert-bad"><h3>Your game could not begin: payment is due</h3><p>${people}They are waiting, and nothing will start until it is paid. <b>Pay now and the game starts 2 minutes after your payment, for everyone already waiting.</b> One payment is enough, from the Organizer, a Host or a Co-host.</p><a class="zc-btn zc-btn-bad" href="/pay.html?e=${encodeURIComponent(eid)}">Pay now and start</a></div>`;
-    return `<div class="zc-alert"><h3>Last step: pay before the start</h3><p>${people}Your game starts <b>${esc(whenS)}</b> (in ${fmtLeft(left)}).</p><p><b>If payment is not made before then, the game will not begin</b> and everyone you invited will be left waiting. It takes about 2 minutes.</p><a class="zc-btn" href="/pay.html?e=${encodeURIComponent(eid)}">Pay now</a></div>`;
+    const vc = viaCon(), btn = (cls, label) => (vc ? (isOrg() ? consoleBtn(cls) : "") : `<a class="${cls}" href="/pay.html?e=${encodeURIComponent(eid)}">${label}</a>`); // through the console: the Organizer's console button, no Pay button for a Host
+    if (S.locked || left <= 0) return `<div class="zc-alert zc-alert-bad"><h3>Your game could not begin: payment is due</h3><p>${people}They are waiting, and nothing will start until it is paid. <b>${vc ? "Once it is paid, the game starts 2 minutes later, for everyone already waiting." : "Pay now and the game starts 2 minutes after your payment, for everyone already waiting."}</b> ${vc ? consolePayLine() : "One payment is enough, from the Organizer, a Host or a Co-host."}</p>${btn("zc-btn zc-btn-bad", "Pay now and start")}</div>`;
+    return `<div class="zc-alert"><h3>Last step: pay before the start</h3><p>${people}Your game starts <b>${esc(whenS)}</b> (in ${fmtLeft(left)}).</p><p><b>If payment is not made before then, the game will not begin</b> and everyone you invited will be left waiting.${vc ? " " + consolePayLine() : " It takes about 2 minutes."}</p>${btn("zc-btn", "Pay now")}</div>`;
   }
   const paidRow = () => { const p = payState(); return `<div class="zc-rowl zc-paid"><span><b>Paid</b><br><span class="zc-small zc-nomargin">${p.paidBy ? "Paid by the " + esc(WHO[p.paidBy] || p.paidBy) : "Paid"}${p.paidMs ? " on " + esc(dmy(p.paidMs)) : ""}. The game is on.</span></span><span aria-hidden="true">&#10003;</span></div>`; };
   // ---------- cancel the game (Organizer and Host): three taps, each more serious; the server wants confirmations: 3 ----------
@@ -1057,7 +1064,7 @@
         + (S.pubNote ? `<p class="zc-small"><b>${esc(S.pubNote)}</b></p>` : "") + `</div>`;
     } else {
       h += rowl(`<b>Published</b><br><span class="zc-small zc-nomargin">${isFree10() ? "Your game is live. Nothing to pay." : "Your link is live."}</span>`, `<span aria-hidden="true">&#10003;</span>`);
-      h += isCancelled() ? "" : isFree10() ? small("Want more than 10 people? Choose a bigger size in step 8, at any time.") : small("Next: pay in step 8. One payment is enough.");
+      h += isCancelled() ? "" : isFree10() ? small("Want more than 10 people? Choose a bigger size in step 8, at any time.") : small(viaCon() ? "Next: payment. " + consolePayLine() : "Next: pay in step 8. One payment is enough.");
     }
     return h + rehCards() + (S.cloneNew === eid && S.draft ? `<div class="zc-box" id="newgamenote2">This is a new game. Nothing is paid or published yet.${unnamedPrizes().length ? " The prizes copied from the first game that have no name are listed above." : ""}</div>` : "") + previewButton() + cancelBlock() + (S.draft || isCancelled() ? "" : cloneButton()) + (S.draft ? "" : cont(7)); // a draft has one obvious button, Publish
   }
@@ -1065,7 +1072,7 @@
   const creditTotal = () => Number((S.sum && S.sum.credit) || 0) || 0;
   const creditExpiry = () => (S.creditInfo && S.creditInfo.nextExpiryMs) || 0;
   function creditOffer() {
-    const st = payState(); if (st.paid || st.confirming || S.draft || isCancelled()) return "";
+    const st = payState(); if (viaCon() || st.paid || st.confirming || S.draft || isCancelled()) return ""; // through the console, credit is used there
     if (S.creditMsg) return `<div class="zc-box" id="creditoffer"><p id="creditmsg" role="status"><b>${esc(S.creditMsg)}</b></p></div>`;
     const t = creditTotal(); if (!(t > 0)) return "";
     return `<div class="zc-box" id="creditoffer"><p>You have credit of <b>${esc(money(t))}</b>${creditExpiry() ? ` (valid until ${esc(dayIst(creditExpiry()))})` : ""}. Use it for this game.</p><div class="zc-chips"><button type="button" class="zc-btn zc-btn-s" id="usecredit">Use my credit</button></div>${S.creditErr ? `<p class="zc-small zc-warnt" role="status">${esc(S.creditErr)}</p>` : ""}</div>`;
@@ -1101,7 +1108,7 @@
     if (isFree10()) return makeRealBlock() + erasureLine();
     const st = payState();
     const cr = creditOffer();
-    const body = st.paid ? paidRow() : st.confirming ? rowl(`<b>Confirming your payment...</b><br><span class="zc-small zc-nomargin">The game starts only after the bank says yes. Nothing more to do.</span>`, "") : (payDueCard() || rowl("<b>Pay</b><br>Waiting for the payment.", `<a class="zc-btn zc-btn-s" href="/pay.html?e=${encodeURIComponent(eid)}">Pay</a>`));
+    const body = st.paid ? paidRow() : st.confirming ? rowl(`<b>Confirming your payment...</b><br><span class="zc-small zc-nomargin">The game starts only after the bank says yes. Nothing more to do.</span>`, "") : (payDueCard() || (viaCon() ? consolePayBlock() : rowl("<b>Pay</b><br>Waiting for the payment.", `<a class="zc-btn zc-btn-s" href="/pay.html?e=${encodeURIComponent(eid)}">Pay</a>`)));
     return price + cr + body + payLinkBlock() + erasureLine() + small("Paid late? The game starts 2 minutes after your payment is confirmed.");
   }
 
@@ -1282,7 +1289,7 @@
       ${rowl("People you brought", `<b>${Number(c.brought) || 0}</b>`)}${small("You can invite people up to your limit.")}
       ${peopleBlock()}${small("Want your guests to invite their own friends? Ask the Organizer or a Host to switch it on. You cannot switch it on yourself.")}${cont(2)}`;
     const p = payState();
-    return `<p class="zc-small">Status: <b>${payLabel(p)}</b></p>` + (p.paid ? paidRow() : p.confirming ? rowl(`<b>Confirming your payment...</b><br><span class="zc-small zc-nomargin">The game starts only after the bank says yes.</span>`, "") : rowl(`<b>Pay</b>${c.startMs ? " before " + esc(when(c.startMs)) : ""}<br><span class="zc-small zc-nomargin">${c.price ? esc(typeof c.price === "number" ? money(c.price) : String(c.price)) + ". " : ""}Pay once, from any one of you.</span>`, `<a class="zc-btn zc-btn-s" href="/pay.html?e=${encodeURIComponent(eid)}">Pay</a>`)) + payLinkBlock() + cont(3, "All done");
+    return `<p class="zc-small">Status: <b>${payLabel(p)}</b></p>` + (p.paid ? paidRow() : p.confirming ? rowl(`<b>Confirming your payment...</b><br><span class="zc-small zc-nomargin">The game starts only after the bank says yes.</span>`, "") : viaCon() ? `<div id="payinconsole">${rowl(`<b>Payment</b><br><span class="zc-small zc-nomargin">The Organizer pays for this game in the console.</span>`, "")}</div>` : rowl(`<b>Pay</b>${c.startMs ? " before " + esc(when(c.startMs)) : ""}<br><span class="zc-small zc-nomargin">${c.price ? esc(typeof c.price === "number" ? money(c.price) : String(c.price)) + ". " : ""}Pay once, from any one of you.</span>`, `<a class="zc-btn zc-btn-s" href="/pay.html?e=${encodeURIComponent(eid)}">Pay</a>`)) + payLinkBlock() + cont(3, "All done");
   }
 
   // ---------- the page: top bar, strips, progress, steps, help ----------
@@ -1333,7 +1340,7 @@
   function payNote() {
     if (!inGame() || role() === "partner" || payState().paid || isCancelled() || didNotStart() || S.draft) return ""; // a draft has nothing to pay yet: publishing (step 7) comes first
     if (payState().confirming) return `<div class="zc-paynote" id="paynote" role="note"><b>Confirming your payment...</b> This takes a moment. The game starts only after the bank says yes. Nothing more to do.</div>`;
-    return `<div class="zc-paynote" id="paynote" role="note"><b>A payment is pending for this game.</b> Just one of you needs to make it: the Organizer, a Host or a Co-host. Guests pay nothing. It is for this one game only, with no commitment and no repeat charges.${erasureMsOf() && role() !== "cohost" ? ` <span id="erasurestrip">Guest data will be auto-deleted on ${esc(dmy(erasureMsOf()))} if the game does not start.</span>` : ""}</div>`;
+    return `<div class="zc-paynote" id="paynote" role="note"><b>A payment is pending for this game.</b> ${viaCon() ? "The Organizer pays for this game in the console." : "Just one of you needs to make it: the Organizer, a Host or a Co-host."} Guests pay nothing. It is for this one game only, with no commitment and no repeat charges.${erasureMsOf() && role() !== "cohost" ? ` <span id="erasurestrip">Guest data will be auto-deleted on ${esc(dmy(erasureMsOf()))} if the game does not start.</span>` : ""}</div>`;
   }
   function aiStrip() {
     return ""; // the AI work link is not offered to the organizer or the host: the screens themselves do the work
@@ -1367,6 +1374,24 @@
     10: ["Corporate Housie (Tambola) is designed to follow the US privacy laws, the EU GDPR and India's Digital Personal Data Protection (DPDP) Act.", "A few minutes after the game, a link to the full game report is e-mailed to the Organizer. From then on, the data of the game is in the Organizer's custody.", "All participant names and details are deleted within 24 hours of the game.", "For invoicing and tax, and as the law requires, only the details of the Organizer, the Hosts and the winners are kept for 365 days. After that everything is deleted, except the invoice and tax records that the law requires to be kept.", "You can delete participant data earlier, at any time."],
   };
   const ABOUT_COH = { 1: ["You can see the game and what you may do."], 2: ["Add your people. Each gets their own WhatsApp link. You can bring up to your limit."], 3: ["One payment is enough. If someone has paid, you will see Paid.", "\"Copy payment link\" makes a link anyone can open to pay for this game."] };
+  /** PAY_VIA_CONSOLE=1: only the Organizer pays, in the console. The guide, help and step texts say so; with the switch off nothing here runs and every text stays as it was. */
+  function consoleWords() {
+    if (!viaCon() || S.cwDone) return; S.cwDone = true;
+    const NO_COH_PAY = (t) => t.replace(" A Co-host invites people and can pay.", " A Co-host invites people.").replace("A Co-host invites people and can pay.", "A Co-host invites people.");
+    FULL[7][3] = "The Organizer pays in the console, before the start time.";
+    COH[2][3] = "The Organizer pays for this game in the console.";
+    COH[0][3] = "See the game and whether it is paid.";
+    ROLE_NOTE.cohost = "You can invite people. Nothing else.";
+    INFOTXT.step5.does = INFOTXT.step5.does.map((t) => (/can also pay/.test(t) ? "Only the Organizer pays for the game, in the console. A Host or Co-host does not pay." : t));
+    INFOTXT.step8.does = ["Only the Organizer pays, in the console. Choose the size of your game there and pay.", "When the payment is done the game unlocks by itself and the invoice is e-mailed to you."];
+    INFOTXT.step8.not = ["A Host or Co-host does not pay and does not see the invoice details.", "There is no payment link to hand on: the payment is made in the console."];
+    const CON_CREDIT = "Payments are made in the console: what happens to a payment when a game is cancelled is shown there.";
+    for (const h of HELP) { if (h[0] === "Who pays?") h[1] = "The Organizer, in the console. Only one payment is needed. Guests pay nothing."; if (h[0] === "Can I get a refund?") h[1] = CON_CREDIT; h[1] = NO_COH_PAY(h[1]); }
+    ABOUT[7] = ABOUT[7].map((t) => (/stays as credit/.test(t) ? "You can cancel before the start time, or change the date instead. " + CON_CREDIT : t));
+    ABOUT[5] = ABOUT[5].map(NO_COH_PAY);
+    ABOUT[8] = ["The Organizer pays in the console, before the start time.", "A Host or a Co-host does not pay. A game for 10 people or fewer has nothing to pay.", "Paid late? The game starts 2 minutes after your payment is confirmed.", "A paid game cannot be cancelled after the start time."];
+    ABOUT_COH[3] = ["The Organizer pays for this game in the console. If it is paid, you will see Paid."];
+  }
   const aboutBox = (n) => { const L = (role() === "cohost" ? ABOUT_COH : ABOUT)[n]; return L ? `<div class="zc-about" id="about${n}"><b>About this step</b>${role() === "cohost" ? "" : iBtn("step" + n)}${L.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""; };
   const badge = (s) => `<span class="zc-num" style="background:var(--text-tint-${s[2]})">${s[0]}</span>`;
   function synHtml() {
@@ -1463,7 +1488,7 @@
     if (S.control && S.control.stopNow) return ZG.story({ ...base, state: "endedByOrganizer" });
     if (allPrizesWon()) return ZG.story({ ...base, state: "endedPrizes" });
     if (S.started && log.length >= 90 && (S.round || 1) >= ((S.cfg && S.cfg.rounds) || 1)) return ZG.story({ ...base, state: "endedAll" });
-    if (S.unpaid) return ZG.story({ ...base, state: "unpaid" });
+    if (S.unpaid) { const st = ZG.story({ ...base, state: "unpaid" }); return viaCon() ? { ...st, doNow: consolePayLine() } : st; } // through the console only the Organizer pays
     if (pz && S.control && S.control.claimHold) return { state: "paused", ...ZG.CLAIM_HOLD_STORY }; // 1.17.3: a claim being checked is nobody's pause
     if (pz) { const pm = S.cf ? (S.cf.messages || []).find((m) => m.action === "pause" && m.atBeaconRound === pz.start) : null; return ZG.story({ ...base, state: "paused", by: pm && S.cf.by && S.cf.by[pm.seq - 1] === "Host" ? "a Host" : "the Organizer" }); }
     if (!S.info) return ZG.story({ ...base, state: "waiting" });
@@ -1554,14 +1579,14 @@
     const side = `<aside class="zc-side"><div class="zc-me"><span class="zc-num zc-num-dark">${esc(ROLE_LABEL[r].charAt(0))}</span><span><span class="zc-muted">Signed in as</span><br><b>${esc(rolePill().replace(/^Signed in as /, ""))}</b></span></div><div class="zc-small zc-nomargin">Your game at a glance</div>${synHtml()}<div class="zc-small">Payment: <b>${payState().paid ? (isFree10() ? "Free up to 10 people" : "Paid") : payState().confirming ? "Confirming..." : "Pending"}</b></div></aside>`;
     return frame(`<div class="zc-body">${side}<div class="zc-main">${mainHtml()}</div></div>`, true);
   }
-  const roleAcceptView = () => frame(`<div class="zc-body"><div class="zc-main"><div class="zc-block" id="roleaccept"><h3>Before you start</h3>${small("Tick the box to take the Co-host role. You can then invite people and pay.")}${CBConsent.html("K5")}${S.roleErr ? `<p class="zc-small zc-warnt" role="alert">${esc(S.roleErr)}</p>` : ""}<div class="zc-foot"><button class="zc-btn" type="button" id="roleacceptgo" data-needs="K5" disabled aria-disabled="true">Accept the Co-host role</button></div></div></div></div>`, false);
+  const roleAcceptView = () => frame(`<div class="zc-body"><div class="zc-main"><div class="zc-block" id="roleaccept"><h3>Before you start</h3>${small(viaCon() ? "Tick the box to take the Co-host role. You can then invite people." : "Tick the box to take the Co-host role. You can then invite people and pay.")}${CBConsent.html("K5")}${S.roleErr ? `<p class="zc-small zc-warnt" role="alert">${esc(S.roleErr)}</p>` : ""}<div class="zc-foot"><button class="zc-btn" type="button" id="roleacceptgo" data-needs="K5" disabled aria-disabled="true">Accept the Co-host role</button></div></div></div></div>`, false);
   /** The Co-host knows less: when the game starts, whether it is paid, and how it ended. The words are the same ones everybody reads. */
   function cohostStory() {
     const c = S.coh || {}, base = { role: "cohost" };
     if (c.cancelled) return ZG.story({ ...base, state: "cancelled" });
     if (c.didNotStart) return ZG.story({ ...base, state: "neverStarted" });
     if (c.ended) { const why = String(c.ended.reason || ""); return ZG.story({ ...base, state: /^All prizes/.test(why) ? "endedPrizes" : /ended by the organizer/.test(why) ? "endedByOrganizer" : "endedAll", called: c.ended.numbers ?? undefined }); }
-    if (c.price != null) return ZG.story({ ...base, state: "unpaid" });
+    if (c.price != null) { const st = ZG.story({ ...base, state: "unpaid" }); return viaCon() ? { ...st, doNow: "The Organizer pays for this game in the console." } : st; }
     if (c.startMs && c.startMs > Date.now()) return ZG.story({ ...base, state: "waiting", time: ZG.dayTimeIst(c.startMs) });
     return ZG.story({ ...base, state: "running" });
   }
@@ -1749,7 +1774,7 @@
       while (S.people.length < pr.total) { const more = await call("GET", `/api/z/${eid}/participants?offset=${S.people.length}`); if (!more.participants.length) break; S.people.push(...more.participants); } // a long list arrives in pages
       S.cfg = { name: pr.name, tickets: pr.tickets, rewards: pr.rewards, breaks: pr.breaks, opening: pr.opening || [], closing: pr.closing || [], rounds: pr.rounds || 1, invites: pr.invites, callMode: S.info.callMode === "host" ? "host" : "auto", startMode: S.info.startMode === "manual" ? "manual" : "auto", keepCalling: S.info.afterPrizes === "keep", demo: pr.demo === true, verify: pr.verify, employeesOnly: pr.employeesOnly === true, ties: pr.ties }; // verify, employeesOnly and ties must come back into the form, or the next Save would send the defaults and wipe them
       try { S.sum = await call("GET", `/api/z/${eid}/summary`); } catch { S.sum = S.sum || null; }
-      if (canRun() && Number(S.sum && S.sum.credit) > 0) { try { S.creditInfo = await call("GET", "/api/org/credit"); } catch { S.creditInfo = null; } } else S.creditInfo = null;
+      if (!viaCon() && canRun() && Number(S.sum && S.sum.credit) > 0) { try { S.creditInfo = await call("GET", "/api/org/credit"); } catch { S.creditInfo = null; } } else S.creditInfo = null;
       try { S.claims = (await call("GET", `/api/z/${eid}/claims`)).claims; } catch (e) { if (isOrg()) throw e; S.claims = []; }
       try { S.reqs = (await call("GET", `/api/z/${eid}/control/request`)).requests; } catch { S.reqs = []; }
       // an engagement made by the AI has no pause key until the organizer opens it here. A Host's browser adds its own key beside it (also during the game: a Host can join in to press Next number),
@@ -2424,6 +2449,8 @@
     inited = true;
     if (secret) { try { const wh = await call("GET", "/api/whoami"); S.kind = wh.kind || ""; S.email = wh.email || ss.get("ctz-login-email") || ss.get("ctz-email") || "";  } catch { /* an old or wrong key is handled by the screens below */ } if (!isOrg()) S.shield = false; } // only the Organizer has the AI helper switch
     loadPacks(); loadAuthConfig();
+    try { const st = await fetch(BASE + "/api/payments/status").then((x) => x.json()); S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = false; } // the same switch pay.html reads; an older server says nothing and everything stays as it was
+    consoleWords();
     if (!secret) return redraw();
     const r = role();
     if (r === "host") { try { S.setup = await call("GET", "/api/host/setup"); } catch { S.setup = null; } if (S.setup && S.setup.ready === false) return redraw(); } // an older server has no Finish setup: the Host goes straight in

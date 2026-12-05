@@ -22,6 +22,12 @@ Owner orders of 5 Dec 2026: better occasion options (online meets and parties, n
 - Pack: Housie's occasion list moved out of the shared `pack/zc-flow.js` into Housie's own `zc-flow-game.js` (`occasions`, `otherLabel`, `occasionDefault`); without them the pack uses the console's list.
 - Tests: `apps/web/test/question-marks-1-17-4-r1.test.ts`, `apps/web/test/zc-flow-marks-1-17-4.test.ts`, `apps/edge/test/occasion-menu-1-17-4.test.ts` (each test fails on 6118309, passes after).
 - Paid path folded in: the 1.17.1 pay-on change (bfa4aa8, owner "switch on paid path", 4 Dec 2026; never audited or released on its own) is in this release: PAY_VIA_CONSOLE = "1", pay screen says payment is made in the console, service-worker cache v50.
+### Fix round 2 (after audit housie-1174-B, AUDIT: FAIL on b6a1db1)
+- B1: the comment in `zc-flow-game.js` is reworded; `no-internal-notes.test.ts` passes.
+- B2: with payments through the console (`PAY_VIA_CONSOLE=1`) only the Organizer pays, in the console. The organizer screens read `/api/payments/status`; then there is no "Copy payment link", no "Use my credit" and no Pay button; the Organizer sees "The Organizer pays in the console." with "Open my console"; a Host or Co-host sees "The Organizer pays for this game in the console.". Guide, help, About, step tables, role cards, pending strip, story line and the payment-due alert say the same. With `PAY_VIA_CONSOLE=0` every screen is as before.
+- I3: new flow, a day more than 30 days ahead puts the keyboard in the day box.
+- B3 (known item for the console, money logic not changed): a game paid in the console has credit amount 0 here, so a cancel gives no credit on this side; that is for the console / Moneypenny. The help no longer promises credit when the flag is on.
+- Tests: `apps/web/test/pay-via-console-zc-1-17-4.test.ts`, I3 test in `apps/web/test/zc-flow-marks-1-17-4.test.ts` (fail on b6a1db1, pass after).
 
 ## 1.17.3 - 2026-12-04
 Owner order of 4 Dec 2026 evening: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass". Branch `housie-1.17.3-claim-hold`, built on 1.17.2 (ede2ee7, whose commits are not rewritten). Live is 1.17.0. No payment flag or payment code is touched. Not pushed, not deployed.
