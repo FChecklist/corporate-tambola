@@ -2,6 +2,13 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.6 - 2026-12-05
+Audit Lows from 1.17.5 (H175-L1, H175-L2). Branch `housie-1.17.6-lows`, built on 1.17.5 (87ab860). Notes: docs/KNOWLEDGE/22-RELEASE-1.17.6.md.
+- CSP: `checkout.razorpay.com`, `api.razorpay.com`, `lumberjack.razorpay.com` removed from `pages/build.mjs` (CSP, PAYCSP) and `apps/web/public/_headers` (/pay.html, /pay). The IT Services frame stays.
+- Trust page (`trust.html`, `trust-page.ts`): the payment row names the console, Moneypenny, IT Services by Rajat Agarwal and Razorpay.
+- Edge: `payViaConsoleOn` (pay.ts) = written and not "0"; used by `ownOrderRefusal`, `/api/payments/status` `viaConsole`, and the same rule in `payViaConsoleBlock` (console-adapter.ts). Unset flag = old path (rollback), unchanged.
+- Tests: `apps/edge/test/lows-1-17-6.test.ts` (new); `no-participant-payment.test.ts` now asserts no razorpay.com in build.mjs; release test pins moved by one entry.
+
 ## 1.17.5 - 2026-12-05
 Main button goes to the console; the site no longer opens its own checkout (owner rule: every game only through console). Branch `housie-1.17.5-console-only`, built on 1.17.4 (f90f104). Notes: docs/KNOWLEDGE/21-RELEASE-1.17.5.md.
 - Home page: `#payBtn` "Create your Corporate Housie (Tambola)" is a link to the console (same address as the hero "Free up to 10 people"); the price card's "Create your game" and "Start your demo game" too. `site.js` `OWN_FLOW = false`: the own sign-up and order sheets cannot open from the page (code kept for the switched-off path).

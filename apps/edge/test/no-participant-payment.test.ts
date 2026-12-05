@@ -26,7 +26,7 @@ describe("LR-1: no code path takes money from a participant", () => {
   test("only the payment pages are allowed to load the payment provider (the page headers the build writes)", () => {
     const b = rd("pages/build.mjs");
     const paycsp = b.match(/const PAYCSP = [^\n]*/)![0];
-    expect(paycsp).toContain("https://checkout.razorpay.com");
+    expect(b).not.toMatch(/razorpay\.com/); // 1.17.6 (H175-L1): payment is made only in the console; no page of this site allows Razorpay any more
     const usingPay = [...b.matchAll(/\["(\/[a-z-]+)", PAYCSP, (?:true|false)\]/g)].map((m) => m[1]).sort();
     expect(usingPay).toEqual(["/pay", "/paylink", "/paytest"]); // no game, phone, big-screen or demo page is among them
     for (const p of ["/z", "/big", "/demo", "/preview"]) expect(b).toContain(`["${p}", ${p === "/big" ? "PLAINCSP" : "GAMECSP"},`);

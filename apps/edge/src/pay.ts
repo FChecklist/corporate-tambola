@@ -573,8 +573,10 @@ export const PAYER: Record<string, string> = { master: "organizer", host: "host"
  *  or confirm one (verify) answers 410 here, before any order, consent or payment row is made. The worker shuts the same routes earlier (console-adapter.ts
  *  payViaConsoleBlock); this second lock does not depend on the order of the worker's checks. Razorpay's webhook and the read-only status stay open. */
 export const OWN_ORDER_ROUTE = /^\/api\/(checkout|payments\/(test|paytest|verify))$|^\/api\/paylink\/[0-9a-f]{48}(\/checkout)?$/;
+/** 1.17.6 (audit H175-L1): the same fail-closed rule as placeOrder. Any written PAY_VIA_CONSOLE value other than "0" (a typo such as "true" too) means payments are in the console. Unset = the old own checkout (rollback, by design). */
+export const payViaConsoleOn = (env: { PAY_VIA_CONSOLE?: string }): boolean => env.PAY_VIA_CONSOLE !== undefined && env.PAY_VIA_CONSOLE !== "0";
 export function ownOrderRefusal(env: { PAY_VIA_CONSOLE?: string; CONSOLE_ORIGIN?: string }, method: string, path: string): Response | null {
-  if (env.PAY_VIA_CONSOLE !== "1" || method === "OPTIONS" || !OWN_ORDER_ROUTE.test(path)) return null;
+  if (!payViaConsoleOn(env) || method === "OPTIONS" || !OWN_ORDER_ROUTE.test(path)) return null;
   return json({ error: "Payments for this game are made in your console.", console: (env.CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }, 410);
 }
 /** Returns a Response for payment routes, or null when the path is not one of ours. */
@@ -584,7 +586,7 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
   const busy = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
   { const own = ownOrderRefusal(env as PayEnv & { CONSOLE_ORIGIN?: string }, req.method, p); if (own) return own; } // PAY_VIA_CONSOLE=1: no order of this site's own, on any path
 
-  if (req.method === "GET" && p === "/api/payments/status") { const co = company(env); return json({ mode: (await getMode(env)) === "TEST" ? "test" : mode, siteMode: await getMode(env), freeLaunch: freeLaunch(env), freeCap: FREE_CAP, brand: brand.name, legalEntity: co.legalName, missingCompanyDetails: companyGaps(co), international: env.RAZORPAY_INTERNATIONAL === "1", viaConsole: env.PAY_VIA_CONSOLE === "1", consoleOrigin: ((env as { CONSOLE_ORIGIN?: string }).CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }); }
+  if (req.method === "GET" && p === "/api/payments/status") { const co = company(env); return json({ mode: (await getMode(env)) === "TEST" ? "test" : mode, siteMode: await getMode(env), freeLaunch: freeLaunch(env), freeCap: FREE_CAP, brand: brand.name, legalEntity: co.legalName, missingCompanyDetails: companyGaps(co), international: env.RAZORPAY_INTERNATIONAL === "1", viaConsole: payViaConsoleOn(env), consoleOrigin: ((env as { CONSOLE_ORIGIN?: string }).CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }); }
 
   // The public pay link (paylink.ts): anyone holding the token sees the game's name, start and price, and may pay for THIS game only.
   const plm = p.match(/^\/api\/paylink\/([0-9a-f]{48})(\/checkout)?$/);
