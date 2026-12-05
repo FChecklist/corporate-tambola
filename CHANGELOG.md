@@ -2,6 +2,70 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.5 - 2026-12-05
+Main button goes to the console; the site no longer opens its own checkout (owner rule: every game only through console). Branch `housie-1.17.5-console-only`, built on 1.17.4 (f90f104). Notes: docs/KNOWLEDGE/21-RELEASE-1.17.5.md.
+- Home page: `#payBtn` "Create your Corporate Housie (Tambola)" is a link to the console (same address as the hero "Free up to 10 people"); the price card's "Create your game" and "Start your demo game" too. `site.js` `OWN_FLOW = false`: the own sign-up and order sheets cannot open from the page (code kept for the switched-off path).
+- `common.js`: the Razorpay checkout loader is removed; `TB.pay` opens a window only inside the IT Services page (hop), otherwise nothing. Service-worker cache v51.
+- Edge: with `PAY_VIA_CONSOLE=1`, `payRoute` refuses every own-order route with 410 and the console address before anything is written or called; `placeOrder` fails closed on any switch value other than "0".
+- Faults: LIVE-PAY-RECHECK G3/G4; register A-NEW-0101, S0201, S0228, S0456, S0631, A-NEW-0601/0602, S1005.
+- Tests: `apps/web/test/console-only-1-17-5.test.ts`, `apps/edge/test/own-order-refused-1-17-5.test.ts` (fail on f90f104, pass after); `pages.test.ts` and `stale-common-js.test.ts` switch `OWN_FLOW` on for their own run. Audits: to be added after they run.
+
+## 1.17.4 - 2026-12-05
+Owner orders of 5 Dec 2026: better occasion options (online meets and parties, nothing picked by default), and a mark beside every organizer/host question: dark blue "Completed" or maroon "Please recheck" with what to fix. Branch `housie-1.17.4-occasions`, built on 1.17.3 (525e9c4). Notes: docs/KNOWLEDGE/20-RELEASE-1.17.4.md.
+- Occasions: Employee online meet, Employee and their family online party, Vendor online meet, Customer online party, Office online party, New Year online party, Others (you can name it).
+- Marks on every question in steps 1-4 of the organizer page and step 1 of the new flow; the step heading says how many answers to recheck.
+- Tests updated to the new occasions; audits and live tests: to be added after they run.
+### Fix round 1 (after audit housie-1174-A, AUDIT: FAIL on 6118309)
+- F0: `idiotproof-steps-1-2.test.ts` picks an occasion (3 tests); `idiotproof-steps-3-4.test.ts` "the red refusal goes as soon as a prize is ticked" passes again through F2.
+- F1: every step 1-4 check now marks its own question: an empty day or time (also a game made "like this one": both marked, "2 to recheck"), each moment check of step 4 (link not https, not a YouTube link, one-letter message, seconds out of range: on that moment, focus on its box), openings over 120 s (on "Before the game starts"), too many things during the game (on "During the game"). A 400 refusal from the server about one answer marks that question; 409, 500 and no connection stay a message only.
+- F2: "Tick at least one prize" is marked on "Tick the prizes"; ticking or unticking a prize, or choosing a bundle, clears it; nothing is marked on "How many winners?".
+- F2b: a size above the paid pack is marked on "How many people at most?" (visible), focus on the chosen size; that question also shows "Completed".
+- F3/F4: the typed date and the day chips are one question (and the typed time and the time chips): changing either clears the cross; tapping the chosen chip again does not. A past date marks the day; a passed time today marks the time.
+- F3b/F11 (new flow): "Completed" only for what the last successful Save sent and while unchanged; never before Save, never after a refused Save; the heading says "N to recheck"; typing the name clears the cross; focus goes to the wrong control; a 400 about the start marks the day-and-time question.
+- F5: no cross follows the person into another game (reset on Back, Open, new game, clone, sign-in switch).
+- F6/F7: typing clears the cross at once (the box keeps its focus, text and cursor); after a failed Save the focus is put on the wrong control after the last redraw, so it stays (chip questions too).
+- F8: each line under a question is drawn once, with a unique id. F9: "Others" with no name is marked on the name ("Please type a name for your game."), nothing is saved, and the old "Saved. Your game has no name yet" note is gone; a game named exactly "Other" keeps its name. F12: the AI link's last occasion reads "Others (you can name it)"; key `other` and code `EVENT` unchanged.
+- F10 not changed: the quick-make screen (`?quickform=1`) keeps its one error box; no page links to it any more.
+- Dark mode (new flow): the line under a question is #F4B6BF on the dark step (10:1).
+- Pack: Housie's occasion list moved out of the shared `pack/zc-flow.js` into Housie's own `zc-flow-game.js` (`occasions`, `otherLabel`, `occasionDefault`); without them the pack uses the console's list.
+- Tests: `apps/web/test/question-marks-1-17-4-r1.test.ts`, `apps/web/test/zc-flow-marks-1-17-4.test.ts`, `apps/edge/test/occasion-menu-1-17-4.test.ts` (each test fails on 6118309, passes after).
+- Paid path folded in: the 1.17.1 pay-on change (bfa4aa8, owner "switch on paid path", 4 Dec 2026; never audited or released on its own) is in this release: PAY_VIA_CONSOLE = "1", pay screen says payment is made in the console, service-worker cache v50.
+### Fix round 2 (after audit housie-1174-B, AUDIT: FAIL on b6a1db1)
+- B1: the comment in `zc-flow-game.js` is reworded; `no-internal-notes.test.ts` passes.
+- B2: with payments through the console (`PAY_VIA_CONSOLE=1`) only the Organizer pays, in the console. The organizer screens read `/api/payments/status`; then there is no "Copy payment link", no "Use my credit" and no Pay button; the Organizer sees "The Organizer pays in the console." with "Open my console"; a Host or Co-host sees "The Organizer pays for this game in the console.". Guide, help, About, step tables, role cards, pending strip, story line and the payment-due alert say the same. With `PAY_VIA_CONSOLE=0` every screen is as before.
+- I3: new flow, a day more than 30 days ahead puts the keyboard in the day box.
+- B3 (known item for the console, money logic not changed): a game paid in the console has credit amount 0 here, so a cancel gives no credit on this side; that is for the console / Moneypenny. The help no longer promises credit when the flag is on.
+- Tests: `apps/web/test/pay-via-console-zc-1-17-4.test.ts`, I3 test in `apps/web/test/zc-flow-marks-1-17-4.test.ts` (fail on b6a1db1, pass after).
+### Fix round 3 (after audit housie-1174-C, AUDIT: FAIL on 00ba211)
+- C1: the new-flow dashboard (`pack/zc-flow.js`, the default /zc screens) reads `/api/payments/status`: with the flag on, no Pay now, no Copy payment link and no "share the link, 7 days" print; the Organizer sees the console line and "Open my console", a Host or Co-host the sentence only. Same for the rehearsal "pay first" note. MANIFEST hash and note updated.
+- C2: free game, "Need more than 10 people?": with the flag on, no "Choose N people and pay" for anyone; the Organizer gets the console button, a Host the sentence only.
+- C3/C7 (owner decision, 5 Dec 2026): with the flag on, the refund sentence is "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day." in the help, About 7, the cancel panel, the "can no longer be moved" line, "Your credit", the free-game block and the cancelled-game line. One switch (`CONSOLE_CREDIT_WORDS`) and one sentence (`CON_CREDIT`) in zc.js. Flag off: the old words. The console returns the credit (built in the console repo, not here).
+- C4: the AI map's Pay entry says only the Organizer pays, in the console, when payments are made there. C5: one "Completed" per question.
+- Tests: `zc-flow-dashboard.test.ts`, `pay-via-console-zc-1-17-4.test.ts`, `question-marks-1-17-4-r1.test.ts`, `apps/edge/test/ai-functions-pay-1-17-4.test.ts` (new cases fail on 00ba211, pass after).
+- Owner ruling 5 Dec 2026 (payment SOP and refund): any website or product -> console -> Moneypenny -> IT Services by Rajat Agarwal -> Razorpay; a refund is Moneypenny Credits valid 365 days, ending at the end of the 365th day; with PAY_VIA_CONSOLE=1 Housie keeps no credit of its own and the console gives the credit back on a cancel before the start (console branch console-cancel-credit, being built). Notes: docs/KNOWLEDGE/20-RELEASE-1.17.4.md.
+
+### Fix round 4 (console 0.4.7 cancel credit, and audit housie-1174-D, AUDIT: FAIL on 5e302d4; flag on only, flag off unchanged)
+- Item 1 / D1: a game paid through the console (payment meta.via "console", id "GAME-...") and cancelled before its start cannot be moved: `reopenGame` answers 409 `console-credit` "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits."; the summary and cancel preview say `canReschedule: false, consoleCredit: true`, so `zc.js` shows that line with no date box and no Move button.
+- Item 2 / D4: `creditFromPayment` makes no Housie credit from a console payment; the cancel preview, the cancel answer and the cancel e-mail use the owner's sentence (`MONEYPENNY_CREDIT_LINE`, now in `apps/edge/src/console-words.ts`).
+- Item 3: `pack/zc-flow.js` cancelled banner gives the owner's sentence with the flag on (MANIFEST hash updated). The console pack was not copied.
+- D2: the "Payment pending" reminder (`remindUnpaid`) with the flag on has no pay page link, no Copy payment link, no finance team, no 7 days: "The Organizer pays in the console: <console address>".
+- D3: the 10 facts (8 and 9, so the Trust page and llms.txt), the function map (Cancel a game, Use credit), the AI link manual, the paste prompt (also `ai-prompt.html`) and the AI manifest are true in both states: "If GET /api/payments/status says viaConsole: true ..." with the owner's sentence. Two front-door rules moved below the 10 facts so the first 7,000 characters still hold every fact.
+- D5: the pay page's sign-in card says "The Organizer pays for this game in the console" with the flag on, the old payment-link line with it off, nothing until the server answers.
+- D6: if `/api/payments/status` cannot be read (network error or non-2xx), `zc.js` and `pack/zc-flow.js` fail closed: no Pay, Copy payment link, Use my credit or console button, and "We could not check how this game is paid. Please try again in a moment."; an older server that answers without the switch keeps the old screens.
+- Tests (each new one fails on 5e302d4): edge `console-cancel-credit-1-17-4.test.ts`, `console-words-ai-1-17-4.test.ts`, `pay-via-console-remind-1-17-4.test.ts`; web `console-cancel-move-zc-1-17-4.test.ts`, `zc-flow-console-round4-1-17-4.test.ts`, `pay-signin-console-1-17-4.test.ts`. Flag-off tests in each pin the old behaviour.
+- Wording (BOSS decision, 5 Dec 2026, the 4 Dec naming rule: the product is "Moneypenny Credits"): the owner sentence is now "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day." and the move refusal "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits." Wording only, one commit on top of 80e7a39.
+
+### Fix round 5 (after audit housie-1174-E, AUDIT: FAIL on 80e7a39)
+- E1/E9: a cancelled game with a console payment can never be moved back, whatever PAY_VIA_CONSOLE says (the roll-back switch "0" included); only the words follow the flag. Own-checkout games move as before.
+- E2: new dashboard: no pay buttons before /api/payments/status answers; 8-second limit, then the try-again line.
+- E3: shorter console words in facts 8 and 9, the switch named once in the fact rules: with the real origin all 10 facts fit the first 7,000 characters and /start is under 8,000.
+- E4: tickets-three-flow fixture picks an occasion (9/9). Correction: its 7 failures came from 1.17.4, not from live, as round 4 wrongly said.
+- E5: old screens: neutral help/About/(i) words while the switch is unknown, 8-second limit on the status call; flag on, the step 8 (i) questions no longer mention a payment link.
+- E6: pay.js treats a non-OK or switch-less status answer as unknown and fails closed.
+- E8: "The system is still checking how this game is paid. Please try again in a moment."
+- Tests (each new or changed assertion fails on 1da911a = 80e7a39 plus the wording commit): edge `console-cancel-credit-1-17-4` (flag-off block now expects 409, plus an own-checkout game that still moves), `console-words-ai-1-17-4` (+ real-origin front door); web `zc-flow-console-round4-1-17-4` (+ slow and hung status), `console-cancel-move-zc-1-17-4` (+ 503 JSON words, hung status, flag-on (i) questions), `pay-signin-console-1-17-4` (+ 503 signed out and signed in), `tickets-three-flow` (fixture).
+### Fix round 6 (after audit housie-1174-F, AUDIT: FAIL on 04c260f)
+- fix round 6: PAY_TRY wording third person (audit F F1): "The system is still checking how this game is paid. Please try again in a moment." in zc.js, pack/zc-flow.js and pay.js; TRY text in the 3 web tests updated to match.
 ## 1.17.3 - 2026-12-04
 Owner order of 4 Dec 2026 evening: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass". Branch `housie-1.17.3-claim-hold`, built on 1.17.2 (ede2ee7, whose commits are not rewritten). Live is 1.17.0. No payment flag or payment code is touched. Not pushed, not deployed.
 ### Release record (added 5 Dec 2026, docs only)
