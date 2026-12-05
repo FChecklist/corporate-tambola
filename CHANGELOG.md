@@ -4,6 +4,13 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 ## 1.17.3 - 2026-12-04
 Owner order of 4 Dec 2026 evening: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass". Branch `housie-1.17.3-claim-hold`, built on 1.17.2 (ede2ee7, whose commits are not rewritten). Live is 1.17.0. No payment flag or payment code is touched. Not pushed, not deployed.
+### Release record (added 5 Dec 2026, docs only)
+- Audits: OnePlus chold-A PASS and chold-B PASS, both on head 3a9d3d0 (reports kept in ops-register audit-reports/2026-12-05/).
+- Merged: PR #50, merge e34503f.
+- Deployed 5 Dec 2026 about 05:00 IST: Cloudflare Pages deploy a672773b; rollback deploy 7caefbb5 (1.17.2). Live /version.json says 1.17.3.
+- Live tests on 1.17.3 (10 players, 3 sending false claims): auto start + auto calls PASS (0 winner rows from false claims, 0 server errors); manual start + auto calls PASS (same); manual start + Host calls under test.
+- Open findings: F10 publish box wording for a manual-start game; F11 copied game code; F12 "Payment pending" flash after publishing a free game; F13 Host "Next number" button sticks until reload.
+
 ### Result: the claim pause is switched on
 - `CLAIM_HOLD = "1"` is in `[vars]` of `pages/wrangler.toml` (owner order quoted above, in a comment there and in the pin in `release-1-11-2.test.ts`). The pause was ordered on 1 Nov 2026 and built in 1.4.4 behind that setting; it has never run live. It ends by itself (60 s), never stops a game for good, is not used when a Host calls the numbers or above 2,000 people, works with auto and manual start, and leaves the Organizer's own Pause and Resume as they were.
 - The first 1.17.3 commit (4305b7b) held it back because the big screen, the number board, the game log page, the organizer console and the server's game log worked out the call times without the holds, so after one hold they showed other numbers than the phones. That is fixed in this commit.
