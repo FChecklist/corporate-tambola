@@ -46,7 +46,7 @@ describe("TA23: the For IT section", () => {
   test("every address our security policy allows is listed (so the list cannot drift from pages/build.mjs)", () => {
     const build = read("pages", "build.mjs");
     const urls = new Set([...build.matchAll(/https:\/\/[A-Za-z0-9.\-]+/g)].map((m) => new URL(m[0]).host).filter((h) => !/^(developers|www\.w3)\./.test(h)));
-    expect(urls.size).toBeGreaterThanOrEqual(10);
+    expect(urls.size).toBeGreaterThanOrEqual(9); // 1.17.6: the two razorpay.com hosts left the policy (payment only in the console)
     const t = plain(page());
     for (const host of urls) expect([host, t.includes(host)]).toEqual([host, true]);
     expect(t).toContain("housie.corporatetambola.com"); // the one address every guest needs

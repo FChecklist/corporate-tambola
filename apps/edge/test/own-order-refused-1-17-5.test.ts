@@ -64,7 +64,7 @@ describe("the direct Razorpay fallback fails closed", () => {
   test("a mistyped switch value (not \"0\") opens no order, neither centrally nor straight with Razorpay", async () => {
     const { env, raw } = boot("yes");
     const r = await call(env, "POST", "/api/payments/paytest", order);
-    expect(r!.status).toBe(502);
+    expect(r!.status).toBe(410); // 1.17.6 (H175 A-L1): a mistyped value is now refused by ownOrderRefusal itself, before placeOrder
     expect(outbound).toEqual([]);
     expect(raw.query("SELECT COUNT(*) AS n FROM payment").get()).toEqual({ n: 0 });
   });
