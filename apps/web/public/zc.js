@@ -63,7 +63,7 @@
   // 1.17.4: when payments go through the console (PAY_VIA_CONSOLE=1, read from /api/payments/status), only the Organizer pays, in the console
   // 1.17.4 round 4 (audit D6): S.viaConsole is null when /api/payments/status could not be read: fail closed, no pay buttons at all (as with the console) and a "please try again" line
   const payUnknown = () => S.viaConsole === null;
-  const PAY_TRY = "We could not check how this game is paid. Please try again in a moment.";
+  const PAY_TRY = "We are still checking how this game is paid. Please try again in a moment.";
   const viaCon = () => S.viaConsole === true || payUnknown();
   const consoleUrl = () => (S.consoleOrigin || "https://console.corporatetambola.com").replace(/\/+$/, "") + "/";
   const consoleBtn = (cls) => payUnknown() ? "" : `<a class="${cls}" id="payconsole" href="${esc(consoleUrl())}" rel="noopener">Open my console</a>`;
@@ -1388,6 +1388,18 @@
   };
   const ABOUT_COH = { 1: ["You can see the game and what you may do."], 2: ["Add your people. Each gets their own WhatsApp link. You can bring up to your limit."], 3: ["One payment is enough. If someone has paid, you will see Paid.", "\"Copy payment link\" makes a link anyone can open to pay for this game."] };
   /** PAY_VIA_CONSOLE=1: only the Organizer pays, in the console. The guide, help and step texts say so; with the switch off nothing here runs and every text stays as it was. */
+  /** audit E5: while the payment switch is unknown (payUnknown), the help, About and step 8 (i) texts drop the sentences about the payment link and Housie's own credit: neither may be true */
+  function unknownWords() {
+    if (!payUnknown() || S.uwDone) return; S.uwDone = true;
+    const RX = /payment link|stays as credit|Use my credit|credit for your next game|Anyone can pay/i;
+    const keep = (t) => String(t).split(/(?<=\.)\s+/).filter((s) => !RX.test(s)).join(" ");
+    const list = (a) => { const out = a.map(keep).filter(Boolean); return out.length ? out : [PAY_TRY]; };
+    INFOTXT.step8.does = list(INFOTXT.step8.does); INFOTXT.step8.not = list(INFOTXT.step8.not);
+    for (const h of HELP) { if (RX.test(h[1])) h[1] = keep(h[1]) || PAY_TRY; }
+    for (const k of Object.keys(ABOUT)) ABOUT[k] = list(ABOUT[k]);
+    for (const k of Object.keys(ABOUT_COH)) ABOUT_COH[k] = list(ABOUT_COH[k]);
+    for (const k of Object.keys(INFOQA)) INFOQA[k] = INFOQA[k].map(([q, x]) => [q, RX.test(x) ? keep(x) || PAY_TRY : x]).filter(([q]) => !/someone else pays/i.test(q));
+  }
   function consoleWords() {
     if (S.viaConsole !== true || S.cwDone) return; S.cwDone = true; // only when the server said so (not when payUnknown)
     const NO_COH_PAY = (t) => t.replace(" A Co-host invites people and can pay.", " A Co-host invites people.").replace("A Co-host invites people and can pay.", "A Co-host invites people.");
@@ -1397,6 +1409,7 @@
     ROLE_NOTE.cohost = "You can invite people. Nothing else.";
     INFOTXT.step5.does = INFOTXT.step5.does.map((t) => (/can also pay/.test(t) ? "Only the Organizer pays for the game, in the console. A Host or Co-host does not pay." : t));
     INFOTXT.step8.does = ["Only the Organizer pays, in the console. Choose the size of your game there and pay.", "When the payment is done the game unlocks by itself and the invoice is e-mailed to you."];
+    INFOQA.step8 = [["What if the payment fails?", "Nothing is taken and the game stays unpaid. Try again in the console."], ["Who pays?", "Only the Organizer, in the console. There is no payment link to hand on."]]; // the (i) questions too (found in round 5: they still said "send the payment link")
     INFOTXT.step8.not = [creditWords("info8", INFOTXT.step8.not[0]), "A Host or Co-host does not pay and does not see the invoice details.", "There is no payment link to hand on: the payment is made in the console."].filter(Boolean);
     for (const h of HELP) { if (h[0] === "Who pays?") h[1] = "The Organizer, in the console. Only one payment is needed. Guests pay nothing."; if (h[0] === "Can I get a refund?") h[1] = creditWords("help", h[1]); h[1] = NO_COH_PAY(h[1]); }
     ABOUT[7] = ABOUT[7].map((t) => (/stays as credit/.test(t) ? creditWords("about7", t, "You can cancel before the start time, or change the date instead. " + CON_CREDIT, "You can cancel before the start time, or change the date instead.") : t));
@@ -2462,8 +2475,8 @@
     inited = true;
     if (secret) { try { const wh = await call("GET", "/api/whoami"); S.kind = wh.kind || ""; S.email = wh.email || ss.get("ctz-login-email") || ss.get("ctz-email") || "";  } catch { /* an old or wrong key is handled by the screens below */ } if (!isOrg()) S.shield = false; } // only the Organizer has the AI helper switch
     loadPacks(); loadAuthConfig();
-    try { const st = await fetch(BASE + "/api/payments/status").then((x) => { if (!x.ok) throw new Error("status " + x.status); return x.json(); }); S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = null; } // the same switch pay.html reads; an older server says nothing and everything stays as it was; no answer at all: fail closed (payUnknown)
-    consoleWords();
+    try { const st = await Promise.race([fetch(BASE + "/api/payments/status").then((x) => { if (!x.ok) throw new Error("status " + x.status); return x.json(); }), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); /* audit E5: a hung call counts as no answer after 8 seconds */ S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = null; } // the same switch pay.html reads; an older server says nothing and everything stays as it was; no answer at all: fail closed (payUnknown)
+    consoleWords(); unknownWords();
     if (!secret) return redraw();
     const r = role();
     if (r === "host") { try { S.setup = await call("GET", "/api/host/setup"); } catch { S.setup = null; } if (S.setup && S.setup.ready === false) return redraw(); } // an older server has no Finish setup: the Host goes straight in

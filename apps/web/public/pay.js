@@ -33,6 +33,9 @@
   const waitCard = () => `${back()}${head("Your payment is being checked")}<section class="pk-card" id="paywait" role="status"><p class="pk-sub">${S.busy ? "Please keep this page open. This can take a few minutes." : "A payment for this game is still being confirmed. If money left your account, the game starts as soon as the bank confirms. Please do not pay again."}</p>${PK.errBox()}<button class="pk-btn${S.busy ? " is-busy" : ""}" id="chkpay" type="button"${S.busy ? " disabled" : ""}>${S.busy ? "Checking…" : "Check my payment"}</button>${S.wait === "hold" && !S.busy ? '<p class="pk-note"><button type="button" class="pk-link" id="payagain">No money was taken. Let me pay again.</button></p>' : ""}</section>${PK.live()}`;
   const open = (label) => `<a class="pk-btn" href="/zc.html?e=${encodeURIComponent(label)}">Open my game</a>`;
 
+  /** audit E6: the payment switch, read safely: a non-OK answer, an answer without a viaConsole true/false, or no answer within 8 seconds counts as unknown (null), and the page then fails closed like zc.js */
+  const readStatus = () => Promise.race([fetch("/api/payments/status").then(async (r) => { if (!r.ok) throw new Error("status " + r.status); const st = await r.json(); if (!st || typeof st.viaConsole !== "boolean") throw new Error("status: no switch"); return st; }), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]);
+  const PAY_TRY = "We are still checking how this game is paid. Please try again in a moment.";
   function view() {
     if (!secret) return `${head("Please sign in first")}<section class="pk-card"><p class="pk-sub">Open your console from the home page, or sign in with your e-mail: a 6-digit code is sent to you.</p>${S.viaConsole === true ? `<p class="pk-sub" id="signconsole">Paying for someone else, for example from a finance team? The Organizer pays for this game in the console, so there is no payment link to pass on.</p>` : S.viaConsole === false ? `<p class="pk-sub" id="signlink">Paying for someone else, for example from a finance team? Ask the organizer for the payment link. It needs no sign-in.</p>` : ""}<a class="pk-btn" href="/#login" id="goLogin">Sign in with email</a></section>`;
     if (S.done) {
@@ -49,6 +52,7 @@
     }
     if (!S.info) return `${back()}${S.err ? head("This game could not be opened", esc(S.err)) : PK.layout({ title: "Publish your game", lead: "Loading the game details…", wait: 1, step: 1, aside: PK.summarySkeleton(), col: '<section class="pk-card" aria-busy="true"><div class="pk-skel l1"></div><div class="pk-skel l2"></div><div class="pk-skel l3"></div></section>' })}`;
     if (S.wait) return waitCard();
+    if (S.viaConsole === null) return `${back()}${head("Payment", PAY_TRY)}<section class="pk-card pk-single" id="paycheck"><a class="pk-btn" href="">Try again</a></section>`; // unknown switch: no pay screen at all (audit E6)
     if (S.viaConsole && (S.info.draft || S.info.unpaid || isDemo())) return `${back()}${head("Payment for this game is made in your console", "Choose the number of people and pay in your console. The game is saved and nothing is lost. When the payment is confirmed, the game is ready here.")}<section class="pk-card pk-single" id="viaconsole"><a class="pk-btn" href="${esc(S.consoleOrigin || "https://console.corporatetambola.com")}/" rel="noopener">Open my console</a></section>`;
     const pack = packNow();
     if (!S.info.draft && !S.info.unpaid && !isDemo()) return `${back()}${head("This game is already paid and published")}<section class="pk-card pk-single"><a class="pk-btn" href="/zc.html?e=${encodeURIComponent(eid)}">Open my game</a></section>`;
@@ -139,14 +143,14 @@
   (async () => {
     if (!secret) { // 1.17.4 round 4 (audit D5): the sign-in card names the right payer: the payment link (flag off) or the Organizer in the console (flag on); nothing until the server has answered
       draw();
-      try { const st = await fetch("/api/payments/status").then((r) => r.json()); S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { /* unknown: the card shows neither line */ }
+      try { const st = await readStatus(); S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = null; /* unknown: the card shows neither line */ }
       return draw();
     }
     draw();
     if (!eid) { S.err = "No game was chosen."; return draw(); }
     try {
       await PK.where(S);
-      const st = await fetch("/api/payments/status").then((r) => r.json()); S.mode = st.mode; S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || "");
+      try { const st = await readStatus(); S.mode = st.mode; S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = null; } // unknown: fail closed (view shows the try-again card)
       const h = await call("GET", `/api/z/${eid}/cohost`); S.wait = (h.payment && (h.payment.status || h.payment)) === "confirming" ? "load" : ""; // only the Organizer, a Host or a Co-host of THIS game's account passes; anyone else gets a 403 and a calm message
       try { S.info = await call("GET", `/api/z/${eid}/info`); }
       catch (e0) { // a Co-host may pay but cannot read the game: use the small game header they are allowed

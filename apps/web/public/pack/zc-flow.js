@@ -755,15 +755,15 @@
   };
 
   /* ---- Game dashboard, Game ID bar, Host / Co-host pages ---- */
-  const dash = { waiting: [], claims: [], note: "", loaded: false, facts: {}, notNow: [], inGame: [], called: [], prizes: [], seen: {}, pres: null, glog: null, reh: null, lockUntil: 0 };
+  const dash = { viaConsole: null, waiting: [], claims: [], note: "", loaded: false, facts: {}, notNow: [], inGame: [], called: [], prizes: [], seen: {}, pres: null, glog: null, reh: null, lockUntil: 0 };
   api.dash = dash;
   const originOf = () => (BASE || location.origin);
   const statusNow = () => statusOf(state.raw, dash.facts, Date.now());
   /* Payments through the console (PAY_VIA_CONSOLE=1, read from /api/payments/status like pay.js and zc.js): only the Organizer pays, in the console.
      Then there is no Pay now, no Copy payment link and no payment-link print; the Organizer gets the console line and button, a Host or Co-host the line only. With the switch off nothing changes. */
   const PAY_CONSOLE_ORG = "The Organizer pays in the console.", PAY_CONSOLE_OTHER = "The Organizer pays for this game in the console.";
-  /* 1.17.4 round 4 (audit D6): dash.viaConsole is null when /api/payments/status could not be read: fail closed, no pay buttons (as with the console), a "please try again" line, and the next refresh asks again */
-  const PAY_TRY = "We could not check how this game is paid. Please try again in a moment.";
+  /* 1.17.4 round 4 (audit D6): dash.viaConsole is null until /api/payments/status has answered (audit E2: it starts unknown, and a call that takes longer than 8 seconds counts as no answer), and when it could not be read: fail closed, no pay buttons (as with the console), a "please try again" line, and the next refresh asks again */
+  const PAY_TRY = "We are still checking how this game is paid. Please try again in a moment.";
   const payUnknown = () => dash.viaConsole === null;
   const viaCon = () => dash.viaConsole === true || payUnknown();
   const payIsOrg = () => dash.kind !== "host" && dash.kind !== "cohost";
@@ -775,7 +775,7 @@
   }
   async function loadPayMode() {
     if (dash.payMode) return; dash.payMode = true;
-    try { const r = await fetch(BASE + "/api/payments/status"); if (!r.ok) throw new Error("status " + r.status); const s = await r.json(); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = null; dash.payMode = false; }
+    try { const r = await Promise.race([fetch(BASE + "/api/payments/status"), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); if (!r.ok) throw new Error("status " + r.status); const s = await r.json(); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = null; dash.payMode = false; }
     if (dash.viaConsole === true) { try { dash.kind = String((await call("GET", "/api/whoami")).kind || ""); } catch { dash.kind = ""; } }
   }
   async function refreshDash() {

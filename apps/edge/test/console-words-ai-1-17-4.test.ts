@@ -6,9 +6,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FACTS } from "../src/ai-facts";
+import { FACTS, FACT_RULES } from "../src/ai-facts";
 import { FUNCTIONS } from "../src/ai-functions";
-import { aiPaste, manualText } from "../src/ai-link";
+import { aiPaste, frontDoorText, manualText } from "../src/ai-link";
 import { AI_MANIFEST } from "../src/worker";
 
 const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
@@ -19,15 +19,16 @@ const KEY = "cta_" + "a".repeat(48);
 describe("D3: the AI texts are true with payments in the console", () => {
   test("fact 8 (what the AI can do): with the console there is no pay link, the Organizer pays in the console", () => {
     const f8 = FACTS.find((f) => f.n === 8)!.say;
-    expect(f8).toContain(`${WHEN}, there is no pay link: the Organizer pays in the console.`);
+    expect(f8).toContain("With console payments there is no pay link."); // the switch is named once, in the rules (audit E3: room in the first screen)
+    expect(FACT_RULES.join(" ")).toContain("Console payments: GET /api/payments/status says viaConsole: true (facts 8 and 9).");
   });
   test("fact 9 (money): with the console, no pay link, no Use my credit, and the owner's sentence", () => {
     const f9 = FACTS.find((f) => f.n === 9)!.say;
-    expect(f9).toContain(WHEN); expect(f9).toContain("the Organizer pays in the console (no pay link, no Use my credit), and instead: " + SENTENCE); expect(f9).toContain(SENTENCE);
+    expect(f9).toContain("With console payments the Organizer pays there, and: " + SENTENCE);
   });
   test("the Trust page and llms.txt sources carry the same (trust.html is made from the facts)", () => {
     const trust = readFileSync(join(root, "apps/web/public/trust.html"), "utf8");
-    expect(trust).toContain(SENTENCE); expect(trust).toContain("viaConsole: true");
+    expect(trust).toContain(SENTENCE); expect(trust).toContain("With console payments there is no pay link.");
   });
   test("the function map: Cancel a game and Use credit both carry the console case", () => {
     for (const id of ["cancel", "credit"]) {
@@ -39,7 +40,7 @@ describe("D3: the AI texts are true with payments in the console", () => {
   });
   test("the AI link manual and the paste prompt: the pay link comes with its console exception", () => {
     const m = manualText("https://h.test", KEY, "ai", Date.UTC(2026, 9, 1));
-    expect(m).toContain(SENTENCE); expect(m).toContain(`${WHEN}, there is no pay link: the Organizer pays in the console.`);
+    expect(m).toContain(SENTENCE); expect(m).toContain("With console payments there is no pay link."); expect(m).toContain("viaConsole: true");
     const pp: unknown = aiPaste("https://h.test", KEY), paste = Array.isArray(pp) ? pp.join("\n") : String(pp);
     expect(paste).toContain("Give me the pay link too (when payments are made in the console there is none: I pay in the console).");
     expect(readFileSync(join(root, "apps/web/public/ai-prompt.html"), "utf8")).toContain("(when payments are made in the console there is none: I pay in the console)");
@@ -47,5 +48,14 @@ describe("D3: the AI texts are true with payments in the console", () => {
   test("the AI manifest: the payment answers and 'you cannot pay' carry the console case", () => {
     expect(AI_MANIFEST.payment_faq.join(" ")).toContain(SENTENCE);
     expect(AI_MANIFEST.you_cannot.join(" ")).toContain(`${WHEN}, there is no pay link`);
+  });
+});
+
+describe("E3: the AI front door with the real origin", () => {
+  test("https://housie.corporatetambola.com: the first 7,000 characters hold all 10 facts word for word, and /start stays under 8,000", () => {
+    const t = frontDoorText("https://housie.corporatetambola.com", "cta_" + "9".repeat(48), "ai");
+    const first = t.slice(0, 7000);
+    for (const f of FACTS) expect(first.includes(f.say)).toBe(true);
+    expect(t.length < 8000).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 // 1.17.4 round 4 (owner ruling 5 Dec 2026; console 0.4.7, branch console-cancel-credit): with PAY_VIA_CONSOLE=1, a game paid through the console that is cancelled before its start
 // gets its money back from the console as Moneypenny Credits. Housie then keeps no credit of its own, says the owner's sentence in the cancel preview and mail, and refuses to move
-// (reopen) that cancelled game, because its money has already gone back to Moneypenny. With the flag off the old behaviour stays.
+// (reopen) that cancelled game, because its money has already gone back to Moneypenny. With the flag off (the roll-back switch) the move stays refused (audit E1); only the words change back, and a game paid through Housie's own checkout moves as before.
 // FALSIFIED BY: a Housie credit row made from a console payment; the old "stays as credit ... move this game" mail for a console-paid game; a reopen that succeeds for it; a summary that offers the Move box.
 import { afterEach, describe, expect, test } from "bun:test";
 import { type Env } from "../src/worker";
@@ -73,13 +73,32 @@ describe("flag on: a console-paid game cancelled before its start", () => {
   });
 });
 
-describe("flag off afterwards: the old behaviour (no console check)", () => {
-  test("the same cancelled game with PAY_VIA_CONSOLE off can be moved as before, and the preview has no console fields", async () => {
+describe("flag off afterwards (the roll-back switch): the move stays refused, only the words change back (audit E1)", () => {
+  test("the same console-paid cancelled game with PAY_VIA_CONSOLE off still cannot be moved: 409, nothing changes; the preview says why but gives no Moneypenny sentence", async () => {
     const { key } = await consolePaidThenCancelled("ccred004");
     delete (env as any).PAY_VIA_CONSOLE;
     const pre = await j(await call("GET", "/api/z/ccred004/cancel-preview", undefined, { "x-organizer": key }));
-    expect(pre.consoleCredit).toBeUndefined(); expect(pre.canReschedule).toBe(true);
+    expect(pre).toMatchObject({ cancelled: true, canReschedule: false, consoleCredit: true, rescheduleReason: NO_MOVE });
+    expect(pre.creditLine).toBeUndefined();
     const r = await call("POST", "/api/z/ccred004/reopen", { startRound: roundOf(T) + 5000 }, { "x-organizer": key });
-    expect(r.status).toBe(200);
+    expect(r.status).toBe(409);
+    expect(await j(r)).toMatchObject({ error: NO_MOVE, code: "console-credit" });
+    expect(rows("SELECT cancelled_ms FROM engagement WHERE id='ccred004'")[0].cancelled_ms).toBe(T);
+    (env as any).PAY_VIA_CONSOLE = "0"; // the documented roll-back value, not just unset
+    expect((await call("POST", "/api/z/ccred004/reopen", { startRound: roundOf(T) + 5000 }, { "x-organizer": key })).status).toBe(409);
+  });
+  test("flag 0, a game paid through Housie's own checkout (pay_...) and cancelled still moves as before (200)", async () => {
+    await boot(); (env as any).PAY_VIA_CONSOLE = "0";
+    const email = "own@acme.com";
+    const s = await j(await call("POST", "/api/start", { email }, { "cf-connecting-ip": "10.3.0." + ++n }));
+    const key = s.token as string, id = "ccred005";
+    expect((await call("POST", "/api/z", { id, startRound: roundOf(T) + 1200, callSeconds: 12, cap: 50 }, { "x-organizer": key })).status).toBe(200);
+    await call("POST", `/api/z/${id}/publish`, { email: "boss@acme.com", phone: "98765 43210" }, { "x-organizer": key });
+    raw.prepare("UPDATE engagement SET pack=100 WHERE id=?").run(id);
+    raw.prepare("INSERT INTO payment(id,org,email,pack,currency,amount,tax,status,created_ms,paid_ms,meta,eid) VALUES('pay_own1',(SELECT org FROM engagement WHERE id=?),?,100,'INR',1,0,'paid',?,?,'{}',?)").run(id, email, T, T, id);
+    expect((await call("POST", `/api/z/${id}/cancel`, { confirmations: 3 }, { "x-organizer": key })).status).toBe(200);
+    const pre = await j(await call("GET", `/api/z/${id}/cancel-preview`, undefined, { "x-organizer": key }));
+    expect(pre.consoleCredit).toBeUndefined(); expect(pre.canReschedule).toBe(true);
+    expect((await call("POST", `/api/z/${id}/reopen`, { startRound: roundOf(T) + 5000 }, { "x-organizer": key })).status).toBe(200);
   });
 });

@@ -47,6 +47,15 @@ Owner orders of 5 Dec 2026: better occasion options (online meets and parties, n
 - Tests (each new one fails on 5e302d4): edge `console-cancel-credit-1-17-4.test.ts`, `console-words-ai-1-17-4.test.ts`, `pay-via-console-remind-1-17-4.test.ts`; web `console-cancel-move-zc-1-17-4.test.ts`, `zc-flow-console-round4-1-17-4.test.ts`, `pay-signin-console-1-17-4.test.ts`. Flag-off tests in each pin the old behaviour.
 - Wording (BOSS decision, 5 Dec 2026, the 4 Dec naming rule: the product is "Moneypenny Credits"): the owner sentence is now "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day." and the move refusal "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits." Wording only, one commit on top of 80e7a39.
 
+### Fix round 5 (after audit housie-1174-E, AUDIT: FAIL on 80e7a39)
+- E1/E9: a cancelled game with a console payment can never be moved back, whatever PAY_VIA_CONSOLE says (the roll-back switch "0" included); only the words follow the flag. Own-checkout games move as before.
+- E2: new dashboard: no pay buttons before /api/payments/status answers; 8-second limit, then the try-again line.
+- E3: shorter console words in facts 8 and 9, the switch named once in the fact rules: with the real origin all 10 facts fit the first 7,000 characters and /start is under 8,000.
+- E4: tickets-three-flow fixture picks an occasion (9/9). Correction: its 7 failures came from 1.17.4, not from live, as round 4 wrongly said.
+- E5: old screens: neutral help/About/(i) words while the switch is unknown, 8-second limit on the status call; flag on, the step 8 (i) questions no longer mention a payment link.
+- E6: pay.js treats a non-OK or switch-less status answer as unknown and fails closed.
+- E8: "We are still checking how this game is paid. Please try again in a moment."
+- Tests (each new or changed assertion fails on 1da911a = 80e7a39 plus the wording commit): edge `console-cancel-credit-1-17-4` (flag-off block now expects 409, plus an own-checkout game that still moves), `console-words-ai-1-17-4` (+ real-origin front door); web `zc-flow-console-round4-1-17-4` (+ slow and hung status), `console-cancel-move-zc-1-17-4` (+ 503 JSON words, hung status, flag-on (i) questions), `pay-signin-console-1-17-4` (+ 503 signed out and signed in), `tickets-three-flow` (fixture).
 ## 1.17.3 - 2026-12-04
 Owner order of 4 Dec 2026 evening: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass". Branch `housie-1.17.3-claim-hold`, built on 1.17.2 (ede2ee7, whose commits are not rewritten). Live is 1.17.0. No payment flag or payment code is touched. Not pushed, not deployed.
 ### Release record (added 5 Dec 2026, docs only)

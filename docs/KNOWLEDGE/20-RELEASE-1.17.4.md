@@ -33,8 +33,16 @@
   - `remindUnpaid`: the flag-on reminder points the Organizer to the console, with no pay link, finance team or 7 days (D2).
   - AI texts: one leaf module `apps/edge/src/console-words.ts` (`MONEYPENNY_CREDIT_LINE`, `CONSOLE_NO_PAYLINK`, `CONSOLE_PAY_NOTE`) feeds facts 8/9 (Trust page, llms.txt: run `bun tools/make-trust.ts`), the function map, the AI link manual and the AI manifest; the static texts name the switch (`viaConsole: true`) so they are true in both states (D3).
   - pay.js sign-in card (D5); `zc.js`/`zc-flow.js` fail closed when the status cannot be read: `viaConsole` null means no pay buttons and a please-try-again line (D6); new-flow cancelled banner (item 3).
-  - Tests: see CHANGELOG "Fix round 4". Known, not from this round: `tickets-three-flow.test.ts` 7 fail and `zc-flow-step1` "other zones" fail on 5e302d4 too.
+  - Tests: see CHANGELOG "Fix round 4". `zc-flow-step1` "other zones" also fails on live (525e9c4). Corrected in round 5 (audit E4): the 7 `tickets-three-flow.test.ts` failures were NOT inherited from live; they came from this release (its step-1 fixture picked no occasion, and since 1.17.4 nothing is picked by default). Fixed in round 5: 9/9 pass.
   - Wording (BOSS decision, 5 Dec 2026, the 4 Dec naming rule: the product is "Moneypenny Credits"): the owner sentence is now "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day." and the move refusal "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits." Wording only, one commit on top of 80e7a39.
+- Fix round 5 (audit housie-1174-E, FAIL on 80e7a39; on top of the wording commit 1da911a "Moneypenny Credits"):
+  - E1/E9: the move (reopen) of a cancelled game with a console payment (GAME- id or meta.via "console"; Housie's own are pay_...) is refused WHATEVER PAY_VIA_CONSOLE says (`hasConsolePayment` in cancel.ts); only the words (the Moneypenny sentence) follow the flag. A flag-0 game paid through Housie's own checkout still moves.
+  - E2: `pack/zc-flow.js` starts with the switch unknown (`dash.viaConsole = null`), so no Pay now, Copy payment link or share print is drawn before /api/payments/status answers; the call has an 8-second limit (then the try-again line, and the next refresh asks again). MANIFEST updated.
+  - E3: facts 8 and 9 carry short console words ("With console payments ..."); the switch (GET /api/payments/status says viaConsole: true) is said once, in FACT_RULES. With the real origin https://housie.corporatetambola.com the first 7,000 characters hold all 10 facts (fact 10 ends at 6,906) and /start is 7,955 characters.
+  - E4: tickets-three-flow fixture picks an occasion (9/9); the round-4 note is corrected above.
+  - E5: old screens (zc.js): while the switch is unknown, help, About, step 8 (i) and its questions drop the payment-link and own-credit sentences; the status call has an 8-second limit, so a hung call no longer leaves "Loading..." for ever. With the flag on, the step 8 (i) questions no longer say "send the payment link".
+  - E6: pay.js reads the switch safely (non-OK, no viaConsole true/false, or no answer in 8 s = unknown): signed out shows neither line; signed in shows a try-again card and no pay screen.
+  - E8: the line is now "We are still checking how this game is paid. Please try again in a moment."
 - Rollback: deploy 1.17.3 again (deploy a672773b).
 
 ## Owner ruling 5 Dec 2026: payment SOP and refund

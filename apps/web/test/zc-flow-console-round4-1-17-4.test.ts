@@ -10,7 +10,7 @@ import { Window } from "happy-dom";
 const src = ["zc-flow-game.js", "pack/zc-flow.js"].map((f) => readFileSync(join(import.meta.dir, "../public", f), "utf8")).join("\n");
 const START = Date.UTC(2099, 10, 1, 12, 30);
 const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
-const TRY = "We could not check how this game is paid. Please try again in a moment.";
+const TRY = "We are still checking how this game is paid. Please try again in a moment.";
 let info: any = { unpaid: true, startMs: START };
 /** what /api/payments/status does: an answer, "fail" (the network throws) or "500" (a server error page) */
 let payStatus: any = null;
@@ -19,9 +19,12 @@ function page() {
   win.document.body.innerHTML = '<main id="app"></main>';
   win.ZG = { roundAt: (ms: number) => Math.floor(ms / 3000) };
   win.sessionStorage.setItem("ctz-org", "ctk_" + "0".repeat(48));
+  win.ZC_STATUS_MS = 700; // the 8-second time limit, made short for the test
   const fakeFetch = async (url: string) => {
     if (url.endsWith("/api/payments/status")) {
       if (payStatus === "fail") throw new TypeError("Failed to fetch");
+      if (payStatus === "hang") return new Promise(() => {}); // never answers
+      if (payStatus === "slow") { await new Promise((r) => setTimeout(r, 400)); return { ok: true, json: async () => ({ viaConsole: true, consoleOrigin: "https://console.test" }) }; }
       if (payStatus === "500") return { ok: false, status: 500, json: async () => { throw new SyntaxError("not JSON"); } };
     }
     const j = url.endsWith("/api/payments/status") ? (payStatus || { ok: true }) : url.endsWith("/api/whoami") ? { kind: "organizer" } : url.endsWith("/info") ? info : url.endsWith("/waiting") ? { waiting: [] } : url.endsWith("/claims") ? { claims: [] } : { ok: true };
@@ -66,5 +69,27 @@ test("D6, an older server that answers without the switch: as before (Pay now an
     const d = page().document; await wait();
     expect(!!d.getElementById("zf-paynow")).toBe(true); expect(!!d.getElementById("zf-copypay")).toBe(true);
     expect(!!d.getElementById("zf-payconsole")).toBe(false);
+  } finally { payStatus = null; }
+});
+
+// audit E2: the dashboard must never draw Pay now, Copy payment link or the "share the link, 7 days" print before the status has answered
+const anyPay = (d: any) => !!d.getElementById("zf-paynow") || !!d.getElementById("zf-copypay") || !!d.getElementById("zf-payprint") || !!d.querySelector('a[href*="pay.html"]');
+test("E2: a slow status (0.4 s, flag on): no pay button at any moment; then the console line", async () => {
+  info = { unpaid: true, startMs: START }; payStatus = "slow";
+  try {
+    const d = page().document; const seen: boolean[] = [anyPay(d)];
+    for (const ms of [20, 60, 150, 300]) { await wait(ms === 20 ? 20 : ms - 20); seen.push(anyPay(d)); }
+    await wait(400); seen.push(anyPay(d));
+    expect(seen.every((x) => x === false)).toBe(true);
+    expect(String(d.getElementById("zf-payconsole")?.textContent || "").startsWith("The Organizer pays in the console.")).toBe(true); expect(!!d.getElementById("zf-payconsole-go")).toBe(true);
+  } finally { payStatus = null; }
+});
+test("E2: a status call that never answers: no pay button at any moment, and after the time limit the please-try-again line", async () => {
+  info = { unpaid: true, startMs: START }; payStatus = "hang";
+  try {
+    const d = page().document; const seen: boolean[] = [anyPay(d)];
+    for (let i = 0; i < 10; i++) { await wait(100); seen.push(anyPay(d)); }
+    expect(seen.every((x) => x === false)).toBe(true);
+    expect(String(d.getElementById("zf-payconsole")?.textContent || "")).toBe(TRY);
   } finally { payStatus = null; }
 });

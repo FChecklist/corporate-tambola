@@ -13,7 +13,7 @@ import { PRIZE_HOUSES } from "../../../packages/beacon/src/config";
 setDefaultTimeout(120_000);
 const EMAIL = "boss@acme.com";
 const NO_MOVE = "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.";
-const TRY = "We could not check how this game is paid. Please try again in a moment.";
+const TRY = "We are still checking how this game is paid. Please try again in a moment.";
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 let open: Page[] = [];
 afterEach(async () => { for (const p of open) await p.close(); open = []; });
@@ -36,14 +36,20 @@ async function publishedGame(w: W, id: string) {
   expect((await w.api("POST", `/api/z/${id}/publish`, { email: EMAIL, phone: "98765 43210" }, w.key)).status).toBe(200);
 }
 /** the organizer console page; `afterLoad` may make /api/payments/status fail */
-async function zc(w: W, eid: string, statusFails = false) {
+async function zc(w: W, eid: string, statusFails: false | true | "json503" | "hang" = false) {
   const p = await openPage(w.world, {
     url: `http://localhost/zc?e=${eid}`, html: "zc.html", scripts: ["zgame.js", "control.js", "zc.js"], session: { "ctz-org": w.key, "ctz-email": EMAIL },
     afterLoad: (win: any, f: string) => {
       if (f === "zgame.js" && win.ZG && !win.ZG.PRIZE_HOUSES) win.ZG.PRIZE_HOUSES = PRIZE_HOUSES;
+      if (f === "zgame.js") win.ZC_STATUS_MS = 700; /* the 8-second limit, made short for the test */
       if (f !== "control.js" || !statusFails) return;
       const real = win.fetch;
-      win.fetch = async (u: any, init?: any) => (new URL(String(u), "http://localhost").pathname === "/api/payments/status" ? Promise.reject(new TypeError("Failed to fetch")) : real(u, init));
+      win.fetch = async (u: any, init?: any) => {
+        if (new URL(String(u), "http://localhost").pathname !== "/api/payments/status") return real(u, init);
+        if (statusFails === "hang") return new Promise(() => {});
+        if (statusFails === "json503") return new Response(JSON.stringify({ error: "busy" }), { status: 503, headers: { "content-type": "application/json" } });
+        return Promise.reject(new TypeError("Failed to fetch"));
+      };
     },
   });
   open.push(p); return p;
@@ -74,7 +80,7 @@ describe("D1: a cancelled game paid through the console cannot be moved", () => 
 describe("D6: the payment switch could not be read", () => {
   test("flag on, status fails: no Pay button, no Copy payment link, no console button; the please-try-again line", async () => {
     const w = await setup("1"); await publishedGame(w, "R4-FAIL1");
-    const p = await zc(w, "R4-FAIL1", true); await p.waitFor((x) => /We could not check how this game is paid/.test(x));
+    const p = await zc(w, "R4-FAIL1", true); await p.waitFor((x) => /We are still checking how this game is paid/.test(x));
     expect(p.text().includes(TRY)).toBe(true);
     expect(Array.from(p.win.document.querySelectorAll('a[href*="pay.html"]')).length).toBe(0);
     for (const n of [7, 8]) { openStep(p, n); expect(!!p.$("#copypaylink")).toBe(false); expect(!!p.$("#usecredit")).toBe(false); } // the buttons (the help text may still describe the usual way)
@@ -86,4 +92,32 @@ describe("D6: the payment switch could not be read", () => {
     expect(Array.from(p.win.document.querySelectorAll('a[href*="pay.html"]')).length > 0).toBe(true);
     expect(p.text().includes(TRY)).toBe(false);
   });
+});
+
+describe("E5: the old screens while the payment switch is unknown", () => {
+  test("a 503 JSON answer: step 8's (i) text and About say nothing of the payment link or Housie's own credit", async () => {
+    const w = await setup("1"); await publishedGame(w, "R4-FAIL3");
+    const p = await zc(w, "R4-FAIL3", "json503"); await p.waitFor((x) => /We are still checking how this game is paid/.test(x));
+    openStep(p, 8);
+    (p.win.document.querySelector('[data-info="step8"]') as any)?.click();
+    const t = p.win.document.body.textContent!.replace(/\s+/g, " ");
+    const hit = t.match(/.{0,120}(Copy payment link|payment link|stays as credit|credit for your next game|Anyone can pay).{0,60}/i); expect(hit ? hit[0] : "").toBe("");
+    expect(!!p.$("#copypaylink")).toBe(false);
+  });
+  test("a status call that never answers: after the time limit the console opens with the please-try-again line (not Loading... for ever), and no pay button", async () => {
+    const w = await setup("1"); await publishedGame(w, "R4-FAIL4");
+    const p = await zc(w, "R4-FAIL4", "hang"); await p.waitFor((x) => /We are still checking how this game is paid/.test(x));
+    expect(Array.from(p.win.document.querySelectorAll('a[href*="pay.html"]')).length).toBe(0);
+    expect(!!p.$("#payconsole")).toBe(false);
+  });
+});
+
+test("flag on (status answers): the step 8 (i) questions no longer say 'send the payment link'", async () => {
+  const w = await setup("1"); await publishedGame(w, "R4-INFO1");
+  const p = await zc(w, "R4-INFO1"); await p.waitFor((x) => /The Organizer pays in the console/.test(x));
+  openStep(p, 8);
+  (p.win.document.querySelector('[data-info="step8"]') as any)?.click();
+  const t = p.win.document.body.textContent!.replace(/\s+/g, " ");
+  expect(t.includes("send the payment link")).toBe(false); expect(t.includes("Send them the payment link")).toBe(false);
+  expect(t.includes("Only the Organizer, in the console. There is no payment link to hand on.")).toBe(true);
 });
