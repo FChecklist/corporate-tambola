@@ -12,6 +12,7 @@ let info: any = { unpaid: true, startMs: START }; // the real answer leaves "dra
 let waiting: any[] = [{ id: "w1", firstName: "Asha", last4: "4321" }, { id: "w2", firstName: "Ravi", last4: "9988" }];
 const LOG = [{ ms: 2, id: "Z9001", kind: "let in", through: "you", by: "Organizer" }, { ms: 1, id: "Z9001", kind: "asked", through: "you" }];
 let claims: any[] = [{ id: 1 }, { id: 2, bogey: true }, { id: 3 }];
+let payStatus: any = null, whoKind = "organizer"; // 1.17.4 fix round 3: what /api/payments/status and /api/whoami answer (null = an older server that says nothing)
 function page(search = "?flow=new&e=EABCDEF") {
   const win: any = new Window({ url: "http://localhost/zc.html" + search });
   win.document.body.innerHTML = '<main id="app"></main>';
@@ -19,7 +20,7 @@ function page(search = "?flow=new&e=EABCDEF") {
   win.sessionStorage.setItem("ctz-org", "ctk_" + "0".repeat(48));
   const fakeFetch = async (url: string, o: any = {}) => {
     calls.push({ url, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null });
-    const j = url.endsWith("/info") ? info : url.endsWith("/people/log") ? { log: LOG } : url.endsWith("/waiting") ? { waiting } : url.endsWith("/claims") ? { claims } : { ok: true };
+    const j = url.endsWith("/api/payments/status") ? (payStatus || { ok: true }) : url.endsWith("/api/whoami") ? { kind: whoKind } : url.endsWith("/info") ? info : url.endsWith("/people/log") ? { log: LOG } : url.endsWith("/waiting") ? { waiting } : url.endsWith("/claims") ? { claims } : { ok: true };
     return { ok: true, json: async () => j };
   };
   new Function("window", "document", "location", "fetch", "sessionStorage", src)(win, win.document, win.location, fakeFetch, win.sessionStorage);
@@ -186,4 +187,42 @@ test("the waiting table says ID, and the invite log opens with the ID, what happ
     expect(rows.length).toBe(2); expect(rows[0]).toContain("Z9001"); expect(rows[0]).toContain("let in");
     expect(/name|mobile|phone/i.test(d.getElementById("zf-invitelog").textContent.replace(/who asked and who was let in/i, ""))).toBe(false);
   } finally { waiting = saved; }
+});
+
+// 1.17.4 fix round 3 (audit housie-1174-C, C1): with payments through the console (PAY_VIA_CONSOLE=1) only the Organizer pays, in the console.
+// The new dashboard then has no Pay now, no Copy payment link and no "share the payment link, 7 days" print; the Organizer gets the console line and button, a Host the line only.
+// These fail on 00ba211 (the dashboard never read /api/payments/status). The flag-off answer keeps the tests above as they were.
+const CONSOLE = { viaConsole: true, consoleOrigin: "https://console.corporatetambola.com" };
+const noPayLink = (d: any) => !d.getElementById("zf-paynow") && !d.getElementById("zf-copypay") && !d.getElementById("zf-payprint") && !d.querySelector('a[href*="pay.html"]') && !/payment link|7 days/i.test(d.getElementById("zf-pay").textContent);
+test("flag on, Organizer: the console line and Open my console, nothing that meets a 410", async () => {
+  info = { unpaid: true, startMs: START }; payStatus = CONSOLE; whoKind = "organizer"; calls.length = 0;
+  try {
+    const win = page(); await wait(); const d = win.document;
+    expect(noPayLink(d)).toBe(true);
+    expect(d.getElementById("zf-payconsole").textContent).toContain("The Organizer pays in the console.");
+    expect(d.getElementById("zf-payconsole-go").getAttribute("href")).toBe("https://console.corporatetambola.com/");
+    expect(d.getElementById("zf-payconsole-go").textContent).toBe("Open my console");
+    d.querySelector("[data-reh-pending]")?.click(); await wait(); // the rehearsal "pay first" note
+    expect(!!d.getElementById("zf-rehpaynow")).toBe(false);
+    expect(!!d.getElementById("zf-rehconsole-go")).toBe(true);
+    expect(calls.some((c) => /\/paylink$/.test(c.url))).toBe(false);
+  } finally { payStatus = null; }
+});
+test("flag on, Host: the sentence only, no button of any kind", async () => {
+  info = { unpaid: true, startMs: START }; payStatus = CONSOLE; whoKind = "host";
+  try {
+    const win = page(); await wait(); const d = win.document;
+    expect(noPayLink(d)).toBe(true);
+    expect(d.getElementById("zf-payconsole").textContent).toBe("The Organizer pays for this game in the console.");
+    expect(!!d.getElementById("zf-payconsole-go")).toBe(false);
+  } finally { payStatus = null; whoKind = "organizer"; }
+});
+test("flag off (viaConsole false): Pay now, Copy payment link and the print are as before", async () => {
+  info = { unpaid: true, startMs: START }; payStatus = { viaConsole: false };
+  try {
+    const win = page(); await wait(); const d = win.document;
+    expect(!!d.getElementById("zf-paynow")).toBe(true); expect(!!d.getElementById("zf-copypay")).toBe(true);
+    expect(d.getElementById("zf-payprint").textContent).toContain("The payment link works for 7 days.");
+    expect(!!d.getElementById("zf-payconsole")).toBe(false);
+  } finally { payStatus = null; }
 });

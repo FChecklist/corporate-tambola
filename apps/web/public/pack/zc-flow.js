@@ -757,8 +757,25 @@
   api.dash = dash;
   const originOf = () => (BASE || location.origin);
   const statusNow = () => statusOf(state.raw, dash.facts, Date.now());
+  /* Payments through the console (PAY_VIA_CONSOLE=1, read from /api/payments/status like pay.js and zc.js): only the Organizer pays, in the console.
+     Then there is no Pay now, no Copy payment link and no payment-link print; the Organizer gets the console line and button, a Host or Co-host the line only. With the switch off nothing changes. */
+  const PAY_CONSOLE_ORG = "The Organizer pays in the console.", PAY_CONSOLE_OTHER = "The Organizer pays for this game in the console.";
+  const viaCon = () => dash.viaConsole === true;
+  const payIsOrg = () => dash.kind !== "host" && dash.kind !== "cohost";
+  const consoleHref = () => { const o = String(dash.consoleOrigin || G.consoleOrigin || "").replace(/\/+$/, ""); return o ? o + "/" : ""; };
+  function consolePay(id) {
+    const p = el("p", { class: "zf-small", id }, el("b", { text: payIsOrg() ? PAY_CONSOLE_ORG : PAY_CONSOLE_OTHER }));
+    if (payIsOrg() && consoleHref()) p.append(" ", el("a", { class: "zf-go", id: id + "-go", href: consoleHref(), rel: "noopener" }, "Open my console"));
+    return p;
+  }
+  async function loadPayMode() {
+    if (dash.payMode) return; dash.payMode = true;
+    try { const s = await (await fetch(BASE + "/api/payments/status")).json(); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = false; }
+    if (dash.viaConsole) { try { dash.kind = String((await call("GET", "/api/whoami")).kind || ""); } catch { dash.kind = ""; } }
+  }
   async function refreshDash() {
     if (!state.eid) return;
+    await loadPayMode();
     try { const i = await call("GET", `/api/z/${state.eid}/info`); state.raw = i; state.info = { ...(state.info || {}), published: !i.draft, paid: !i.unpaid, startMs: i.startMs }; } catch { /* the last answer stays */ }
     try { dash.waiting = (await call("GET", `/api/z/${state.eid}/waiting`)).waiting || []; } catch { /* the last list stays */ }
     try { dash.claims = (await call("GET", `/api/z/${state.eid}/claims`)).claims || []; } catch { /* the last count stays */ }
@@ -874,7 +891,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
       card.append(el("p", { class: "zf-small", text: "Practice only, not your real game" }));
       sec.append(card);
     }
-    if (!paid && dash.rehPay) sec.append(el("div", { class: "zf-warn", id: "zf-rehpay" }, REH_PENDING, " ", el("a", { class: "zf-go", id: "zf-rehpaynow", href: payLink(o, state.eid), target: "_blank", rel: "noopener" }, "Pay now")));
+    if (!paid && dash.rehPay) sec.append(el("div", { class: "zf-warn", id: "zf-rehpay" }, REH_PENDING, " ", viaCon() ? consolePay("zf-rehconsole") : el("a", { class: "zf-go", id: "zf-rehpaynow", href: payLink(o, state.eid), target: "_blank", rel: "noopener" }, "Pay now")));
     return sec;
   }
   async function startReh(n) {
@@ -920,7 +937,8 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     const pill = st === "free" ? ["Free up to 10 people", "green"] : st === "pending" || st === "overdue" ? ["Pending", "amber"] : ["Done", "green"];
     const sec = el("section", { class: "zf-pay", id: "zf-pay" }, el("h3", {}, "Payment ", el("span", { class: "zf-pillstatus " + pill[1], id: "zf-paypill", text: pill[0] })));
     if (st === "pending" || st === "overdue") {
-      sec.append(el("a", { class: "zf-go", id: "zf-paynow", href: payLink(o, eid), target: "_blank", rel: "noopener" }, "Pay now"), " ", el("button", { type: "button", class: "zf-add", id: "zf-copypay", onclick: async () => { let u = ""; try { u = (await call("POST", `/api/z/${eid}/paylink`, {})).url || ""; } catch (e) { dash.note = e.message; return draw(); } copy(u || payLink(o, eid), "Payment link"); } }, "Copy payment link"),
+      if (viaCon()) sec.append(consolePay("zf-payconsole")); // through the console: no pay page, no payment link to hand on
+      else sec.append(el("a", { class: "zf-go", id: "zf-paynow", href: payLink(o, eid), target: "_blank", rel: "noopener" }, "Pay now"), " ", el("button", { type: "button", class: "zf-add", id: "zf-copypay", onclick: async () => { let u = ""; try { u = (await call("POST", `/api/z/${eid}/paylink`, {})).url || ""; } catch (e) { dash.note = e.message; return draw(); } copy(u || payLink(o, eid), "Payment link"); } }, "Copy payment link"),
         el("p", { class: "zf-small", id: "zf-payprint", text: PAY_PRINT }));
       if (st === "overdue") sec.append(el("p", {}, el("a", { class: "zf-add", id: "zf-changedate", href: "/zc.html?e=" + encodeURIComponent(eid) }, "Change the date"), " ", el("a", { class: "zf-add", id: "zf-cancelgame", href: "/zc.html?e=" + encodeURIComponent(eid) }, "Cancel this game")));
     }

@@ -191,3 +191,18 @@ describe("F5 / F7 / F8 / F9", () => {
     expect((await summary(q.o, "R1-OTHER")).name).toBe("Other");
   });
 });
+
+// fix round 3 (audit housie-1174-C, C5): the day chips and "Pick the date" are one question, so a saved own date shows ONE Completed, on the question.
+describe("C5: one Completed per question", () => {
+  test("a saved date from Pick another date shows Completed once on the day question (it failed on 00ba211: twice)", async () => {
+    const { p } = await fresh("R3-ONEOK");
+    p.click(ck("occ", "Office online party")); p.click(ck("day", "other")); setField(p, "#f-dayo", dateIn(p, 20)); // past the day chips, so "Pick the date" stays open p.click(ck("time", "20:00"));
+    p.click('[data-save="1"]'); await idle(p);
+    expect(!!(anyBad(p))).toBe(false);
+    openStep(p, 1); await idle(p);
+    expect(!!p.$("#f-dayo")).toBe(true);
+    expect(p.win.document.querySelectorAll('.zc-qm-ok[data-qm="day"]').length).toBe(1);
+    expect(p.win.document.querySelectorAll('.zc-qm-ok[data-qm="time"]').length).toBe(1);
+    expect(p.win.document.querySelectorAll('.zc-qm-ok[data-qm="occ"]').length).toBe(1);
+  });
+});

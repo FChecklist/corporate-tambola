@@ -12,4 +12,5 @@ window.ZFLOW_GAME = {
   occasions: ["Employee online meet", "Employee and their family online party", "Vendor online meet", "Customer online party", "Office online party", "New Year online party", "Other"],
   otherLabel: "Others (you can name it)",
   occasionDefault: "",
+  consoleOrigin: "https://console.corporatetambola.com", // where the Organizer pays when payments go through the console (the server's own answer comes first)
 };
