@@ -32,7 +32,7 @@ describe("(2) H175-L2: the Trust page names the console for payment", () => {
       const t = plain(html());
       expect(t).not.toContain("Payment through Razorpay");
       expect(t).not.toMatch(/checkout\.razorpay\.com/);
-      const row = t.match(/console\.corporatetambola\.com: [^.]*\./)?.[0] ?? "";
+      const row = t.match(/console\.corporatetambola\.com\s*: Payment[^.]*\./)?.[0] ?? "";
       expect(row).toContain("Payment is made only in the console");
       for (const w of ["Moneypenny", "IT Services by Rajat Agarwal", "Razorpay"]) expect(row).toContain(w);
       expect(row).not.toMatch(/\b(we|our|us)\b/i);
