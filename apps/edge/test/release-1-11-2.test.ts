@@ -20,7 +20,7 @@ describe("1.11.2: the version rule (a change after a deploy is a new version)", 
   test("releases.json (it feeds the footer, /version.json and the owner's release page), package.json, CHANGELOG and the knowledge page all say 1.11.2, with 1.11.1 and 1.11.0 right under it", () => {
     expect(rel.slice(13, 16).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
     expect(rel[13]!.date).toMatch(/^2026-11-2\d$/); expect(rel[13]!.changes.length).toBeGreaterThan(3);
-    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.6");
+    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.7");
     const log = read("CHANGELOG.md");
     expect(log).toMatch(/^## 1\.11\.2 - 2026-11-2\d$/m); expect(log.indexOf("## 1.11.2")).toBeLessThan(log.indexOf("## 1.11.1"));
     expect(existsSync(join(ROOT, "docs/KNOWLEDGE/11-RELEASE-1.11.2.md"))).toBe(true);
