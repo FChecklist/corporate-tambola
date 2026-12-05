@@ -35,7 +35,9 @@
   const BANNED = [new RegExp("\\bpriv" + "ate\\b", "i"), /\bwe\b/i, /\bRs\.?\s?\d/, /\bseats?\b/i, /\bplaces\b/i, /in the office/i, /\bcash\b/i];
   const badWords = (text) => BANNED.filter((r) => r.test(text)).map(String);
   /* ---- Step 1: date, time and zone (pure) ---- */
-  const OCC = ["Diwali party", "Dealer meet", "Annual day", "Team party", "Customer event", "Family day", "Weekend Fun", "Christmas Party", "Eid Party", "Holi Party", "Other"];
+  // 1.17.4 (owner, 5 Dec): online occasions; nothing is picked for a new game.
+  const OCC = ["Employee online meet", "Employee and their family online party", "Vendor online meet", "Customer online party", "Office online party", "New Year online party", "Other"];
+  const occLabel = (o) => (o === "Other" ? "Others (you can name it)" : o);
   const ZONES = [
     { id: "Asia/Kolkata", label: "India time (UTC+5:30)" }, { id: "Asia/Dubai", label: "Gulf time (UTC+4)" }, { id: "Asia/Singapore", label: "South-east Asia time (UTC+8)" },
     { id: "Europe/London", label: "UK time (UTC+0)" }, { id: "America/New_York", label: "US Eastern time (UTC-5)" }, { id: "America/Los_Angeles", label: "US Pacific time (UTC-8)" }, { id: "Australia/Sydney", label: "Australia Eastern time (UTC+10)" },
@@ -70,7 +72,8 @@
   /** Everything wrong with step 1, in plain words (empty list = fine). */
   function whenProblems(f, now) {
     const bad = [];
-    if (!gameName(f.occ, f.oname)) bad.push("Please type a name for your game.");
+    if (!f.occ) bad.push("Please choose the occasion.");
+    else if (!gameName(f.occ, f.oname)) bad.push("Please type a name for your game.");
     if (!f.date || !f.time) { bad.push("Please choose a day and a time."); return bad; }
     const zone = f.zone === OTHER_ZONE ? f.zoneOther : f.zone;
     if (!zone || !validZone(zone)) { bad.push("Please choose a time zone from the list."); return bad; }
@@ -404,7 +407,7 @@
   api.call = call;
 
   /* ---- Step 1 ---- */
-  const form = { occ: "Team party", oname: "", date: "", time: "", zone: "Asia/Kolkata", zoneOther: "" };
+  const form = { occ: "", oname: "", date: "", time: "", zone: "Asia/Kolkata", zoneOther: "" };
   api.form = form;
   registry[1] = (box) => {
     const now = Date.now(), zone = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, okZone = !!zone && validZone(zone);
@@ -412,8 +415,13 @@
     const redo = () => { const keep = document.activeElement && document.activeElement.id; draw(); if (keep) { const k = document.getElementById(keep); if (k) k.focus(); } };
     box.append(el("p", { class: "zf-lead", text: "Choose when your game begins. People can join from any location." }));
     const occ = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Occasion" });
-    for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { form.occ = o; redo(); } }, o));
-    box.append(el("h3", { text: "What is the occasion?" }), occ);
+    for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { form.occ = o; redo(); } }, occLabel(o)));
+    /* 1.17.4 (owner, 5 Dec): a mark beside each question once Save was pressed: dark blue "Completed", or maroon "Please recheck" with what to fix. */
+    const probs = form.tried ? whenProblems(form, now) : [], occBad = probs.filter((p) => /occasion|name for your game/.test(p)), whenBad = probs.filter((p) => !/occasion|name for your game/.test(p));
+    const mark = (bad, id) => (!form.tried ? null : bad.length ? el("span", { class: "zc-qm zc-qm-bad", "data-qm": id }, "✗ Please recheck") : el("span", { class: "zc-qm zc-qm-ok", "data-qm": id }, "✓ Completed"));
+    const head = (t, bad, id) => { const h = el("h3", { class: "zf-qhead" }, t); const m = mark(bad, id); if (m) h.append(m); return h; };
+    const why = (bad, id) => (bad.length ? el("p", { class: "zc-qbad", id: "qbad-" + id, role: "alert", text: bad[0] }) : null);
+    box.append(head("What is the occasion?", occBad, "occ")); { const w = why(occBad, "occ"); if (w) box.append(w); } box.append(occ);
     if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { form.oname = e.target.value; } }));
     if (!okZone) { box.append(el("p", { class: "zf-msg", text: "Choose a time zone to see the times." })); }
     const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { form.zone = e.target.value; form.time = ""; redo(); } });
@@ -422,7 +430,7 @@
     const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.date = e.target.value; form.time = ""; redo(); } });
     const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.time = e.target.value; redo(); } }, el("option", { value: "" }, "Choose a time"));
     if (okZone && form.date) for (const t of timeOptions(form.date, zone, now)) tsel.append(el("option", { value: t.t, ...(t.passed ? { disabled: "" } : {}), ...(form.time === t.t ? { selected: "" } : {}) }, t.t));
-    box.append(el("h3", { text: "Which day and time?" }), el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
+    box.append(head("Which day and time?", whenBad, "when")); { const w = why(whenBad, "when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
     if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.zoneOther = e.target.value.trim(); redo(); } }));
     if (okZone && form.date && form.time) {
       const ms = wallToMs(form.date, form.time, zone);
@@ -430,7 +438,8 @@
     }
     const go = el("button", { type: "button", class: "zf-go", id: "zf-save1", onclick: async () => {
       const bad = whenProblems(form, Date.now());
-      if (bad.length) { msg.textContent = bad[0]; return; }
+      form.tried = true;
+      if (bad.length) { draw(); const q = document.querySelector(".zc-qbad"); if (q && q.scrollIntoView) { try { q.scrollIntoView({ block: "center", behavior: "auto" }); } catch {} } const m1 = document.getElementById("zf-msg1"); if (m1) m1.textContent = bad[0]; return; }
       go.disabled = true; msg.textContent = "Saving…";
       try {
         const z = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, ms = wallToMs(form.date, form.time, z), name = gameName(form.occ, form.oname);
