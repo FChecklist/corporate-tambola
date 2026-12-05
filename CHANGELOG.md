@@ -21,6 +21,7 @@ Owner orders of 5 Dec 2026: better occasion options (online meets and parties, n
 - Dark mode (new flow): the line under a question is #F4B6BF on the dark step (10:1).
 - Pack: Housie's occasion list moved out of the shared `pack/zc-flow.js` into Housie's own `zc-flow-game.js` (`occasions`, `otherLabel`, `occasionDefault`); without them the pack uses the console's list.
 - Tests: `apps/web/test/question-marks-1-17-4-r1.test.ts`, `apps/web/test/zc-flow-marks-1-17-4.test.ts`, `apps/edge/test/occasion-menu-1-17-4.test.ts` (each test fails on 6118309, passes after).
+- Paid path folded in: the 1.17.1 pay-on change (bfa4aa8, owner "switch on paid path", 4 Dec 2026; never audited or released on its own) is in this release: PAY_VIA_CONSOLE = "1", pay screen says payment is made in the console, service-worker cache v50.
 
 ## 1.17.3 - 2026-12-04
 Owner order of 4 Dec 2026 evening: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass". Branch `housie-1.17.3-claim-hold`, built on 1.17.2 (ede2ee7, whose commits are not rewritten). Live is 1.17.0. No payment flag or payment code is touched. Not pushed, not deployed.

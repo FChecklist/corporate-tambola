@@ -129,15 +129,50 @@ test("without PUBLIC_ORIGIN the console's note is addressed to the game's own ad
   expect(ok.status).toBe(200);
 });
 
-test("the settings: pages/wrangler.toml opens the free path only, and a half switch fails the health read", async () => {
+test("the settings: pages/wrangler.toml switches payment on in the console (1.17.1), and a half switch fails the health read", async () => {
   const toml = readFileSync(join(import.meta.dir, "../../../pages/wrangler.toml"), "utf8");
   const vars = { CONSOLE_PUBKEYS: /^CONSOLE_PUBKEYS = "(k1:[A-Za-z0-9_-]{43})"/m.exec(toml)?.[1], PAY_VIA_CONSOLE: /^PAY_VIA_CONSOLE = "([^"]*)"/m.exec(toml)?.[1] };
-  expect(vars.PAY_VIA_CONSOLE).toBe("0");
-  expect(goLiveState(vars)).toMatchObject({ freeOnly: true, problems: [] });
+  expect(vars.PAY_VIA_CONSOLE).toBe("1");
+  expect(goLiveState(vars)).toMatchObject({ flag: true, keys: true, ready: true, freeOnly: false, problems: [] });
   expect(toml).not.toMatch(/^DEMO_GAME/m);
   expect(goLiveState({}).problems).toEqual([]);
   expect(goLiveState({ PAY_VIA_CONSOLE: "1" }).problems.length).toBe(1);
   expect(goLiveState({ CONSOLE_PUBKEYS: "k1:abc" }).problems.length).toBe(1);
   const w = newWorld({ PAY_VIA_CONSOLE: "1" });
   expect((await w.json(await w.api("GET", "/api/status/health"))).ok).toBe(false);
+  // the real settings, as written in the file: health ok, the old own pay / credit / proforma routes answer the console reply, the pay screen is told so
+  const on = newWorld({ ...(vars as Record<string, string>) });
+  expect((await on.json(await on.api("GET", "/api/status/health"))).ok).toBe(true);
+  for (const path of ["/api/checkout", "/api/proforma", "/api/org/credit", "/api/payments/verify", "/api/z/GAME-1/pay-with-credit"]) {
+    const r = await on.api("POST", path, {});
+    expect(r.status).toBe(410);
+    expect((await on.json(r)).error).toBe("Payments for this game are made in your console.");
+  }
+  const status = await on.json(await on.api("GET", "/api/payments/status"));
+  expect(status.viaConsole).toBe(true);
+  expect(String(status.consoleOrigin)).toBe("https://console.corporatetambola.com");
+  const off = newWorld({ ...(vars as Record<string, string>), PAY_VIA_CONSOLE: "0" });
+  expect((await off.json(await off.api("GET", "/api/payments/status"))).viaConsole).toBe(false);
+});
+
+// 1.17.1: the game's own pay screen must say the truth with the flag on (no Pay button that only meets a 410) and with the flag off (the old screen).
+import { KIT, draftOnly, organizer } from "./pay-helpers";
+test("the pay screen with PAY_VIA_CONSOLE 1 sends the organizer to the console; with 0 it is the old screen", async () => {
+  for (const flag of ["1", "0"]) {
+    const o = await organizer({ PAY_VIA_CONSOLE: flag });
+    await draftOnly(o, "PV-" + flag, "Pay screen");
+    const p = await openPage(o.world, { url: `http://localhost/pay.html?e=PV-${flag}`, html: "pay.html", scripts: [...KIT, "pay.js"], session: { "ctz-org": o.token, "ctz-email": "boss@acme.com" } });
+    open.push(p);
+    if (flag === "1") {
+      const txt = await p.waitFor((x) => /made in your console/.test(x));
+      expect(txt).toMatch(/Open my console/);
+      expect(p.$("#paygo")).toBeNull();
+      expect((p.$("#viaconsole a") as any).href).toBe("https://console.corporatetambola.com/");
+      expect(txt).not.toMatch(/opens soon|switched on|coming soon/i);
+    } else {
+      await p.waitFor((x) => /Pay\b/.test(x) && !!p.$("#paygo"));
+      expect(p.$("#viaconsole")).toBeNull();
+    }
+    expect(p.errors).toEqual([]);
+  }
 });

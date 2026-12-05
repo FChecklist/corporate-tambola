@@ -13,4 +13,5 @@
   - The occasion list is Housie's own (`zc-flow-game.js`: occasions, otherLabel, occasionDefault); the shared pack keeps the console's list as its fallback. MANIFEST.json: the hashes of zc-flow.js and zc-flow.css are set to the files as committed (LF), and a "local" note says these two carry Housie-only changes not yet in the console's packages/game-pack (the Bingo branch game-pack-question-marks is adding the marks there; it was not on GitHub when this was built). gamelog.html, gamelog.js, polish.js and runbar.js already differed from their hashes before 1.17.4 and were not touched.
   - AI link: the menu shows "Others (you can name it)" for key `other`; the saved name ("Corporate event, <day>") and code EVENT are unchanged.
   - Not changed: the quick-make screen (`?quickform=1`, no link leads there) keeps one error box at its foot.
+- Paid path (folded in from the unreleased 1.17.1, bfa4aa8): pages/wrangler.toml PAY_VIA_CONSOLE = "1"; pay.ts/pay.js say payment is made in the console; zsw.js cache v50; console-free-path.test.ts pins the paid state.
 - Rollback: deploy 1.17.3 again (deploy a672773b).

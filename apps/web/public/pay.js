@@ -49,6 +49,7 @@
     }
     if (!S.info) return `${back()}${S.err ? head("This game could not be opened", esc(S.err)) : PK.layout({ title: "Publish your game", lead: "Loading the game details…", wait: 1, step: 1, aside: PK.summarySkeleton(), col: '<section class="pk-card" aria-busy="true"><div class="pk-skel l1"></div><div class="pk-skel l2"></div><div class="pk-skel l3"></div></section>' })}`;
     if (S.wait) return waitCard();
+    if (S.viaConsole && (S.info.draft || S.info.unpaid || isDemo())) return `${back()}${head("Payment for this game is made in your console", "Choose the number of people and pay in your console. The game is saved and nothing is lost. When the payment is confirmed, the game is ready here.")}<section class="pk-card pk-single" id="viaconsole"><a class="pk-btn" href="${esc(S.consoleOrigin || "https://console.corporatetambola.com")}/" rel="noopener">Open my console</a></section>`;
     const pack = packNow();
     if (!S.info.draft && !S.info.unpaid && !isDemo()) return `${back()}${head("This game is already paid and published")}<section class="pk-card pk-single"><a class="pk-btn" href="/zc.html?e=${encodeURIComponent(eid)}">Open my game</a></section>`;
     if (!pack) return `${back()}${head("A custom arrangement is needed", "A game for more than 10,000 participants is arranged directly. Please get in touch from the contact page.")}`;
@@ -141,7 +142,7 @@
     if (!eid) { S.err = "No game was chosen."; return draw(); }
     try {
       await PK.where(S);
-      const st = await fetch("/api/payments/status").then((r) => r.json()); S.mode = st.mode;
+      const st = await fetch("/api/payments/status").then((r) => r.json()); S.mode = st.mode; S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || "");
       const h = await call("GET", `/api/z/${eid}/cohost`); S.wait = (h.payment && (h.payment.status || h.payment)) === "confirming" ? "load" : ""; // only the Organizer, a Host or a Co-host of THIS game's account passes; anyone else gets a 403 and a calm message
       try { S.info = await call("GET", `/api/z/${eid}/info`); }
       catch (e0) { // a Co-host may pay but cannot read the game: use the small game header they are allowed
