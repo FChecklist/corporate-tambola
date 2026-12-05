@@ -7,6 +7,20 @@ Owner orders of 5 Dec 2026: better occasion options (online meets and parties, n
 - Occasions: Employee online meet, Employee and their family online party, Vendor online meet, Customer online party, Office online party, New Year online party, Others (you can name it).
 - Marks on every question in steps 1-4 of the organizer page and step 1 of the new flow; the step heading says how many answers to recheck.
 - Tests updated to the new occasions; audits and live tests: to be added after they run.
+### Fix round 1 (after audit housie-1174-A, AUDIT: FAIL on 6118309)
+- F0: `idiotproof-steps-1-2.test.ts` picks an occasion (3 tests); `idiotproof-steps-3-4.test.ts` "the red refusal goes as soon as a prize is ticked" passes again through F2.
+- F1: every step 1-4 check now marks its own question: an empty day or time (also a game made "like this one": both marked, "2 to recheck"), each moment check of step 4 (link not https, not a YouTube link, one-letter message, seconds out of range: on that moment, focus on its box), openings over 120 s (on "Before the game starts"), too many things during the game (on "During the game"). A 400 refusal from the server about one answer marks that question; 409, 500 and no connection stay a message only.
+- F2: "Tick at least one prize" is marked on "Tick the prizes"; ticking or unticking a prize, or choosing a bundle, clears it; nothing is marked on "How many winners?".
+- F2b: a size above the paid pack is marked on "How many people at most?" (visible), focus on the chosen size; that question also shows "Completed".
+- F3/F4: the typed date and the day chips are one question (and the typed time and the time chips): changing either clears the cross; tapping the chosen chip again does not. A past date marks the day; a passed time today marks the time.
+- F3b/F11 (new flow): "Completed" only for what the last successful Save sent and while unchanged; never before Save, never after a refused Save; the heading says "N to recheck"; typing the name clears the cross; focus goes to the wrong control; a 400 about the start marks the day-and-time question.
+- F5: no cross follows the person into another game (reset on Back, Open, new game, clone, sign-in switch).
+- F6/F7: typing clears the cross at once (the box keeps its focus, text and cursor); after a failed Save the focus is put on the wrong control after the last redraw, so it stays (chip questions too).
+- F8: each line under a question is drawn once, with a unique id. F9: "Others" with no name is marked on the name ("Please type a name for your game."), nothing is saved, and the old "Saved. Your game has no name yet" note is gone; a game named exactly "Other" keeps its name. F12: the AI link's last occasion reads "Others (you can name it)"; key `other` and code `EVENT` unchanged.
+- F10 not changed: the quick-make screen (`?quickform=1`) keeps its one error box; no page links to it any more.
+- Dark mode (new flow): the line under a question is #F4B6BF on the dark step (10:1).
+- Pack: Housie's occasion list moved out of the shared `pack/zc-flow.js` into Housie's own `zc-flow-game.js` (`occasions`, `otherLabel`, `occasionDefault`); without them the pack uses the console's list.
+- Tests: `apps/web/test/question-marks-1-17-4-r1.test.ts`, `apps/web/test/zc-flow-marks-1-17-4.test.ts`, `apps/edge/test/occasion-menu-1-17-4.test.ts` (each test fails on 6118309, passes after).
 
 ## 1.17.3 - 2026-12-04
 Owner order of 4 Dec 2026 evening: "switch on claim pause and test false claims" and "deploy claim pause once both audits pass". Branch `housie-1.17.3-claim-hold`, built on 1.17.2 (ede2ee7, whose commits are not rewritten). Live is 1.17.0. No payment flag or payment code is touched. Not pushed, not deployed.

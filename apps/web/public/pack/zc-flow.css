@@ -175,3 +175,4 @@ input#zf-shared { width: 24px; height: 24px; flex: none; margin: 0; }
 .zf-qhead .zc-qm-ok { background: #0B2F6B; }
 .zf-qhead .zc-qm-bad { background: #7A1F2B; }
 .zc-qbad { margin: 0 0 6px; font-size: 13px; color: #7A1F2B; }
+@media (prefers-color-scheme: dark) { .zf-sec .zc-qbad { color: #F4B6BF; } } /* the maroon line on the dark step background: a light maroon tint, contrast above 4.5:1 */

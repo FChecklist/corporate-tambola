@@ -35,9 +35,9 @@
   const BANNED = [new RegExp("\\bpriv" + "ate\\b", "i"), /\bwe\b/i, /\bRs\.?\s?\d/, /\bseats?\b/i, /\bplaces\b/i, /in the office/i, /\bcash\b/i];
   const badWords = (text) => BANNED.filter((r) => r.test(text)).map(String);
   /* ---- Step 1: date, time and zone (pure) ---- */
-  // 1.17.4 (owner, 5 Dec): online occasions; nothing is picked for a new game.
-  const OCC = ["Employee online meet", "Employee and their family online party", "Vendor online meet", "Customer online party", "Office online party", "New Year online party", "Other"];
-  const occLabel = (o) => (o === "Other" ? "Others (you can name it)" : o);
+  // The occasions are the game's own (zc-flow-game.js: occasions, otherLabel, occasionDefault); this list is only used when a game gives none.
+  const OCC = Array.isArray(G.occasions) && G.occasions.length ? G.occasions.slice() : ["Diwali party", "Dealer meet", "Annual day", "Team party", "Customer event", "Family day", "Weekend Fun", "Christmas Party", "Eid Party", "Holi Party", "Other"];
+  const occLabel = (o) => (o === "Other" ? G.otherLabel || "Other" : o);
   const ZONES = [
     { id: "Asia/Kolkata", label: "India time (UTC+5:30)" }, { id: "Asia/Dubai", label: "Gulf time (UTC+4)" }, { id: "Asia/Singapore", label: "South-east Asia time (UTC+8)" },
     { id: "Europe/London", label: "UK time (UTC+0)" }, { id: "America/New_York", label: "US Eastern time (UTC-5)" }, { id: "America/Los_Angeles", label: "US Pacific time (UTC-8)" }, { id: "Australia/Sydney", label: "Australia Eastern time (UTC+10)" },
@@ -374,7 +374,8 @@
     if (state.view === "dash" && dashboardOpen(state.info)) { app.append(dashboard()); return; }
     for (const s of STEPS) {
       const sec = el("section", { class: "zf-sec" + (state.open === s.n ? " open" : ""), id: "zf-sec" + s.n, "aria-labelledby": "zf-h" + s.n });
-      sec.append(el("h2", { id: "zf-h" + s.n, text: s.n + ". " + s.name }));
+      const nb = s.n === 1 && api.recheck1 ? api.recheck1() : 0; // 1.17.4: the step heading says how many answers to recheck
+      sec.append(el("h2", { id: "zf-h" + s.n, ...(nb ? { class: "zf-qhead" } : {}), text: s.n + ". " + s.name }, nb ? el("span", { class: "zc-qm zc-qm-bad zc-qm-head" }, el("span", { "aria-hidden": "true", text: "✗" }), " " + nb + " to recheck") : null));
       if (state.open === s.n) {
         const body = el("div", { class: "zf-body" });
         if (registry[s.n]) registry[s.n](body, { state, done, redraw: draw }); else body.append(el("p", { class: "zf-soon", text: COPY.soon }));
@@ -407,48 +408,66 @@
   api.call = call;
 
   /* ---- Step 1 ---- */
-  const form = { occ: "", oname: "", date: "", time: "", zone: "Asia/Kolkata", zoneOther: "" };
+  const form = { occ: typeof G.occasionDefault === "string" ? G.occasionDefault : "Team party", oname: "", date: "", time: "", zone: "Asia/Kolkata", zoneOther: "" };
   api.form = form;
+  /* Question marks (Housie 1.17.4, owner 5 Dec 2026): after a Save found an answer wrong, that question shows a maroon "Please recheck" and one line saying
+     what to fix (form.bad); the cross goes the moment that answer changes. "Completed" shows only for an answer that was saved (form.saved) and is unchanged:
+     never before a Save, never after a Save the server refused, never once the answer was changed after the save. */
+  const occPart = (f) => JSON.stringify([f.occ, f.occ === "Other" ? String(f.oname || "").replace(/\s+/g, " ").trim() : ""]);
+  const whenPart = (f) => JSON.stringify([f.date, f.time, f.zone, f.zone === OTHER_ZONE ? f.zoneOther : ""]);
+  form.bad = {}; form.saved = null;
+  const occBadWord = /occasion|name for your game/;
+  /** Which question a refusal of the server is about (a 400 about the start), or "" (the message only). */
+  const serverQ1 = (e) => (e && e.status === 400 && /start|day and time|30 days|days from|too far/i.test(String(e.message || "")) ? "when" : e && e.status === 400 && /name/i.test(String(e.message || "")) ? "occ" : "");
+  api.recheck1 = () => Object.keys(form.bad).filter((k) => form.bad[k]).length;
   registry[1] = (box) => {
     const now = Date.now(), zone = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, okZone = !!zone && validZone(zone);
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg1" });
-    const redo = () => { const keep = document.activeElement && document.activeElement.id; draw(); if (keep) { const k = document.getElementById(keep); if (k) k.focus(); } };
+    const redo = () => { const a = document.activeElement, keep = a && a.id, s = a && typeof a.selectionStart === "number" ? [a.selectionStart, a.selectionEnd] : null; draw(); if (keep) { const k = document.getElementById(keep); if (k) { k.focus(); if (s && k.setSelectionRange) { try { k.setSelectionRange(s[0], s[1]); } catch {} } } } };
+    const change = (q) => { if (form.bad[q]) { delete form.bad[q]; return true; } return false; }; // the answer changed: its cross goes
     box.append(el("p", { class: "zf-lead", text: "Choose when your game begins. People can join from any location." }));
     const occ = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Occasion" });
-    for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { form.occ = o; redo(); } }, occLabel(o)));
-    /* 1.17.4 (owner, 5 Dec): a mark beside each question once Save was pressed: dark blue "Completed", or maroon "Please recheck" with what to fix. */
-    const probs = form.tried ? whenProblems(form, now) : [], occBad = probs.filter((p) => /occasion|name for your game/.test(p)), whenBad = probs.filter((p) => !/occasion|name for your game/.test(p));
-    const mark = (bad, id) => (!form.tried ? null : bad.length ? el("span", { class: "zc-qm zc-qm-bad", "data-qm": id }, "✗ Please recheck") : el("span", { class: "zc-qm zc-qm-ok", "data-qm": id }, "✓ Completed"));
-    const head = (t, bad, id) => { const h = el("h3", { class: "zf-qhead" }, t); const m = mark(bad, id); if (m) h.append(m); return h; };
-    const why = (bad, id) => (bad.length ? el("p", { class: "zc-qbad", id: "qbad-" + id, role: "alert", text: bad[0] }) : null);
-    box.append(head("What is the occasion?", occBad, "occ")); { const w = why(occBad, "occ"); if (w) box.append(w); } box.append(occ);
-    if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { form.oname = e.target.value; } }));
+    for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { if (form.occ !== o) change("occ"); form.occ = o; redo(); } }, occLabel(o)));
+    const okNow = { occ: !!form.saved && state.done[1] && occPart(form) === form.saved.occ, when: !!form.saved && state.done[1] && whenPart(form) === form.saved.when };
+    const mark = (id) => (form.bad[id] ? el("span", { class: "zc-qm zc-qm-bad", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✗" }), " Please recheck") : okNow[id] ? el("span", { class: "zc-qm zc-qm-ok", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✓" }), " Completed") : null);
+    const head = (t, id) => { const h = el("h3", { class: "zf-qhead" }, t); const m = mark(id); if (m) h.append(m); return h; };
+    const why = (id) => (form.bad[id] ? el("p", { class: "zc-qbad", id: "qbad-" + id, role: "alert", text: form.bad[id] }) : null);
+    box.append(head("What is the occasion?", "occ")); { const w = why("occ"); if (w) box.append(w); } box.append(occ);
+    if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { form.oname = e.target.value; if (change("occ")) redo(); } }));
     if (!okZone) { box.append(el("p", { class: "zf-msg", text: "Choose a time zone to see the times." })); }
-    const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { form.zone = e.target.value; form.time = ""; redo(); } });
+    const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { form.zone = e.target.value; form.time = ""; change("when"); redo(); } });
     for (const z of ZONES) zsel.append(el("option", { value: z.id, ...(form.zone === z.id ? { selected: "" } : {}) }, z.label));
     zsel.append(el("option", { value: OTHER_ZONE, ...(form.zone === OTHER_ZONE ? { selected: "" } : {}) }, "Other"));
-    const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.date = e.target.value; form.time = ""; redo(); } });
-    const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.time = e.target.value; redo(); } }, el("option", { value: "" }, "Choose a time"));
+    const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.date = e.target.value; form.time = ""; change("when"); redo(); } });
+    const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.time = e.target.value; change("when"); redo(); } }, el("option", { value: "" }, "Choose a time"));
     if (okZone && form.date) for (const t of timeOptions(form.date, zone, now)) tsel.append(el("option", { value: t.t, ...(t.passed ? { disabled: "" } : {}), ...(form.time === t.t ? { selected: "" } : {}) }, t.t));
-    box.append(head("Which day and time?", whenBad, "when")); { const w = why(whenBad, "when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
-    if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.zoneOther = e.target.value.trim(); redo(); } }));
+    box.append(head("Which day and time?", "when")); { const w = why("when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
+    if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.zoneOther = e.target.value.trim(); change("when"); redo(); } }));
     if (okZone && form.date && form.time) {
       const ms = wallToMs(form.date, form.time, zone);
       box.append(el("div", { class: "zf-else", id: "zf-else" }, el("b", { text: "What time it is for people elsewhere" }), el("ul", {}, elsewhere(ms, zone).map((x) => el("li", { text: x })))));
     }
+    /** After a failed Save: scroll to the first wrong question and put the keyboard on its control. */
+    const goBad = () => { const q = form.bad.occ ? "occ" : "when", line = document.getElementById("qbad-" + q); if (!line) return; try { if (line.scrollIntoView) line.scrollIntoView({ block: "center", behavior: "auto" }); } catch {} const t = q === "occ" ? (form.occ === "Other" && document.getElementById("zf-oname")) || document.querySelector('#zf-sec1 [data-occ]') : (!form.date ? document.getElementById("zf-date") : document.getElementById("zf-time")); if (t && t.focus) t.focus(); };
     const go = el("button", { type: "button", class: "zf-go", id: "zf-save1", onclick: async () => {
       const bad = whenProblems(form, Date.now());
-      form.tried = true;
-      if (bad.length) { draw(); const q = document.querySelector(".zc-qbad"); if (q && q.scrollIntoView) { try { q.scrollIntoView({ block: "center", behavior: "auto" }); } catch {} } const m1 = document.getElementById("zf-msg1"); if (m1) m1.textContent = bad[0]; return; }
+      form.bad = {};
+      if (bad.length) { for (const p of bad) { const q = occBadWord.test(p) ? "occ" : "when"; if (!form.bad[q]) form.bad[q] = p; } draw(); goBad(); const m1 = document.getElementById("zf-msg1"); if (m1) m1.textContent = bad[0]; return; }
       go.disabled = true; msg.textContent = "Saving…";
+      const sentOcc = occPart(form), sentWhen = whenPart(form);
       try {
         const z = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, ms = wallToMs(form.date, form.time, z), name = gameName(form.occ, form.oname);
         const startRound = window.ZG.roundAt(ms);
         if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound });
         else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
+        form.saved = { occ: sentOcc, when: sentWhen }; // what was really saved: "Completed" while the answers still equal it
         done(1);
-      } catch (e) { go.disabled = false; msg.textContent = e.message; }
+      } catch (e) {
+        // a refused Save never shows "Completed": form.saved still holds what was saved before (if anything), which the changed answers no longer equal
+        const q = serverQ1(e); if (q) form.bad[q] = e.message;
+        draw(); if (q) goBad(); const m1 = document.getElementById("zf-msg1"); if (m1) m1.textContent = e.message; const g1 = document.getElementById("zf-save1"); if (g1) g1.disabled = false;
+      }
     } }, "Save and continue");
     box.append(msg, go);
   };

@@ -52,14 +52,14 @@ describe("1.17.4 question marks on the organizer page", () => {
     expect((await o.json(await o.api("GET", "/api/z/QM-ONE/summary", undefined, o.aiKey))).name).toBe("Customer online party");
   });
 
-  test("a past time is marked on the time question, not the occasion", async () => {
+  test("a past date is marked on the day question, not the occasion or the time (fix round 1, F4)", async () => {
     const o = await organizer(); await make(o, "QM-PAST");
     const p = await consolePage(o, "QM-PAST"); await p.waitFor((x) => /Hello/.test(x));
     p.click('[data-ck="occ"][data-v="Office online party"]');
     p.click('[data-ck="day"][data-v="other"]'); setField(p, "#f-dayo", "2020-01-01"); p.click('[data-ck="time"][data-v="other"]'); setField(p, "#f-timeo", "10:00");
     p.click('[data-save="1"]');
-    await until(() => !!bad(p, "time"));
-    expect(bad(p, "occ")).toBeNull();
-    expect(p.$("#qbad-time")!.textContent!.length).toBeGreaterThan(5);
+    await until(() => !!bad(p, "day"));
+    expect(!!bad(p, "occ")).toBe(false); expect(!!bad(p, "time")).toBe(false);
+    expect(p.$("#qbad-day")!.textContent!.length).toBeGreaterThan(5);
   });
 });

@@ -81,7 +81,7 @@ describe("steps 3 and 4: every refusal names the thing to fix, and nothing is ch
     const o = await organizer(); await make(o, "IP-LINK"); const w = spy(); const p = await consoleOf(o, "IP-LINK", w.hook); openStep(p, 4); const seen = scrolls(p);
     p.click('[data-ck="opN"][data-v="1"]'); p.click('[data-ck="op.0.k"][data-v="vid"]'); setField(p, "#f-op-0-t", "Welcome"); setField(p, "#f-op-0-v", "http://acme.com/a.mp4");
     p.click('[data-save="4"]'); await p.waitFor((x) => /Moment 1 before the game: the link must start with https:\/\/ and have no spaces/.test(x)); await sleep(100);
-    expect(p.$("#footmsg")!.textContent).toMatch(/Moment 1 before the game/); expect(w.patches.length).toBe(0); expect(seen.at(-1)).toBe("footmsg");
+    expect(p.$("#footmsg")!.textContent).toMatch(/Moment 1 before the game/); expect(w.patches.length).toBe(0); expect(seen.at(-1)).toBe("qbad-op-0"); // 1.17.4 (owner, 5 Dec): the page goes to the moment's own question; the message beside Save stays
     setField(p, "#f-op-0-v", ""); // no link at all: not a dead end, the moment is saved as a plain message
     p.click('[data-save="4"]'); await p.waitFor((x) => /Moment 1 before the game had no link, so it shows your message only/.test(x)); await sleep(100);
     expect(w.patches.length).toBe(1); expect(w.patches[0].opening[0]).toMatchObject({ kind: "speech", title: "Welcome" }); expect(w.patches[0].opening[0].mediaUrl).toBeUndefined();
