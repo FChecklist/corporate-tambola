@@ -145,7 +145,7 @@
   const HS = HOUSES.map((h) => [h.id, h.label, h.how, h.max]); // [id, label, how to win, most winners]
   const maxOf = (k) => (HS.find((h) => h[0] === k) || [0, 0, 0, 100])[3];
   const winnersOf = (h, k) => Math.min(maxOf(k), Math.max(1, Math.floor(Number(h.n) || 1))); // what the organizer typed or tapped, kept between 1 and the safety ceiling
-  const BUNDLES = { Classic: { early5: 1, top: 1, mid: 1, bot: 1, full: 1 }, Simple: { early5: 1, full: 1 }, Rich: { early5: 1, top: 1, mid: 1, bot: 1, corners: 1, star: 1, full: 3 } };
+  const BUNDLES = { Classic: { early5: 1, corners: 1, top: 1, mid: 1, bot: 1, full: 2 }, /* 1.17.9 6 Dec request: Classic = the seven prizes, 1 winner each (Full House: first and second) */ Simple: { early5: 1, full: 1 }, Rich: { early5: 1, top: 1, mid: 1, bot: 1, corners: 1, star: 1, full: 3 } };
   // [key, label, currency prefix, what to ask]. "Decide later" saves an empty prize; "No prize" saves the words No prize, so the ticket shows them.
   const PT = [["voucher", "Gift voucher", "Rs", "Amount, for example 1000"], ["cash", "Cash prize", "cash", "Amount, for example 5000"], ["hamper", "Gift hamper", "", "What is in it? (optional)"], ["phone", "Smartphone", "", "Which one? (optional)"], ["watch", "Smart watch", "", "Which one? (optional)"], ["earbuds", "Earbuds or headphones", "", "Which one? (optional)"], ["tablet", "Tablet or laptop", "", "Which one? (optional)"], ["holiday", "Holiday or weekend stay", "", "Where?"], ["dinner", "Dinner or restaurant voucher", "Rs", "Amount, for example 2000"], ["movie", "Movie tickets", "", "How many tickets?"], ["dayoff", "Extra day off", "", ""], ["other", "Something else", "", "Type the prize"], ["later", "I will decide later", "", ""], ["none", "No prize", "", ""]];
   const KINDS = [["msg", "Type a message"], ["yt", "YouTube link"], ["vid", "Paste video file link"], ["aud", "Paste audio file link"]];
@@ -529,6 +529,7 @@
       + (["1", "2", "6"].includes(f.aud) ? grp("ver", f.aud === "6" ? "What must an employee give?" : "What must an employee give to get in?", verOptions(f.aud))
         + small(f.ver === "id" ? "Each employee types their employee ID. This is the lightest check: anyone who knows or guesses an Employee ID can use it. For a stronger check choose Employee ID and mobile number." : f.ver === "both" ? "Each employee types their employee ID and their mobile number. This is the strongest check." : f.ver === "either" ? "Each employee types their employee ID or their mobile number: either one is enough." : "Each employee types their mobile number.") + (f.aud === "2" ? small("People an employee invites give their mobile number.") : "")
         : small("Each person types their mobile number. An employee ID does not apply to this choice.")))
+      // Hidden by owner order. Do not unhide until the owner approves. (guests bringing family or friends)
       + hiddenWrap((f.emp ? "" : `<div class="zc-chips" id="familyswitch">${bchip("inv", "Each person you invite can bring family or friends")}</div>`)
       + (f.inv ? `<div class="zc-box"><span class="zc-lbl zc-sec zc-sub">Guests bringing their own people</span>${grp("per", "How many people can each person invite?", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [String(n), String(n)]))}${grp("cats", "Who can they invite?", cats.map((k) => [k.id, k.label]), true)}${f.cats.length ? "" : small('Tick at least one kind of guest, or change "Who is this game for?" above.')}
           <ul class="zc-levels"><li><b>You, Hosts and Co-hosts:</b> invite as many as you like.</li><li><b>Each person you add:</b> up to ${esc(f.per)} people, by WhatsApp.</li><li><b>A person who was invited:</b> can play, cannot invite.</li></ul></div>` : ""))
@@ -564,7 +565,6 @@
     return `<div class="zc-box" data-house="${k}"><div class="zc-split"><label class="zc-check"><input type="checkbox" data-hc="${k}" ${h.on ? "checked" : ""}> ${esc(name)}</label>${h.on && !act ? `<span class="zc-split"><span class="zc-small zc-nomargin">${sumry}</span><button type="button" class="zc-mini" data-ph="${k}" aria-label="Change ${esc(name)}">Change</button></span>` : ""}</div><p class="zc-small zc-how">${esc(how || "")}</p>${body}</div>`;
   }
   /** 1.17.9: what the Classic card gives, one winner each (the Full House has two winners: the first and the second). Shown read-only. */
-  const CLASSIC7 = { early5: 1, corners: 1, top: 1, mid: 1, bot: 1, full: 2 };
   const CLASSIC_NAMES = ["Early Five", "Four Corners", "Top Line", "Middle Line", "Last Line", "First Full House", "Second Full House"];
   const classicList = () => `<div class="zc-box" id="classiclist"><b class="zc-bt">Classic prizes</b><ol class="zc-small">${CLASSIC_NAMES.map((n) => `<li>${esc(n)}: 1 winner</li>`).join("")}</ol></div>`;
   function stepPrizes() {
@@ -576,7 +576,7 @@
     const heads = `<span class="zc-lblrow"><span class="zc-lbl" id="gl-hs">Tick the prizes. Each one says how to win.</span>${qMark("hs")}</span>${qWhy("hs")}` + small("Just like a real housie: numbers are called one by one, each participant marks their own ticket and calls Claim, early prizes come first, then the lines, and the Full House last.");
     // The Super Bumper House (a prize for both tickets together): Hidden by owner order. Do not unhide until the owner approves. Classic shows a read-only list (the boxes stay in the page, hidden).
     const boxes = HS.filter(([k]) => k !== "full2" || two).map((hh) => (hh[0] === "full2" ? hiddenWrap(houseBox(hh)) : houseBox(hh))).join("");
-    return grp("bundle", "Start from", [["Classic", "Classic"], ["Simple", "Simple", "HIDE"], ["Rich", "Rich", "HIDE"], ["Choose myself", "Choose myself"]])
+    return grp("bundle", "Start from", [["Classic", "Classic"], ["Simple", "Simple", "HIDE"], ["Rich", "Rich", "HIDE"]].concat(["Choose myself"].map((b) => [b, b])))
       + (classic ? classicList() + hiddenWrap(heads + boxes) : heads + boxes)
       + hideWrap(`<div class="zc-block">${grp("ties", "If two or more people finish on the same number", [["next", "They take the next prizes, one after the other"], ["share", "They share that prize"]])}${small(S.f.ties === "share" ? "Everyone who finishes on the same number wins that same prize." : "A fixed, public order decides who gets the earlier prize, so nobody can steer it. Each person wins one prize of that house.")}</div>`)
       + small("You give the prizes. Corporate Housie (Tambola) provides the software.") + save(3);
@@ -654,15 +654,15 @@
     // 1.17.9: three rows only (before, one in between, after), each on or off. The other moment choices: Hidden by owner order. Do not unhide until the owner approves.
     let h = brandBox() + hiddenWrap(`<p class="zc-small">5 moments for each ticket. You have ${t} ticket${t === 1 ? "" : "s"} per person. Used: <b id="bmcount">${u} of ${5 * t}</b>.</p>`);
     if (u > 5 * t) h += `<p class="zc-small zc-badt">That is more than the allowance. Switch some off.</p>`;
-    h += `<span class="zc-lbl zc-sec">Before the game starts</span>` + small("Plays while guests wait for the first number.") + onOff("opN") + hiddenWrap(countChips("opN", lim.op));
+    h += `<span class="zc-lbl zc-sec">Before the game starts</span>` + small("Plays while guests wait for the first number.") + onOff("opN") + /* Hidden by owner order. Do not unhide until the owner approves. */ hiddenWrap(countChips("opN", lim.op));
     for (let i = 0; i < N("opN"); i++) h += momentBox("op", i, "Moment " + (i + 1));
-    h += `<span class="zc-lbl zc-sec">During the game (placed evenly)</span>` + small("Plays once, in between. The numbers pause while it is shown.") + onOff("midN") + hiddenWrap(small(`The numbers pause while it is shown. Moments and lucky draws share these ${lim.mid} places: <b id="midcount">${midUsed} used</b>.`) + countChips("midN", lim.mid));
+    h += `<span class="zc-lbl zc-sec">During the game (placed evenly)</span>` + small("Plays once, in between. The numbers pause while it is shown.") + onOff("midN") + /* Hidden by owner order. Do not unhide until the owner approves. */ hiddenWrap(small(`The numbers pause while it is shown. Moments and lucky draws share these ${lim.mid} places: <b id="midcount">${midUsed} used</b>.`) + countChips("midN", lim.mid));
     for (let i = 0; i < N("midN"); i++) h += momentBox("mid", i, "Moment " + (i + 1));
     // Lucky draws: Hidden by owner order. Do not unhide until the owner approves.
     let lk = ""; f.lucky.forEach((l, i) => { lk += `<div class="zc-box"><div class="zc-split"><b class="zc-bt">Lucky draw${f.lucky.length > 1 ? " " + (i + 1) : ""}</b><button type="button" class="zc-mini" data-luckydel="${i}" aria-label="Remove lucky draw ${i + 1}">Remove</button></div>${grp(`lucky.${i}.win`, "How many winners?", [["1", "1"], ["3", "3"], ["5", "5"], ["10", "10"]])}${grp(`lucky.${i}.style`, "How should it look?", [["draw", "A draw"], ["scratch", "A scratch card"]])}<span class="zc-lbl">What is the prize?</span>${prizePick(`lucky.${i}.pt`, `lucky.${i}.pd`)}</div>`; });
     lk += midUsed >= lim.mid ? small(`All ${lim.mid} places during the game are used (moments and lucky draws together), so no more lucky draws can be added. Remove one to make room.`) : `<div class="zc-chips zc-gap"><button type="button" class="zc-chip" data-luckyadd="1">Add a lucky draw</button></div>`;
-    h += hiddenWrap(lk);
-    h += `<span class="zc-lbl zc-sec">After the game</span>` + small("Plays on the final screen.") + onOff("clN") + hiddenWrap(countChips("clN", lim.cl));
+    h += hiddenWrap(lk); // Hidden by owner order. Do not unhide until the owner approves.
+    h += `<span class="zc-lbl zc-sec">After the game</span>` + small("Plays on the final screen.") + onOff("clN") + /* Hidden by owner order. Do not unhide until the owner approves. */ hiddenWrap(countChips("clN", lim.cl));
     for (let i = 0; i < N("clN"); i++) h += momentBox("cl", i, "Moment " + (i + 1));
     return h + save(4);
   }
@@ -712,7 +712,7 @@
     if (isOrg()) h += `<span class="zc-lbl" id="gl-cohl">Each Co-host can add up to</span><div class="zc-chips" role="group" aria-labelledby="gl-cohl">${[10, 50, 100, 250, 500, 1000].map((n) => `<button type="button" class="zc-chip${coLimit() === n ? " on" : ""}" data-cohl="${n}" aria-pressed="${coLimit() === n}">${n} people</button>`).join("")}</div>${small("This is for each Co-host. You can change it any time.")}`;
     h += `<p class="zc-small" id="emailrule">${EMAIL_RULE}</p>`;
     // Hosts and Co-hosts are optional and collapsed: Hidden by owner order. Do not unhide until the owner approves. (nothing is removed; the box opens by itself when a Host or Co-host already exists)
-    return small("Skip, I will host myself. You can add a Host or a Co-host if you want help, but you do not have to.", 'id="skiphosts"') + `<details id="hostsmore"${hosts.length || co.length ? " open" : ""}><summary>Add a Host or Co-host (optional)</summary>` + h + small("Send it to that one person only.") + `</details>` + cont(5);
+    return small("Skip this step if you will host the game yourself. You can add a Host or a Co-host if you want help, but you do not have to.", 'id="skiphosts"') + `<details id="hostsmore"${hosts.length || co.length ? " open" : ""}><summary>Add a Host or Co-host (optional)</summary>` + h + small("Send it to that one person only.") + `</details>` + cont(5);
   }
 
   // ---------- step 6: invite and share ----------
@@ -1684,16 +1684,17 @@
     applyBundleTo(f, "Classic");
     return f;
   }
-  function applyBundleTo(f, b) { const set = BUNDLES[b]; if (!set) return; for (const [k] of HS) { const h = f.hs[k]; h.on = !!set[k]; if (set[k]) h.n = set[k]; } f.ph = (HS.find(([k]) => f.hs[k].on) || ["full"])[0]; }
+  function applyBundleTo(f, b) { const set = BUNDLES[b]; if (!set) return; if (b === "Classic") f.ties = "share"; /* 1.17.9 default set 6 Dec: all correct claims on one prize win it (existing engine mode share) */ for (const [k] of HS) { const h = f.hs[k]; h.on = !!set[k]; if (set[k]) h.n = set[k]; } f.ph = (HS.find(([k]) => f.hs[k].on) || ["full"])[0]; }
   function quickView() {
     const f = S.f;
     const caps = capOptions().map((p) => `<button type="button" class="zc-chip${String(f.cap) === String(p.n) ? " on" : ""}" data-ck="cap" data-v="${p.n}" aria-pressed="${String(f.cap) === String(p.n)}"><span>Up to ${p.n} people</span></button>`).join("");
+    // Simple and Rich cards on quick setup: Hidden by owner order. Do not unhide until the owner approves.
     const houses = HS.filter(([k]) => k !== "full2").map(([k, n, how, mx]) => `<div class="zc-box"><label class="zc-check" for="qk-h-${k}"><input type="checkbox" id="qk-h-${k}" data-hc="${k}" ${f.hs[k].on ? "checked" : ""}> ${n}</label><p class="zc-small zc-how">${esc(how || "")}</p>${mx > 1 ? grp(`hs.${k}.n`, "Winners", [1, 2, 3, 4, 5, 10, 20].filter((x) => x <= mx).map((x) => [String(x), String(x)])) : ""}${lbl("qk-t-" + k, "What is the prize? (up to 80 characters; you can fill this in later)")}<input id="qk-t-${k}" class="zc-in" data-qkprize="${k}" maxlength="80" value="${esc(f.hs[k].pt === "later" ? "" : prizeText(f.hs[k].pt, f.hs[k].pd))}"></div>`).join("");
     const main = `<div class="zc-block"><h3>1. Which game?</h3>${lbl("qk-name", "Name of the game (optional)")}<input id="qk-name" class="zc-in" data-fi="oname" maxlength="60" placeholder="Office online party" value="${esc(f.oname)}">
         ${grp("occ", "Occasion", OCC.map((o) => [o, occLabel(o)]))}${lbl("qk-date", "Day (India time)")}<input id="qk-date" class="zc-in" type="date" data-fi="dayo" value="${esc(f.dayo)}" min="${istDateStr(istNow())}">${lbl("qk-time", "Start time (India time)")}<input id="qk-time" class="zc-in" type="time" data-fi="timeo" step="300" value="${esc(f.timeo)}">
         ${small("Guests can join before. The first number is called 2 minutes after the start time. Choose a time at least 2 hours ahead.")}</div>
       <div class="zc-block"><h3>2. How will it play?</h3><span class="zc-lbl" id="gl-cap">How many people at most? (people invited by your guests count too)</span><div role="group" aria-labelledby="gl-cap">${caps}</div>${modeQuestions(f)}${f.mode === "host" ? small("A Host presses a button for each number, so there is no fixed gap.") : grp("spd", "Duration (gap) between two numbers", spdOpts(f.spd))}${grp("tix", "Tickets for each person (participant)", [["1", "1 ticket"], ["2", "2 tickets (more chances)"]])}${grp("rnd", "How many full games in this event? (rounds)", [1, 2, 3, 4, 5].map((n) => [String(n), String(n)]))}${small("Most events play 1 game. Choose 2 or more to play the full game again straight after, with new tickets and new numbers. This is not the same as the 1 or 2 tickets each person holds.")}${f.emp ? "" : `<div class="zc-chips zc-gap">${bchip("inv", "Let each guest invite up to 4 family or colleagues")}</div>`}</div>
-      <div class="zc-block"><h3>3. Prizes</h3>${grp("bundle", "Start from", ["Classic", "Simple", "Rich"].map((b) => [b, b]))}${houses}${small("You give the prizes; Corporate Housie (Tambola) only provides the software. Videos, messages and a lucky draw are added on the next page.")}</div>
+      <div class="zc-block"><h3>3. Prizes</h3>${grp("bundle", "Start from", [["Classic", "Classic"], ["Simple", "Simple", "HIDE"], ["Rich", "Rich", "HIDE"]])}${houses}${small("You give the prizes; Corporate Housie (Tambola) only provides the software. Videos, messages and a lucky draw are added on the next page.")}</div>
       <div class="zc-block"><h3>4. Check and save</h3><div id="qk-summary" class="zc-small" aria-live="polite"></div><div id="qk-err" class="zc-toast zc-badt" role="alert" style="display:none"></div><div class="zc-foot"><button class="zc-btn" id="qk-save" type="button">Yes, save my draft</button></div>${small("Nothing is charged. Nobody else can see a draft. Next you publish it and pay before the start time.")}</div>`;
     return frame(`<div class="zc-body"><div class="zc-main">${main}</div></div>`, false);
   }
@@ -2101,7 +2102,7 @@
       return m ? { name: m[1].trim(), phone: m[2].trim() } : vmode() !== "mobile" && /^[A-Za-z0-9][A-Za-z0-9._\-\/]{0,29}$/.test(l) ? { name: "", phone: "", empId: l } : { name: l, phone: "" };
     });
   };
-  function applyBundle(b) { if (b === "Classic") { const f = S.f; for (const [k] of HS) { const h = f.hs[k]; h.on = !!CLASSIC7[k]; if (CLASSIC7[k]) h.n = CLASSIC7[k]; } f.ph = (HS.find(([k]) => f.hs[k].on) || ["full"])[0]; return; } applyBundleTo(S.f, b); } // 1.17.9: Classic = the seven prizes of the owner order
+  function applyBundle(b) { applyBundleTo(S.f, b); } // 1.17.9: Classic = the seven prizes (BUNDLES.Classic), ties share
   const markHsDirty = (path) => { if (/^hs\.[a-z0-9]+\.(pd|per\.\d+\.pd)$/.test(path)) S.f.hs[path.split(".")[1]].dirty = true; }; // a changed prize text (typed, or the cash amount or currency) is sent on Save, not the saved one
   function onField(el) {
     const path = el.dataset.fi;

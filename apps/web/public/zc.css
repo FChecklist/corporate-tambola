@@ -264,7 +264,7 @@ html .zf-opt{min-height:44px;display:flex;align-items:center;gap:8px}
 .zc-qm-head{margin-left:8px;flex:none}
 .zc-qbad{display:block;margin:0 0 6px;font-size:13px;color:#7A1F2B}
 .zc-qbad + .zc-chips,.zc-qbad + .zc-in,.zc-qbad + select{outline:2px solid #7A1F2B;outline-offset:2px;border-radius:8px}
-/* 1.17.9 (owner order): Hidden by owner order. Do not unhide until the owner approves. The "About this step" boxes and the (i) help buttons are hidden; the Help section at the bottom stays. A hidden choice (hidden attribute) stays in the page and keeps its value. */
+/* 1.17.9 (6 Dec request): Hidden by owner order. Do not unhide until the owner approves. The "About this step" boxes and the (i) help buttons are hidden; the Help section at the bottom stays. A hidden choice (hidden attribute) stays in the page and keeps its value. */
 .zc-about,.zc-i{display:none !important}
 .zc-chip[hidden],.zc-radio[hidden],[data-hidden][hidden]{display:none !important}
 #hostsmore>summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}

@@ -8,6 +8,7 @@ Simpler organizer create page (owner order 6 Dec 2026: UI only, options hidden n
 - `zc.css`: hides the About-this-step boxes and the (i) help buttons.
 - `index.html`, `terms.html`: Moneypenny Credits, same currency, 365 days (R41, copy only).
 - Not changed: prices, payment, steps 8 to 10, engine, worker.
+- Owner-ordered default change (6 Dec): choosing Classic sets ties to the existing engine mode `share` (all correct claims on one number win that prize); no engine change. Brand moments: the in-between row is the existing single evenly placed moment (not tied to a prize). Terms page version 2026-12-06 (the consent version in consent.js is unchanged). The new 5-step flow (pack/zc-flow.js) is not changed.
 
 ## 1.17.8 - 2026-12-06
 Console hand-off identity fix (RCA ops-register audit-reports/2026-12-06/handoff-identity-rca.md). Branch `release/1.17.8`, built on 1.17.7 (348612e). Notes: docs/KNOWLEDGE/24-RELEASE-1.17.8.md.

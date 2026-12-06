@@ -15,5 +15,5 @@ Owner order: make the organizer create page simpler. UI only. Everything is hidd
 ## Not changed
 Prices, payment, steps 8 to 10, engine, worker, the 5-step flow (pack/zc-flow.js).
 
-## Ties and two tickets (checked in the engine, not changed)
-Console default is Next (each finisher on the same number takes the next position); Share (all of them win that position) exists in the engine but its console question is hidden.
+## Ties and two tickets
+Owner-ordered default change: choosing Classic sets ties to Share, which the engine already has (all correct claims on one number win that prize). Choose myself keeps the old default (Next). A person with two tickets wins a prize once (the engine takes the earliest completing ticket). Brand moments: the in-between row is the existing single evenly placed moment. Terms page version bumped to 2026-12-06; the consent version is unchanged.

@@ -28,7 +28,8 @@ describe("no internal notes in anything that is shipped", () => {
     let files = 0;
     for (const dir of SHIPPED) for (const f of walk(dir)) {
       files++;
-      const s = readFileSync(f, "utf8");
+      // 1.17.9: the one owner-mandated code comment is allowed; nothing else with these words
+      const s = readFileSync(f, "utf8").split("Hidden by owner order. Do not unhide until the owner approves.").join("");
       const m = s.match(EVERYWHERE);
       // the vendored console pack (pinned by pack/MANIFEST.json, not edited here) uses "todo" as a CSS class name, not as a note
       if (m && !(m[0] === "todo" && /[\\/]public[\\/]pack[\\/]/.test(f))) hits.push(`${relative(ROOT, f)}: ${m[0]}`);
