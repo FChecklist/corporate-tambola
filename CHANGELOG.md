@@ -2,6 +2,14 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.9 - 2026-12-06
+Simpler organizer create page (owner order 6 Dec 2026: UI only, options hidden not removed, defaults unchanged) and R41 copy. Branch `release/1.17.9`, built on 1.17.8 (master 27915ad). Notes: docs/KNOWLEDGE/25-RELEASE-1.17.9.md.
+- `zc.js` (previous 10-step screens): Create a new game block at the top of the console page; hides "Keep calling all numbers", the claim-time question, 3 tickets, Simple and Rich prize cards, the Super Bumper House, the speed / who-calls / start choices and who-can-join in step 2, all brand-moment choices except three On/Off rows, the Host box (collapsed, "Skip, I will host myself"), everything in step 6 except the guest link and Copy, and the extras in step 7. Classic prize card is now read-only: Early Five, Four Corners, Top Line, Middle Line, Last Line, First and Second Full House, 1 winner each. Occasion list shows Office party, Employee and family party, Others.
+- `zc.css`: hides the About-this-step boxes and the (i) help buttons.
+- `index.html`, `terms.html`: Moneypenny Credits, same currency, 365 days (R41, copy only).
+- Not changed: prices, payment, steps 8 to 10, engine, worker.
+- Owner-ordered default change (6 Dec): choosing Classic sets ties to the existing engine mode `share` (all correct claims on one number win that prize); no engine change. Brand moments: the in-between row is the existing single evenly placed moment (not tied to a prize). Terms page version 2026-12-06 (the consent version in consent.js is unchanged). The new 5-step flow (pack/zc-flow.js) is not changed.
+
 ## 1.17.8 - 2026-12-06
 Console hand-off identity fix (RCA ops-register audit-reports/2026-12-06/handoff-identity-rca.md). Branch `release/1.17.8`, built on 1.17.7 (348612e). Notes: docs/KNOWLEDGE/24-RELEASE-1.17.8.md.
 - `keep.js`: `ctz-email` and `ctz-phone` are tab-only in a console tab (never read from or written to the device); `signin.js` hand-off clears `ctz-email`, `ctz-phone`, `ctz-login-email` from the tab.
