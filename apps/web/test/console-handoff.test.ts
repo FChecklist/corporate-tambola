@@ -60,3 +60,31 @@ test("the ordinary sign-in page is unchanged: without go=console it still shows 
   const q = await visit(w, "/signin?t=" + "0".repeat(48) + "&go=console&e=not a game!");
   await q.waitFor((x: string) => /Press the button to sign in/.test(x)); // an invalid game name is not a hand-off
 });
+
+// 1.17.8 (RCA ops-register audit-reports/2026-12-06/handoff-identity-rca.md): a browser that once typed a test contact e-mail must not label or prefill a console session with it.
+// FALSIFIED BY: removing "ctz-email" from keep.js TAB (the console tab reads the device's old address again), or the signin.js hand-off not clearing it.
+test("1.17.8 hand-off: an old contact e-mail kept on the device is never shown as 'signed in' nor prefilled in the console tab; the device's own copy is left alone", async () => {
+  const { w, link } = await setup();
+  const org = (w.world.raw.prepare("SELECT org FROM engagement WHERE id='HAND-1'").get() as any).org as string;
+  w.world.raw.prepare("DELETE FROM kv WHERE k=?").run(`orgmail/${org}`); // whoami knows no e-mail for this account
+  const OLD = "test.organizer250@example.com";
+  const seed = (win: any, f: string) => { if (f === "keep.js") { win.localStorage.setItem("ctz-email", OLD); win.localStorage.setItem("ctz-org", "ctk_" + "0".repeat(48)); win.sessionStorage.setItem("ctz-email", OLD); win.sessionStorage.setItem("ctz-login-email", OLD); } };
+  const t = link("_new_");
+  const p = await openPage(w.world, { url: `http://localhost/signin?t=${t}&go=console&e=_new_`, html: "signin.html", scripts: ["signin.js"], session: {}, afterLoad: seed }); open.push(p);
+  await new Promise((r) => setTimeout(r, 600));
+  const key = p.win.sessionStorage.getItem("ctz-org") as string;
+  expect(key).toMatch(/^ctk_[0-9a-f]{48}$/);
+  expect(p.win.CTK.get("ctz-org")).toBe(key);
+  expect([p.win.sessionStorage.getItem("ctz-email"), p.win.sessionStorage.getItem("ctz-login-email")]).toEqual([null, null]);
+  expect(p.win.CTK.get("ctz-email") || "").toBe("");
+  expect(p.win.localStorage.getItem("ctz-email")).toBe(OLD); // the device's own sign-in data is not touched
+  expect(await w.json(await w.api("GET", "/api/whoami", undefined, key))).toEqual({ kind: "master" });
+  // the console tab's game screen: the header and the contact box carry no old address
+  const zc = await openPage(w.world, { url: "http://localhost/zc.html?new=1&flow=old", html: "zc.html", scripts: ["zgame.js", "idlist.js", "control.js", "zc.js"], session: { "ctz-org": key, "ctz-tab": "1" }, afterLoad: (win: any, f: string) => { if (f === "keep.js") win.localStorage.setItem("ctz-email", OLD); } });
+  open.push(zc);
+  await new Promise((r) => setTimeout(r, 900));
+  expect(zc.html()).not.toContain(OLD);
+  expect(zc.win.CTK.get("ctz-email") || "").toBe("");
+  zc.win.CTK.set("ctz-email", "new@acme.com"); // publishing in the tab keeps the typed address for this tab only and does not end the tab
+  expect([zc.win.sessionStorage.getItem("ctz-tab"), zc.win.localStorage.getItem("ctz-email"), zc.win.CTK.get("ctz-org")]).toEqual(["1", OLD, key]);
+});

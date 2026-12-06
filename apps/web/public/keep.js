@@ -7,7 +7,7 @@
   function lget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   /* A tab opened by the master console (signin.js sets ctz-tab) holds a short-lived key for itself: this tab reads that key and never the one kept on the device, and never keeps it. A new sign-in in the tab ends this. */
-  var TAB = { "ctz-org": 1, "ctz-alt": 1 };
+  var TAB = { "ctz-org": 1, "ctz-alt": 1, "ctz-email": 1, "ctz-phone": 1 }; // 1.17.8: the contact e-mail and phone typed on this device are never read or kept in a console tab (an old test address must never prefill or label a console session)
   function tabOnly(k) { return !!TAB[k] && inTab(); }
   function endTab() { try { sessionStorage.removeItem("ctz-tab"); sessionStorage.removeItem("ctz-alt"); } catch (e) {} } // the console's key goes with the mark: it is never copied to the device later
   function inTab() { return sget("ctz-tab") === "1"; }
@@ -20,7 +20,7 @@
     },
     set: function (k, v) {
       if (tabOnly(k)) { // only a NEW sign-in typed or chosen in this tab ends the tab mode; clearing, the key already held and the "other role" key stay in this tab
-        if (!v || k === "ctz-alt" || v === sget(k)) { try { sessionStorage.setItem(k, v); } catch (e) {} return; }
+        if (!v || k !== "ctz-org" || v === sget(k)) { try { sessionStorage.setItem(k, v); } catch (e) {} return; }
         endTab();
       }
       if (KEEP[k]) { try { localStorage.setItem(k, v); } catch (e) {} } try { sessionStorage.setItem(k, v); } catch (e) {} },
