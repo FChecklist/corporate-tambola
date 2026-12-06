@@ -83,7 +83,7 @@
     box.append(el("h2", { class: "zp-h", text: "Prizes for your team" }));
     // how many tickets each participant holds
     const tx = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Tickets per participant" });
-    for (const n of [1, 2, 3]) tx.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (S.tickets === n ? " on" : ""), "aria-checked": String(S.tickets === n), "data-tix": String(n), onclick: () => { S.tickets = n; S.picked = true; Z.prizes.touched = true; S.count = P.DEFAULT_COUNT[n]; S.manual = []; ctx.redraw(); } }, n + (n === 1 ? " ticket" : " tickets") + " for each participant"));
+    for (const n of [1, 2, 3]) tx.append(el("button", { type: "button", role: "radio", ...(n === 3 ? { hidden: "", style: "display:none" } : {}) /* Hidden by owner order. Do not unhide until the owner approves. (1.17.10: only this pill; kept in the page and the logic, so a game saved with 3 tickets still loads and keeps 3.) */, class: "zf-chip" + (S.tickets === n ? " on" : ""), "aria-checked": String(S.tickets === n), "data-tix": String(n), onclick: () => { S.tickets = n; S.picked = true; Z.prizes.touched = true; S.count = P.DEFAULT_COUNT[n]; S.manual = []; ctx.redraw(); } }, n + (n === 1 ? " ticket" : " tickets") + " for each participant"));
     box.append(tx);
     // the two cards
     const cards = el("div", { class: "zf-cards", role: "radiogroup", "aria-label": "How to plan the prizes" });

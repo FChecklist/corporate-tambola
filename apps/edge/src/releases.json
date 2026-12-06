@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.10",
+    "date": "2026-12-06",
+    "releasedAtIST": "6 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "A calmer Prizes step",
+    "changes": [
+      "On the Prizes step, the choice of 3 tickets for each participant is tucked away; 1 and 2 tickets stay",
+      "Auto: plan the prizes from budget, and Manual: you set each prize yourself, stay exactly as they were",
+      "A game you already saved with 3 tickets opens with 3 and keeps it"
+    ]
+  },
+  {
     "version": "1.17.9",
     "date": "2026-12-06",
     "releasedAtIST": "6 Dec 2026; time set at deploy",
