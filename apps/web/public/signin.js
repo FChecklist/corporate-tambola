@@ -26,7 +26,7 @@
       const r = await fetch("/api/console/handoff/redeem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ t }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.key) throw new Error(j.message || j.error || "This link has run out.");
-      try { sessionStorage.setItem("ctz-org", j.key); sessionStorage.removeItem("ctz-alt"); sessionStorage.setItem("ctz-tab", "1"); } catch {} // this tab only: a short-lived console key must never replace the lasting sign-in kept on the device (keep.js reads ctz-tab)
+      try { sessionStorage.setItem("ctz-org", j.key); sessionStorage.removeItem("ctz-alt"); sessionStorage.removeItem("ctz-email"); sessionStorage.removeItem("ctz-phone"); sessionStorage.removeItem("ctz-login-email"); sessionStorage.setItem("ctz-tab", "1"); } catch {} // this tab only: a short-lived console key must never replace the lasting sign-in kept on the device (keep.js reads ctz-tab)
       location.replace(await after(j));
     } catch (e) { document.getElementById("hmsg").textContent = (e && e.name === "TypeError" ? "The service could not be reached. Please check your internet and try again." : "This link has run out. Please open the game again from your console.") + " Nothing was changed."; }
   };

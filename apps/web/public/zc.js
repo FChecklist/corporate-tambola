@@ -2473,7 +2473,7 @@
   let inited = false;
   async function bootstrap() {
     inited = true;
-    if (secret) { try { const wh = await call("GET", "/api/whoami"); S.kind = wh.kind || ""; S.email = wh.email || ss.get("ctz-login-email") || ss.get("ctz-email") || "";  } catch { /* an old or wrong key is handled by the screens below */ } if (!isOrg()) S.shield = false; } // only the Organizer has the AI helper switch
+    if (secret) { try { const wh = await call("GET", "/api/whoami"); S.kind = wh.kind || ""; const conTab = (() => { try { return sessionStorage.getItem("ctz-tab") === "1"; } catch { return false; } })(); S.email = conTab ? (wh.email || "") : (wh.email || ss.get("ctz-login-email") || ss.get("ctz-email") || ""); if (conTab && !S.contact.email && wh.email) S.contact.email = wh.email; /* 1.17.8: a console tab shows and prefills only the e-mail the server verified, never one kept on this device */  } catch { /* an old or wrong key is handled by the screens below */ } if (!isOrg()) S.shield = false; } // only the Organizer has the AI helper switch
     loadPacks(); loadAuthConfig();
     try { const st = await Promise.race([fetch(BASE + "/api/payments/status").then((x) => { if (!x.ok) throw new Error("status " + x.status); return x.json(); }), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); /* audit E5: a hung call counts as no answer after 8 seconds */ S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = null; } // the same switch pay.html reads; an older server says nothing and everything stays as it was; no answer at all: fail closed (payUnknown)
     consoleWords(); unknownWords();

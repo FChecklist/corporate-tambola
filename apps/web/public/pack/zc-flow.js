@@ -707,7 +707,8 @@
   }
   /* ---- Step 5 ---- */
   const pub = { email: "", phone: "" };
-  try { pub.email = (window.CTK ? window.CTK.get("ctz-email") : sessionStorage.getItem("ctz-email")) || ""; } catch { /* the box starts empty */ }
+  try { pub.email = (window.CTK ? window.CTK.get("ctz-email") : sessionStorage.getItem("ctz-email")) || ""; } catch { /* the box starts empty */ } // 1.17.8: in a console tab CTK reads only this tab (empty after the hand-off), never the device's old contact e-mail
+  try { if (!pub.email && sessionStorage.getItem("ctz-tab") === "1") call("GET", "/api/whoami").then((wh) => { if (wh && wh.email && !pub.email) pub.email = String(wh.email); }).catch(() => {}); } catch { /* the box starts empty */ }
   /** The terms boxes: three games draw them three ways (CBConsent.wire, CBConsent.load/bind, or the TermsBox). One adapter: draws kind K1 into `box`, keeps `btn` disabled until every box is ticked, and says what to send. */
   function mountConsent(box, btn) {
     const C = window.CBConsent;

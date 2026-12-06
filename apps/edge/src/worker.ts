@@ -500,11 +500,12 @@ async function recordTerms(env: Env, org: string, now: number, via: string): Pro
   try { await env.DB.prepare("INSERT OR IGNORE INTO organizer_terms(org,version,at_ms,via) VALUES(?,?,?,?)").bind(org, TERMS_VERSION, now, via).run(); } catch { /* never block a request on this */ }
 }
 /** The organizer's e-mail address for the dedicated AI-link mails (the one used at sign-up), kept sealed; older accounts fall back to the address confirmed at their latest publish. null when unknown. */
-async function orgEmail(env: Env, org: string): Promise<string | null> {
+async function orgEmail(env: Env, org: string, sealedOnly = false): Promise<string | null> {
   try {
     const sealed = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`orgmail/${org}`).first<{ v: string }>();
     const e = await openText(env as any, sealed?.v);
     if (e) return e;
+    if (sealedOnly) return null; // 1.17.8: whoami names only the address verified at sign-up, never a game's contact e-mail
     const c = await env.DB.prepare("SELECT v FROM kv WHERE k LIKE 'contact/%' AND substr(k,9) IN (SELECT id FROM engagement WHERE org=? ORDER BY created_ms DESC) LIMIT 1").bind(org).first<{ v: string }>();
     return c ? (JSON.parse(c.v).email as string) : null;
   } catch { return null; }
@@ -1297,7 +1298,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   }
   if (req.method === "GET" && p === "/api/whoami") { // the console uses this to show the right screen; the Organizer also gets their own e-mail address, shown at the top right
     if (!a.kind) return deny(a);
-    let who: string | undefined; if (a.kind === "master" && a.org) { who = (await orgEmail(env, a.org)) || undefined; }
+    let who: string | undefined; if (a.kind === "master" && a.org) { who = (await orgEmail(env, a.org, true)) || undefined; }
     return json({ kind: a.kind, ...(who ? { email: who } : {}), ...(a.kind === "host" && !a.viaLink ? { ready: a.hostReady === true } : {}) });
   } // the console uses this to show the right screen
   if (req.method === "POST" && p === "/api/host/become-organizer") { // a Host who also wants to run their own games: the same e-mail gets an Organizer account (Terms box K2), and the person then holds both roles

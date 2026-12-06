@@ -2,6 +2,14 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.8 - 2026-12-06
+Console hand-off identity fix (RCA ops-register audit-reports/2026-12-06/handoff-identity-rca.md). Branch `release/1.17.8`, built on 1.17.7 (348612e). Notes: docs/KNOWLEDGE/24-RELEASE-1.17.8.md.
+- `keep.js`: `ctz-email` and `ctz-phone` are tab-only in a console tab (never read from or written to the device); `signin.js` hand-off clears `ctz-email`, `ctz-phone`, `ctz-login-email` from the tab.
+- `zc.js` bootstrap: in a console tab the header uses `wh.email` only (no `ctz-login-email`/`ctz-email` fallback) and the contact e-mail prefills only from the verified whoami e-mail; `pack/zc-flow.js` step 5 does the same.
+- `worker.ts` `orgEmail(env, org, sealedOnly)`: `/api/whoami` returns only `orgmail/<org>`, never a game's contact e-mail (mails keep the old fallback).
+- Unchanged: prices, payment flow, PAY_VIA_CONSOLE, brand.
+- Tests: `apps/web/test/console-handoff.test.ts` (stale device e-mail), `apps/edge/test/whoami-email-1-17-8.test.ts` (new); release pins moved by one entry.
+
 ## 1.17.7 - 2026-12-06
 Currency by IP (INR + US$) and the audit Lows carried from 1.17.6 (A1176-L1, the blocked inline script on /pay). Branch `housie-1.17.7-currency`, built on 1.17.6 (master 6019a6d). Notes: docs/KNOWLEDGE/23-RELEASE-1.17.7.md.
 - `apps/edge/src/visitor-currency.ts` (new) + `pages/functions/_middleware.ts`: /pay and /pricing get `<meta name="tb-cur">` from `request.cf.country`, else `CF-IPCountry` (IN -> INR, other country -> USD, unknown/XX/T1 -> INR), a per-request CSP nonce in script-src (Cloudflare adds it to its injected JavaScript Detections script, which the CSP used to block), `Cache-Control: private, no-store`.

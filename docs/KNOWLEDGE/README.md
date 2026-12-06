@@ -35,6 +35,7 @@ One question was the owner's and is now decided (14 Nov 2026): a winner's name, 
 | [20-RELEASE-1.17.4.md](20-RELEASE-1.17.4.md) | Release 1.17.4: online occasions (nothing picked for a new game) and a Completed / Please recheck mark beside every organizer question; owner ruling 5 Dec 2026: payment SOP (console -> Moneypenny -> IT Services -> Razorpay) and refund as Moneypenny Credits |
 | [22-RELEASE-1.17.6.md](22-RELEASE-1.17.6.md) | Release 1.17.6: audit Lows H175-L1/L2 (no Razorpay in CSP, Trust page names the console, fail-closed pay-mode locks) |
 | [23-RELEASE-1.17.7.md](23-RELEASE-1.17.7.md) | Release 1.17.7: prices by IP (INR / US$) with a switch, console link carries the currency, one PAY_VIA_CONSOLE reader, CSP nonce for the Cloudflare script. |
+| [24-RELEASE-1.17.8.md](24-RELEASE-1.17.8.md) | Release 1.17.8: console tab shows and prefills only the verified e-mail; whoami never returns a game contact e-mail |
 | [21-RELEASE-1.17.5.md](21-RELEASE-1.17.5.md) | Release 1.17.5: every game only through the console (main button to the console, no own checkout script, own-order routes refuse with PAY_VIA_CONSOLE=1) |
 | [OWNER-NOTE.md](OWNER-NOTE.md) | The note written for the owner, in plain words |
 | [HANDOVER.md](HANDOVER.md) | The builder's hand-over note |
