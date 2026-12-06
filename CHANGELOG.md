@@ -2,6 +2,12 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.10 - 2026-12-06
+Owner order (6 Dec 2026): in the NEW 5-step flow keep "Prizes for your team" exactly as is (Auto: plan the prizes from budget, Manual: you set each prize yourself, 1 / 2 ticket pills) and hide ONLY the "3 tickets for each participant" pill. Branch `release/1.17.10`, built on master 315b3b0 (live 1.17.9 = 0a7a195). Numbering check: next after 1.17.9; history has no 1.17.1 (never released) and two version-history rows for 1.17.8 (a duplicate in the register, not in releases).
+- `zc-flow-prizes.js`: the pill for 3 tickets carries `hidden` and `display:none` (code comment: Hidden by owner order. Do not unhide until the owner approves.). It stays in the page and in the logic, so a game saved with 3 tickets loads as 3 and keeps 3 when saved again.
+- Tests: `apps/web/test/tickets-three-flow.test.ts` (two new tests); the earlier 3-ticket tests still pass (clicking the hidden pill in a test is still possible, nobody can click it on screen).
+- Not changed: Auto / Manual, prices, payment, the old flow (flow=old), the engine, the worker.
+
 ## 1.17.9 - 2026-12-06
 Simpler organizer create page (owner order 6 Dec 2026: UI only, options hidden not removed, defaults unchanged) and R41 copy. Branch `release/1.17.9`, built on 1.17.8 (master 27915ad). Notes: docs/KNOWLEDGE/25-RELEASE-1.17.9.md.
 - `zc.js` (previous 10-step screens): Create a new game block at the top of the console page; hides "Keep calling all numbers", the claim-time question, 3 tickets, Simple and Rich prize cards, the Super Bumper House, the speed / who-calls / start choices and who-can-join in step 2, all brand-moment choices except three On/Off rows, the Host box (collapsed, "Skip, I will host myself"), everything in step 6 except the guest link and Copy, and the extras in step 7. Classic prize card is now read-only: Early Five, Four Corners, Top Line, Middle Line, Last Line, First and Second Full House, 1 winner each. Occasion list shows Office party, Employee and family party, Others.

@@ -199,3 +199,29 @@ test("the AI and console texts say 1, 2 or 3 where they describe what the API ac
   expect(read("ai-prompt.html")).toContain("1, 2 or 3 tickets, the speed");
   for (const t of [edge("worker.ts"), edge("ai-link.ts"), edge("ai-functions.ts"), read("ai-prompt.html")]) expect(t).not.toMatch(/\b1 or 2 tickets\b|tickets per participant \(1 or 2\)|tickets: \[1, 2\]/);
 });
+
+// 1.17.10 (owner order 6 Dec 2026): ONLY the "3 tickets for each participant" pill is hidden (not removed) on the Prizes step of the new flow.
+// FALSIFIED BY (revert, then restore): removing the hidden/display:none on the n === 3 pill in zc-flow-prizes.js (the first test fails); deleting the 3 pill from the page (the second test fails: a saved 3 would no longer be read back).
+test("1.17.10: the 3-ticket pill is hidden, the 1 and 2 pills and the Auto / Manual cards stay", async () => {
+  const w = await newWorld(); const eid = await made(w);
+  const { win } = open(w, TAMBOLA, eid); await wait(100); await goStep3(win);
+  const pill = (n: number) => win.document.querySelector(`[data-tix="${n}"]`);
+  expect(pill(3)).not.toBeNull(); // hidden, not removed
+  expect(pill(3).hasAttribute("hidden")).toBe(true);
+  expect(pill(3).getAttribute("style")).toContain("display:none");
+  for (const n of [1, 2]) { expect(pill(n).hasAttribute("hidden")).toBe(false); expect(pill(n).getAttribute("style") ?? "").not.toContain("display:none"); }
+  expect([...win.document.querySelectorAll("[data-pmode]")].map((b: any) => b.getAttribute("data-pmode")).sort()).toEqual(["auto", "manual"]);
+  expect(text(win)).toContain("Prizes for your team");
+});
+
+test("1.17.10: a game already saved with 3 tickets still loads as 3 and keeps 3 when saved again", async () => {
+  const w = await newWorld(); const eid = await made(w);
+  const first = open(w, TAMBOLA, eid); await wait(100); await goStep3(first.win);
+  await pickAndSave(first.win, 3);
+  expect((await row(w, eid)).tickets).toBe(3);
+  const again = open(w, TAMBOLA, eid); await wait(150); await goStep3(again.win);
+  expect(chosen(again.win)).toEqual(["3"]); // the value is loaded even though its pill is hidden
+  expect(again.win.document.querySelector('[data-tix="3"]').hasAttribute("hidden")).toBe(true);
+  await pickAndSave(again.win, null);
+  expect((await row(w, eid)).tickets).toBe(3);
+});
