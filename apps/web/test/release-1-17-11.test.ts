@@ -101,3 +101,9 @@ describe("1.17.11 (b) the real Worker says paid:true for a paid game (organizer 
     expect(anon.paid).toBeUndefined(); // no organizer key: the server does not say, so the page never counts it as paid
   });
 });
+
+describe("1.17.11 (b) the Co-host answer also says paid:true for a paid game", () => {
+  test("worker.ts: the Co-host info answer carries paid:true when the game is not unpaid", () => {
+    expect(read("apps/edge/src/worker.ts")).toContain('payment, ...(!unpaid ? { paid: true } : {})');
+  });
+});

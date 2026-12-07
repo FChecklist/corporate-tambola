@@ -5,12 +5,12 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 ## 1.17.11 - 2026-12-07
 UAT bug-fix batch (owner order 7 Dec 2026, from the 1M UAT run `ops-register/UAT-1M-2026-12-07`; no price, payment-flow or game-rule change; hide-only items stay hidden). Branch `release/1.17.11`, built on master 649ec9b (live 1.17.10).
 - `pages/build.mjs`: `/ai-prompt` (and `/ai-prompt.html`) now get the page security headers (CSP, nosniff, and the rest); it had none.
-- F4, `pack/zc-flow.js` `statusOf`: a game is "paid" only when the server says so. The info answer now carries `paid: true` for the organizer side (`worker.ts`, next to `unpaid`), and the page shows "Published and paid" only on that word; a missing flag shows "payment pending" instead of paid.
+- F4, `pack/zc-flow.js` `statusOf`: a game is "paid" only when the server says so. The info answer now carries `paid: true` for the organizer side and for a Co-host (`worker.ts`, next to `unpaid`), and the page shows "Published and paid" only on that word; a missing flag shows "payment pending" instead of paid.
 - Wording: `ai-go.ts` and `ai-link.ts` say `US$` where they said `USD` (assistant replies and the size list). Code identifiers, API currency codes and Razorpay fields are untouched. Not changed: the invoice-note sentence in `packages/billing` and the owner-only price-adjust form (they name the currency code; owner question).
 - `visitor-currency.ts`: a country code that is not two letters (for example `A1`) is unknown and gives INR, the same as the console (`functions/_lib/pay-core.ts`).
 - `landing.css`: the "More about how it works" link is at least 24 px tall (WCAG 2.2 AA 2.5.8). `owner-visits.html`: the visitor-id box is no wider than a 360 px phone.
 - `zc.js` quick setup: the Occasion list shows only Office party, Employee and family party, and Others; the other four are hidden, not removed (Hidden by owner order. Do not unhide until the owner approves.).
-- Tests: `apps/web/test/release-1-17-11.test.ts` (8 tests, each falsified then restored); fixtures that stood for a paid game now say `paid: true` (`zc-flow-live`, `zc-flow-status-team`); `release-1-11-2` index and version bumped; `pages.test.ts` occasion chip expectation unchanged (hidden chips stay in the page).
+- Tests: `apps/web/test/release-1-17-11.test.ts` (9 tests, each falsified then restored); fixtures that stood for a paid game now say `paid: true` (`zc-flow-live`, `zc-flow-status-team`); `release-1-11-2` index and version bumped; `pages.test.ts` occasion chip expectation unchanged (hidden chips stay in the page).
 - Not done, on purpose: `partner.html` names Razorpay without the payee. The approved footer sentence is "Paid online through Razorpay to IT Services by Rajat Agarwal."; the owner's suggested "payment partner" wording is not in the repo, so the sentence was left alone and reported.
 
 ## 1.17.10 - 2026-12-06
