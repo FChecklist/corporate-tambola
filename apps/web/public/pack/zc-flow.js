@@ -250,7 +250,9 @@
     if (f.completed || (start && now > end)) return "completed";
     if (f.paused) return "paused";
     if (start && now >= start) return "live";
-    return raw.demo ? "free" : "paid";
+    if (raw.demo) return "free";
+    // 1.17.11 (UAT F4): a game counts as paid only when the server says so (`paid: true` in the info answer). A missing flag (for example an answer without the organizer key) is NOT read as paid.
+    return raw.paid === true ? "paid" : "pending";
   }
   const STATUS_WORDS = {
     draft: "Saved as a draft. Nobody can join yet. Finish the steps and press Publish.",

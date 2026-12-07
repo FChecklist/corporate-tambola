@@ -392,7 +392,8 @@ describe("console (organizer page)", () => {
     const o = await organizer(); await make(o, "UI-OCC");
     const p = await consolePage(o, "UI-OCC"); await p.waitFor((x) => /Hello/.test(x));
     const chips = [...p.win.document.querySelectorAll('[data-ck="occ"]')].map((e: any) => e.textContent.trim());
-    expect(chips).toEqual(["Employee online meet", "Employee and their family online party", "Vendor online meet", "Customer online party", "Office online party", "New Year online party", "Others (you can name it)"]);
+    expect(chips).toEqual(["Office party", "Employee and family party", "Others (you can name it)", "Employee online meet", "Vendor online meet", "Customer online party", "New Year online party"]); // 1.17.9/1.17.11: three shown, the other four hidden (still in the page)
+    expect([...p.win.document.querySelectorAll('[data-ck="occ"]')].filter((e: any) => !e.hidden).length).toBe(3);
     expect(p.win.document.querySelectorAll('[data-ck="occ"].on').length).toBe(0); // nothing is picked for a new game
     p.click('[data-ck="occ"][data-v="New Year online party"]'); p.click('[data-ck="day"][data-v="other"]'); setField(p, "#f-dayo", "2026-10-05"); p.click('[data-ck="time"][data-v="other"]'); setField(p, "#f-timeo", "18:30");
     p.click('[data-save="1"]'); await p.waitFor((x) => /Saved\./.test(x));

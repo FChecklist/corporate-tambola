@@ -28,7 +28,7 @@ test("all eleven statuses come out of the game's own answer", () => {
   expect(S(null, {}, NOW)).toBe("draft");
   expect(S({ draft: true }, {}, NOW)).toBe("draft");
   expect(S({ ...base, unpaid: true }, {}, NOW)).toBe("pending");
-  expect(S({ ...base }, {}, NOW)).toBe("paid");
+  expect(S({ ...base, paid: true }, {}, NOW)).toBe("paid"); // 1.17.11 (F4): paid only when the server says paid:true
   expect(S({ ...base, demo: true }, {}, NOW)).toBe("free");
   expect(S({ ...base, unpaid: true }, {}, NOW + 6 * HOUR)).toBe("overdue");
   expect(S({ ...base, unpaid: true, locked: true }, {}, NOW)).toBe("overdue");

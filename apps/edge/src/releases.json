@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.17.11",
+    "date": "2026-12-07",
+    "releasedAtIST": "7 Dec 2026; time set at deploy",
+    "commit": "this release",
+    "title": "Small fixes from the full test",
+    "changes": [
+      "Prices in the assistant's replies say US$ instead of USD",
+      "A visitor whose country is not known (code A1) sees prices in rupees, the same as in the console",
+      "A game is shown as paid only when the server says it is paid",
+      "Quick setup lists only three occasions: Office party, Employee and family party, and Others",
+      "The link 'More about how it works' is a little taller, easier to tap on a phone",
+      "The owner visits page fits a small phone, and the assistant page now carries the same security headers as the other pages"
+    ]
+  },
+  {
     "version": "1.17.10",
     "date": "2026-12-06",
     "releasedAtIST": "6 Dec 2026; time set at deploy",
