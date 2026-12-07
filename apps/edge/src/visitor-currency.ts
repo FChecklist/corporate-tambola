@@ -6,10 +6,10 @@
 
 export type Cur = "INR" | "USD";
 
-/** IN -> INR; any real country -> USD; unknown, XX (none) or T1 (Tor) -> INR. */
+/** IN -> INR; any real country -> USD; unknown, XX (none) or T1 (Tor) -> INR. 1.17.11 (UAT): a code that is not two letters, such as "A1" (Cloudflare "anonymous proxy / unknown"), is unknown -> INR, the same rule as the console (functions/_lib/pay-core.ts). */
 export function currencyByCountry(country: string | null | undefined): Cur {
   const c = String(country || "").trim().toUpperCase();
-  if (!/^[A-Z][A-Z0-9]$/.test(c) || c === "XX" || c === "T1") return "INR";
+  if (!/^[A-Z]{2}$/.test(c) || c === "XX" || c === "T1") return "INR";
   return c === "IN" ? "INR" : "USD";
 }
 

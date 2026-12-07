@@ -29,7 +29,7 @@ function page(search = "?flow=new&e=EABCDEF", extra: (w: any) => void = () => {}
   return win;
 }
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
-const reset = (i: any = {}, a: Record<string, any> = {}) => { calls.length = 0; info = { unpaid: false, startMs: START, rewards: [{ pattern: "full", ordinal: 1, text: "Gift voucher" }, { pattern: "top", ordinal: 1, text: "Smartphone" }], ...i }; answers = a; };
+const reset = (i: any = {}, a: Record<string, any> = {}) => { calls.length = 0; info = { unpaid: false, ...(i.unpaid ? {} : { paid: true }), startMs: START, rewards: [{ pattern: "full", ordinal: 1, text: "Gift voucher" }, { pattern: "top", ordinal: 1, text: "Smartphone" }], ...i }; answers = a; };
 
 test("Ready check: link shared (a tick), payment, prizes chosen; optional Hosts and Rehearsal done; ready when the three are true", async () => {
   reset({ unpaid: true });

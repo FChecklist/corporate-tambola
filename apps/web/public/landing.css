@@ -110,7 +110,7 @@ body{background:var(--lp-bg)}
 .lp-moments p{margin:0;color:var(--lp-muted);font-size:16px}
 .lp-dayact{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:28px}
 .lp-dayact .btn{min-height:52px;padding:0 24px;border-radius:999px;font:700 16.5px/1 var(--sans);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-.lp-more{color:var(--lp-link);font-weight:650}
+.lp-more{color:var(--lp-link);font-weight:650;display:inline-block;min-height:24px;line-height:24px}/* 1.17.11: tap target at least 24px (WCAG 2.2 AA 2.5.8) */
 @media (min-width:900px){.lp-moments{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:899px){.lp-dayact .btn{flex:1 1 100%}}
 
