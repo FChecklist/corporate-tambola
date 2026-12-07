@@ -36,6 +36,8 @@ One question was the owner's and is now decided (14 Nov 2026): a winner's name, 
 | [22-RELEASE-1.17.6.md](22-RELEASE-1.17.6.md) | Release 1.17.6: audit Lows H175-L1/L2 (no Razorpay in CSP, Trust page names the console, fail-closed pay-mode locks) |
 | [23-RELEASE-1.17.7.md](23-RELEASE-1.17.7.md) | Release 1.17.7: prices by IP (INR / US$) with a switch, console link carries the currency, one PAY_VIA_CONSOLE reader, CSP nonce for the Cloudflare script. |
 | [25-RELEASE-1.17.9.md](25-RELEASE-1.17.9.md) | Release 1.17.9: simpler organizer create page (options hidden, defaults unchanged), Classic prize card, three brand-moment rows; Moneypenny Credits wording (R41) |
+| [26-RELEASE-1.17.10.md](26-RELEASE-1.17.10.md) | Release 1.17.10: the 3-ticket pill hidden in the new flow (docs-only entry added 7 Dec 2026) |
+| [27-RELEASE-1.17.11.md](27-RELEASE-1.17.11.md) | Release 1.17.11: UAT bug-fix batch (docs-only entry added 7 Dec 2026) |
 | [24-RELEASE-1.17.8.md](24-RELEASE-1.17.8.md) | Release 1.17.8: console tab shows and prefills only the verified e-mail; whoami never returns a game contact e-mail |
 | [21-RELEASE-1.17.5.md](21-RELEASE-1.17.5.md) | Release 1.17.5: every game only through the console (main button to the console, no own checkout script, own-order routes refuse with PAY_VIA_CONSOLE=1) |
 | [OWNER-NOTE.md](OWNER-NOTE.md) | The note written for the owner, in plain words |

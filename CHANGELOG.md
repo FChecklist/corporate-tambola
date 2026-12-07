@@ -3,6 +3,8 @@
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
 ## 1.17.11 - 2026-12-07
+
+**Live status (added 7 Dec 2026, docs only):** LIVE since 7 Dec 2026 about 18:30 IST. Cloudflare Pages deploy `5958a622-82c5-49e3-94c8-15f023b2b08d`, rollback `68a39cdd-293b-4280-b862-e257bd79911e` (1.17.10). Live `/version.json` reads 1.17.11, commit `efa4eb1535ad` (PR #59, merge `17e8b1d`). Two independent PASS audits on that head plus a replica re-test PASS (ops-register audit-reports/2026-12-07/bugfix-batch-deploy.md).
 UAT bug-fix batch (owner order 7 Dec 2026, from the 1M UAT run `ops-register/UAT-1M-2026-12-07`; no price, payment-flow or game-rule change; hide-only items stay hidden). Branch `release/1.17.11`, built on master 649ec9b (live 1.17.10).
 - `pages/build.mjs`: `/ai-prompt` (and `/ai-prompt.html`) now get the page security headers (CSP, nosniff, and the rest); it had none.
 - F4, `pack/zc-flow.js` `statusOf`: a game is "paid" only when the server says so. The info answer now carries `paid: true` for the organizer side and for a Co-host (`worker.ts`, next to `unpaid`), and the page shows "Published and paid" only on that word; a missing flag shows "payment pending" instead of paid.
@@ -14,12 +16,16 @@ UAT bug-fix batch (owner order 7 Dec 2026, from the 1M UAT run `ops-register/UAT
 - Not done, on purpose: `partner.html` names Razorpay without the payee. The approved footer sentence is "Paid online through Razorpay to IT Services by Rajat Agarwal."; the owner's suggested "payment partner" wording is not in the repo, so the sentence was left alone and reported.
 
 ## 1.17.10 - 2026-12-06
+
+**Live status (added 7 Dec 2026, docs only):** LIVE from 6 Dec 2026 about 23:35 IST to 7 Dec 2026 about 18:30 IST. Deploy `68a39cdd`, rollback `6554c7ee` (1.17.9), commit `69d457b986bc` (PR #58); superseded live by 1.17.11.
 Owner order (6 Dec 2026): in the NEW 5-step flow keep "Prizes for your team" exactly as is (Auto: plan the prizes from budget, Manual: you set each prize yourself, 1 / 2 ticket pills) and hide ONLY the "3 tickets for each participant" pill. Branch `release/1.17.10`, built on master 315b3b0 (live 1.17.9 = 0a7a195). Numbering check: next after 1.17.9; history has no 1.17.1 (never released) and two version-history rows for 1.17.8 (a duplicate in the register, not in releases).
 - `zc-flow-prizes.js`: the pill for 3 tickets carries `hidden` and `display:none` (code comment: Hidden by owner order. Do not unhide until the owner approves.). It stays in the page and in the logic, so a game saved with 3 tickets loads as 3 and keeps 3 when saved again.
 - Tests: `apps/web/test/tickets-three-flow.test.ts` (two new tests); the earlier 3-ticket tests still pass (clicking the hidden pill in a test is still possible, nobody can click it on screen).
 - Not changed: Auto / Manual, prices, payment, the old flow (flow=old), the engine, the worker.
 
 ## 1.17.9 - 2026-12-06
+
+**Live status (added 7 Dec 2026, docs only):** LIVE from 6 Dec 2026 19:37 IST (deployed 14:07 UTC) to about 23:35 IST. Deploy `6554c7ee`, rollback `9fdfcbda-5fcb-47a7-8c0c-e254439b759c` (1.17.8), commit `0a7a195de822`; superseded live by 1.17.10.
 Simpler organizer create page (owner order 6 Dec 2026: UI only, options hidden not removed, defaults unchanged) and R41 copy. Branch `release/1.17.9`, built on 1.17.8 (master 27915ad). Notes: docs/KNOWLEDGE/25-RELEASE-1.17.9.md.
 - `zc.js` (previous 10-step screens): Create a new game block at the top of the console page; hides "Keep calling all numbers", the claim-time question, 3 tickets, Simple and Rich prize cards, the Super Bumper House, the speed / who-calls / start choices and who-can-join in step 2, all brand-moment choices except three On/Off rows, the Host box (collapsed, "Skip, I will host myself"), everything in step 6 except the guest link and Copy, and the extras in step 7. Classic prize card is now read-only: Early Five, Four Corners, Top Line, Middle Line, Last Line, First and Second Full House, 1 winner each. Occasion list shows Office party, Employee and family party, Others.
 - `zc.css`: hides the About-this-step boxes and the (i) help buttons.
