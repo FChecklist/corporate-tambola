@@ -21,6 +21,7 @@ describe("old cached common.js beside new site.js / paykit.js", () => {
       if (u.endsWith("/api/checkout")) return new Response(JSON.stringify({ mode: "test", result: { orderId: "ord_1", total: 3499, currency: "INR", pack: 250, invoiceNumber: "INV-1", invoiceUrl: "/inv", organizerKey: "ctk_" + "a".repeat(48) } }), { headers: { "content-type": "application/json" } });
       return new Response("{}", { headers: { "content-type": "application/json" } });
     };
+    const pack = p.win.document.getElementById("pack"); pack.value = "250"; pack.dispatchEvent(new p.win.Event("change", { bubbles: true })); // pick the size first
     p.click('[data-buy="250"]');
     p.win.document.getElementById("oName").value = "Acme";
     p.win.document.getElementById("oMail").value = "boss@example.com";

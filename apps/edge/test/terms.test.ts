@@ -20,9 +20,11 @@ beforeEach(() => { const d = makeD1(); raw = d.raw; env = { DB: d.db, ORGANIZER_
 const LINKS = ["/terms.html", "/legal-position.html", "/dpa.html", "/subprocessors.html", "/organizer-guide.html"]; // the uniform footer (games-ops/footer/ufooter.py) links these documents; the partner terms are linked from the Refer and earn page
 const LEGAL_PAGES = ["terms.html", "legal.html", "refund-policy.html", "about.html", "contact.html", "pricing.html", "partner-terms.html", "subprocessors.html", "dpa.html", "legal-position.html"];
 
+// 1.17.9 (CHANGELOG): the Terms page date moved to 2026-12-06; the consent version stored at sign-up (TERMS_VERSION) did not.
+const PAGE_VERSION = "2026-12-06";
 describe("the document pages", () => {
   const DOCS: Record<string, string[]> = {
-    "terms.html": ["Terms, Policies and Game Rules", "IT Services by Rajat Agarwal", `Version ${TERMS_VERSION}`, "Participants pay nothing", "deleted within 24 hours after the game", "Credit instead of a refund", "Grievance Officer", "Digital Personal Data Protection Act, 2023"],
+    "terms.html": ["Terms, Policies and Game Rules", "IT Services by Rajat Agarwal", `Version ${PAGE_VERSION}`, "Participants pay nothing", "deleted within 24 hours after the game", "Credit instead of a refund", "Grievance Officer", "Digital Personal Data Protection Act, 2023"],
     "legal-position.html": ["Acceptable use and Legal Disclaimer", 'href="/terms.html#acceptable-use"'], // only points to the one document
     "dpa.html": ["Companies that help run the service", 'href="/terms.html#processors"'],
     "subprocessors.html": ["Companies that help run the service", 'href="/terms.html#processors"'],
@@ -38,10 +40,10 @@ describe("the document pages", () => {
     if (f !== "terms.html" && f !== "legal-position.html") for (const l of h.match(/<li>[\s\S]*?<\/li>/g) ?? []) expect(l.replace(/<[^>]+>/g, "").split(/\s+/).length).toBeLessThanOrEqual(36);
     for (const l of LINKS) expect(h).toContain(`href="${l}"`);
   });
-  test("the Terms page shows the one version constant, and the agreed consent-box wording is on file", () => {
+  test("the Terms page shows one date, the consent version is on file, and the agreed consent-box wording is on file", () => {
     const h = rd("terms.html"), agreed = JSON.parse(readFileSync(new URL("../src/consent-text.json", import.meta.url), "utf8"));
-    expect(agreed.version).toBe(TERMS_VERSION);
-    expect(h.match(/Version (\d{4}-\d{2}-\d{2})/g)!.every((x) => x === `Version ${TERMS_VERSION}`)).toBe(true);
+    expect(agreed.version).toBe(TERMS_VERSION); expect(TERMS_VERSION).toBe("2026-11-01");
+    expect(h.match(/Version (\d{4}-\d{2}-\d{2})/g)!.every((x) => x === `Version ${PAGE_VERSION}`)).toBe(true);
     const esc = (s: string) => s.replace(/&/g, "&amp;");
     for (const k of ["K1", "K2", "K3", "K4", "K5", "K6"]) for (const t of Object.values(agreed[k]) as string[]) expect([k, t.length > 0]).toEqual([k, true]);
   });
@@ -75,8 +77,8 @@ describe("acceptance is by the tick box only", () => {
     expect(s).toContain('CBConsent.html("K2")');
     for (const f of ["site.js", "z.js", "zc.js", "pay.js", "paylink.js", "paytest.js"]) expect([f, /By continuing you accept|by continuing you agree/i.test(rd(f))]).toEqual([f, false]);
   });
-  test("signing up stores the Terms version with the organizer (the continuity row) and the version equals the date on the Terms page", async () => {
-    expect(rd("terms.html")).toContain(`Version ${TERMS_VERSION}`);
+  test("signing up stores the Terms version with the organizer (the continuity row) and the Terms page carries its pinned date", async () => {
+    expect(rd("terms.html")).toContain(`Version ${PAGE_VERSION}`);
     const o = await j(await call("POST", "/api/start", { email: "boss@acme.com", consent: consentFor("K2") }, { "cf-connecting-ip": "1.1.1.1" }));
     const r = rows(); expect(r.length).toBe(1); expect(r[0]).toMatchObject({ version: TERMS_VERSION, via: "start", at_ms: T });
     const org = (raw.prepare("SELECT org FROM organizer_key WHERE kind='master'").get() as any).org; expect(r[0]!.org).toBe(org);

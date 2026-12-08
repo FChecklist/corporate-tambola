@@ -12,13 +12,15 @@ function strings(src: string): { line: number; text: string }[] {
   const out: { line: number; text: string }[] = [];
   src.split("\n").forEach((ln, i) => {
     const t = ln.trim(); if (t.startsWith("//") || t.startsWith("/*") || t.startsWith("*")) return;
-    const code = ln.replace(/\s\/\/ .*$/, "");
+    const code = ln.replace(/\s\/\/ .*$/, "").replace(/h\[0\] === "[^"]*"/g, ""); // a lookup key is compared, never shown
     for (const m of code.matchAll(/"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) out.push({ line: i + 1, text: m[1] ?? m[2] ?? "" });
   });
   return out;
 }
 const FIRST = /(^|[\s>(“"'])(I|I'm|I'll|I've|I'd|my|My|me|Me|myself|mine)($|[\s.,?!:;)<"'”’])/;
-const html = (s: string) => s.replace(/<[^>]*>/g, " ").replace(/\$\{[^}]*\}/g, " ");
+// the one approved label with "my": the button to the console (CHANGELOG 1.17.4, B2 and C1); only the exact label, as a whole string or a whole link text
+const LABEL = /^Open my console$|>Open my console<\/a>/g;
+const html = (s: string) => s.replace(LABEL, " ").replace(/<[^>]*>/g, " ").replace(/\$\{[^}]*\}/g, " ");
 const hits = (f: string) => strings(pub(f)).filter((s) => !/^[a-z_.\-/#:[\]=\s]*$/.test(s.text) && FIRST.test(html(s.text)));
 
 describe("console voice: you, never I", () => {

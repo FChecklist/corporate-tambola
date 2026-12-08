@@ -44,6 +44,7 @@ async function step1(w: Awaited<ReturnType<typeof world>>) {
   const day = new Date(w.now + 3 * 86400000).toISOString().slice(0, 10);
   setVal(win, "#zf-date", day); await wait();
   setVal(win, "#zf-time", "18:00"); await wait();
+  click(win, '[data-occ="Office online party"]'); await wait(); // since 1.17.4 nothing is picked by default
   click(win, "#zf-save1");
   for (let i = 0; i < 60 && !/Invite people with just an ID/.test(text(win)); i++) await wait();
   return String(((await w.env.DB.prepare("SELECT id FROM engagement ORDER BY rowid DESC LIMIT 1").first()) as any)?.id || "");

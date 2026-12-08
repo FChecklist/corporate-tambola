@@ -14,10 +14,11 @@ describe("1.8.3 email notice", () => {
     expect(a).toContain("If this game asks for my email ID, that is used only for this game and deleted within 24 hours of the game.");
     expect(rd("apps/web/public/consent.js")).toContain(a); // the page shows the exact words the server checks
   });
-  test("one version everywhere: consent text, brand, page script, privacy and terms pages", () => {
+  // 1.17.9 (CHANGELOG): the Terms page is dated 2026-12-06; the consent version stays 2026-11-01.
+  test("one consent version everywhere (text, brand, page script); the privacy and terms page carries its own date", () => {
     expect((TEXT as any).version).toBe("2026-11-01"); expect(TERMS_VERSION).toBe("2026-11-01");
     expect(rd("apps/web/public/consent.js")).toContain('C.version = "2026-11-01"');
-    for (const f of ["apps/web/public/terms.html"]) { const h = rd(f); expect(h).toContain("Version 2026-11-01"); expect(h).not.toContain("2026-10-15"); }
+    for (const f of ["apps/web/public/terms.html"]) { const h = rd(f); expect(h).toContain("Version 2026-12-06"); expect(h).not.toContain("Version 2026-11-01"); expect(h).not.toContain("2026-10-15"); }
   });
   test("the data map lists the e-mail as asked only if the organizer switches it on, with its row (sealed, erased with the rest)", () => {
     const doc = rd("docs/PRIVACY_AND_LIFECYCLE.md");

@@ -1,4 +1,5 @@
 // REHEARSALS (1.6.0): three free, sequential rehearsals per paid game; each a game of its own; the real game is never touched; the same people can use all four runs without any conflict.
+import { MARK139_TEXT } from "../src/mark139";
 import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 setDefaultTimeout(120_000);
 import { withDevice } from "./device";
@@ -177,11 +178,11 @@ describe("every e-mail of a rehearsal says so", () => {
     await sendMail(e2, env.DB, "org@example.com", "A game that ends in -R1", "Game ZZZZ-R1 has no record", T);
     const rows = raw.query("SELECT subject, body FROM outbox ORDER BY rowid").all() as any[];
     expect(rows[0].subject).toContain("REHEARSAL GAME 1 (practice only): "); expect(rows[0].subject).toContain(`Your link for ${b.id}`);
-    expect(rows[0].body.startsWith(rehearsalBlock(b.id, 1))).toBe(true);
+    expect(rows[0].body.startsWith(`${MARK139_TEXT}\n${rehearsalBlock(b.id, 1)}`)).toBe(true);
     expect(rows[1].subject).not.toContain("REHEARSAL"); expect(rows[1].body).not.toContain("REHEARSAL");
     expect(rows[2].subject).not.toContain("REHEARSAL");
     await sendReportMail(e2, "org@example.com", `Report for ${b.id}`, `The report of ${b.id}`, [{ filename: "r.pdf", content: new Uint8Array([1]) }]);
-    const rep = sentReports.at(-1)!; expect(rep.subject).toContain("REHEARSAL GAME 1 (practice only): "); expect(rep.text.startsWith(rehearsalBlock(b.id, 1))).toBe(true);
+    const rep = sentReports.at(-1)!; expect(rep.subject).toContain("REHEARSAL GAME 1 (practice only): "); expect(rep.text.startsWith(`${MARK139_TEXT}\n${rehearsalBlock(b.id, 1)}`)).toBe(true);
   });
 });
 

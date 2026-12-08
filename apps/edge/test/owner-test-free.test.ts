@@ -21,6 +21,12 @@ describe("owner test accounts", () => {
   });
   test("the list holds only the named accounts, with an end date", () => {
     expect(OWNER_TEST_FREE.map((x) => x.email)).toEqual(["demo1@xyz.in"]); // the owner's real addresses see the real flow
-    for (const t of OWNER_TEST_FREE) expect(t.until).toBeGreaterThan(Date.now()); for (const t of OWNER_TEST_FREE) expect(t.until).toBeGreaterThanOrEqual(Date.UTC(2026, 10, 30, 23, 59)); // TARGET-99 runs need it to last through 30 Nov
+    for (const t of OWNER_TEST_FREE) expect(t.until).toBe(Date.UTC(2026, 11, 1)); // pinned: a later date needs an owner order and a change here
+  });
+  test("after the end date the test account gets a draft like everybody else", async () => {
+    const owner = await organizer("demo1@xyz.in"); const late = OWNER_TEST_FREE[0]!.until + 1;
+    const startRound = Math.floor((late / 1000 - 1692803367) / 3) + 2400;
+    const r = await j(await create(owner.key, uid("OT"), { cap: 250, startRound }, late)); expect(r.draft).toBe(true);
+    expect(one("SELECT COUNT(*) AS c FROM entitlement WHERE payment_id='owner-test'").c).toBe(0);
   });
 });
