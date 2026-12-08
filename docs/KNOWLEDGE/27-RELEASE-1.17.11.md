@@ -5,7 +5,7 @@ Docs-only entry added 7 Dec 2026 (the release itself was built and deployed the 
 ## What changed (UAT bug-fix batch, owner order 7 Dec 2026, from the 1M UAT run)
 - `/ai-prompt` and `/ai-prompt.html` now get the page security headers (CSP, nosniff and the rest); they had none (`pages/build.mjs`).
 - F4: a game is "paid" only when the server says so; the info answer now carries `paid: true` for the organizer side and a Co-host (`worker.ts`, `pack/zc-flow.js` `statusOf`).
-- Wording: assistant replies and the size list say US$ instead of USD (`ai-go.ts`, `ai-link.ts`); code identifiers, API currency codes and Razorpay fields are untouched.
+- Wording: assistant replies and the size list now say US$ (`ai-go.ts`, `ai-link.ts`); code identifiers, API currency codes and Razorpay fields are untouched.
 - `visitor-currency.ts`: a country code that is not two letters (for example A1) is unknown and gives INR, the same as the console.
 - `landing.css` link size (WCAG 2.2 AA 2.5.8); `owner-visits.html` box width on a 360 px phone.
 - Quick setup Occasion list shows only Office party, Employee and family party, and Others (the other four hidden, not removed; "Hidden by owner order. Do not unhide until the owner approves.").
