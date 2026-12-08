@@ -43,6 +43,7 @@ describe("the document pages", () => {
   test("the Terms page shows one date, the consent version is on file, and the agreed consent-box wording is on file", () => {
     const h = rd("terms.html"), agreed = JSON.parse(readFileSync(new URL("../src/consent-text.json", import.meta.url), "utf8"));
     expect(agreed.version).toBe(TERMS_VERSION); expect(TERMS_VERSION).toBe("2026-11-01");
+    for (const [, page] of h.matchAll(/(?:Version |data-version=")(\d{4}-\d{2}-\d{2})/g)) expect([page, TERMS_VERSION <= page!]).toEqual([page, true]); // the consent version is never newer than the page
     expect(h.match(/Version (\d{4}-\d{2}-\d{2})/g)!.every((x) => x === `Version ${PAGE_VERSION}`)).toBe(true);
     const esc = (s: string) => s.replace(/&/g, "&amp;");
     for (const k of ["K1", "K2", "K3", "K4", "K5", "K6"]) for (const t of Object.values(agreed[k]) as string[]) expect([k, t.length > 0]).toEqual([k, true]);
