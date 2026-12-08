@@ -46,7 +46,7 @@ test("the status banner is not a role=status/alert line: the help pop-up (guide.
 });
 
 test("a paid game says Congratulations with the start time, and has no payment section", async () => {
-  info = { unpaid: false, startMs: START };
+  info = { unpaid: false, paid: true, startMs: START }; // 1.17.11: paid only when the server says so
   const win = page(); await wait();
   const d = win.document;
   expect(d.getElementById("zf-banner").textContent).toContain("Congratulations, your game is on! It will begin at ");
@@ -124,7 +124,8 @@ test("the share card: Game ID, game link, Copy game link, Copy a message to shar
 test("Payment has a pill (Pending amber, Done green, Free up to 10 people) and the small print only while it is pending", async () => {
   const pill = async (i: any) => { info = i; const w = page(); await wait(); return [w.document.getElementById("zf-paypill").textContent, w.document.getElementById("zf-paypill").className, !!w.document.getElementById("zf-payprint")]; };
   expect(await pill({ unpaid: true, startMs: START })).toEqual(["Pending", "zf-pillstatus amber", true]);
-  expect(await pill({ unpaid: false, startMs: START })).toEqual(["Done", "zf-pillstatus green", false]);
+  expect(await pill({ unpaid: false, paid: true, startMs: START })).toEqual(["Done", "zf-pillstatus green", false]);
+  expect(await pill({ unpaid: false, startMs: START })).toEqual(["Pending", "zf-pillstatus amber", true]); // no paid flag is never "Done"
   expect(await pill({ unpaid: false, demo: true, startMs: START })).toEqual(["Free up to 10 people", "zf-pillstatus green", false]);
   info = { unpaid: true, startMs: START };
   const w = page(); await wait();

@@ -157,15 +157,19 @@ describe("the payment page", () => {
   test("when the confirmation call fails after the Razorpay window, the page keeps asking: no error, no live Pay button, no second payment", async () => {
     const o = await organizer({ TEST_MODE: "1" }); await make(o, "IP-VERIFY"); await publish(o, "IP-VERIFY"); // the gateway is on in this world: with no keys and no TEST_MODE the page says 'Payment opens soon' and holds the Pay button, so the click does nothing
     let verifyCalls = 0, checkouts = 0;
+    const HOP = "https://hop.test/payframe/"; // 1.17.5: a payment window opens only inside the page the server names (hop)
     const p = await payPage(o, "IP-VERIFY", (win, f) => {
       if (f !== "common.js") return;
-      win.Razorpay = function (this: any, opts: any) { this.on = () => {}; this.open = () => setTimeout(() => opts.handler({ razorpay_order_id: "order_x", razorpay_payment_id: "pay_x", razorpay_signature: "sig" }), 0); };
       answer(win, {
-        "POST /api/checkout": () => { checkouts++; return json({ mode: "razorpay", paymentId: "pay_0123456789abcdef", razorpay: { keyId: "k", orderId: "order_x", amount: 239900, currency: "INR", name: "Corporate Housie (Tambola)", description: "d", prefill: {}, notes: {}, theme: {} } }); },
+        "POST /api/checkout": () => { checkouts++; return json({ mode: "razorpay", hop: HOP, paymentId: "pay_0123456789abcdef", razorpay: { keyId: "k", orderId: "order_x", amount: 239900, currency: "INR", name: "Corporate Housie (Tambola)", description: "d", prefill: {}, notes: {}, theme: {} } }); },
         "POST /api/payments/verify": () => { verifyCalls++; return json({ error: "Something went wrong. Please try again." }, 500); },
       });
     });
     await p.waitFor(() => !!p.$("#paygo")); p.click("#paygo");
+    await p.waitFor(() => !!p.$('iframe[title="Secure payment"]'));
+    const paid = new (p.win as any).Event("message"); // what the payment frame sends back after the Razorpay window
+    Object.defineProperties(paid, { origin: { value: new URL(HOP).origin }, source: { value: (p.$('iframe[title="Secure payment"]') as any).contentWindow }, data: { value: { t: "paid", resp: { razorpay_order_id: "order_x", razorpay_payment_id: "pay_x", razorpay_signature: "sig" } } } });
+    (p.win as any).dispatchEvent(paid);
     await p.waitFor(() => verifyCalls === 1); await new Promise((r) => setTimeout(r, 300));
     expect(p.text()).toMatch(/Please keep this page open/); expect(p.text()).not.toMatch(/Something went wrong/); // the page is still asking, it did not hand the Pay button back
     expect((p.$("#pk-busy") as any).hidden).toBe(false); expect((p.$("#paygo") as any).disabled).toBe(true); expect(checkouts).toBe(1);

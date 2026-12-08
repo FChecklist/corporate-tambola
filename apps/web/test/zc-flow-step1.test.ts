@@ -52,8 +52,8 @@ test("the plain problems: name, day and time, past, too far", () => {
 test("the same moment is shown on the clocks of other zones", () => {
   const F = page().ZFLOW;
   const lines = F.elsewhere(F.wallToMs(day, "18:00", "Asia/Kolkata"), "Asia/Kolkata");
-  expect(lines.some((l: string) => l.startsWith("London") && l.includes("12:30"))).toBe(true);
-  expect(lines.some((l: string) => l.startsWith("India"))).toBe(false);
+  expect(lines.some((l: string) => l.startsWith("UK time") && l.includes("12:30"))).toBe(true);
+  expect(lines.some((l: string) => l.startsWith("India time"))).toBe(false);
 });
 
 test("Save and continue makes the draft once, then changes it; step 2 opens and the address keeps the game", async () => {

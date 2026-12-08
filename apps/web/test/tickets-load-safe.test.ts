@@ -54,6 +54,7 @@ async function made(w: World) {
   await wait();
   setVal(win, "#zf-date", new Date(w.now + 3 * 86400000).toISOString().slice(0, 10)); await wait();
   setVal(win, "#zf-time", "18:00"); await wait();
+  click(win, '[data-occ="Office online party"]'); await wait(); // since 1.17.4 nothing is picked by default
   click(win, "#zf-save1");
   for (let i = 0; i < 80 && !(win.ZFLOW.state.eid && win.ZFLOW.state.done[1]); i++) await wait();
   expect(win.ZFLOW.state.eid.length).toBeGreaterThan(3);

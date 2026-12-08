@@ -72,7 +72,8 @@ describe("v.js on the home page", () => {
     expect(s.rows("SELECT stage FROM visit_session")[0]!.stage).toBe(2);
   });
   test("pressing Create sends at once, with the size and the price; switching currency and opening Log in are actions too", async () => {
-    const s = await site(); await s.flush(); const before = s.sent.length;
+    const s = await site(); const pack = s.p.$("#pack"); pack.value = "250"; pack.dispatchEvent(new s.p.win.Event("change", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 10)); await s.flush(); const before = s.sent.length;
     s.p.click(".pcta"); await s.drain();
     expect(s.sent.length).toBe(before + 1);
     const create = s.sent[s.sent.length - 1]!.body.e.find((e: any) => e.n === "create"); expect(create).toMatchObject({ k: "act", n: "create", z: 250 }); expect(create.v).toMatch(/^(INR|USD) /);
