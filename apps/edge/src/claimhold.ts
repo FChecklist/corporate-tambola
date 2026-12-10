@@ -14,7 +14,7 @@ export const claimHoldOn = (env: any) => env?.CLAIM_HOLD === "1";
 async function load(db: any, eid: string): Promise<Rec> {
   try { const r = await db.prepare("SELECT v FROM kv WHERE k=?").bind(key(eid)).first(); return r ? (JSON.parse(r.v) as Rec) : { iv: [] }; } catch { return { iv: [] }; }
 }
-const save = (db: any, eid: string, rec: Rec) => db.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(key(eid), JSON.stringify({ iv: rec.iv.slice(-20) })).run();
+const save = (db: any, eid: string, rec: Rec) => db.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(key(eid), JSON.stringify({ iv: rec.iv }) /* keep EVERY hold of the game: dropping old ones moved already-called numbers on phones (1.17.12) */).run();
 async function decidedCount(db: any, eid: string): Promise<number> {
   const a = (await db.prepare("SELECT COUNT(*) AS c FROM settled WHERE eid=?").bind(eid).first())?.c ?? 0, b = (await db.prepare("SELECT COUNT(*) AS c FROM bogey WHERE eid=?").bind(eid).first())?.c ?? 0;
   return Number(a) + Number(b);
