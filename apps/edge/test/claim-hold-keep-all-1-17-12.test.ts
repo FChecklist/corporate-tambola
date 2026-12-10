@@ -41,3 +41,17 @@ describe("claim hold: the shipped phone bundle matches the source fix", () => {
     expect(bundle).not.toMatch(/slice\(0,\s*40\)/);
   });
 });
+
+// 1.17.12 audit decision (owner, 10 Dec 2026): cap at 500 holds per game, same number on server and phone.
+describe("claim hold: 500-hold cap, same on server and phone", () => {
+  test("phone cleanHolds keeps at most 500 holds, the first 500 in order", () => {
+    const holds = Array.from({ length: 600 }, (_, i) => ({ start: i * 30 + 5, end: i * 30 + 12 }));
+    const out = cleanHolds(holds);
+    expect(out.length).toBe(500);
+    expect(out[499]).toEqual(holds[499]);
+  });
+  test("server refuses to open a 501st hold (drift guard on the source)", () => {
+    expect(claimhold).toMatch(/rec\.iv\.length >= MAX_HOLDS_PER_GAME/);
+    expect(control).toMatch(/export const MAX_HOLDS_PER_GAME = 500/);
+  });
+});
