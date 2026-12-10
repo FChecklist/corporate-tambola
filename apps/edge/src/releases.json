@@ -6,7 +6,7 @@
     "commit": "unverified until deploy",
     "title": "Claim hold keeps every hold in the game",
     "changes": [
-      "Fix: a game with more than 20 claim holds lost its oldest holds, so numbers already called could move on a phone. Every hold of the game is now kept, so every phone and screen works out the same call times"
+      "Fix: a game with more than 20 claim holds lost its oldest holds, so numbers already called could move on a phone. Every hold of the game is now kept, up to 500 holds per game (the same limit on the server and on every phone), so every phone and screen works out the same call times. A claim past 500 holds is still recorded but does not pause the game"
     ]
   },
   {

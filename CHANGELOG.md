@@ -4,7 +4,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 ## 1.17.12 - 2026-12-10
 
-Fix: the claim hold kept only the last 20 holds on the server (`apps/edge/src/claimhold.ts`), and the phone-side reader kept only 40 (`packages/beacon/src/control.ts` `cleanHolds`). With more holds the oldest were lost, so a phone could show numbers different from the server. Both caps removed. Test: `apps/edge/test/claim-hold-keep-all-1-17-12.test.ts`. Not deployed yet.
+Fix: the claim hold kept only the last 20 holds on the server (`apps/edge/src/claimhold.ts`), and the phone-side reader kept only 40 (`packages/beacon/src/control.ts` `cleanHolds`). With more holds the oldest were lost, so a phone could show numbers different from the server. The old caps (20 on the server, 40 on the phone) are replaced by one limit of 500 holds per game, the same on both. Test: `apps/edge/test/claim-hold-keep-all-1-17-12.test.ts`. Not deployed yet.
 
 ## 1.17.11 - 2026-12-07
 

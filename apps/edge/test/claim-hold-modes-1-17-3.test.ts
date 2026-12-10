@@ -183,6 +183,8 @@ describe("claim hold ON, tickets that send false claims on purpose", () => {
     const end = now + 120_000, f = (await control(id, end)).holds as { start: number; end: number }[];
     let held = 0; for (const h of f) held += h.end - h.start; const span = roundAt(end) - roundAt(t0), share = held / span;
     const lateBy = (await times(id, 0, 90)).map((x, k) => (x! - quiet[k]!) / 1000); console.log(`ABUSE decided in 6 s: ${stored} false claims, ${f.length} holds, ${held} of ${span} rounds held (${(share * 100).toFixed(1)}%); number 30 is ${lateBy[30]} s late, number 60 is ${lateBy[60]} s late, number 89 is ${lateBy[89]} s late`);
+    // 1.17.12: the bound was 0.1 when the server kept only the last 20 holds, which hid most holds from this share.
+    // With every hold kept, the measured share is 0.27 (PR 62). 0.35 leaves a little room above that measurement; a bound of 0.1 would now fail on correct behaviour.
     expect(share).toBeLessThan(0.35);
   });
 });
