@@ -266,7 +266,7 @@ export const MAX_HOLD_ROUNDS = 20; // 60 s: a hold can never keep a game stuck
 export function cleanHolds(x: unknown): PauseInterval[] {
   if (!Array.isArray(x)) return [];
   const out: PauseInterval[] = [];
-  for (const h of x.slice(0, 40)) { const a = (h as any)?.start, b = (h as any)?.end; if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b > a && b - a <= MAX_HOLD_ROUNDS + 1) out.push({ start: a, end: b }); }
+  for (const h of x) { /* 1.17.12: no cap on the count: a cut list makes phones and the server disagree */ const a = (h as any)?.start, b = (h as any)?.end; if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b > a && b - a <= MAX_HOLD_ROUNDS + 1) out.push({ start: a, end: b }); }
   return out;
 }
 function withHolds(ivs: PauseInterval[], holds: readonly PauseInterval[]): PauseInterval[] {

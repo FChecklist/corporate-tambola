@@ -1,21 +1,33 @@
-// 1.17.12 (10 Dec 2026): the claim hold must keep every hold of the game.
-// Bug: save() kept only the last 20 holds (rec.iv.slice(-20)). With more than 20 holds the oldest
-// were dropped, so phones and the server could work out different call times for numbers already called.
-// This is a drift guard on the source: it fails if the cap comes back.
-// FALSIFIED BY: a slice / cap of the hold list in save(); removing the 1.17.12 comment is not enough, the code must still keep all holds.
+// 1.17.12 (10 Dec 2026): the claim hold must keep every hold of the game, on the server AND on the phone.
+// Bug: server save() kept the last 20 holds (rec.iv.slice(-20)); phone cleanHolds() kept the first 40 (x.slice(0, 40)).
+// With more holds, phones and the server computed different call times for already-called numbers.
+// Test 1 is a drift guard on the source. Test 2 is behavioural: cleanHolds keeps all valid holds of a 100-hold list.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { cleanHolds } from "../../../packages/beacon/src/control";
 
-const src = readFileSync(join(import.meta.dir, "..", "src", "claimhold.ts"), "utf8");
-const saveLine = src.split("\n").find((l) => l.includes("const save =")) ?? "";
+const ROOT = join(import.meta.dir, "..", "..", "..");
+const claimhold = readFileSync(join(ROOT, "apps/edge/src/claimhold.ts"), "utf8");
+const control = readFileSync(join(ROOT, "packages/beacon/src/control.ts"), "utf8");
 
 describe("claim hold keeps every hold", () => {
-  test("save() does not cut the hold list", () => {
-    expect(saveLine).not.toMatch(/slice\(\s*-\d+\s*\)/);
+  test("server save() does not cut the hold list", () => {
+    const saveLine = claimhold.split("\n").find((l) => l.includes("const save =")) ?? "";
+    expect(saveLine).not.toMatch(/slice\(\s*-?\d+\s*\)/);
     expect(saveLine).toContain("JSON.stringify({ iv: rec.iv })");
   });
-  test("the 1.17.12 reason is recorded in the code", () => {
-    expect(src).toContain("keep EVERY hold of the game");
+  test("phone cleanHolds() does not cut the list to a fixed count", () => {
+    expect(control).not.toMatch(/x\.slice\(\s*0\s*,\s*\d+\s*\)/);
+  });
+  test("behaviour: cleanHolds keeps all 100 valid holds, in order", () => {
+    const holds = Array.from({ length: 100 }, (_, i) => ({ start: i * 30 + 5, end: i * 30 + 12 }));
+    const out = cleanHolds(holds);
+    expect(out.length).toBe(100);
+    expect(out[99]).toEqual(holds[99]);
+  });
+  test("behaviour: cleanHolds still drops invalid holds", () => {
+    expect(cleanHolds([{ start: 5, end: 5 }, { start: 1, end: 100 }, { start: 2, end: 6 }])).toEqual([{ start: 2, end: 6 }]);
+    expect(cleanHolds("nope")).toEqual([]);
   });
 });

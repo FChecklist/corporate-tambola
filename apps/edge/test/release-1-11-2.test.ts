@@ -18,9 +18,9 @@ const T = Date.UTC(2026, 10, 21, 10, 0, 0);
 
 describe("1.11.2: the version rule (a change after a deploy is a new version)", () => {
   test("releases.json (it feeds the footer, /version.json and the owner's release page), package.json, CHANGELOG and the knowledge page all say 1.11.2, with 1.11.1 and 1.11.0 right under it", () => {
-    expect(rel.slice(17, 20).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
-    expect(rel[17]!.date).toMatch(/^2026-11-2\d$/); expect(rel[17]!.changes.length).toBeGreaterThan(3);
-    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.11");
+    expect(rel.slice(18, 21).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
+    expect(rel[18]!.date).toMatch(/^2026-11-2\d$/); expect(rel[18]!.changes.length).toBeGreaterThan(3);
+    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.12");
     const log = read("CHANGELOG.md");
     expect(log).toMatch(/^## 1\.11\.2 - 2026-11-2\d$/m); expect(log.indexOf("## 1.11.2")).toBeLessThan(log.indexOf("## 1.11.1"));
     expect(existsSync(join(ROOT, "docs/KNOWLEDGE/11-RELEASE-1.11.2.md"))).toBe(true);

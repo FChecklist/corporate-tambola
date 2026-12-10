@@ -2,6 +2,10 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.12 - 2026-12-10
+
+Fix: the claim hold kept only the last 20 holds on the server (`apps/edge/src/claimhold.ts`), and the phone-side reader kept only 40 (`packages/beacon/src/control.ts` `cleanHolds`). With more holds the oldest were lost, so a phone could show numbers different from the server. Both caps removed. Test: `apps/edge/test/claim-hold-keep-all-1-17-12.test.ts`. Not deployed yet.
+
 ## 1.17.11 - 2026-12-07
 
 **Live status (added 7 Dec 2026, docs only):** LIVE since 7 Dec 2026 about 18:30 IST. Cloudflare Pages deploy `5958a622-82c5-49e3-94c8-15f023b2b08d`, rollback `68a39cdd-293b-4280-b862-e257bd79911e` (1.17.10). Live `/version.json` reads 1.17.11, commit `efa4eb1535ad` (PR #59, merge `17e8b1d`). Two independent PASS audits on that head plus a replica re-test PASS (ops-register audit-reports/2026-12-07/bugfix-batch-deploy.md).
