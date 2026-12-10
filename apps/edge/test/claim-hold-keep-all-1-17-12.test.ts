@@ -31,3 +31,13 @@ describe("claim hold keeps every hold", () => {
     expect(cleanHolds("nope")).toEqual([]);
   });
 });
+
+// 1.17.12 audit fix: the phone bundle (apps/web/public/zgame.js) is what phones actually run.
+// The source fix is worthless if the committed bundle still has the old 40-hold cut.
+// This guard fails if anyone ships the bundle without rebuilding it.
+describe("claim hold: the shipped phone bundle matches the source fix", () => {
+  test("zgame.js does not cut the hold list to 40", () => {
+    const bundle = readFileSync(join(ROOT, "apps/web/public/zgame.js"), "utf8");
+    expect(bundle).not.toMatch(/slice\(0,\s*40\)/);
+  });
+});

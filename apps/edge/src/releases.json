@@ -2,8 +2,8 @@
   {
     "version": "1.17.12",
     "date": "2026-12-10",
-    "releasedAtIST": "10 Dec 2026; time set at deploy",
-    "commit": "this release",
+    "releasedAtIST": "unverified until deploy (10 Dec 2026 is the build date)",
+    "commit": "unverified until deploy",
     "title": "Claim hold keeps every hold in the game",
     "changes": [
       "Fix: a game with more than 20 claim holds lost its oldest holds, so numbers already called could move on a phone. Every hold of the game is now kept, so every phone and screen works out the same call times"
