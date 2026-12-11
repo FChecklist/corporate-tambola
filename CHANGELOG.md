@@ -6,6 +6,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 **What changed for you**
 - No change for players, organizers or payments. The release checks for 1.11.1 and 1.11.2 now find their entry by version number, not by position, so a newer release added at the top cannot make them read the wrong entry.
+- K3 payment box, Terms row: kept as it is, no wording change (decided 11 Dec 2026 by the coordinator under the owner-delegated release decision). The Terms version stays `2026-12-05`, unchanged, so existing users are not blocked.
 - Files: apps/edge/test/release-1-11-2.test.ts; package.json; apps/edge/src/releases.json.
 
 ## 1.17.13 - 2026-12-11 - Terms 2.3 says the payment stays as credit; the payment box shows the agreed refund sentence
