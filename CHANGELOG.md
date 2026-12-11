@@ -9,6 +9,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - K3 payment box, Terms row: kept as it is, no wording change (decided 11 Dec 2026 by the coordinator under the owner-delegated release decision). The consent version (`TERMS_VERSION`, `apps/edge/src/brand.ts:8`) stays `2026-11-01`, and the Terms page is dated `2026-12-06` (`apps/web/public/terms.html:54`); neither changes, so existing users are not blocked.
 - Terms section 2.3 credit wording changed on 2026-12-11 (`apps/web/public/terms.html`, "the payment stays as credit"). The Terms version did not change: `TERMS_VERSION` stays `2026-11-01` (`apps/edge/src/brand.ts:8`) and the Terms page reads `2026-12-06` (`apps/web/public/terms.html:54`). This is the owner's keep decision; no version bump.
 - Files: apps/edge/test/release-1-11-2.test.ts; package.json; apps/edge/src/releases.json.
+- Records (12 Dec 2026, docs only, no code change): `/api/status/health` reported `free_only=false` live. This release's diff has no wrangler or env change, and `apps/edge/src/pay.ts` changed only a comment. Basis: the owner's earlier "switch them on (payments stay on)". The 4 Dec `free_only:true` note is older.
 
 ## 1.17.13 - 2026-12-11 - Terms 2.3 says the payment stays as credit; the payment box shows the agreed refund sentence
 
