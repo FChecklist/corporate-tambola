@@ -18,7 +18,7 @@ const call = (method: string, path: string, body?: unknown, key?: string, now = 
 const j = async (r: Response) => (await r.json()) as any;
 const ticks = (k: ConsentKind, v = CONSENT_VERSION) => ({ v, boxes: boxesOf(k) });
 const rows = (kind: string) => raw.query("SELECT * FROM consent_log WHERE kind=? ORDER BY at_ms, id").all(kind) as any[];
-const hashOf = (_k: ConsentKind) => createHash("sha256").update("By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules.").digest("hex"); // no tick-boxes: the proof hashes the one notice line
+const hashOf = (k: ConsentKind) => createHash("sha256").update(k === "K3" ? "I agree to the Terms and the Refund Policy. I understand there is no refund except as the Terms say; my payment stays as credit." : "By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules.").digest("hex"); // no tick-boxes: the proof hashes the notice line, and K3 (payment) hashes its own approved sentence
 const dev = (i: number) => i.toString(16).padStart(4, "0").repeat(8);
 
 beforeEach(() => {
@@ -185,7 +185,10 @@ describe("5. the wording on the pages is the agreed wording", () => {
     for (const kind of ["K1", "K2", "K3", "K4", "K5", "K6"] as const) {
       const host = win.document.createElement("div"); host.innerHTML = win.CBConsent.html(kind); win.document.body.appendChild(host);
       expect(host.querySelectorAll("input").length).toBe(0);
-      expect([kind, host.textContent.trim()]).toEqual([kind, "By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules."]);
+      // The payment box (K3) also shows the owner-approved refund sentence above the usual notice. Why: the owner approved that K3 sentence on 11 Dec 2026, so the test checks it is shown; the other points show the usual notice only.
+      const expectedNotice = "By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules.";
+      const expectedK3Sentence = "I agree to the Terms and the Refund Policy. I understand there is no refund except as the Terms say; my payment stays as credit.";
+      expect([kind, host.textContent.trim()]).toEqual([kind, kind === "K3" ? expectedK3Sentence + expectedNotice : expectedNotice]);
       expect([kind, win.CBConsent.text[kind]]).toEqual([kind, AGREED[kind]]);
       expect([kind, CONSENT_TEXT[kind]]).toEqual([kind, AGREED[kind]]);
     }

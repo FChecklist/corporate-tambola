@@ -2,6 +2,25 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.14 - 2026-12-11 - Release checks find each release by its version number
+
+**What changed for you**
+- No change for players, organizers or payments. The release checks for 1.11.1 and 1.11.2 now find their entry by version number, not by position, so a newer release added at the top cannot make them read the wrong entry.
+- K3 payment box, Terms row: kept as it is, no wording change (decided 11 Dec 2026 by the coordinator under the owner-delegated release decision). The consent version (`TERMS_VERSION`, `apps/edge/src/brand.ts:8`) stays `2026-11-01`, and the Terms page is dated `2026-12-06` (`apps/web/public/terms.html:54`); neither changes, so existing users are not blocked.
+- Terms section 2.3 credit wording changed on 2026-12-11 (`apps/web/public/terms.html`, "the payment stays as credit"). The Terms version did not change: `TERMS_VERSION` stays `2026-11-01` (`apps/edge/src/brand.ts:8`) and the Terms page reads `2026-12-06` (`apps/web/public/terms.html:54`). This is the owner's keep decision; no version bump.
+- Files: apps/edge/test/release-1-11-2.test.ts; package.json; apps/edge/src/releases.json.
+
+## 1.17.13 - 2026-12-11 - Terms 2.3 says the payment stays as credit; the payment box shows the agreed refund sentence
+
+**What changed for you**
+- Section 2.3 of the Terms ("Credit instead of a refund"; it points to section 8 for a game stopped because it is outside these terms) now says "the payment stays as credit", the same words as the agreed refund sentence. File: `apps/web/public/terms.html`.
+- The payment box (K3) shows the agreed sentence "I agree to the Terms and the Refund Policy. I understand there is no refund except as the Terms say; my payment stays as credit." The server records a fingerprint (sha256) of that same sentence. Files: `apps/web/public/consent.js`, `apps/edge/src/consent.ts` (`shownText`, `wordingHash`), `apps/edge/src/consent-text.json`.
+- No price, payment-flow or refund change.
+
+**Still open**
+- Earlier K3 records keep the old fingerprint (the generic notice line).
+- The Terms page date (`data-version` on terms.html, `2026-12-06`) and the consent version (`TERMS_VERSION` in `apps/edge/src/brand.ts:8`, `2026-11-01`) are both not changed here. The owner should decide whether this text change needs a new Terms version; that decision is not made in this release.
+
 ## 1.17.12 - 2026-12-10
 
 Fix: the claim hold kept only the last 20 holds on the server (`apps/edge/src/claimhold.ts`), and the phone-side reader kept only 40 (`packages/beacon/src/control.ts` `cleanHolds`). With more holds the oldest were lost, so a phone could show numbers different from the server. The old caps (20 on the server, 40 on the phone) are replaced by one limit of 500 holds per game, the same on both. Test: `apps/edge/test/claim-hold-keep-all-1-17-12.test.ts`. Not deployed yet.

@@ -18,9 +18,12 @@ const T = Date.UTC(2026, 10, 21, 10, 0, 0);
 
 describe("1.11.2: the version rule (a change after a deploy is a new version)", () => {
   test("releases.json (it feeds the footer, /version.json and the owner's release page), package.json, CHANGELOG and the knowledge page all say 1.11.2, with 1.11.1 and 1.11.0 right under it", () => {
-    expect(rel.slice(18, 21).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
-    expect(rel[18]!.date).toMatch(/^2026-11-2\d$/); expect(rel[18]!.changes.length).toBeGreaterThan(3);
-    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.12");
+    // Look the 1.11.2 entry up by its version, not by position: newer releases are added at the top, so the index moves (the same fix as for 1.11.1).
+    const i112 = rel.findIndex((r) => r.version === "1.11.2"); expect(i112).toBeGreaterThanOrEqual(0);
+    expect(rel.slice(i112, i112 + 3).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
+    const e112 = rel[i112]!; expect(e112.date).toMatch(/^2026-11-2\d$/); expect(e112.changes.length).toBeGreaterThan(3);
+    expect(e112.changes.join(" ")).toMatch(/limited four ways a day/); // the 1.11.2 content itself: the data-request mail caps
+    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.14");
     const log = read("CHANGELOG.md");
     expect(log).toMatch(/^## 1\.11\.2 - 2026-11-2\d$/m); expect(log.indexOf("## 1.11.2")).toBeLessThan(log.indexOf("## 1.11.1"));
     expect(existsSync(join(ROOT, "docs/KNOWLEDGE/11-RELEASE-1.11.2.md"))).toBe(true);
@@ -39,7 +42,9 @@ describe("1.11.2: the version rule (a change after a deploy is a new version)", 
     for (const c of rel[0]!.changes) { expect(c).not.toMatch(/`|\.ts\b|\.js\b|DATAREQ_|HD_INVITE|kv\b/); expect(c.length).toBeLessThan(520); }
   });
   test("the 1.11.1 entry does not promise more than it did: it says one GAME, and points to 1.11.2 for the rest", () => {
-    expect(rel[19]!.changes[0]).toMatch(/ONE game/); expect(rel[19]!.changes[0]).toContain("1.11.2");
+    // Look the entry up by its version, not by position: newer releases are added at the top of releases.json, so the 1.11.1 entry has moved from index 19 to 20.
+    const r1111 = rel.find((r) => r.version === "1.11.1")!;
+    expect(r1111.changes[0]).toMatch(/ONE game/); expect(r1111.changes[0]).toContain("1.11.2");
   });
 });
 
@@ -55,7 +60,10 @@ describe("1.11.2 A1: the owner's personal address is nowhere in the repository (
     const NAME = /ra{2}jat/i; const bad: string[] = [];
     for (const f of files()) { if (!TEXT.test(f) || !existsSync(join(ROOT, f))) continue; const t = readFileSync(join(ROOT, f), "utf8"); t.split("\n").forEach((l, i) => { if (NAME.test(l)) bad.push(`${f}:${i + 1}`); }); }
     expect(bad).toEqual([]);
-  });
+    // Time limit raised for this one test only (was the 5-second default). It reads about 1,260 tracked files;
+    // on an idle machine it takes about 1 second, but on a busy shared laptop the disk reads can run past 5 seconds.
+    // The check itself is unchanged: the same files, the same pattern and the same empty-list expectation.
+  }, 30_000);
   test("no mailbox on the owner's personal-brand domain is unmasked in the docs (role mailboxes in the hand-over transcripts too)", () => {
     const bad: string[] = [];
     for (const f of files().filter((x) => x.startsWith("docs/") && TEXT.test(x))) for (const m of read(f).matchAll(/([A-Za-z0-9._%+*-]+)@rajatsir\.com/gi)) if (!/^[A-Za-z0-9]\*\*\*$/.test(m[1]!)) bad.push(f);

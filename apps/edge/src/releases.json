@@ -1,5 +1,26 @@
 [
   {
+    "version": "1.17.14",
+    "date": "2026-12-11",
+    "commit": "this release",
+    "title": "Release checks find each release by its number",
+    "changes": [
+      "The release checks now find each release by its version number, not by its place in the list. Nothing changes for players, organizers or payments."
+    ]
+  },
+  {
+    "version": "1.17.13",
+    "date": "2026-12-11",
+    "releasedAtIST": "unverified until deploy",
+    "commit": "unverified until deploy",
+    "title": "Terms 2.3 says the payment stays as credit; the payment box shows the agreed refund sentence",
+    "changes": [
+      "Section 2.3 of the Terms (Credit instead of a refund), which covers a game stopped because it is outside these terms (section 8), now says the payment stays as credit",
+      "The payment box (K3) shows the agreed sentence, and the record keeps the fingerprint of that same sentence",
+      "No price, payment-flow or refund change"
+    ]
+  },
+  {
     "version": "1.17.12",
     "date": "2026-12-10",
     "releasedAtIST": "unverified until deploy (10 Dec 2026 is the build date)",
