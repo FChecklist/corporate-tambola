@@ -2,6 +2,12 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.14 - 2026-12-11 - Release checks find each release by its version number
+
+**What changed for you**
+- No change for players, organizers or payments. The release checks for 1.11.1 and 1.11.2 now find their entry by version number, not by position, so a newer release added at the top cannot make them read the wrong entry.
+- Files: apps/edge/test/release-1-11-2.test.ts; package.json; apps/edge/src/releases.json.
+
 ## 1.17.13 - 2026-12-11 - Terms section 8 says the payment stays as credit; the payment box shows the agreed refund sentence
 
 **What changed for you**

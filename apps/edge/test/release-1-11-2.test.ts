@@ -18,9 +18,12 @@ const T = Date.UTC(2026, 10, 21, 10, 0, 0);
 
 describe("1.11.2: the version rule (a change after a deploy is a new version)", () => {
   test("releases.json (it feeds the footer, /version.json and the owner's release page), package.json, CHANGELOG and the knowledge page all say 1.11.2, with 1.11.1 and 1.11.0 right under it", () => {
-    expect(rel.slice(19, 22).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
-    expect(rel[18]!.date).toMatch(/^2026-11-2\d$/); expect(rel[18]!.changes.length).toBeGreaterThan(3);
-    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.13");
+    // Look the 1.11.2 entry up by its version, not by position: newer releases are added at the top, so the index moves (the same fix as for 1.11.1).
+    const i112 = rel.findIndex((r) => r.version === "1.11.2"); expect(i112).toBeGreaterThanOrEqual(0);
+    expect(rel.slice(i112, i112 + 3).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
+    const e112 = rel[i112]!; expect(e112.date).toMatch(/^2026-11-2\d$/); expect(e112.changes.length).toBeGreaterThan(3);
+    expect(e112.changes.join(" ")).toMatch(/limited four ways a day/); // the 1.11.2 content itself: the data-request mail caps
+    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.14");
     const log = read("CHANGELOG.md");
     expect(log).toMatch(/^## 1\.11\.2 - 2026-11-2\d$/m); expect(log.indexOf("## 1.11.2")).toBeLessThan(log.indexOf("## 1.11.1"));
     expect(existsSync(join(ROOT, "docs/KNOWLEDGE/11-RELEASE-1.11.2.md"))).toBe(true);

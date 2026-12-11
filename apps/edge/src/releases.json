@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.14",
+    "date": "2026-12-11",
+    "commit": "this release",
+    "title": "Release checks find each release by its number",
+    "changes": [
+      "The release checks now find each release by its version number, not by its place in the list. Nothing changes for players, organizers or payments."
+    ]
+  },
+  {
     "version": "1.17.13",
     "date": "2026-12-11",
     "releasedAtIST": "unverified until deploy",
