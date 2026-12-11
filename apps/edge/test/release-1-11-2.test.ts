@@ -39,7 +39,9 @@ describe("1.11.2: the version rule (a change after a deploy is a new version)", 
     for (const c of rel[0]!.changes) { expect(c).not.toMatch(/`|\.ts\b|\.js\b|DATAREQ_|HD_INVITE|kv\b/); expect(c.length).toBeLessThan(520); }
   });
   test("the 1.11.1 entry does not promise more than it did: it says one GAME, and points to 1.11.2 for the rest", () => {
-    expect(rel[19]!.changes[0]).toMatch(/ONE game/); expect(rel[19]!.changes[0]).toContain("1.11.2");
+    // Look the entry up by its version, not by position: newer releases are added at the top of releases.json, so the 1.11.1 entry has moved from index 19 to 20.
+    const r1111 = rel.find((r) => r.version === "1.11.1")!;
+    expect(r1111.changes[0]).toMatch(/ONE game/); expect(r1111.changes[0]).toContain("1.11.2");
   });
 });
 
