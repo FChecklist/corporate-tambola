@@ -60,7 +60,10 @@ describe("1.11.2 A1: the owner's personal address is nowhere in the repository (
     const NAME = /ra{2}jat/i; const bad: string[] = [];
     for (const f of files()) { if (!TEXT.test(f) || !existsSync(join(ROOT, f))) continue; const t = readFileSync(join(ROOT, f), "utf8"); t.split("\n").forEach((l, i) => { if (NAME.test(l)) bad.push(`${f}:${i + 1}`); }); }
     expect(bad).toEqual([]);
-  });
+    // Time limit raised for this one test only (was the 5-second default). It reads about 1,260 tracked files;
+    // on an idle machine it takes about 1 second, but on a busy shared laptop the disk reads can run past 5 seconds.
+    // The check itself is unchanged: the same files, the same pattern and the same empty-list expectation.
+  }, 30_000);
   test("no mailbox on the owner's personal-brand domain is unmasked in the docs (role mailboxes in the hand-over transcripts too)", () => {
     const bad: string[] = [];
     for (const f of files().filter((x) => x.startsWith("docs/") && TEXT.test(x))) for (const m of read(f).matchAll(/([A-Za-z0-9._%+*-]+)@rajatsir\.com/gi)) if (!/^[A-Za-z0-9]\*\*\*$/.test(m[1]!)) bad.push(f);
