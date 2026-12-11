@@ -263,10 +263,13 @@ function check(m: ControlMsg, cfg: ControlConfig, cur: Cur | null, stopped: bool
 
 /** Claim holds (the server's, not signed): the game waits while a claim is checked. They join the Organizer's pauses as ordinary pause intervals, so every phone and the server work out the same call times. */
 export const MAX_HOLD_ROUNDS = 20; // 60 s: a hold can never keep a game stuck
+// 1.17.12 audit decision (owner, 10 Dec 2026): at most 500 holds per game, the SAME number on the server and on the phone.
+// The server stops opening new holds at 500 (claims are still stored); the phone keeps the first 500 it is sent. The server never stores more, so both see one list.
+export const MAX_HOLDS_PER_GAME = 500;
 export function cleanHolds(x: unknown): PauseInterval[] {
   if (!Array.isArray(x)) return [];
   const out: PauseInterval[] = [];
-  for (const h of x.slice(0, 40)) { const a = (h as any)?.start, b = (h as any)?.end; if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b > a && b - a <= MAX_HOLD_ROUNDS + 1) out.push({ start: a, end: b }); }
+  for (const h of x.slice(0, MAX_HOLDS_PER_GAME)) { /* 1.17.12: the same cap as the server, so phones and server agree */ const a = (h as any)?.start, b = (h as any)?.end; if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b > a && b - a <= MAX_HOLD_ROUNDS + 1) out.push({ start: a, end: b }); }
   return out;
 }
 function withHolds(ivs: PauseInterval[], holds: readonly PauseInterval[]): PauseInterval[] {

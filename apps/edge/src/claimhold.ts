@@ -3,7 +3,7 @@
 // so every phone and the server work out the same call times (identical logs). It starts a few rounds after the claim (the same lead the
 // Organizer's pause has, so no phone shows a number the hold should have stopped), ends when the claim is decided (a winner settled or a false claim
 // recorded) or after 60 seconds at most, and never stays stuck. Off unless env.CLAIM_HOLD === "1". The Organizer's and Hosts' Pause / Resume is untouched.
-import { MAX_HOLD_ROUNDS, readPublished, type PauseInterval } from "../../../packages/beacon/src/control";
+import { MAX_HOLD_ROUNDS, MAX_HOLDS_PER_GAME, readPublished, type PauseInterval } from "../../../packages/beacon/src/control";
 import { roundAt } from "../../../packages/beacon/src/index";
 
 interface Hold { start: number; cap: number; base: number; k: number; tLast: number; end?: number }
@@ -14,7 +14,7 @@ export const claimHoldOn = (env: any) => env?.CLAIM_HOLD === "1";
 async function load(db: any, eid: string): Promise<Rec> {
   try { const r = await db.prepare("SELECT v FROM kv WHERE k=?").bind(key(eid)).first(); return r ? (JSON.parse(r.v) as Rec) : { iv: [] }; } catch { return { iv: [] }; }
 }
-const save = (db: any, eid: string, rec: Rec) => db.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(key(eid), JSON.stringify({ iv: rec.iv.slice(-20) })).run();
+const save = (db: any, eid: string, rec: Rec) => db.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(key(eid), JSON.stringify({ iv: rec.iv }) /* keep EVERY hold of the game: dropping old ones moved already-called numbers on phones (1.17.12) */).run();
 async function decidedCount(db: any, eid: string): Promise<number> {
   const a = (await db.prepare("SELECT COUNT(*) AS c FROM settled WHERE eid=?").bind(eid).first())?.c ?? 0, b = (await db.prepare("SELECT COUNT(*) AS c FROM bogey WHERE eid=?").bind(eid).first())?.c ?? 0;
   return Number(a) + Number(b);
@@ -28,6 +28,7 @@ export async function startClaimHold(env: any, eid: string, nowMs: number): Prom
   if (!f || (f as any).startOnly) return false; // phones can hear a hold only through the control file, and a big game has none
   const rec = await load(env.DB, eid), r = roundAt(nowMs), lead = f.leadRounds || 10, open = rec.iv.find((h) => h.end === undefined);
   if (open) { open.k++; open.tLast = nowMs; open.cap = Math.min(Math.max(open.cap, r + lead + MAX_HOLD_ROUNDS - 1), open.start + MAX_HOLD_ROUNDS); } // queue: the hold waits for every claim, but never more than 60 s in all
+  else if (rec.iv.length >= MAX_HOLDS_PER_GAME) { return false; } // 1.17.12: at 500 holds a game stops opening new holds (the claim is still stored, the game does not pause for it)
   else { const start = r + lead; rec.iv.push({ start, cap: start + MAX_HOLD_ROUNDS, base: await decidedCount(env.DB, eid), k: 1, tLast: nowMs }); }
   await save(env.DB, eid, rec);
   return true;
