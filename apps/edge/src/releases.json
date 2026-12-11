@@ -13,9 +13,9 @@
     "date": "2026-12-11",
     "releasedAtIST": "unverified until deploy",
     "commit": "unverified until deploy",
-    "title": "Terms section 8 says the payment stays as credit; the payment box shows the agreed refund sentence",
+    "title": "Terms 2.3 says the payment stays as credit; the payment box shows the agreed refund sentence",
     "changes": [
-      "Section 8 of the Terms (a game stopped because it is outside these terms) now says the payment stays as credit, instead of keeps no credit",
+      "Section 2.3 of the Terms (Credit instead of a refund), which covers a game stopped because it is outside these terms (section 8), now says the payment stays as credit",
       "The payment box (K3) shows the agreed sentence, and the record keeps the fingerprint of that same sentence",
       "No price, payment-flow or refund change"
     ]
