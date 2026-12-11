@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.13",
+    "date": "2026-12-11",
+    "releasedAtIST": "unverified until deploy",
+    "commit": "unverified until deploy",
+    "title": "Terms section 8 says the payment stays as credit; the payment box shows the agreed refund sentence",
+    "changes": [
+      "Section 8 of the Terms (a game stopped because it is outside these terms) now says the payment stays as credit, instead of keeps no credit",
+      "The payment box (K3) shows the agreed sentence, and the record keeps the fingerprint of that same sentence",
+      "No price, payment-flow or refund change"
+    ]
+  },
+  {
     "version": "1.17.12",
     "date": "2026-12-10",
     "releasedAtIST": "unverified until deploy (10 Dec 2026 is the build date)",
