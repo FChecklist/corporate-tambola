@@ -8,10 +8,10 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - No change for players, organizers or payments. The release checks for 1.11.1 and 1.11.2 now find their entry by version number, not by position, so a newer release added at the top cannot make them read the wrong entry.
 - Files: apps/edge/test/release-1-11-2.test.ts; package.json; apps/edge/src/releases.json.
 
-## 1.17.13 - 2026-12-11 - Terms section 8 says the payment stays as credit; the payment box shows the agreed refund sentence
+## 1.17.13 - 2026-12-11 - Terms 2.3 says the payment stays as credit; the payment box shows the agreed refund sentence
 
 **What changed for you**
-- Section 8 of the Terms (a game stopped because it is outside these terms) said "keeps no credit". It now says "the payment stays as credit", the same words as the agreed refund sentence. File: `apps/web/public/terms.html`.
+- Section 2.3 of the Terms ("Credit instead of a refund"; it points to section 8.2 for a game stopped because it is outside these terms) now says "the payment stays as credit", the same words as the agreed refund sentence. File: `apps/web/public/terms.html`.
 - The payment box (K3) shows the agreed sentence "I agree to the Terms and the Refund Policy. I understand there is no refund except as the Terms say; my payment stays as credit." The server records a fingerprint (sha256) of that same sentence. Files: `apps/web/public/consent.js`, `apps/edge/src/consent.ts` (`shownText`, `wordingHash`), `apps/edge/src/consent-text.json`.
 - No price, payment-flow or refund change.
 
