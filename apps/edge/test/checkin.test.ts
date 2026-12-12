@@ -24,7 +24,7 @@ const ck = (id: string, pid: string, now: number, device: string | null = device
 const submit = (id: string, pid: string, body: Record<string, unknown>, now: number) => call("POST", `/api/z/${id}/checkin`, { pid, device: deviceOf.get(pid), confirmName: true, confirmMobile: true, ...body }, {}, now);
 /** a moment inside the claim window of number idx 10: one second before number idx 11 is announced (the claim rule: a prize completed on number N can be claimed until N+1 is announced) */
 const inWindow = async (id: string) => (await callTimeMs(W.env as any, W.raw.prepare("SELECT * FROM engagement WHERE id=?").get(id) as any, 1, 11))! - 1000;
-const claim = (id: string, pid: string, now: number, device: string | null | undefined = deviceOf.get(pid)) => call("POST", `/api/z/${id}/claims`, { pid, ...(device ? { device } : {}), claims: [{ pattern: "early5", idx: 10 }] }, {}, now);
+const claim = (id: string, pid: string, now: number, device: string | null | undefined = deviceOf.get(pid)) => call("POST", `/api/z/${id}/claims`, { pid, device, claims: [{ pattern: "early5", idx: 10 }] }, {}, now);
 
 describe("the code: every participant of a game has a different 4-digit code", () => {
   test("the keyed permutation never repeats: all 10,000 inputs give 10,000 different 4-digit outputs", () => {
