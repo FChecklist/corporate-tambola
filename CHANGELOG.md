@@ -2,6 +2,17 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone
+
+**What changed for you**
+- Players: no change to the screen. The game-over report from a phone now sends that phone's device id. Before this it was refused for games made after the check-in rule.
+- Organizers: no change to settings, prizes or payments.
+- Security (review finding D1, high): the ticket number is public, so a claim, a bogey, a vote or a game-over report could be sent for someone else's ticket. Now each of these must come from the phone that holds the ticket. Games made before the check-in rule are checked only when their ticket kept a device; the rest play as before.
+- Owner decision item (tolerance for old cached scripts): a phone still running the previous script (cached up to 4 hours) sends the game-over report without a device. Until it refreshes, that report is refused, as it already is today for games made after the check-in rule. Recommended: no extra allowance, removed in the next release. Recorded in the registry as a decision item; the audits and the deploy have not run yet.
+
+**Files:** apps/edge/src/checkin.ts, apps/edge/src/winners.ts, apps/edge/src/lifecycle.ts, apps/edge/src/worker.ts, apps/edge/src/releases.json, apps/edge/test/ticket-device-d1.test.ts, apps/web/public/z.js, apps/web/public/zsw.js (cache ct-game-v52), package.json.
+**Audits and deploy:** unverified until the two audits PASS on the exact head and the coordinator deploys.
+
 ## 1.17.14 - 2026-12-11 - Release checks find each release by its version number
 
 **What changed for you**
