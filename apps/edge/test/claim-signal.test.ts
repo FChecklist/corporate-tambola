@@ -1,7 +1,7 @@
 // The tiny claim signal (1.5.0): GET /api/z/<id>/cv answers a few digits that go up by one on every claim event (claimed, wrong, too late); it never changes who wins.
 import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 setDefaultTimeout(60_000);
-import { withDevice } from "./device";
+import { deviceOf, withDevice } from "./device";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { makeD1 } from "./d1-sqlite";
@@ -26,11 +26,11 @@ async function game(id: string) {
   const at = [(await callTimeMs(env as any, e, 1, 0))!, (await callTimeMs(env as any, e, 1, 1))!, (await callTimeMs(env as any, e, 1, 2))!];
   return { pid, at };
 }
-const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, device: "0".repeat(32), claims: [{ pattern, idx }] }, {}, now);
-const bogey = (id: string, pid: string, pattern: string, now: number) => call("POST", `/api/z/${id}/bogey`, { pid, device: "0".repeat(32), pattern }, {}, now);
+const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, claims: [{ pattern, idx }] }, {}, now);
+const bogey = (id: string, pid: string, pattern: string, now: number) => call("POST", `/api/z/${id}/bogey`, { pid, pattern }, {}, now);
 
 const claimShort = (id: string, pid: string, pattern: string, idx: number, now: number, body?: string) =>
-  handle(new Request(`http://x/api/z/${id}/claims`, { method: "POST", headers: { "content-type": "text/plain" }, body: body ?? `k|${pid}|${"0".repeat(32)}|${pattern}|${idx}|1` }), env, now);
+  handle(new Request(`http://x/api/z/${id}/claims`, { method: "POST", headers: { "content-type": "text/plain" }, body: body ?? `k|${pid}|${deviceOf("9810000001")}|${pattern}|${idx}|1` }), env, now);
 describe("the short claim body (1.5.3)", () => {
   test("a claim in the short form is stored exactly like the JSON one (same answer, same signal), and the JSON form still works", async () => {
     const { pid, at } = await game("CV-S");
