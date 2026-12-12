@@ -28,7 +28,7 @@ const sign = async (id: string, a: Parameters<typeof nextMessage>[2], now: numbe
   const r = await call("POST", `/api/z/${id}/control`, { message: m }, {}, now); expect([id, a.action, r.status]).toEqual([id, a.action, 200]);
 };
 const HOUSES = HOUSE_ORDER.filter((k) => k !== "unlucky");
-const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, device: "0".repeat(32), claims: [{ pattern, idx }] }, {}, now);
+const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, claims: [{ pattern, idx }] }, {}, now);
 const stored = (id: string, pattern: string, idx: number) => (raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pattern=? AND idx=?").get(id, pattern, idx) as any).c as number;
 const st = async (r: Response) => (r.status === 200 ? 200 : r.status + " " + (await r.clone().text()).slice(0, 160));
 const row = (id: string) => raw.query("SELECT * FROM engagement WHERE id=?").get(id) as any;

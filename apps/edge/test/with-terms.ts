@@ -37,8 +37,31 @@ export async function handle(req: Request, env: Env, now?: number): Promise<Resp
     const k = kindFor(req.method, path, b);
     if (k && b && typeof b === "object" && !Array.isArray(b) && !b.consent) {
       const headers = new Headers(req.headers); headers.delete("content-length");
-      return realHandle(new Request(req.url, { method: req.method, headers, body: JSON.stringify({ ...b, consent: consentFor(k) }) }), env, now);
+      return phoneCall(new Request(req.url, { method: req.method, headers, body: JSON.stringify({ ...b, consent: consentFor(k) }) }), env, now);
     }
   }
-  return realHandle(req, env, now);
+  return phoneCall(req, env, now);
 }
+
+// A real phone sends its device id with the join (one ticket, one device) and with every claim, Bogey, vote and game-over call that acts for that ticket.
+// The test phones keep the device each ticket joined with, and send the same one later, so the device check sees a phone that holds the ticket.
+// A request that carries its own device is passed on untouched (a test can still send another phone's device on purpose).
+const ticketDevices = new Map<string, string>();
+const PHONE_ROUTE = /^\/api\/z\/([A-Za-z0-9_-]{4,40})\/(join|claims|bogey|vote|over)$/;
+async function phoneCall(req: Request, env: Env, now?: number): Promise<Response> {
+  const m = req.method === "POST" ? PHONE_ROUTE.exec(new URL(req.url).pathname) : null;
+  if (!m) return realHandle(req, env, now);
+  const [, eid, kind] = m as RegExpExecArray;
+  let b: any = null; try { b = JSON.parse(await req.clone().text()); } catch { b = null; }
+  if (!b || typeof b !== "object" || Array.isArray(b)) return realHandle(req, env, now);
+  if (kind === "join") {
+    const res = await realHandle(req, env, now);
+    if (res.ok && typeof b.device === "string") { try { const d = await res.clone().json(); if (d && typeof d.pid === "string") ticketDevices.set(eid + "|" + d.pid, b.device); } catch { /* not a ticket answer */ } }
+    return res;
+  }
+  const dev = typeof b.pid === "string" ? ticketDevices.get(eid + "|" + b.pid) : undefined;
+  if (!dev || "device" in b) return realHandle(req, env, now); // an explicit device key (even null) is the test's own choice
+  const headers = new Headers(req.headers); headers.delete("content-length");
+  return realHandle(new Request(req.url, { method: "POST", headers, body: JSON.stringify({ ...b, device: dev }) }), env, now);
+}
+

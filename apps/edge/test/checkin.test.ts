@@ -24,7 +24,7 @@ const ck = (id: string, pid: string, now: number, device: string | null = device
 const submit = (id: string, pid: string, body: Record<string, unknown>, now: number) => call("POST", `/api/z/${id}/checkin`, { pid, device: deviceOf.get(pid), confirmName: true, confirmMobile: true, ...body }, {}, now);
 /** a moment inside the claim window of number idx 10: one second before number idx 11 is announced (the claim rule: a prize completed on number N can be claimed until N+1 is announced) */
 const inWindow = async (id: string) => (await callTimeMs(W.env as any, W.raw.prepare("SELECT * FROM engagement WHERE id=?").get(id) as any, 1, 11))! - 1000;
-const claim = (id: string, pid: string, now: number, device: string | null | undefined = deviceOf.get(pid)) => call("POST", `/api/z/${id}/claims`, { pid, ...(device ? { device } : {}), claims: [{ pattern: "early5", idx: 10 }] }, {}, now);
+const claim = (id: string, pid: string, now: number, device: string | null | undefined = deviceOf.get(pid)) => call("POST", `/api/z/${id}/claims`, { pid, device, claims: [{ pattern: "early5", idx: 10 }] }, {}, now);
 
 describe("the code: every participant of a game has a different 4-digit code", () => {
   test("the keyed permutation never repeats: all 10,000 inputs give 10,000 different 4-digit outputs", () => {
@@ -107,7 +107,7 @@ describe("the check-in flow", () => {
   test("claims and wrong-claim reports are accepted only from the ticket's own phone: somebody else's phone cannot knock a rival out or claim in their name", async () => {
     const g = await game(); const a = await j(await join(g.id, 1, {}, T2)); await join(g.id, 2, {}, T2); const now = g.startMs - 1 * MIN;
     const code = (await j(await ck(g.id, a.pid, now))).code; expect((await submit(g.id, a.pid, { code }, now)).status).toBe(200); // a is present
-    for (const device of [null, dev(2), "e".repeat(32)]) { const r = await claim(g.id, a.pid, now, device); expect(r.status).toBe(403); expect((await j(r)).code).toBe("other-phone"); const bg = await call("POST", `/api/z/${g.id}/bogey`, { pid: a.pid, ...(device ? { device } : {}), pattern: "early5" }, {}, now); expect(bg.status).toBe(403); }
+    for (const device of [null, dev(2), "e".repeat(32)]) { const r = await claim(g.id, a.pid, now, device); expect(r.status).toBe(403); expect((await j(r)).code).toBe("other-phone"); const bg = await call("POST", `/api/z/${g.id}/bogey`, { pid: a.pid, device, pattern: "early5" }, {}, now); expect(bg.status).toBe(403); }
     expect(W.raw.prepare("SELECT COUNT(*) c FROM bogey WHERE eid=?").get(g.id).c).toBe(0);
     expect((await claim(g.id, a.pid, now)).status).not.toBe(403); // the real phone is not refused
   });
