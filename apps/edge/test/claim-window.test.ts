@@ -42,7 +42,7 @@ async function running(id: string, startMode: "auto" | "manual", callMode: "auto
   const at: number[] = []; for (let k = 0; k < 4; k++) { const ms = await callTimeMs(env as any, e, 1, k); expect(ms).not.toBeNull(); at.push(ms!); }
   return { pid: jn.pid as string, pid2: jn2.pid as string, at };
 }
-const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, device: "0".repeat(32), claims: [{ pattern, idx }] }, {}, now);
+const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, claims: [{ pattern, idx }] }, {}, now);
 const stored = (id: string, pattern: string, idx: number) => (raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pattern=? AND idx=?").get(id, pattern, idx) as any).c as number;
 
 for (const [startMode, callMode] of [["auto", "auto"], ["auto", "host"], ["manual", "auto"], ["manual", "host"]] as const) {
@@ -97,7 +97,7 @@ describe("the 12 second rhythm, exactly", () => {
     expect(at[0]).toBe(first);
     for (let k = 1; k < 90; k++) expect([k, at[k]! - at[k - 1]!]).toEqual([k, TWELVE]); // every gap exactly 12.000 s
     expect(at[89]! - at[0]!).toBe(89 * TWELVE); // no drift over 90 numbers
-    const claim = (pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, device: "0".repeat(32), claims: [{ pattern, idx }] }, {}, now);
+    const claim = (pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, claims: [{ pattern, idx }] }, {}, now);
     expect((await claim(a.pid, "top", 10, at[11]! - 100)).status).toBe(200); // 11.9 s after number 11 was announced: in time
     expect((await claim(b.pid, "top", 10, at[11]!)).status).toBe(409); // 12.0 s: the next number is announced at this very instant: too late
     expect((await claim(c.pid, "top", 10, at[11]! + 3_000)).status).toBe(409);
