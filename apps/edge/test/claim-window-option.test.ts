@@ -43,7 +43,7 @@ async function running(id: string, startMode: "auto" | "manual", callMode: "auto
   const at: number[] = []; for (let k = 0; k < 4; k++) { const ms = await callTimeMs(env as any, e, 1, k); expect(ms).not.toBeNull(); at.push(ms!); }
   return { pid: jn.pid as string, pid2: jn2.pid as string, at };
 }
-const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, device: "0".repeat(32), claims: [{ pattern, idx }] }, {}, now);
+const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, claims: [{ pattern, idx }] }, {}, now);
 const stored = (id: string, pattern: string, idx: number) => (raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pattern=? AND idx=?").get(id, pattern, idx) as any).c as number;
 
 describe("claim time (claimWindow) on the server's clock", () => {
