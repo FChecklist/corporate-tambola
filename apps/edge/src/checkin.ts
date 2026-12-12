@@ -24,6 +24,17 @@ export async function deviceMatches(env: Env, eid: string, pid: string, device: 
   const row = await env.DB.prepare("SELECT dev FROM seat WHERE eid=? AND pid=?").bind(eid, pid).first<{ dev: string | null }>();
   return !!row?.dev && row.dev === (await sha(`dev|${eid}|${device}`)).slice(0, 32);
 }
+/** Is this request from the phone that holds the ticket? (Housie D1, 12 Dec 2026). The participant id is public (the seat list shows it), so a write that acts for a ticket must also carry that phone's own device id.
+ *  - A game made after the check-in rule: always required, the same rule as deviceMatches.
+ *  - A game made before the rule: required only when the seat has a device kept. A seat that never kept a device is left as it was, so games already running are not touched.
+ *  Used by claims, bogeys, votes and the "game over" report. */
+export async function ticketDeviceOk(env: Env, e: { created_ms?: number | null }, eid: string, pid: string, device: unknown): Promise<boolean> {
+  if (checkinRequired(e)) return deviceMatches(env, eid, pid, device);
+  const row = await env.DB.prepare("SELECT dev FROM seat WHERE eid=? AND pid=?").bind(eid, pid).first<{ dev: string | null }>();
+  if (!row?.dev) return true; // no device kept for this seat: nothing to check against (as before)
+  return deviceMatches(env, eid, pid, device);
+}
+
 export const checkinOpensMs = (startMs: number): number => startMs - CHECKIN_OPENS_BEFORE_MS;
 export const seatOfPidText = (pid: string): number | null => { const m = /^(\d{1,6})x/.exec(String(pid)); return m ? Number(m[1]) : null; };
 export const ticketId = (eid: string, seat: number): string => `${eid}-T${String(seat).padStart(4, "0")}`;
