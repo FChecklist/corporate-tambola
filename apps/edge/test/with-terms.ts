@@ -60,7 +60,7 @@ async function phoneCall(req: Request, env: Env, now?: number): Promise<Response
     return res;
   }
   const dev = typeof b.pid === "string" ? ticketDevices.get(eid + "|" + b.pid) : undefined;
-  if (!dev || b.device) return realHandle(req, env, now);
+  if (!dev || "device" in b) return realHandle(req, env, now); // an explicit device key (even null) is the test's own choice
   const headers = new Headers(req.headers); headers.delete("content-length");
   return realHandle(new Request(req.url, { method: "POST", headers, body: JSON.stringify({ ...b, device: dev }) }), env, now);
 }
