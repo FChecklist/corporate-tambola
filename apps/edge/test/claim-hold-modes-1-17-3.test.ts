@@ -49,7 +49,7 @@ async function running(id: string, startMode: "auto" | "manual", callMode: "auto
 }
 const eng = (id: string) => raw.query("SELECT * FROM engagement WHERE id=?").get(id) as any;
 const times = async (id: string, from: number, n: number) => { const out: (number | null)[] = []; for (let k = from; k < from + n; k++) out.push(await callTimeMs(env as any, eng(id), 1, k)); return out; };
-const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, device: "0".repeat(32), claims: [{ pattern, idx }] }, {}, now);
+const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, claims: [{ pattern, idx }] }, {}, now);
 const control = async (id: string, now: number) => j(await call("GET", `/api/z/${id}/control`, undefined, {}, now));
 const holdRows = (id: string) => (raw.query("SELECT COUNT(*) AS c FROM kv WHERE k=?").get(`chold/${id}`) as any).c as number;
 
