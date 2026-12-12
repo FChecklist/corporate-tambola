@@ -80,7 +80,7 @@ describe("join gaps", () => {
     const pid = (await j(await join(id, 1, {}, T2))).pid as string; expect(pid).toBeTruthy();
     const vote = (extra: Record<string, unknown>) => call("POST", `/api/z/${id}/vote`, { pid, results: [{ pattern: "early5", ordinal: 1, round: 1, idx: 7, pids: [pid] }], ...extra }, {}, T2);
     const over = (extra: Record<string, unknown>) => call("POST", `/api/z/${id}/over`, { pid, ...extra }, {}, T2);
-    for (const r of [await vote({}), await vote({ device: dev(99) }), await over({}), await over({ device: dev(99) })]) { expect(r.status).toBe(403); expect((await j(r)).code).toBe("other-phone"); }
+    for (const r of [await vote({ device: null }), await vote({ device: dev(99) }), await over({ device: null }), await over({ device: dev(99) })]) { expect(r.status).toBe(403); expect((await j(r)).code).toBe("other-phone"); }
     expect((await vote({ device: dev(1) })).status).toBe(200);
     expect((await over({ device: dev(1) })).status).toBe(200);
   });
