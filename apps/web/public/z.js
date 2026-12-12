@@ -436,7 +436,7 @@
     try {
       if (v.phase === "ended" && !store.get(overKey) && !overPending) {
         overPending = true; // spread over a little time so a big crowd does not ask at the same second
-        setTimeout(async () => { try { await api("POST", `/api/z/${EID}/over`, { pid: v.pid }); store.set(overKey, "1"); } catch { /* tried again later */ } overPending = false; }, Math.floor(Math.random() * 45000));
+        setTimeout(async () => { try { await api("POST", `/api/z/${EID}/over`, { pid: v.pid, device: store.get("ctz:device") || "" }); // the ticket id is public: the phone's own device id goes with this call too (D1, 12 Dec 2026) store.set(overKey, "1"); } catch { /* tried again later */ } overPending = false; }, Math.floor(Math.random() * 45000));
       }
     } catch { /* never in the way of the game */ }
   }
