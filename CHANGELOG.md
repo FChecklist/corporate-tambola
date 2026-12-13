@@ -2,16 +2,18 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## 1.17.16 - 2026-12-13 - Housie: per-network daily allowances for claims, bogeys, votes, game-over reports, check-ins and the console bridge
+## 1.17.16 - 2026-12-13 - Housie: per-network daily allowances for claims, bogeys, votes, game-over reports and check-ins
 
 **What changed for you**
 - Players: no change to the screen.
 - Organizers: no change to settings, prizes or payments.
-- Security (route review D2, 12 Dec 2026): the claim, bogey, vote, game-over and check-in writes, and the master console bridge, had only the shared daily write budget, so one script could use it up and block joins. Each network now has its own daily allowance for each of these routes, counted with the same key as the join limit. A network over its allowance gets the calm busy answer (HTTP 429, code busy). The base allowances: claims 2000, bogey 1000, vote 300, over 300, check-in 1000, console bridge 3000 a day; a paid game raises the claims floor to pack x 30, and the vote and over floors to pack x 3, so one office on one address is not refused.
+- Security (route review D2, 12 Dec 2026): the claim, bogey, vote, game-over and check-in writes had only the shared daily write budget, so one script could use it up and block joins. Each network now has its own daily allowance for each of these routes, counted with the same key as the join limit. A network over its allowance gets the calm busy answer (HTTP 429, code busy). Base allowances a day: claims 2000, bogey 1000, vote 300, over 300, check-in 1000; a paid game raises the claims floor to pack x 30, and the vote and over floors to pack x 3, so one office on one address is not refused.
+- The master console bridge (/api/console/) is deliberately NOT capped: its calls come server to server and are authenticated by their own key, so a per-network cap would share one allowance between all customers.
 - Why these numbers: a phone sends claims in batches of up to 7 and only when a pattern is won (about 10 posts a round at most); bogeys and votes are a few per phone a round; over and check-in are once per phone.
-- Known gap, not changed here: the join limit keys the exact address text, so an IPv6 address can change its last half per try (the Lucky Draw fix, 1.6.x netGroup, is not in this codebase yet). Flagged for the next release.
-- New test `apps/edge/test/write-caps-d2.test.ts` (claims, bogey, vote, over, one network against another; the console bridge: over its allowance refused calmly, under it not refused). The check-in cap has no test yet.
+- Known gap, not changed here: the join limit keys the exact address text (no IPv6 /64 cut in this codebase yet). Flagged for the next release.
+- New test apps/edge/test/write-caps-d2.test.ts (claims, bogey, vote, over, one network against another). The check-in cap has no test yet.
 - Version 1.17.16 (13 Dec 2026). Not merged, not deployed at the time of writing.
+
 
 ## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone
 
