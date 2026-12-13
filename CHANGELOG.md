@@ -23,6 +23,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - Repository has no VERSION file: the version is kept in releases.json, CHANGELOG.md and package.json (version.json does not exist here).
 - No service worker cache bump in this release: offline.html is not changed here.
 - Known gaps, documented: the wlim/ rows (one per network, route and day) are not purged (a few rows a day); no per-device sub-limit; the join limit keys the exact address (no IPv6 /64 cut in this codebase yet).
+- Per-card bound (not a per-card sub-limit): the claim table's primary key is (eid, pid, pattern, round), so one card can store at most one row per pattern per round, that is at most 20 x rounds rows for the whole game (20 = the 19 claimable houses (unlucky excluded) plus lucky, for Housie). Many cards on one address each use their own rows, about 20 x rounds each; for a free game of up to 10 cards that is far below the base 2000 per network per day.
 - Tests: apps/edge/test/write-caps-d2.test.ts: the office floor, no count on a refusal, the day rollover, fail-open, the real claims route (junk and repeats free, another network unaffected, calm 429), the real over route (no-op before the game ended not charged, one counted over charged, second refused calmly).
 - Version 1.17.16 (13 Dec 2026). Not merged and not deployed; the PR holds the status.
 
