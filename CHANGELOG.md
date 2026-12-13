@@ -17,7 +17,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - Accepted, documented: bogey and wrong-code check-in are not capped and spend the shared budget as before (each is bounded per ticket by the route). The late-claim path (noteLateClaim) is not charged and was not capped before D2. A vote is charged once per POST, not per counted vote.
 - The wlim/ rows sit outside the usage table and are never purged (one row per network, route and day).
 - Bogey and check-in are not capped: the bogey route already stores at most two per ticket and house, and check-in is a single tap per phone; a cap there would only add refusals.
-- Sizing of the vote floor: pack x rounds x 5 for a paid pack (a 100-seat pack over 20 rounds gives 10000; the smallest pack is 100 seats, so the floor is never below 500 for a paid game over one round); the free base is 300 a day. Not measured against real volume; the shared budget is the backstop.
+- Sizing of the vote floor: pack x 60 for a paid pack (flat: covers up to 30 lines over 5 rounds; the default prize set is 10 lines, about ceil(lines/3) POSTs per phone per round). Free games keep the base 300 a day. Not measured against real volume; the shared budget is the backstop.
 - The master console bridge (/api/console/) is deliberately NOT capped: its calls come server to server and are authenticated by their own key.
 - Counters are per route, day and network (not per game): several games on one address share one allowance for each route.
 - A request with no cf-connecting-ip falls back to one shared bucket ("local"), so every such request shares one allowance; documented, not changed.
