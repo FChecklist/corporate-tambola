@@ -6,7 +6,7 @@
     "title": "Housie: each network has its own daily allowance for claims, bogeys, votes, game-over reports, check-ins and the console bridge",
     "changes": [
       "A script can no longer use up the shared daily write budget and block joins: each network has its own daily allowance for these writes; a normal phone never reaches it",
-      "A network over its allowance gets the calm busy answer; players' screens, organizers' settings, prizes and payments do not change"
+      "A network over its allowance gets the calm busy answer; the screens, organizers' settings, prizes and payments do not change"
     ]
   },
   {
@@ -17,7 +17,7 @@
     "changes": [
       "A claim, bogey, vote or game-over report for a ticket must come from the phone that holds the ticket (the same device check that guards confirming a prize). The game-over report from the phone now sends its device id.",
       "Games made before the check-in rule are checked only when their ticket kept a device; the rest play as before.",
-      "Nothing changes for players' screens, organizers' settings, prizes or payments."
+      "Nothing changes for the screens, organizers' settings, prizes or payments."
     ]
   },
   {
