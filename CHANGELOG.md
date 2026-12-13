@@ -8,10 +8,12 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - Players: no change to the screen.
 - Organizers: no change to settings, prizes or payments.
 - Security (route review D2, 12 Dec 2026): the claim, bogey, vote, game-over and check-in writes had only the shared daily write budget, so one script could use it up and block joins. Each network now has its own daily allowance for each of these routes, counted with the same key as the join limit. A network over its allowance gets the calm busy answer (HTTP 429, code busy). Base allowances a day: claims 2000, bogey 1000, vote 300, over 300, check-in 1000; a paid game raises the claims floor to pack x 30, and the vote and over floors to pack x 3, so one office on one address is not refused.
+- A request is charged only after its own checks pass: a claim after the ticket checks, a bogey after its validation, an over, a vote or a check-in only when accepted. Junk never uses an office's allowance.
+- The service worker cache moves to ct-game-v53 (zsw.js) because offline.html, which is in its pre-save list, changed its footer.
 - The master console bridge (/api/console/) is deliberately NOT capped: its calls come server to server and are authenticated by their own key, so a per-network cap would share one allowance between all customers.
-- Why these numbers: a phone sends claims in batches of up to 7 and only when a pattern is won (about 10 posts a round at most); bogeys and votes are a few per phone a round; over and check-in are once per phone.
+- Why these numbers: one claim per POST (the route accepts up to 7 in one POST), and a phone posts only when a pattern is won (about 10 posts a round at most); bogeys and votes are a few per phone a round; over and check-in are once per phone.
 - Known gap, not changed here: the join limit keys the exact address text (no IPv6 /64 cut in this codebase yet). Flagged for the next release.
-- New test apps/edge/test/write-caps-d2.test.ts (claims, bogey, vote, over, one network against another). The check-in cap has no test yet.
+- New test apps/edge/test/write-caps-d2.test.ts: the office floor, no count on a refusal, the day rollover, fail-open, the real claims and bogey routes, and junk over posts never charged.
 - Version 1.17.16 (13 Dec 2026). Not merged, not deployed at the time of writing.
 
 
