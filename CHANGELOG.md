@@ -2,18 +2,18 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## 1.17.16 - 2026-12-13 - Housie: per-network daily allowances for claims, bogeys, votes, game-over reports and check-ins
+## 1.17.16 - 2026-12-13 - Housie: per-network daily allowances for claims, votes and game-over reports
 
 **What changed for you**
 - Players: no change to the screen.
 - Organizers: no change to settings, prizes or payments.
-- Security (route review D2, 12 Dec 2026): the claim, bogey, vote, game-over and check-in writes had only the shared daily write budget, so one script could use it up and block joins. Each network now has its own daily allowance for each of these routes, counted with the same key as the join limit. A network over its allowance gets the calm busy answer (HTTP 429, code busy). Base allowances a day: claims 2000, bogey 1000, vote 300, over 300, check-in 1000; a paid game raises the claims floor to pack x 30, and the vote and over floors to pack x 3, so one office on one address is not refused.
-- A request is charged only after its own checks pass: a claim after the ticket checks, a bogey after its validation, an over, a vote or a check-in only when accepted. Junk never uses an office's allowance.
-- The service worker cache moves to ct-game-v53 (zsw.js) because offline.html, which is in its pre-save list, changed its footer.
-- The master console bridge (/api/console/) is deliberately NOT capped: its calls come server to server and are authenticated by their own key, so a per-network cap would share one allowance between all customers.
-- Why these numbers: one claim per POST (the route accepts up to 7 in one POST), and a phone posts only when a pattern is won (about 10 posts a round at most); bogeys and votes are a few per phone a round; over and check-in are once per phone.
-- Known gap, not changed here: the join limit keys the exact address text (no IPv6 /64 cut in this codebase yet). Flagged for the next release.
-- New test apps/edge/test/write-caps-d2.test.ts: the office floor, no count on a refusal, the day rollover, fail-open, the real claims and bogey routes, and junk over posts never charged.
+- Security (route review D2, 12 Dec 2026): the claim, vote and game-over writes had only the shared daily write budget, so one script could use it up and block joins. Each network now has its own daily allowance for each of these routes, counted with the same key as the join limit. A network over its allowance gets the calm busy answer (HTTP 429, code busy); a claim keeps its existing claims sentence. Base allowances a day: claims 2000, vote 300, over 300; a paid game raises the claims floor to pack x 30, and the vote and over floors to pack x 3, so one office on one address is not refused.
+- A request is charged only when it changed something: a claim only when it stored a new claim; a vote or a game-over report only when the route counts it. Repeats, no-ops, junk and refused requests never use the allowance.
+- Bogey and check-in are not capped: the bogey route already stores at most two per ticket and house, and check-in is a single tap per phone; a cap there would only add refusals.
+- Sizing (not measured): a vote is charged only when counted; a free game has a floor of 0, so its network gets 300 counted votes a day; a 50-seat paid pack has a floor of 150. Measure the real vote volume before a wider release.
+- The master console bridge (/api/console/) is deliberately NOT capped: its calls come server to server and are authenticated by their own key.
+- Known gaps, documented: the wlim/ rows (one per network, route and day) are not purged (a few rows a day); no per-device sub-limit; the join limit keys the exact address (no IPv6 /64 cut in this codebase yet).
+- Tests: apps/edge/test/write-caps-d2.test.ts: the office floor, no count on a refusal, the day rollover, fail-open, the real claims route (junk and repeats free, another network unaffected, calm 429), the real over route (no-op before the game ended not charged, one counted over charged, second refused calmly).
 - Version 1.17.16 (13 Dec 2026). Not merged, not deployed at the time of writing.
 
 
