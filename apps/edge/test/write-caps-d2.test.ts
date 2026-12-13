@@ -1,5 +1,5 @@
 // P05 Housie 1.17.16 (change CHG-P05-20261213-D2, route review D2 of 12 Dec 2026): the open writes claims, vote and over had only the shared daily write budget.
-// Now each network has its own daily allowance per route. The vote route is not exercised by these tests (its floor is sized from the game's rounds; see the CHANGELOG) (the join limit's network key), and a refusal is a calm 429 "busy".
+// Now each network has its own daily allowance per route. The vote route is exercised by the paid-pack test and its pack-0 control (the join limit's network key), and a refusal is a calm 429 "busy".
 // A request is charged only when it changed something: a claim only when it stored a new claim, a vote or an over only when counted. Repeats, no-ops and junk are free.
 // The check-in and bogey routes are not capped: their writes are already bounded per ticket by the routes themselves. The master console bridge is not capped (server to server, keyed).
 import { beforeEach, describe, expect, test } from "bun:test";
@@ -154,18 +154,34 @@ describe("over: a no-op over is not charged; one counted over is; the next is re
   });
 });
 
-describe("vote: a paid pack's floor is pack x 60, so 320 POSTs pass the free base of 300 without a 429", () => {
-  test("a paid 100-seat office sends 320 vote POSTs; none is refused busy", async () => {
-    await published("WRC-8");
-    raw.run("UPDATE engagement SET pack = ? WHERE id = ?", [100, "WRC-8"]);
-    const dev = deviceOf("9888888888");
-    const pid = (await j(await call("POST", "/api/z/WRC-8/join", { phone: "9888888888", name: "Vidya", device: dev }, { "cf-connecting-ip": "5.5.5.5" }))).pid as string;
-    expect(typeof pid).toBe("string");
-    const pats = ["early5", "top", "mid", "bot", "twolines", "corners", "star", "plus"];
-    for (let i = 0; i < 320; i++) {
-      const r = await call("POST", "/api/z/WRC-8/vote", { pid, device: dev, results: [{ pattern: pats[i % 8], ordinal: 1, round: 1, idx: Math.floor(i / 8) % 75, pids: [pid] }] }, { "cf-connecting-ip": "5.5.5.5" });
-      expect(r.status).not.toBe(429);
-      expect((await j(r)).ok).toBe(true);
+describe("vote: a paid pack passes 308 counted POSTs without a 429; a pack-0 office is refused at POST 301", () => {
+  async function run(pack: number | null, id: string) {
+    await published(id);
+    if (pack !== null) raw.run("UPDATE engagement SET pack = ? WHERE id = ?", [pack, id]);
+    const seats: { pid: string; dev: string }[] = [];
+    for (let i = 0; i < 44; i++) {
+      const phone = "9" + String(700000000 + i);
+      const dev = deviceOf(phone);
+      const pid = (await j(await call("POST", "/api/z/" + id + "/join", { phone, name: "S" + i, device: dev }, { "cf-connecting-ip": "5.5.5.5" }))).pid as string;
+      seats.push({ pid, dev });
     }
+    const keys = ["early5","top","mid","bot","corners","star","full"];
+    const statuses: number[] = [];
+    for (const key of keys) for (const s of seats) { // one new counted row per seat per house (valid default keys only)
+      const r = await call("POST", "/api/z/" + id + "/vote", { pid: s.pid, device: s.dev, results: [{ pattern: key, ordinal: 1, round: 1, idx: 3, pids: [s.pid] }] }, { "cf-connecting-ip": "5.5.5.5" });
+      statuses.push(r.status);
+    }
+    return statuses;
+  }
+  test("a 100-seat paid office sends 308 counted POSTs; none is refused busy and the counter holds them all", async () => {
+    const st = await run(100, "WRC-8");
+    expect(st.length).toBe(308);
+    expect(st.every((s) => s === 200)).toBe(true);
+    expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/vote/%'").get()).toEqual({ v: "308" });
+  });
+  test("control: a pack-0 office gets 200 for its first 300 counted POSTs and the calm 429 at POST 301", async () => {
+    const st = await run(null, "WRC-9");
+    expect(st[299]).toBe(200);
+    expect(st[300]).toBe(429);
   });
 });
