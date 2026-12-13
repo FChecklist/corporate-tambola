@@ -492,7 +492,7 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
  *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 30 for claims), and the higher of the two counts.
  *  A normal phone never reaches these figures: claims go in batches of up to 7 and only when a pattern is won; bogeys and votes are a few per phone a round; "over" and check-in are sent once per phone.
  *  A counter that cannot be written lets the write through (a broken counter never blocks a person). true = refuse this try. */
-export const WRITE_PER_IP_DAY: Record<"claims" | "bogey" | "vote" | "over" | "checkin" | "console", number> = { claims: 2000, bogey: 1000, vote: 300, over: 300, checkin: 1000, console: 3000 };
+export const WRITE_PER_IP_DAY: Record<"claims" | "bogey" | "vote" | "over" | "checkin", number> = { claims: 2000, bogey: 1000, vote: 300, over: 300, checkin: 1000 };
 async function writeOverLimit(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
   try {
     const ip = (await sha("jip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16); // the same network key as the join limit above
@@ -1014,8 +1014,6 @@ export const AI_MANIFEST = {
 
 /** Every call made with an organizer's AI key is written to an audit trail (when, which key, what was asked, the answer, and where it came from). */
 async function route(req: Request, env: Env, now: number): Promise<Response> {
-  // D2: only the console's own addresses are counted, and a network over its allowance gets the calm busy answer
-  if (new URL(req.url).pathname.startsWith("/api/console/") && (await writeOverLimit(env, req, now, "console"))) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429);
   { const cr = await handleConsole(consoleAdapter(now), req, env); if (cr) return cr; } // the master console bridge: dark (null) unless CONSOLE_PUBKEYS is set
   const a = await authOf(req, env, now);
   if (a.console && a.eid && !scopedKeyMayCall(a.eid, req.method, new URL(req.url).pathname)) return json({ error: "This sign-in is for one game only. Open the console to see your other games." }, 403);
