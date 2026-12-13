@@ -424,6 +424,16 @@
   /** Which question a refusal of the server is about (a 400 about the start), or "" (the message only). */
   const serverQ1 = (e) => (e && e.status === 400 && /start|day and time|30 days|days from|too far/i.test(String(e.message || "")) ? "when" : e && e.status === 400 && /name/i.test(String(e.message || "")) ? "occ" : "");
   api.recheck1 = () => Object.keys(form.bad).filter((k) => form.bad[k]).length;
+  /* BUG-HOUSIE-01 (owner walk, 13 Dec 2026): step 1 was saved, but after a reload the form stayed empty because nothing read the saved game back.
+     The game's own name and start time come back into the form here, so the person sees what was saved. A name that is not one of the occasions becomes "Other" with the name written in.
+     The start instant is shown in the Kolkata zone (the form's default); the zone that was picked is not stored, so it is not restored. */
+  api.restoreWhen = (i) => {
+    if (!i || typeof i.name !== "string" || !i.name.trim()) return false;
+    const named = OCC.indexOf(i.name) >= 0;
+    form.occ = named ? i.name : "Other"; form.oname = named ? "" : i.name;
+    if (Number.isFinite(i.startMs) && i.startMs > 0) { const p = partsIn(i.startMs, "Asia/Kolkata"); form.zone = "Asia/Kolkata"; form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi); }
+    return true;
+  };
   registry[1] = (box) => {
     const now = Date.now(), zone = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, okZone = !!zone && validZone(zone);
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg1" });
@@ -1055,5 +1065,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
-  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } }).catch(() => {}); }
+  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft && api.restoreWhen(i)) { draw(); } }).catch(() => {}); }
 })();
