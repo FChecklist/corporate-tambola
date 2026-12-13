@@ -510,11 +510,11 @@ export async function writeOverFull(env: Env, req: Request, now: number, route: 
   } catch { return false; }
 }
 /** Counts one request against this network's allowance. Call it only after the request has passed its own checks, so junk never uses an office's allowance. A counter that cannot be written never blocks a person. */
-export async function writeCharge(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY): Promise<void> {
+export async function writeCharge(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, n = 1): Promise<void> {
   try {
     const k = await writeKey(req, now, route);
-    const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
-    await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=?").bind(k, String(n + 1), String(n + 1)).run();
+    // one statement adds n to the stored count, so two concurrent posts cannot read the same value and lose a charge
+    await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=CAST(CAST(v AS INTEGER)+? AS TEXT)").bind(k, String(n), n).run();
   } catch { /* a counter that cannot be written never blocks a person */ }
 }
 /** Read and count in one step: true = refuse (over the allowance; nothing is counted); false = counted and let through. */
@@ -2170,7 +2170,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (stored) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* the hold is a convenience: a database error while writing it must never fail a claim that is already stored, or skip the claim signal below (1.17.3) */ } } /* the game waits for everyone while the claim is checked (flag CLAIM_HOLD) */
     if (stored || late) await bumpCv(env.DB, eid!);
     if (late && !stored) return json({ error: claimLateText(claimWindowOf(cfgOf(e))), code: "claim-late", stored: 0, atMs: now }, 409); // nothing was recorded: the phone says it kindly and stops sending it
-    if (stored > 0) await writeCharge(env, req, now, "claims"); // charged only when this post stored something new
+    if (stored > 0) await writeCharge(env, req, now, "claims", stored); // one charge per stored row: a POST of 7 new claims adds 7 // charged only when this post stored something new
     return json({ ok: true, stored, ...(late ? { late } : {}), atMs: now }); // atMs: the store's clock, the time that decides whether the claim came before the next number
   }
   if (action === "results" && req.method === "GET") {
