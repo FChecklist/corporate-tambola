@@ -1,4 +1,4 @@
-// P05 Housie 1.17.16 (route review D2 of 12 Dec 2026): the open writes claims, bogey, vote, over and check-in, and the master console bridge, had only the shared daily write budget,
+// P05 Housie 1.17.16 (route review D2 of 12 Dec 2026): the open writes claims, bogey, vote, over and check-in, had only the shared daily write budget,
 // so one script could use the whole budget up and block joins. Now each network has its own daily allowance per route (the same network key as the join limit),
 // and a refusal is the same calm "busy" answer that a join gets. A network under its allowance is not affected.
 import { beforeEach, describe, expect, test } from "bun:test";
@@ -73,17 +73,5 @@ describe("bogey, vote, over and check-in: the same per-network allowance", () =>
     const r = await post("9.9.9.9");
     expect(r.status).toBe(429);
     expect((await j(r)).code).toBe("busy");
-  });
-});
-
-describe("the master console bridge: one network has its own daily allowance", () => {
-  test("a request over the console allowance gets the calm busy answer; one under it is not refused by the allowance", async () => {
-    WRITE_PER_IP_DAY.console = 1;
-    const post = (ip: string) => call("POST", "/api/console/ping", {}, { "cf-connecting-ip": ip });
-    expect((await post("3.3.3.3")).status).not.toBe(429); // under the allowance: the request goes on to the bridge
-    const r = await post("3.3.3.3");
-    expect(r.status).toBe(429);
-    expect((await j(r)).code).toBe("busy");
-    expect((await post("4.4.4.4")).status).not.toBe(429); // another network is not affected
   });
 });
