@@ -76,3 +76,41 @@ test("reload-step1-restores-occasion-and-day-time: after a reload the saved draf
   expect(win.document.querySelector("#zf-date").value).toBe(day);
   expect(win.document.querySelector("#zf-time").value).toBe("18:00");
 });
+
+/** A page whose server REFUSES the save of step 1 (the same refusal the owner saw as a 403 or a 409): the page must show that refusal, must not move on, and must leave step 1 editable. */
+async function openRefusing(w: Awaited<ReturnType<typeof world>>, url: string, refuse: (method: string, path: string) => string | null) {
+  const win: any = new Window({ url });
+  win.document.body.innerHTML = '<main id="app"></main>';
+  win.ZG = { roundAt, PRIZE_HOUSES };
+  win.sessionStorage.setItem("ctz-org", w.token);
+  const fetchRefusing = async (u: string, o: any = {}) => {
+    const method = String(o.method || "GET").toUpperCase(), path = new URL(String(u), "http://localhost").pathname;
+    const msg = refuse(method, path);
+    if (msg) return new Response(JSON.stringify({ error: msg }), { status: 409, headers: { "content-type": "application/json" } });
+    return realHandle(new Request(new URL(String(u), "http://localhost"), o), w.env, w.now);
+  };
+  for (const k of ["Uint8Array", "crypto", "Intl", "Date", "Math", "JSON", "Set", "Promise", "Number", "String", "Array", "Object", "URLSearchParams", "setTimeout"]) if ((win as any)[k] === undefined) (win as any)[k] = (globalThis as any)[k];
+  new Function("window", "document", "location", "fetch", "sessionStorage", "crypto", src)(win, win.document, win.location, fetchRefusing, win.sessionStorage, (globalThis as any).crypto);
+  return win;
+}
+
+test("failed-save-shows-server-message: a refused save of step 1 shows the server's message, does not move on, and leaves step 1 editable", async () => {
+  const w = await world();
+  const win = await openRefusing(w, "http://localhost/zc.html?flow=new", (method, path) => (method === "POST" && path === "/api/z" ? "The game has already started, so it can no longer be changed." : null));
+  await wait();
+  const day = new Date(w.now + 3 * 86400000).toISOString().slice(0, 10);
+  setVal(win, "#zf-date", day); await wait();
+  setVal(win, "#zf-time", "18:00"); await wait();
+  click(win, '[data-occ="Office online party"]'); await wait();
+  click(win, "#zf-save1");
+  for (let i = 0; i < 60 && !/already started/.test(text(win)); i++) await wait();
+  // the server's own words are shown next to step 1
+  expect(text(win)).toMatch(/already started/);
+  // the page does NOT move on to step 2 and does not say the step is done
+  expect(text(win)).not.toMatch(/Invite people with just an ID/);
+  expect(text(win)).not.toMatch(/Saved/);
+  // step 1 stays editable: the Save button is enabled again and the day is still the one the person chose
+  const save = win.document.querySelector("#zf-save1");
+  expect(save && save.disabled).toBe(false);
+  expect(win.document.querySelector("#zf-date").value).toBe(day);
+});
