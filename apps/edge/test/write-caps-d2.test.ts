@@ -48,7 +48,7 @@ describe("bogey, vote, over and check-in: the same per-network allowance", () =>
   test("bogey: the second try from one network is refused calmly", async () => {
     WRITE_PER_IP_DAY.bogey = 1;
     await published("WRC-2");
-    const post = (ip: string) => call("POST", "/api/z/WRC-2/bogey", { pid: "nobody", pattern: "line@1", idx: 3, round: 1 }, { "cf-connecting-ip": ip });
+    const post = (ip: string) => call("POST", "/api/z/WRC-2/bogey", { pid: "nobody", pattern: "early5", idx: 3, round: 1 }, { "cf-connecting-ip": ip });
     expect((await post("7.7.7.7")).status).not.toBe(429);
     const r = await post("7.7.7.7");
     expect(r.status).toBe(429);
