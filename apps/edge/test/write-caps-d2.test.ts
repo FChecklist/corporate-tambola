@@ -153,3 +153,19 @@ describe("over: a no-op over is not charged; one counted over is; the next is re
     expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/over/%'").get()).toEqual({ v: "1" });
   });
 });
+
+describe("vote: a paid pack's floor is pack x 60, so 320 POSTs pass the free base of 300 without a 429", () => {
+  test("a paid 100-seat office sends 320 vote POSTs; none is refused busy", async () => {
+    await published("WRC-8");
+    raw.run("UPDATE engagement SET pack = ? WHERE id = ?", [100, "WRC-8"]);
+    const dev = deviceOf("9888888888");
+    const pid = (await j(await call("POST", "/api/z/WRC-8/join", { phone: "9888888888", name: "Vidya", device: dev }, { "cf-connecting-ip": "5.5.5.5" }))).pid as string;
+    expect(typeof pid).toBe("string");
+    const pats = ["early5", "top", "mid", "bot", "twolines", "corners", "star", "plus"];
+    for (let i = 0; i < 320; i++) {
+      const r = await call("POST", "/api/z/WRC-8/vote", { pid, device: dev, results: [{ pattern: pats[i % 8], ordinal: 1, round: 1, idx: Math.floor(i / 8) % 75, pids: [pid] }] }, { "cf-connecting-ip": "5.5.5.5" });
+      expect(r.status).not.toBe(429);
+      expect((await j(r)).ok).toBe(true);
+    }
+  });
+});
