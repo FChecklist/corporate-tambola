@@ -12,10 +12,13 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - Bogey and check-in are not capped: the bogey route already stores at most two per ticket and house, and check-in is a single tap per phone; a cap there would only add refusals.
 - Sizing (not measured): a vote is charged only when counted; a free game has a floor of 0, so its network gets 300 counted votes a day; a 50-seat paid pack has a floor of 150. Measure the real vote volume before a wider release.
 - The master console bridge (/api/console/) is deliberately NOT capped: its calls come server to server and are authenticated by their own key.
+- Counters are per route, day and network (not per game): several games on one address share one allowance for each route.
+- A request with no cf-connecting-ip falls back to one shared bucket ("local"), so every such request shares one allowance; documented, not changed.
+- Repository has no VERSION file: the version is kept in releases.json, CHANGELOG.md and package.json (version.json does not exist here).
+- No service worker cache bump in this release: offline.html is not changed here.
 - Known gaps, documented: the wlim/ rows (one per network, route and day) are not purged (a few rows a day); no per-device sub-limit; the join limit keys the exact address (no IPv6 /64 cut in this codebase yet).
 - Tests: apps/edge/test/write-caps-d2.test.ts: the office floor, no count on a refusal, the day rollover, fail-open, the real claims route (junk and repeats free, another network unaffected, calm 429), the real over route (no-op before the game ended not charged, one counted over charged, second refused calmly).
 - Version 1.17.16 (13 Dec 2026). Not merged, not deployed at the time of writing.
-
 
 ## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone
 
