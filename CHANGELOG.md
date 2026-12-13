@@ -9,6 +9,11 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - Organizers: no change to settings, prizes or payments.
 - Security (route review D2, 12 Dec 2026): the claim, vote and game-over writes had only the shared daily write budget, so one script could use it up and block joins. Each network now has its own daily allowance for each of these routes, counted with the same key as the join limit. A network over its allowance gets the calm busy answer (HTTP 429, code busy); a claim keeps its existing claims sentence. Base allowances a day: claims 2000, vote 300, over 300; a paid game raises the claims floor to pack x 30, and the vote and over floors to pack x 3, so one office on one address is not refused.
 - A request is charged only when it changed something: a claim only when it stored a new claim; a vote or a game-over report only when the route counts it. Repeats, no-ops, junk and refused requests never use the allowance.
+- Charge by rows: a POST is charged by the number of claims it stores (up to 7 per POST), in one atomic statement.
+- The cap is soft: the read happens before the store and the charge after it, so concurrent posts from one network can each pass the read before a charge lands; the overshoot is bounded by the concurrent posts. The charge itself is atomic, so no charge is lost.
+- A fabricated claim from one joined card (a new pid, pattern, round and idx row) is counted: the server cannot know whether the card won. Accepted; documented.
+- The sizing of the claims floor (pack x 30, about 10 posts per round per phone) is not measured.
+- The wlim/ rows sit outside the usage table and are never purged (one row per network, route and day).
 - Bogey and check-in are not capped: the bogey route already stores at most two per ticket and house, and check-in is a single tap per phone; a cap there would only add refusals.
 - Sizing (not measured): a vote is charged only when counted; a free game has a floor of 0, so its network gets 300 counted votes a day; a 50-seat paid pack has a floor of 150. Measure the real vote volume before a wider release.
 - The master console bridge (/api/console/) is deliberately NOT capped: its calls come server to server and are authenticated by their own key.
@@ -18,7 +23,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - No service worker cache bump in this release: offline.html is not changed here.
 - Known gaps, documented: the wlim/ rows (one per network, route and day) are not purged (a few rows a day); no per-device sub-limit; the join limit keys the exact address (no IPv6 /64 cut in this codebase yet).
 - Tests: apps/edge/test/write-caps-d2.test.ts: the office floor, no count on a refusal, the day rollover, fail-open, the real claims route (junk and repeats free, another network unaffected, calm 429), the real over route (no-op before the game ended not charged, one counted over charged, second refused calmly).
-- Version 1.17.16 (13 Dec 2026). Not merged, not deployed at the time of writing.
+- Version 1.17.16 (13 Dec 2026). Not merged and not deployed; the PR holds the status.
 
 ## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone
 
