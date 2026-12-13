@@ -2163,6 +2163,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
         if (nextAt !== null && now >= nextAt) { late++; await noteLateClaim(env.DB, eid!, b.pid, String(c.pattern), now); continue; }
       }
       if (await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=? AND idx=?").bind(eid, b.pid, c.pattern, round, c.idx).first()) continue; // F-03: sent before (stored once): a repeat costs nothing, so it cannot use up the shared daily write allowance
+      { const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=?").bind(eid, b.pid, c.pattern, round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
       if (!(await spend(env, now))) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); } // a refusal from the shared budget still charges the rows stored before it
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
