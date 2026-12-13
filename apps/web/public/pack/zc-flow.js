@@ -431,7 +431,7 @@
     if (!i || typeof i.name !== "string" || !i.name.trim()) return false;
     const named = OCC.indexOf(i.name) >= 0;
     form.occ = named ? i.name : "Other"; form.oname = named ? "" : i.name;
-    if (Number.isFinite(i.startMs) && i.startMs > 0) { const p = partsIn(i.startMs, "Asia/Kolkata"); form.zone = "Asia/Kolkata"; form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi); }
+    if (Number.isFinite(i.startMs) && i.startMs > 0) { const p = partsIn(Math.round(i.startMs / 60000) * 60000, "Asia/Kolkata"); /* the server keeps the start in 3-second rounds, so it can come back a few seconds early: a minute is the nearest whole time */ form.zone = "Asia/Kolkata"; form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi); }
     return true;
   };
   registry[1] = (box) => {
