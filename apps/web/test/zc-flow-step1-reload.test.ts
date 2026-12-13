@@ -74,7 +74,8 @@ test("reload-step1-restores-occasion-and-day-time: after a reload the saved draf
   expect(chip && chip.classList.contains("on")).toBe(true);
   // the day and the time must come back in the form
   expect(win.document.querySelector("#zf-date").value).toBe(day);
-  expect(win.document.querySelector("#zf-time").value).toBe("18:00");
+  { const sel: any = win.document.querySelector("#zf-time"); // diagnostics in the failure text: the value and which option is selected
+    expect({ value: sel.value, selected: [...sel.options].filter((o: any) => o.selected).map((o: any) => o.value), n: sel.options.length, date: win.document.querySelector("#zf-date").value }).toEqual({ value: "18:00", selected: ["18:00"], n: sel.options.length, date: day }); }
 });
 
 /** A page whose server REFUSES the save of step 1 (the same refusal the owner saw as a 403 or a 409): the page must show that refusal, must not move on, and must leave step 1 editable. */
