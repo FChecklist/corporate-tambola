@@ -70,7 +70,7 @@ describe("claims: a POST is charged by the rows it stores", () => {
     expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/claims/%'").all()).toEqual([{ v: "7" }]); // the counter went up by the 7 stored rows
     const r = await call("POST", "/api/z/WRC-5/claims", { pid, device: dev, claims: [{ pattern: "topbottom", idx: 3 }] }, { "cf-connecting-ip": "6.6.6.6" });
     expect(r.status).toBe(429);
-    expect(await j(r)).toEqual({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" });
+    expect(await j(r)).toEqual({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy", stored: 0 });
   });
 });
 
@@ -129,7 +129,7 @@ describe("claims: junk and repeats are free; a new stored claim uses the network
     expect(await writeOverFull(env, req("3.3.3.3"), T, "claims")).toBe(false); // the second network holds 1 charge: not full
     const r = await post("2.2.2.2", "bot", 3); // a third new claim from the first network: refused calmly
     expect(r.status).toBe(429);
-    expect(await j(r)).toEqual({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" });
+    expect(await j(r)).toEqual({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy", stored: 0 });
   });
 });
 
