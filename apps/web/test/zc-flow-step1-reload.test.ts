@@ -46,6 +46,7 @@ async function open(w: W, url: string, patchInfo?: (info: any) => any | Promise<
   win.sessionStorage.setItem("ctz-org", w.token);
   const fetchReal = async (u: string, o: any = {}) => {
     const path = new URL(String(u), "http://localhost").pathname;
+    if (/\/info$/.test(path)) win.__infoCalls = (win.__infoCalls || 0) + 1;
     if (failInfo && /\/info$/.test(path)) return new Response("{}", { status: 500, headers: { "content-type": "application/json" } });
     const res = await realHandle(new Request(new URL(String(u), "http://localhost"), o), w.env, w.now);
     if (patchInfo && /\/info$/.test(path) && res.ok) return new Response(JSON.stringify(await patchInfo(await res.json())), { status: 200, headers: { "content-type": "application/json" } });
@@ -85,7 +86,8 @@ function snap(win: any) {
   };
 }
 /** a page on a saved draft whose saved answer is held back 300 ms (so the person can type first) */
-const delayed = (w: W, eid: string) => open(w, "http://localhost/zc.html?flow=new&e=" + eid, async (info) => { await wait(300); return info; });
+let served = 0; // counts the saved answers the page has been given (a late answer is served once per page load)
+const delayed = (w: W, eid: string) => open(w, "http://localhost/zc.html?flow=new&e=" + eid, async (info) => { await wait(300); served++; return info; });
 
 test("reload-step1-restores-occasion-day-time-and-zone-note: after a reload the saved draft's step 1 shows the occasion, the day and the time, the zone box shows Asia/Kolkata with the note, and step 1 is marked saved", async () => {
   const w = await world();
@@ -110,6 +112,7 @@ test("zone-note-clears-when-the-zone-is-changed: changing the zone removes the n
   const { eid } = await step1(w);
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
   await until(() => !!win.document.querySelector("#zf-zone-note"));
+  expect(win.document.querySelector("#zf-zone-note")).not.toBeNull(); // the note is shown first (the precondition)
   setVal(win, "#zf-zone", "America/New_York");
   await until(() => !win.document.querySelector("#zf-zone-note"));
   expect(win.document.querySelector("#zf-zone-note")).toBeNull();
@@ -173,8 +176,10 @@ test("info-call-fails: when the info call fails the page still works, shows no r
   const w = await world();
   const { eid } = await step1(w);
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, undefined, true);
-  await until(() => !!win.document.querySelector("#zf-date"));
-  await wait(300);
+  await until(() => !!win.document.querySelector("#zf-info-note"));
+  expect(win.__infoCalls).toBeGreaterThan(0); // the info call really was made and really failed
+  expect(win.document.querySelector("#zf-info-note").textContent).toMatch(/could not load this game/);
+  expect(win.document.querySelector("#zf-date")).not.toBeNull(); // the page still works: step 1 is there
   expect(win.document.querySelector("#zf-date").value).toBe("");
   expect(completed(win, "when")).toBe(false);
 });
@@ -275,8 +280,9 @@ test("edit-after-restore-clears-completed: changing the day after a reload remov
   const { eid } = await step1(w);
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
   await until(() => completed(win, "when"));
+  expect(completed(win, "when")).toBe(true); // the precondition: the Completed mark is there before the edit
   setVal(win, "#zf-date", "2030-01-02");
-  await wait(100);
+  await until(() => !completed(win, "when"));
   expect(completed(win, "when")).toBe(false);
 });
 
@@ -284,69 +290,76 @@ test("edit-after-restore-clears-completed: changing the day after a reload remov
 test("dirty-chip: a chosen occasion is kept when the saved answer arrives late", async () => {
   const w = await world();
   const { eid } = await step1(w);
+  const before = served;
   const win = await delayed(w, eid);
   await until(() => !!win.document.querySelector("#zf-date"));
   click(win, '[data-occ="Vendor online meet"]');
-  await wait(600);
+  await until(() => served > before); // the late answer was served (the restore runs right after it)
   expect(snap(win).chips).toEqual(["Vendor online meet"]);
 });
 test("dirty-name: a typed occasion name is kept when the saved answer arrives late", async () => {
   const w = await world();
   const { eid } = await step1(w);
+  const before = served;
   const win = await delayed(w, eid);
   await until(() => !!win.document.querySelector("#zf-date"));
   click(win, '[data-occ="Other"]');
   await until(() => !!win.document.querySelector("#zf-oname"));
   setVal(win, "#zf-oname", "My own name", "input");
-  await wait(600);
+  await until(() => served > before); // the late answer was served (the restore runs right after it)
   expect(win.document.querySelector("#zf-oname").value).toBe("My own name");
 });
 test("dirty-zone: a chosen time zone is kept when the saved answer arrives late", async () => {
   const w = await world();
   const { eid } = await step1(w);
+  const before = served;
   const win = await delayed(w, eid);
   await until(() => !!win.document.querySelector("#zf-zone"));
   setVal(win, "#zf-zone", "America/New_York");
-  await wait(600);
+  await until(() => served > before); // the late answer was served (the restore runs right after it)
   expect(win.document.querySelector("#zf-zone").value).toBe("America/New_York");
 });
 test("dirty-time: a chosen time is kept when the saved answer arrives late", async () => {
   const w = await world();
   const { eid } = await step1(w);
+  const before = served;
   const win = await delayed(w, eid);
   await until(() => !!win.document.querySelector("#zf-date"));
   setVal(win, "#zf-date", "2030-01-02");
   setVal(win, "#zf-time", "09:30");
-  await wait(600);
+  await until(() => served > before); // the late answer was served (the restore runs right after it)
   expect(win.document.querySelector("#zf-time").value).toBe("09:30");
 });
 test("dirty-other-zone: a typed other time zone is kept when the saved answer arrives late", async () => {
   const w = await world();
   const { eid } = await step1(w);
+  const before = served;
   const win = await delayed(w, eid);
   await until(() => !!win.document.querySelector("#zf-zone"));
   setVal(win, "#zf-zone", "other");
   await until(() => !!win.document.querySelector("#zf-zone2"));
   setVal(win, "#zf-zone2", "Asia/Tokyo");
-  await wait(600);
+  await until(() => served > before); // the late answer was served (the restore runs right after it)
   expect(win.document.querySelector("#zf-zone2").value).toBe("Asia/Tokyo");
 });
 test("dirty-date: a typed day is kept when the saved answer arrives late", async () => {
   const w = await world();
   const { eid } = await step1(w);
+  const before = served;
   const win = await delayed(w, eid);
   await until(() => !!win.document.querySelector("#zf-date"));
   setVal(win, "#zf-date", "2030-01-02");
-  await wait(600);
+  await until(() => served > before); // the late answer was served (the restore runs right after it)
   expect(win.document.querySelector("#zf-date").value).toBe("2030-01-02");
 });
 test("dirty-one-field-does-not-cancel-the-rest: a typed day keeps the typed day, and the occasion still comes back", async () => {
   const w = await world();
   const { eid } = await step1(w);
+  const before = served;
   const win = await delayed(w, eid);
   await until(() => !!win.document.querySelector("#zf-date"));
   setVal(win, "#zf-date", "2030-01-02");
-  await wait(600);
+  await until(() => served > before); // the late answer was served (the restore runs right after it)
   expect(win.document.querySelector("#zf-date").value).toBe("2030-01-02");
   expect(snap(win).chips).toEqual(["Office online party"]);
   expect(completed(win, "when")).toBe(false); // partly typed: not marked saved until the person saves
@@ -355,10 +368,11 @@ test("dirty-one-field-does-not-cancel-the-rest: a typed day keeps the typed day,
 test("zone-touched-before-answer-skips-restore: a zone chosen before the saved answer arrives keeps the zone, marks nothing Completed, and restores nothing", async () => {
   const w = await world();
   const { eid } = await step1(w);
+  const before = served;
   const win = await delayed(w, eid);
   await until(() => !!win.document.querySelector("#zf-zone"));
   setVal(win, "#zf-zone", "America/New_York");
-  await wait(600);
+  await until(() => served > before); // the late answer was served (the restore runs right after it)
   expect(win.document.querySelector("#zf-zone").value).toBe("America/New_York");
   expect(completed(win, "when")).toBe(false);
   expect(win.document.querySelector("#zf-date").value).toBe("");
