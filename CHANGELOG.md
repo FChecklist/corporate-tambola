@@ -16,10 +16,11 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - Claims floor: pack x 300. A claim is a row per pattern key, round and number index. Each person may store at most one claim per ticket for each pattern key and round (13 Dec 2026, audit B2): a claim beyond that is refused and not stored or charged. The maximum is 3 tickets x 20 claimable pattern keys x 5 rounds = 300 rows per person, so pack x 300 covers one office at the largest ticket count. Not measured against real volume.
 - Free games: free games are not offered at 100 seats (owner decision, 13 Dec 2026); no FREE_LAUNCH change in this release.
 - Follow-up (not in this release): Lucky Draw is live at a claims floor of pack x 30; its basis is not re-audited here.
-- Accepted, documented: bogey and wrong-code check-in are not capped and spend the shared budget as before (each is bounded per ticket by the route). The late-claim path (noteLateClaim) is not charged and was not capped before D2. A vote is charged once per POST, not per counted vote.
-- The wlim/ rows sit outside the usage table and are never purged (one row per network, route and day).
-- Bogey and check-in are not capped: the bogey route already stores at most two per ticket and house, and check-in is a single tap per phone; a cap there would only add refusals.
-- Sizing of the vote floor: pack x rounds x 5 for a paid pack (a 100-seat pack over 20 rounds gives 10000; the smallest pack is 100 seats, so the floor is never below 500 for a paid game over one round); the free base is 300 a day. Not measured against real volume; the shared budget is the backstop.
+- The late-claim path (noteLateClaim) is not charged and was not capped before D2. A successful vote POST is charged once, as before; a vote refused after counting rows is charged by those rows (13 Dec 2026).
+- The wlim/ rows (one per network, route and day) are purged by the daily sweep after two days (13 Dec 2026).
+- Sizing, 50-seat example (pack 50): claims floor 50 x 300 = 15000 a day; vote floor 50 x 60 = 3000 a day; base allowances 2000 (claims), 300 (vote), 300 (over) a day for a free office, which is at most 10 people ("Free up to 10 people"). Not measured against real volume; the shared budget is the backstop.
+- A claim beyond the per-ticket bound is skipped: it is not stored and not charged, and the answer is the rows that were stored (the answer is not a refusal). Clearer refusals are not done in this release.
+- Bogey, check-in and the master console bridge are not capped on master; bogeys are bounded per ticket by their route.
 - The master console bridge (/api/console/) is deliberately NOT capped: its calls come server to server and are authenticated by their own key.
 - Counters are per route, day and network (not per game): several games on one address share one allowance for each route.
 - A request with no cf-connecting-ip falls back to one shared bucket ("local"), so every such request shares one allowance; documented, not changed.
@@ -27,7 +28,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - No service worker cache bump in this release: offline.html is not changed here.
 - Known gaps, documented: the wlim/ rows (one per network, route and day) are not purged (a few rows a day); no per-device sub-limit; the join limit keys the exact address (no IPv6 /64 cut in this codebase yet).
 - Tests: apps/edge/test/write-caps-d2.test.ts: the office floor, no count on a refusal, the day rollover, fail-open, the real claims route (junk and repeats free, another network unaffected, calm 429), the real over route (no-op before the game ended not charged, one counted over charged, second refused calmly).
-- Version 1.17.16 (13 Dec 2026). Not merged and not deployed; the PR holds the status.
+- Version 1.17.16 (13 Dec 2026). Not merged and not deployed; the PR holds the status. Includes the Housie setup step 1 reload fix, PR 71 (PR 71 gets no version bump).
 
 ## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone
 
