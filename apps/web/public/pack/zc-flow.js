@@ -431,17 +431,17 @@
      The game's own name and start time come back into the form here. Everything is checked before anything is written, so a bad answer leaves the form as it was.
      A name that is not one of the occasions becomes "Other" with the name written in (clipped to the 40-character limit).
      The start is shown in the Kolkata zone (the form's default); the zone that was picked is not stored, so it is not restored.
-     The start is kept on a 3-second round grid, so the minute is rounded to the nearest whole minute: a 18:00 start shows as 18:00. */
+     A whole-minute start always lands exactly on the 3-second round grid, so the start is shown as stored (no rounding). */
   api.restoreWhen = (i) => {
     // every check happens before anything is written: a bad answer leaves the form, and the step's marks, exactly as they were
     if (!i || typeof i.startMs !== "number" || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
     const nowMs = Date.now(), DAY = 86400000;
     if (i.startMs < nowMs - DAY || i.startMs > nowMs + 2 * 365 * DAY) return false; // out of range: the normal first-visit step 1 is shown
     if (form.touched) return false; // the person already answered step 1 before this answer came: their answers stand
-    const p = partsIn(Math.round(i.startMs / 60000) * 60000, "Asia/Kolkata");
+    const p = partsIn(i.startMs, "Asia/Kolkata"); // no rounding: a whole-minute start lands exactly on the 3-second round grid (13 Dec 2026)
     const hasName = typeof i.name === "string" && i.name.trim() !== "";
     if (hasName) { // the name is clipped by code points, so an emoji is never split
-      const named = OCC.indexOf(i.name) >= 0, name = Array.from(i.name.replace(/\s+/g, " ").trim()).slice(0, 40).join("");
+      const trimmed = i.name.replace(/\s+/g, " ").trim(); const named = OCC.indexOf(trimmed) >= 0, name = Array.from(trimmed).slice(0, 40).join("");
       form.occ = named ? i.name : "Other"; form.oname = named ? "" : name;
     }
     form.zone = "Asia/Kolkata"; // the zone is always Asia/Kolkata here: the zone that was picked is not stored
