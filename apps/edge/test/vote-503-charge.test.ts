@@ -64,3 +64,15 @@ test("a successful vote POST is charged per counted row (two rows counted: charg
   expect(await j(r)).toMatchObject({ counted: 2 });
   expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/vote/%'").all()).toEqual([{ v: "2" }]); // charged per counted row (AZ2 m2)
 });
+
+test("a vote refused by the network allowance answers the calm busy body with Retry-After (14 Dec 2026)", async () => {
+  WRITE_PER_IP_DAY.vote = 1;
+  const s = await seat("VCH-3", "9833333333");
+  const first = await votePost("VCH-3", s, ["early5"]);
+  expect(first.status).toBe(200);
+  const second = await votePost("VCH-3", s, ["top"]);
+  expect(second.status).toBe(429);
+  expect(await j(second)).toEqual({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" });
+  expect(second.headers.get("retry-after")).toBe("600");
+});
+
