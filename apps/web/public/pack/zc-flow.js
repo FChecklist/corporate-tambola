@@ -422,7 +422,7 @@
      never before a Save, never after a Save the server refused, never once the answer was changed after the save. */
   const occPart = (f) => JSON.stringify([f.occ, f.occ === "Other" ? String(f.oname || "").replace(/\s+/g, " ").trim() : ""]);
   const whenPart = (f) => JSON.stringify([f.date, f.time, f.zone, f.zone === OTHER_ZONE ? f.zoneOther : ""]);
-  form.bad = {}; form.saved = null; form.touchedOcc = false; form.touchedWhen = false; form.touchedZone = false; form.farNote = false; // per field: the person's own answers (a late restore must not overwrite them)
+  form.bad = {}; form.saved = null; form.touchedOcc = false; form.touchedWhen = false; form.touchedZone = false; form.farNote = false; form.infoFailed = false; // per field: the person's own answers (a late restore must not overwrite them)
   const occBadWord = /occasion|name for your game/;
   /** Which question a refusal of the server is about (a 400 about the start), or "" (the message only). */
   const serverQ1 = (e) => (e && e.status === 400 && /start|day and time|30 days|days from|too far/i.test(String(e.message || "")) ? "when" : e && e.status === 400 && /name/i.test(String(e.message || "")) ? "occ" : "");
@@ -483,6 +483,7 @@
     if (form.time) tsel.value = form.time;
     box.append(head("Which day and time?", "when")); { const w = why("when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
     if (form.farNote) box.append(el("p", { class: "zf-msg", id: "zf-far-note", role: "note", text: "This game starts more than 30 days ahead, so its day and time are not shown here. Choose them again in this step." }));
+    if (form.infoFailed) box.append(el("p", { class: "zf-msg", id: "zf-info-note", role: "alert", text: "We could not load this game's saved answers. Check your connection, then choose the day and time again in this step." }));
     if (form.zoneNote) box.append(el("p", { class: "zf-msg", id: "zf-zone-note", role: "note", text: "Times are shown in India time; the zone you picked is not saved." }));
     if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.touchedZone = true; form.zoneOther = e.target.value.trim(); change("when"); redo(); } }));
     if (okZone && form.date && form.time) {
@@ -1093,5 +1094,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
-  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { api.restoreWhen(i); draw(); } }).catch(() => {}); }
+  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { api.restoreWhen(i); draw(); } }).catch(() => { form.infoFailed = true; draw(); }); } // a failed answer is said plainly, not left silent (14 Dec 2026)
 })();
