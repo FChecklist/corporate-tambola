@@ -14,6 +14,7 @@ import { makeD1 } from "./d1-sqlite";
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);
 const ORIG_CAPS = { ...WRITE_PER_IP_DAY };
 let env: PayEnv;
+let raw: ReturnType<typeof makeD1>["raw"];
 const call = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}, now = T) =>
   handle(new Request("http://x" + path, { method, headers: { "content-type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }), env as Env, now);
 const j = async (r: Response) => (await r.json()) as any;
@@ -29,6 +30,7 @@ async function published(id: string) {
 
 beforeEach(() => {
   const d = makeD1();
+  raw = d.raw;
   env = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "https://tambola.test", DATA_KEY: "k", TEST_OPEN_JOIN: "1" } as PayEnv;
   WRITE_PER_IP_DAY.claims = 2;
 });
@@ -62,4 +64,16 @@ test("a repeat of a stored claim from a full network is answered as stored (not 
   const fresh = await claimPost("CNK-2", s, "early10", "3.3.3.4");
   expect(fresh.status).toBe(429);
   expect(fresh.headers.get("retry-after")).toBe("600");
+});
+
+test("the write-counter key is a keyed hash, not a plain hash of the address (14 Dec 2026)", async () => {
+  const s = await joined("CNK-3", "9844444443", "203.0.113.9");
+  await claimPost("CNK-3", s, "early5", "203.0.113.9");
+  const rows = (raw.query("SELECT k FROM kv WHERE k LIKE 'wlim/claims/%'").all() as any[]).map((r) => r.k as string);
+  expect(rows.length).toBe(1);
+  const suffix = rows[0].split("/").pop() as string;
+  const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const plain = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("jip|203.0.113.9"))).slice(0, 16);
+  expect(suffix).not.toBe(plain);
+  expect(suffix).toMatch(/^[0-9a-f]{16}$/);
 });
