@@ -189,7 +189,8 @@ function sourceRows(org: string, from: string): { rows: PersonRow[]; name: strin
 function sendMail(to: string, subject: string, body: string) {
   const f = join(DATA_DIR, "outbox", `${now()}-${rid(4)}.txt`);
   writeFileSync(f, `To: ${to}\nSubject: ${subject}\n\n${body}\n`);
-  console.log(`[mail] to=${to} subject=${subject}`);
+  // the log keeps only the first letter of the recipient and the domain (13 Dec 2026): a full address is personal data
+  { const at = String(to ?? "").lastIndexOf("@"); const shown = at > 0 ? String(to).slice(0, 1) + "***@" + String(to).slice(at + 1) : "***"; console.log(`[mail] to=${shown} subject=${subject}`); }
 }
 
 // ---------- AI work link (the organizer's AI does the work; see ai-link.ts) ----------
