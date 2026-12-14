@@ -7,7 +7,8 @@
     "changes": [
       "Each network (one address) has its own daily allowance for claims, votes and game-over reports. It caps one address: a script that changes addresses is not stopped by it; the shared daily write budget remains the only limit across addresses.",
       "A network over its allowance gets the calm busy answer; players' screens, organizers' settings, prizes and payments do not change",
-      "Not measured against real volume; IPv6 is keyed by the exact address (not its /64 prefix) in this release."
+      "Not measured against real volume; IPv6 is keyed by the exact address (not its /64 prefix) in this release.",
+      "Housie step 1 (ships with PR 71): after a reload the saved occasion, day and time come back; a note says the zone picked is not saved; a start more than 30 days ahead shows no date and says so."
     ]
   },
   {
