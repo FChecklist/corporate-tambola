@@ -536,6 +536,8 @@ async function chargedWhenOk(p: Promise<Response>, env: Env, req: Request, now: 
   return r;
 }
 const BUSY = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
+/** A calm 429 for a network over its allowance, with Retry-After (13 Dec 2026): the allowances reset each day, so the client waits a while. */
+const busy429 = (msg: string) => new Response(JSON.stringify({ error: msg, code: "busy" }), { status: 429, headers: { "content-type": "application/json", "retry-after": "600" } });
 /** What one successful join writes to the database (participant, seat, person/consent/audit rows ...: counted ~9 on the 1.1.x logs). The daily write guard charges this, so "2,000,000 writes a day" means writes, not joins x 3. */
 const JOIN_WRITES = 9;
 
@@ -2155,7 +2157,6 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (who.blocked) return json({ error: "You were removed from this game by the organizer.", code: "removed", removed: true }, 403); // the seat stays in the public list, the phone stops
     if (checkinRequired(e)) { const st = seatOfPidText(b.pid); if (!st || (await presentMsOf(env.DB, eid!, st)) === null) return json({ error: "Mark yourself present first: the check-in is on your ticket page.", code: "not-present" }, 403); } if (!(await ticketDeviceOk(env, e, eid!, b.pid, b.device))) return json({ error: "This ticket belongs to another phone.", code: "other-phone" }, 403); // the participant id is public: only the ticket's own phone may act for it
     // D2: charged only now, after the ticket's own checks, so junk posts never use an office's allowance (a paid game raises the cap to pack x 300)
-    if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 300)) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" }, 429); // read only: charged below, once a claim is really stored
     // only a person who checked in can win
     let stored = 0, late = 0;
     const maxRound = cfgOf(e).rounds;
@@ -2168,6 +2169,8 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       }
       if (await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=? AND idx=?").bind(eid, b.pid, c.pattern, round, c.idx).first()) continue; // F-03: sent before (stored once): a repeat costs nothing, so it cannot use up the shared daily write allowance
       { const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=?").bind(eid, b.pid, c.pattern, round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
+      // 13 Dec 2026 (N4): the full-network check comes AFTER the repeat and late-claim answers, so a repeat is still answered as already stored
+      if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 300)) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return busy429("Busy day. Your claim is kept on your phone and will be sent again."); } // read only: charged once a claim is really stored
       if (!(await spend(env, now))) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); } // a refusal from the shared budget still charges the rows stored before it
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
@@ -2349,7 +2352,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   }
   if (action === "won" && req.method === "POST") return acceptWon(env, e, eid!, await body(req), now, json, spend);
   if (action === "over" && req.method === "POST") { // D2: "over" is sent once per phone, so a small daily allowance per network is ample
-    if (await writeOverFull(env, req, now, "over", (e.pack ?? 0) * 3)) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429);
+    if (await writeOverFull(env, req, now, "over", (e.pack ?? 0) * 3)) return busy429("It is busy right now. Please try again in a few minutes.");
     const ovBefore = await overvoteCount(env, eid!);
     const res = await acceptOver(env, e, eid!, await body(req), now, json, spend);
     if (res.ok && (await overvoteCount(env, eid!)) > ovBefore) await writeCharge(env, req, now, "over"); // charged only when a new over report was written: not before the game ended, not a repeat
@@ -2372,7 +2375,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ ready, sent: !!life?.report_ms, url: ready ? await reportLink(env as any, eid!) : null });
   }
   if (action === "vote" && req.method === "POST") { // D2: a vote is a few per phone a round; the allowance is per network, raised for a paid office
-    if (await writeOverFull(env, req, now, "vote", (e.pack ?? 0) * 60)) return json({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" }, 429);
+    if (await writeOverFull(env, req, now, "vote", (e.pack ?? 0) * 60)) return busy429("It is busy right now. Please try again in a few minutes.");
     return chargedWhenOk(acceptVotes(env as any, e, eid!, await body(req, 65_536), now, json, spend), env, req, now, "vote");
   }
   if (action === "confirm" && req.method === "POST") return confirmPrize(env as any, eid!, await body(req), now, json, spend);
