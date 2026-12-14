@@ -529,7 +529,8 @@ async function chargedWhenOk(p: Promise<Response>, env: Env, req: Request, now: 
   // charged only when the answer says this request changed something (counted above zero): a repeat or a no-op is free
   // 13 Dec 2026 (audit B): a refusal that still counted rows (the 503 from the shared budget) carries `counted`, so those rows are charged too
   const j = await r.clone().json().catch(() => null) as any;
-  if (j?.counted === true || Number(j?.counted) > 0) await writeCharge(env, req, now, route);
+  if (r.ok) { if (j?.counted === true || Number(j?.counted) > 0) await writeCharge(env, req, now, route); } // a success is charged once, as before
+  else { const n = Math.floor(Number(j?.counted) || 0); if (n > 0) await writeCharge(env, req, now, route, n); } // a refusal that still counted rows (the 503 from the shared budget) is charged by those rows
   return r;
 }
 const BUSY = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
