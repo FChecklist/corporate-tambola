@@ -491,7 +491,7 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
 }
 /** D2 (route review of 12 Dec 2026, Housie 1.17.16): the open writes below had only the shared daily write budget, so one script could use the whole budget up and block joins.
  *  Each network now has its own daily allowance per route, kept in the same counter table as the join limit (the same network key). The base allowance is the figure here (the tests lower it through the exported WRITE_PER_IP_DAY object).
- *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 300 for claims: 3 tickets x 20 keys x 5 rounds), and the higher of the two counts.
+ *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 300 for claims: 3 tickets x 20 base houses x 5 rounds; house, house@1 and house@2 count as one house), and the higher of the two counts.
  *  A normal phone never reaches these figures: claims go in batches of up to 7 and only when a pattern is won; bogeys and votes are a few per phone a round; "over" and check-in are sent once per phone.
  *  A counter that cannot be written lets the write through (a broken counter never blocks a person). true = refuse this try. */
 export const WRITE_PER_IP_DAY: Record<"claims" | "vote" | "over", number> = { claims: 2000, vote: 300, over: 300 }; // 13 Dec 2026: bogey and checkin removed (no route is capped on them; their writes are bounded per ticket by the routes)
@@ -531,7 +531,7 @@ async function chargedWhenOk(p: Promise<Response>, env: Env, req: Request, now: 
   // charged only when the answer says this request changed something (counted above zero): a repeat or a no-op is free
   // 13 Dec 2026 (audit B): a refusal that still counted rows (the 503 from the shared budget) carries `counted`, so those rows are charged too
   const j = await r.clone().json().catch(() => null) as any;
-  if (r.ok) { if (j?.counted === true || Number(j?.counted) > 0) await writeCharge(env, req, now, route); } // a success is charged once, as before
+  if (r.ok) { const n = Math.floor(Number(j?.counted) || 0); if (n > 0) await writeCharge(env, req, now, route, n); } // a success is charged per counted row (up to 3 per vote POST; AZ2 m2, 14 Dec 2026)
   else { const n = Math.floor(Number(j?.counted) || 0); if (n > 0) await writeCharge(env, req, now, route, n); } // a refusal that still counted rows (the 503 from the shared budget) is charged by those rows
   return r;
 }
@@ -2168,7 +2168,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
         if (nextAt !== null && now >= nextAt) { late++; await noteLateClaim(env.DB, eid!, b.pid, String(c.pattern), now); continue; }
       }
       if (await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=? AND idx=?").bind(eid, b.pid, c.pattern, round, c.idx).first()) continue; // F-03: sent before (stored once): a repeat costs nothing, so it cannot use up the shared daily write allowance
-      { const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=?").bind(eid, b.pid, c.pattern, round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
+      { const base = String(c.pattern).split("@")[0]; /* AZ2 M1 (14 Dec 2026): house, house@1 and house@2 are one house for the bound */ const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND (pattern=? OR pattern=? OR pattern=?) AND round=?").bind(eid, b.pid, base, base + "@1", base + "@2", round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
       // 13 Dec 2026 (N4): the full-network check comes AFTER the repeat and late-claim answers, so a repeat is still answered as already stored
       if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 300)) { // the rows stored so far get the same hold and clock bump as the normal path (13 Dec 2026, AZ1)
         if (stored > 0) { await writeCharge(env, req, now, "claims", stored); try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
@@ -2178,9 +2178,10 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
     }
     if (stored) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* the hold is a convenience: a database error while writing it must never fail a claim that is already stored, or skip the claim signal below (1.17.3) */ } } /* the game waits for everyone while the claim is checked (flag CLAIM_HOLD) */
+    if (stored > 0) await writeCharge(env, req, now, "claims", stored); // charged BEFORE the clock bump, so a failure in the bump cannot skip the charge (AZ2 m3)
     if (stored || late) await bumpCv(env.DB, eid!);
     if (late && !stored) return json({ error: claimLateText(claimWindowOf(cfgOf(e))), code: "claim-late", stored: 0, atMs: now }, 409); // nothing was recorded: the phone says it kindly and stops sending it
-    if (stored > 0) await writeCharge(env, req, now, "claims", stored); // one charge per stored row: a POST of 7 new claims adds 7 // charged only when this post stored something new
+    // one charge per stored row (charged above, before the clock bump): a POST of 7 new claims adds 7 // charged only when this post stored something new
     return json({ ok: true, stored, ...(late ? { late } : {}), atMs: now }); // atMs: the store's clock, the time that decides whether the claim came before the next number
   }
   if (action === "results" && req.method === "GET") {
