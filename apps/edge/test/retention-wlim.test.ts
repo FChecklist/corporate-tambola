@@ -20,3 +20,11 @@ test("the daily sweep purges an old wlim/ counter and keeps today's", async () =
   const keys = (raw.query("SELECT k FROM kv WHERE k LIKE 'wlim/%'").all() as any[]).map((r) => r.k);
   expect(keys).toEqual(["wlim/vote/2026-12-14/bbbbbbbbbbbbbbbb"]);
 });
+
+test("the per-prefix passes: old start/ rows above the 2000-key pass do not starve the old wlim/ counter (14 Dec 2026)", async () => {
+  for (let i = 0; i < 2100; i++) raw.run("INSERT INTO kv(k,v) VALUES(?,?)", ["start/2026-11-01/" + String(i).padStart(5, "0"), "1"]);
+  raw.run("INSERT INTO kv(k,v) VALUES(?,?)", ["wlim/vote/2026-12-10/cccccccccccccccc", "9"]);
+  await retentionSweep(env, NOW);
+  const wlim = (raw.query("SELECT k FROM kv WHERE k LIKE 'wlim/%'").all() as any[]).length;
+  expect(wlim).toBe(0);
+});
