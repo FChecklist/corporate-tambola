@@ -1,3 +1,6 @@
+/* Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1.
+   Version 1.17.16 (the next patch after live 1.17.15, if this ships alone). Change CHG-CORP-20261214-71 (PR 71). Date 14 Dec 2026.
+   Purpose: after a reload, the step-1 answers of a saved draft (occasion, day, time) come back (BUG-HOUSIE-01). */
 /* The NEW organizer flow, shared by every game (option only: open /zc.html?flow=new). Five steps and a Game dashboard.
    The current console (zc.js) is not touched: it stands aside when flow=new is in the address. Words follow docs 191 (language guide).
    Pure rules live in window.ZFLOW (tested); the page code below only draws them.
@@ -424,14 +427,19 @@
   /** Which question a refusal of the server is about (a 400 about the start), or "" (the message only). */
   const serverQ1 = (e) => (e && e.status === 400 && /start|day and time|30 days|days from|too far/i.test(String(e.message || "")) ? "when" : e && e.status === 400 && /name/i.test(String(e.message || "")) ? "occ" : "");
   api.recheck1 = () => Object.keys(form.bad).filter((k) => form.bad[k]).length;
-  /* BUG-HOUSIE-01 (owner walk, 13 Dec 2026): step 1 was saved, but after a reload the form stayed empty because nothing read the saved game back.
-     The game's own name and start time come back into the form here, so the person sees what was saved. A name that is not one of the occasions becomes "Other" with the name written in.
-     The start instant is shown in the Kolkata zone (the form's default); the zone that was picked is not stored, so it is not restored. */
+  /* BUG-HOUSIE-01 (owner walk, 13 Dec 2026): step 1 was saved, but after a reload the form stayed empty, because nothing read the saved game back.
+     The game's own name and start time come back into the form here. Everything is checked before anything is written, so a bad answer leaves the form as it was.
+     A name that is not one of the occasions becomes "Other" with the name written in (clipped to the 40-character limit).
+     The start is shown in the Kolkata zone (the form's default); the zone that was picked is not stored, so it is not restored.
+     The start is kept on a 3-second round grid, so the minute is rounded to the nearest whole minute: a 18:00 start shows as 18:00. */
   api.restoreWhen = (i) => {
-    if (!i || typeof i.name !== "string" || !i.name.trim()) return false;
-    const named = OCC.indexOf(i.name) >= 0;
-    form.occ = named ? i.name : "Other"; form.oname = named ? "" : i.name;
-    if (Number.isFinite(i.startMs) && i.startMs > 0) { const p = partsIn(Math.round(i.startMs / 60000) * 60000, "Asia/Kolkata"); /* the server keeps the start in 3-second rounds, so it can come back a few seconds early: a minute is the nearest whole time */ form.zone = "Asia/Kolkata"; form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi); }
+    if (!i || typeof i.name !== "string" || !i.name.trim() || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
+    const p = partsIn(Math.round(i.startMs / 60000) * 60000, "Asia/Kolkata");
+    const named = OCC.indexOf(i.name) >= 0, name = i.name.replace(/\s+/g, " ").trim().slice(0, 40);
+    form.occ = named ? i.name : "Other"; form.oname = named ? "" : name;
+    form.zone = "Asia/Kolkata"; form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi);
+    form.saved = { occ: occPart(form), when: whenPart(form) }; // the draft already holds these answers, so step 1 shows as saved
+    state.done[1] = true;
     return true;
   };
   registry[1] = (box) => {
@@ -455,7 +463,8 @@
     const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.date = e.target.value; form.time = ""; change("when"); redo(); } });
     const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.time = e.target.value; change("when"); redo(); } }, el("option", { value: "" }, "Choose a time"));
     if (okZone && form.date) for (const t of timeOptions(form.date, zone, now)) tsel.append(el("option", { value: t.t, ...(t.passed ? { disabled: "" } : {}), ...(form.time === t.t ? { selected: "" } : {}) }, t.t));
-    if (form.time) tsel.value = form.time; /* BUG-HOUSIE-01: a restored time must be the one shown, even where the option's own 'selected' is not applied */
+    if (okZone && form.date && form.time && !timeOptions(form.date, zone, now).some((t) => t.t === form.time)) tsel.append(el("option", { value: form.time, selected: "" }, form.time)); /* a restored minute that is not on the 15-minute grid is still shown, so the box is never blank */
+    if (form.time) tsel.value = form.time;
     box.append(head("Which day and time?", "when")); { const w = why("when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
     if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.zoneOther = e.target.value.trim(); change("when"); redo(); } }));
     if (okZone && form.date && form.time) {
