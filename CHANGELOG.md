@@ -7,6 +7,8 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 **What changed for you**
 - Players: no change to the screen.
 - Organizers: no change to settings, prizes or payments.
+- Organizers, step 1 of a game (ships with PR 71, one release): after a reload the saved occasion, day and time come back; a note says the zone picked is not saved (the times are shown in India time); a start more than 30 days ahead shows no date and a note says so. A refused or failed save shows its message.
+- Tests added with PR 71: apps/web/test/zc-flow-step1-reload.test.ts and apps/web/test/zc-flow-step1-failed-save.test.ts.
 - Security (route review D2): the claim, vote and game-over writes had only the shared daily write budget, so one script could use it up and block joins. Each network (one exact address) now has its own daily allowance for each of these routes: claims 2000 rows, vote 300 POSTs, over 300 POSTs. A network over its allowance gets the calm busy answer (HTTP 429, code busy, Retry-After 600).
 - Scope: the allowance caps one address. A script that changes addresses is not stopped by it; the shared daily write budget remains the only limit across addresses. IPv6 is keyed by the exact address, not its /64 prefix (not fixed in this release).
 - Charges: a request refused by the calm 429 is never charged. A claims POST is charged by the rows it stores (up to 7 per POST, one atomic statement). A successful vote POST is charged per counted row (up to 3 per POST, because one POST can count up to 3 rows). A vote refused with 503 after counting rows is charged per counted row.
