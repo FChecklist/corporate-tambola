@@ -36,7 +36,7 @@ beforeEach(() => {
 /** Three claims POSTs from one network, each a new house: returns their status codes. */
 async function threePosts(id: string, pack: number, phone: string, ip: string) {
   await published(id);
-  if (pack) raw.run("UPDATE engagement SET pack = ? WHERE id = ?", [pack, id]);
+  if (pack) raw.run("INSERT INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,?,?)", ["ent-" + id, "org-" + id, pack, "test", id, T]); // a bought pack: the only thing that lifts the floor (14 Dec 2026)
   const dev = deviceOf(phone);
   const pid = (await j(await call("POST", "/api/z/" + id + "/join", { phone, name: "Asha", device: dev }, { "cf-connecting-ip": ip }))).pid as string;
   expect(typeof pid).toBe("string");
@@ -57,3 +57,18 @@ test("a paid office's claims floor (pack 1 x 300) lifts the cap: all three claim
   const codes = await threePosts("PFR-1", 1, "9822222221", "8.8.8.2");
   expect(codes).toEqual([200, 200, 200]);
 });
+
+test("an unpaid FREE_LAUNCH game keeps pack = cap but gets only the base claims allowance: the third claims POST from one network is refused (14 Dec 2026)", async () => {
+  env.FREE_LAUNCH = "1";
+  const x = await j(await call("POST", "/api/start", { email: "bossfl@example.com" }, { "cf-connecting-ip": "10.4.9.9" }));
+  const h = { "x-organizer": x.token as string };
+  await call("POST", "/api/z", { id: "PFR-F", startRound: roundAt(T) + 1200, callSeconds: 6, cap: 50 }, h);
+  await call("POST", "/api/z/PFR-F/publish", { email: "bossfl@example.com", phone: "98765 43210" }, h);
+  expect((raw.query("SELECT pack FROM engagement WHERE id='PFR-F'").get() as any).pack).toBe(50);
+  const dev = deviceOf("9822222229");
+  const pid = (await j(await call("POST", "/api/z/PFR-F/join", { phone: "9822222229", name: "Asha", device: dev }, { "cf-connecting-ip": "8.8.8.9" }))).pid as string;
+  const codes: number[] = [];
+  for (const pattern of ["early5", "early7", "early10"]) codes.push((await call("POST", "/api/z/PFR-F/claims", { pid, device: dev, claims: [{ pattern, idx: 3 }] }, { "cf-connecting-ip": "8.8.8.9" })).status);
+  expect(codes).toEqual([200, 200, 429]);
+});
+
