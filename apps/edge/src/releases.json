@@ -1,7 +1,7 @@
 [
   {
     "version": "1.17.16",
-    "date": "2026-12-13",
+    "date": "2026-12-14",
     "commit": "unverified",
     "title": "Housie: each network has its own daily allowance for claims, votes and game-over reports",
     "changes": [
@@ -1034,4 +1034,4 @@
       "Game engine, organizer console, payments on the Worker (Razorpay), GST invoices"
     ]
   }
-]
+]
