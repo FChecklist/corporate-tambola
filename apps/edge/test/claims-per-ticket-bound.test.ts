@@ -43,3 +43,12 @@ test("junk rows: a person with one ticket stores one claim per house and round; 
   const n = Number((raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid='PTB-1'").get() as any).c);
   expect(n).toBe(1);
 });
+
+test("house, house@1 and house@2 are one house for the bound: a 1-ticket person stores one of the three", async () => {
+  await published("PTB-2");
+  const dev = deviceOf("9811111112");
+  const pid = (await j(await call("POST", "/api/z/PTB-2/join", { phone: "9811111112", name: "Ravi", device: dev }, { "cf-connecting-ip": "11.1.1.2" }))).pid as string;
+  await call("POST", "/api/z/PTB-2/claims", { pid, device: dev, claims: [{ pattern: "top", idx: 3 }, { pattern: "top@1", idx: 4 }, { pattern: "top@2", idx: 5 }] }, { "cf-connecting-ip": "11.1.1.2" });
+  const n = Number((raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid='PTB-2'").get() as any).c);
+  expect(n).toBe(1);
+});
