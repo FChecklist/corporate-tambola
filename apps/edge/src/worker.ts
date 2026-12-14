@@ -537,7 +537,7 @@ async function chargedWhenOk(p: Promise<Response>, env: Env, req: Request, now: 
 }
 const BUSY = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
 /** A calm 429 for a network over its allowance, with Retry-After (13 Dec 2026): the allowances reset each day, so the client waits a while. */
-const busy429 = (msg: string) => new Response(JSON.stringify({ error: msg, code: "busy" }), { status: 429, headers: { "content-type": "application/json", "retry-after": "600" } });
+const busy429 = (msg: string, stored?: number) => new Response(JSON.stringify({ error: msg, code: "busy", ...(stored === undefined ? {} : { stored }) }), { status: 429, headers: { "content-type": "application/json", "retry-after": "600" } });
 /** What one successful join writes to the database (participant, seat, person/consent/audit rows ...: counted ~9 on the 1.1.x logs). The daily write guard charges this, so "2,000,000 writes a day" means writes, not joins x 3. */
 const JOIN_WRITES = 9;
 
@@ -2170,7 +2170,9 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       if (await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=? AND idx=?").bind(eid, b.pid, c.pattern, round, c.idx).first()) continue; // F-03: sent before (stored once): a repeat costs nothing, so it cannot use up the shared daily write allowance
       { const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=?").bind(eid, b.pid, c.pattern, round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
       // 13 Dec 2026 (N4): the full-network check comes AFTER the repeat and late-claim answers, so a repeat is still answered as already stored
-      if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 300)) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return busy429("Busy day. Your claim is kept on your phone and will be sent again."); } // read only: charged once a claim is really stored
+      if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 300)) { // the rows stored so far get the same hold and clock bump as the normal path (13 Dec 2026, AZ1)
+        if (stored > 0) { await writeCharge(env, req, now, "claims", stored); try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
+        return busy429("Busy day. Your claim is kept on your phone and will be sent again.", stored); } // read only: charged once a claim is really stored
       if (!(await spend(env, now))) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); } // a refusal from the shared budget still charges the rows stored before it
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
@@ -2525,7 +2527,7 @@ export async function retentionSweep(env: Env, now: number): Promise<void> {
   const safe = async (f: () => Promise<unknown>) => { try { await f(); } catch { /* one failing step must not stop the others */ } };
   const cutoff = new Date(now - 2 * DAY).toISOString().slice(0, 10);
   await safe(async () => {
-    const r = await db.prepare("SELECT k FROM kv WHERE k LIKE 'start/%' OR k LIKE 'linkfail/%' OR k LIKE 'plim/%' OR k LIKE 'jlim/%' OR k LIKE 'jbm/%' OR k LIKE 'wlim/%' LIMIT 2000").all<{ k: string }>();
+    const r = await db.prepare("SELECT k FROM kv WHERE k LIKE 'start/%' OR k LIKE 'linkfail/%' OR k LIKE 'plim/%' OR k LIKE 'jlim/%' OR k LIKE 'jbm/%' OR k LIKE 'wlim/%' ORDER BY k LIMIT 2000").all<{ k: string }>();
     for (const x of r.results ?? []) { const d = x.k.match(/\d{4}-\d{2}-\d{2}/)?.[0]; if (d && d < cutoff) await db.prepare("DELETE FROM kv WHERE k=?").bind(x.k).run(); }
   });
   await safe(() => db.prepare("DELETE FROM login_code WHERE expires_ms < ?").bind(now - DAY).run());
