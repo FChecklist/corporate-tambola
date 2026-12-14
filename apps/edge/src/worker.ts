@@ -2527,10 +2527,13 @@ export async function retentionSweep(env: Env, now: number): Promise<void> {
   const DAY = 86_400_000, db = env.DB;
   const safe = async (f: () => Promise<unknown>) => { try { await f(); } catch { /* one failing step must not stop the others */ } };
   const cutoff = new Date(now - 2 * DAY).toISOString().slice(0, 10);
-  await safe(async () => {
-    const r = await db.prepare("SELECT k FROM kv WHERE k LIKE 'start/%' OR k LIKE 'linkfail/%' OR k LIKE 'plim/%' OR k LIKE 'jlim/%' OR k LIKE 'jbm/%' OR k LIKE 'wlim/%' ORDER BY k LIMIT 2000").all<{ k: string }>();
-    for (const x of r.results ?? []) { const d = x.k.match(/\d{4}-\d{2}-\d{2}/)?.[0]; if (d && d < cutoff) await db.prepare("DELETE FROM kv WHERE k=?").bind(x.k).run(); }
-  });
+  // 14 Dec 2026 (M2): the write counters (wlim/) get their own pass, so older prefixes can never starve them; each pass takes the first 2000 keys in key order
+  for (const pattern of ["wlim/%", "start/%", "linkfail/%", "plim/%", "jlim/%", "jbm/%"]) {
+    await safe(async () => {
+      const r = await db.prepare("SELECT k FROM kv WHERE k LIKE ? ORDER BY k LIMIT 2000").bind(pattern).all<{ k: string }>();
+      for (const x of r.results ?? []) { const d = x.k.match(/\d{4}-\d{2}-\d{2}/)?.[0]; if (d && d < cutoff) await db.prepare("DELETE FROM kv WHERE k=?").bind(x.k).run(); }
+    });
+  }
   await safe(() => db.prepare("DELETE FROM login_code WHERE expires_ms < ?").bind(now - DAY).run());
   await safe(async () => {
     const r = await db.prepare("SELECT k, v FROM kv WHERE k LIKE 'penr/%' OR k LIKE 'delreq/%' LIMIT 2000").all<{ k: string; v: string }>();
