@@ -489,7 +489,7 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
 }
 /** D2 (route review of 12 Dec 2026, Housie 1.17.16): the open writes below had only the shared daily write budget, so one script could use the whole budget up and block joins.
  *  Each network now has its own daily allowance per route, kept in the same counter table as the join limit (the same network key). The base allowance is the figure here (the tests lower it through the exported WRITE_PER_IP_DAY object).
- *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 30 for claims), and the higher of the two counts.
+ *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 300 for claims: 3 tickets x 20 keys x 5 rounds), and the higher of the two counts.
  *  A normal phone never reaches these figures: claims go in batches of up to 7 and only when a pattern is won; bogeys and votes are a few per phone a round; "over" and check-in are sent once per phone.
  *  A counter that cannot be written lets the write through (a broken counter never blocks a person). true = refuse this try. */
 export const WRITE_PER_IP_DAY: Record<"claims" | "bogey" | "vote" | "over" | "checkin", number> = { claims: 2000, bogey: 1000, vote: 300, over: 300, checkin: 1000 };
@@ -2150,8 +2150,8 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (!who) return json({ error: "Not a participant of this game." }, 403);
     if (who.blocked) return json({ error: "You were removed from this game by the organizer.", code: "removed", removed: true }, 403); // the seat stays in the public list, the phone stops
     if (checkinRequired(e)) { const st = seatOfPidText(b.pid); if (!st || (await presentMsOf(env.DB, eid!, st)) === null) return json({ error: "Mark yourself present first: the check-in is on your ticket page.", code: "not-present" }, 403); } if (!(await ticketDeviceOk(env, e, eid!, b.pid, b.device))) return json({ error: "This ticket belongs to another phone.", code: "other-phone" }, 403); // the participant id is public: only the ticket's own phone may act for it
-    // D2: charged only now, after the ticket's own checks, so junk posts never use an office's allowance (a paid game raises the cap to pack x 30)
-    if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 100)) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" }, 429); // read only: charged below, once a claim is really stored
+    // D2: charged only now, after the ticket's own checks, so junk posts never use an office's allowance (a paid game raises the cap to pack x 300)
+    if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 300)) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy" }, 429); // read only: charged below, once a claim is really stored
     // only a person who checked in can win
     let stored = 0, late = 0;
     const maxRound = cfgOf(e).rounds;
