@@ -483,7 +483,7 @@
     if (form.time) tsel.value = form.time;
     box.append(head("Which day and time?", "when")); { const w = why("when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
     if (form.farNote) box.append(el("p", { class: "zf-msg", id: "zf-far-note", role: "note", text: "This game starts more than 30 days ahead, so its day and time are not shown here. Choose them again in this step." }));
-    if (form.infoFailed) box.append(el("p", { class: "zf-msg", id: "zf-info-note", role: "alert", text: "We could not load this game's saved answers. Check your connection, then choose the day and time again in this step." }));
+    if (form.infoFailed) box.append(el("p", { class: "zf-msg", id: "zf-info-note", role: "alert", text: "This game's saved answers could not be loaded. Check the connection, then choose the day and time again in this step." }));
     if (form.zoneNote) box.append(el("p", { class: "zf-msg", id: "zf-zone-note", role: "note", text: "Times are shown in India time; the zone you picked is not saved." }));
     if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.touchedZone = true; form.zoneOther = e.target.value.trim(); change("when"); redo(); } }));
     if (okZone && form.date && form.time) {
