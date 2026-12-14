@@ -527,7 +527,8 @@ export async function writeOverLimit(env: Env, req: Request, now: number, route:
 async function chargedWhenOk(p: Promise<Response>, env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY): Promise<Response> {
   const r = await p;
   // charged only when the answer says this request changed something (counted above zero): a repeat or a no-op is free
-  const j = r.ok ? await r.clone().json().catch(() => null) as any : null;
+  // 13 Dec 2026 (audit B): a refusal that still counted rows (the 503 from the shared budget) carries `counted`, so those rows are charged too
+  const j = await r.clone().json().catch(() => null) as any;
   if (j?.counted === true || Number(j?.counted) > 0) await writeCharge(env, req, now, route);
   return r;
 }
