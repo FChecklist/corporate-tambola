@@ -422,7 +422,7 @@
      never before a Save, never after a Save the server refused, never once the answer was changed after the save. */
   const occPart = (f) => JSON.stringify([f.occ, f.occ === "Other" ? String(f.oname || "").replace(/\s+/g, " ").trim() : ""]);
   const whenPart = (f) => JSON.stringify([f.date, f.time, f.zone, f.zone === OTHER_ZONE ? f.zoneOther : ""]);
-  form.bad = {}; form.saved = null;
+  form.bad = {}; form.saved = null; form.touched = false; // touched: the person has answered step 1 (a late restore must not overwrite it)
   const occBadWord = /occasion|name for your game/;
   /** Which question a refusal of the server is about (a 400 about the start), or "" (the message only). */
   const serverQ1 = (e) => (e && e.status === 400 && /start|day and time|30 days|days from|too far/i.test(String(e.message || "")) ? "when" : e && e.status === 400 && /name/i.test(String(e.message || "")) ? "occ" : "");
@@ -433,11 +433,17 @@
      The start is shown in the Kolkata zone (the form's default); the zone that was picked is not stored, so it is not restored.
      The start is kept on a 3-second round grid, so the minute is rounded to the nearest whole minute: a 18:00 start shows as 18:00. */
   api.restoreWhen = (i) => {
-    if (!i || typeof i.name !== "string" || !i.name.trim() || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
+    // every check happens before anything is written: a bad answer leaves the form, and the step's marks, exactly as they were
+    if (!i || typeof i.name !== "string" || !i.name.trim()) return false;
+    if (typeof i.startMs !== "number" || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
+    const nowMs = Date.now(), DAY = 86400000;
+    if (i.startMs < nowMs - DAY || i.startMs > nowMs + 2 * 365 * DAY) return false; // out of range: the normal first-visit step 1 is shown
+    if (form.touched) return false; // the person already answered step 1 before this answer came: their answers stand
     const p = partsIn(Math.round(i.startMs / 60000) * 60000, "Asia/Kolkata");
     const named = OCC.indexOf(i.name) >= 0, name = i.name.replace(/\s+/g, " ").trim().slice(0, 40);
     form.occ = named ? i.name : "Other"; form.oname = named ? "" : name;
-    form.zone = "Asia/Kolkata"; form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi);
+    form.zone = "Asia/Kolkata"; // the zone is always Asia/Kolkata here: the zone that was picked is not stored
+    form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi);
     form.saved = { occ: occPart(form), when: whenPart(form) }; // the draft already holds these answers, so step 1 shows as saved
     state.done[1] = true;
     return true;
@@ -449,24 +455,24 @@
     const change = (q) => { if (form.bad[q]) { delete form.bad[q]; return true; } return false; }; // the answer changed: its cross goes
     box.append(el("p", { class: "zf-lead", text: "Choose when your game begins. People can join from any location." }));
     const occ = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Occasion" });
-    for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { if (form.occ !== o) change("occ"); form.occ = o; redo(); } }, occLabel(o)));
+    for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { if (form.occ !== o) change("occ"); form.occ = o; form.touched = true; redo(); } }, occLabel(o)));
     const okNow = { occ: !!form.saved && state.done[1] && occPart(form) === form.saved.occ, when: !!form.saved && state.done[1] && whenPart(form) === form.saved.when };
     const mark = (id) => (form.bad[id] ? el("span", { class: "zc-qm zc-qm-bad", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✗" }), " Please recheck") : okNow[id] ? el("span", { class: "zc-qm zc-qm-ok", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✓" }), " Completed") : null);
     const head = (t, id) => { const h = el("h3", { class: "zf-qhead" }, t); const m = mark(id); if (m) h.append(m); return h; };
     const why = (id) => (form.bad[id] ? el("p", { class: "zc-qbad", id: "qbad-" + id, role: "alert", text: form.bad[id] }) : null);
     box.append(head("What is the occasion?", "occ")); { const w = why("occ"); if (w) box.append(w); } box.append(occ);
-    if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { form.oname = e.target.value; if (change("occ")) redo(); } }));
+    if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { form.touched = true; form.oname = e.target.value; if (change("occ")) redo(); } }));
     if (!okZone) { box.append(el("p", { class: "zf-msg", text: "Choose a time zone to see the times." })); }
-    const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { form.zone = e.target.value; form.time = ""; change("when"); redo(); } });
+    const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { form.touched = true; form.zone = e.target.value; form.time = ""; change("when"); redo(); } });
     for (const z of ZONES) zsel.append(el("option", { value: z.id, ...(form.zone === z.id ? { selected: "" } : {}) }, z.label));
     zsel.append(el("option", { value: OTHER_ZONE, ...(form.zone === OTHER_ZONE ? { selected: "" } : {}) }, "Other"));
-    const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.date = e.target.value; form.time = ""; change("when"); redo(); } });
-    const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.time = e.target.value; change("when"); redo(); } }, el("option", { value: "" }, "Choose a time"));
+    const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.touched = true; form.date = e.target.value; form.time = ""; change("when"); redo(); } });
+    const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.touched = true; form.time = e.target.value; change("when"); redo(); } }, el("option", { value: "" }, "Choose a time"));
     if (okZone && form.date) for (const t of timeOptions(form.date, zone, now)) tsel.append(el("option", { value: t.t, ...(t.passed ? { disabled: "" } : {}), ...(form.time === t.t ? { selected: "" } : {}) }, t.t));
     if (okZone && form.date && form.time && !timeOptions(form.date, zone, now).some((t) => t.t === form.time)) tsel.append(el("option", { value: form.time, selected: "" }, form.time)); /* a restored minute that is not on the 15-minute grid is still shown, so the box is never blank */
     if (form.time) tsel.value = form.time;
     box.append(head("Which day and time?", "when")); { const w = why("when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
-    if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.zoneOther = e.target.value.trim(); change("when"); redo(); } }));
+    if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.touched = true; form.zoneOther = e.target.value.trim(); change("when"); redo(); } }));
     if (okZone && form.date && form.time) {
       const ms = wallToMs(form.date, form.time, zone);
       box.append(el("div", { class: "zf-else", id: "zf-else" }, el("b", { text: "What time it is for people elsewhere" }), el("ul", {}, elsewhere(ms, zone).map((x) => el("li", { text: x })))));
