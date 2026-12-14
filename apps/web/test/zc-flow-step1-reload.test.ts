@@ -68,6 +68,19 @@ async function step1(w: W) {
 }
 /** the step-1 mark that shows "Completed" for an answer the draft holds */
 const completed = (win: any, id: string) => !!win.document.querySelector(`[data-qm="${id}"].zc-qm-ok`);
+/** what step 1 shows: the occasion chips that are on, the boxes, and the marks */
+function snap(win: any) {
+  const q = (s: string) => win.document.querySelector(s);
+  return {
+    chips: [...win.document.querySelectorAll("[data-occ]")].filter((c: any) => c.classList.contains("on")).map((c: any) => c.dataset.occ),
+    date: q("#zf-date") ? q("#zf-date").value : null, time: q("#zf-time") ? q("#zf-time").value : null,
+    zone: q("#zf-zone") ? q("#zf-zone").value : null, oname: q("#zf-oname") ? q("#zf-oname").value : null, zone2: q("#zf-zone2") ? q("#zf-zone2").value : null,
+    completedOcc: completed(win, "occ"), completedWhen: completed(win, "when"),
+  };
+}
+/** a page on a saved draft whose saved answer is held back 300 ms (so the person can type first) */
+const delayed = (w: W, eid: string) => open(w, "http://localhost/zc.html?flow=new&e=" + eid, async (info) => { await wait(300); return info; });
+const DAY = 86400000;
 
 test("reload-step1-restores-occasion-and-day-time: after a reload the saved draft's step 1 shows the occasion, the day and the time, and step 1 is marked saved", async () => {
   const w = await world();
@@ -75,17 +88,15 @@ test("reload-step1-restores-occasion-and-day-time: after a reload the saved draf
   expect(eid.length).toBeGreaterThan(3);
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
   await until(() => !!win.document.querySelector("#zf-date") && win.document.querySelector("#zf-date").value !== "");
-  const chip = win.document.querySelector('[data-occ="Office online party"]');
-  expect(chip && chip.classList.contains("on")).toBe(true);
+  expect(snap(win).chips).toEqual(["Office online party"]);
   expect(win.document.querySelector("#zf-date").value).toBe(day);
   expect(win.document.querySelector("#zf-time").value).toBe("18:00");
-  // the restore sets the saved mark (state.done[1] and form.saved): step 1 shows Completed, so steps 2 to 5 are not locked
   await until(() => completed(win, "occ") && completed(win, "when"));
   expect(completed(win, "occ")).toBe(true);
   expect(completed(win, "when")).toBe(true);
 });
 
-test("reload-step1-restores-a-minute-off-the-grid: a start at 18:05 (not a 15-minute slot) is shown in the time box after a reload", async () => {
+test("reload-step1-restores-a-minute-off-the-grid: a start at 18:05 is shown in the time box after a reload (no rounding; the start is whole-minute on the grid)", async () => {
   const w = await world();
   const { eid, day } = await step1(w);
   const [y, mo, d] = day.split("-").map(Number);
@@ -93,38 +104,70 @@ test("reload-step1-restores-a-minute-off-the-grid: a start at 18:05 (not a 15-mi
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
   await until(() => !!win.document.querySelector("#zf-time") && win.document.querySelector("#zf-time").value !== "");
   expect(win.document.querySelector("#zf-time").value).toBe("18:05");
+  expect(Array.from(win.document.querySelectorAll("#zf-time option")).some((o: any) => o.value === "18:05")).toBe(true);
 });
 
-// Corrupt or out-of-range answers: nothing is restored, the form and the marks stay as a first visit, and the page does not break.
+// Refused answers: the page must look exactly like a first visit (the refusal changes nothing).
 for (const [label, v] of [["a string", "18:00"], ["NaN", NaN], ["negative", -5], ["zero", 0], ["missing", undefined]] as const) {
-  test(`corrupt-startMs-${label.replace(/\s+/g, "-")}: a bad start is not restored; the form stays empty and step 1 is not marked saved`, async () => {
+  test(`corrupt-startMs-${label.replace(/\s+/g, "-")}: a bad start is refused and the whole form is as on a first visit`, async () => {
     const w = await world();
     const { eid } = await step1(w);
+    const control = await open(w, "http://localhost/zc.html?flow=new");
+    await until(() => !!control.document.querySelector("#zf-date"));
+    await wait(200);
+    const expected = snap(control);
     const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => { const x = { ...info }; if (v === undefined) delete x.startMs; else x.startMs = v; return x; });
-    await wait(300);
-    expect(win.document.querySelector("#zf-date").value).toBe("");
-    expect(completed(win, "when")).toBe(false);
+    await wait(400);
+    expect(snap(win)).toEqual(expected);
   });
 }
 
-test("out-of-range-startMs: a start far in the past or more than two years ahead is not restored", async () => {
-  const w = await world();
-  const { eid } = await step1(w);
-  for (const v of [Date.now() - 3 * 86400000, Date.now() + 3 * 365 * 86400000]) {
-    const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, startMs: v }));
-    await wait(300);
-    expect(win.document.querySelector("#zf-date").value).toBe("");
-    expect(completed(win, "when")).toBe(false);
-  }
-});
+// Range: the start must be between one day in the past and two years ahead (both edges inclusive, to the minute).
+const RANGE: [string, number, boolean][] = [
+  ["one-hour-ago", -3600_000, true],
+  ["just-under-one-day-ago", -DAY + 60_000, true],
+  ["just-over-one-day-ago", -DAY - 60_000, false],
+  ["just-under-two-years-ahead", 2 * 365 * DAY - 60_000, true],
+  ["just-over-two-years-ahead", 2 * 365 * DAY + 60_000, false],
+];
+for (const [label, offset, restores] of RANGE) {
+  test(`range-${label}: a start ${restores ? "is" : "is not"} restored`, async () => {
+    const w = await world();
+    const { eid } = await step1(w);
+    const startMs = Date.now() + offset;
+    const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, startMs }));
+    await wait(400);
+    if (restores) await until(() => win.document.querySelector("#zf-date").value !== "");
+    if (restores) expect(win.document.querySelector("#zf-date").value).not.toBe("");
+    else expect(win.document.querySelector("#zf-date").value).toBe("");
+    expect(completed(win, "when")).toBe(restores);
+  });
+}
 
 test("name-clipped-to-40: a restored name longer than 40 characters is clipped to 40", async () => {
   const w = await world();
   const { eid } = await step1(w);
-  const long = "Q".repeat(60);
-  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: long }));
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "Q".repeat(60) }));
   await until(() => !!win.document.querySelector("#zf-oname"));
   expect(win.document.querySelector("#zf-oname").value).toBe("Q".repeat(40));
+});
+
+test("emoji-at-the-cut: a name whose 40th character is an emoji is clipped by characters, never splitting the pair", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "😀".repeat(45) }));
+  await until(() => !!win.document.querySelector("#zf-oname"));
+  const v = win.document.querySelector("#zf-oname").value as string;
+  expect(Array.from(v).length).toBe(40);
+  expect(v).toBe("😀".repeat(40));
+});
+
+test("trimmed-occasion-name: a saved occasion with spaces around it is matched after trimming", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "  Vendor online meet  " }));
+  await until(() => snap(win).chips.length > 0);
+  expect(snap(win).chips).toEqual(["Vendor online meet"]);
 });
 
 test("restored-values-are-text: a name with markup stays text and creates no element", async () => {
@@ -135,19 +178,28 @@ test("restored-values-are-text: a name with markup stays text and creates no ele
   await until(() => !!win.document.querySelector("#zf-oname"));
   expect(win.document.querySelector("#zf-oname").value).toBe(evil);
   expect(win.document.querySelector("#app img")).toBeNull();
-  expect(win.__pwned).toBeUndefined();
+  expect((win as any).__pwned).toBeUndefined();
 });
 
-test("a-typed-answer-is-not-overwritten: if the person already answered step 1 before the saved answer came, the restore leaves their answer", async () => {
+test("non-text-name-is-no-name: a name that is not text is treated as no name; only the time is restored", async () => {
   const w = await world();
   const { eid, day } = await step1(w);
-  // the saved answer is held back for 300 ms, so the person's own answer is typed before it arrives
-  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, async (info) => { await wait(300); return info; });
-  await until(() => !!win.document.querySelector("#zf-date"));
-  setVal(win, "#zf-date", "2030-01-02"); // typed before the answer came
-  await wait(600);
-  expect(win.document.querySelector("#zf-date").value).toBe("2030-01-02");
-  expect(day.length).toBe(10);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: 12345 }));
+  await until(() => !!win.document.querySelector("#zf-date") && win.document.querySelector("#zf-date").value !== "");
+  expect(win.document.querySelector("#zf-date").value).toBe(day);
+  expect(snap(win).chips).toEqual([]);
+  expect(completed(win, "when")).toBe(false);
+});
+
+test("no-name-restores-the-time-only: a draft without a name restores the day and time, leaves the name empty, and does not mark step 1 saved", async () => {
+  const w = await world();
+  const { eid, day } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => { const x = { ...info }; delete x.name; return x; });
+  await until(() => !!win.document.querySelector("#zf-date") && win.document.querySelector("#zf-date").value !== "");
+  expect(win.document.querySelector("#zf-date").value).toBe(day);
+  expect(win.document.querySelector("#zf-time").value).toBe("18:00");
+  expect(completed(win, "when")).toBe(false);
+  expect(snap(win).chips).toEqual([]);
 });
 
 test("step-2-opens-after-reload: after a reload step 2 is not locked and opens when pressed", async () => {
@@ -163,24 +215,63 @@ test("step-2-opens-after-reload: after a reload step 2 is not locked and opens w
   expect(!!win.document.querySelector("#zf-sec2.open")).toBe(true);
 });
 
-test("no-name-restores-the-time-only: a draft without a name restores the day and time, leaves the name empty, and does not mark step 1 saved", async () => {
-  const w = await world();
-  const { eid, day } = await step1(w);
-  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => { const x = { ...info }; delete x.name; return x; });
-  await until(() => !!win.document.querySelector("#zf-date") && win.document.querySelector("#zf-date").value !== "");
-  expect(win.document.querySelector("#zf-date").value).toBe(day);
-  expect(win.document.querySelector("#zf-time").value).toBe("18:00");
-  expect(completed(win, "when")).toBe(false);
-  expect(win.document.querySelector('[data-occ="Office online party"]').classList.contains("on")).toBe(false);
-});
-
-test("emoji-at-the-cut: a name whose 40th character is an emoji is clipped by characters, never splitting the pair", async () => {
+// A late restore must not overwrite what the person typed, at each place they can type or choose.
+test("dirty-chip: a chosen occasion is kept when the saved answer arrives late", async () => {
   const w = await world();
   const { eid } = await step1(w);
-  const name = "😀".repeat(45);
-  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name }));
+  const win = await delayed(w, eid);
+  await until(() => !!win.document.querySelector("#zf-date"));
+  click(win, '[data-occ="Vendor online meet"]');
+  await wait(600);
+  expect(snap(win).chips).toEqual(["Vendor online meet"]);
+});
+test("dirty-name: a typed occasion name is kept when the saved answer arrives late", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await delayed(w, eid);
+  await until(() => !!win.document.querySelector("#zf-date"));
+  click(win, '[data-occ="Other"]');
   await until(() => !!win.document.querySelector("#zf-oname"));
-  const v = win.document.querySelector("#zf-oname").value as string;
-  expect(Array.from(v).length).toBe(40);
-  expect(v).toBe("😀".repeat(40));
+  setVal(win, "#zf-oname", "My own name", "input");
+  await wait(600);
+  expect(win.document.querySelector("#zf-oname").value).toBe("My own name");
+});
+test("dirty-zone: a chosen time zone is kept when the saved answer arrives late", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await delayed(w, eid);
+  await until(() => !!win.document.querySelector("#zf-zone"));
+  setVal(win, "#zf-zone", "America/New_York");
+  await wait(600);
+  expect(win.document.querySelector("#zf-zone").value).toBe("America/New_York");
+});
+test("dirty-time: a chosen time is kept when the saved answer arrives late", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await delayed(w, eid);
+  await until(() => !!win.document.querySelector("#zf-date"));
+  setVal(win, "#zf-date", "2030-01-02");
+  setVal(win, "#zf-time", "09:30");
+  await wait(600);
+  expect(win.document.querySelector("#zf-time").value).toBe("09:30");
+});
+test("dirty-other-zone: a typed other time zone is kept when the saved answer arrives late", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await delayed(w, eid);
+  await until(() => !!win.document.querySelector("#zf-zone"));
+  setVal(win, "#zf-zone", "other");
+  await until(() => !!win.document.querySelector("#zf-zone2"));
+  setVal(win, "#zf-zone2", "Asia/Tokyo");
+  await wait(600);
+  expect(win.document.querySelector("#zf-zone2").value).toBe("Asia/Tokyo");
+});
+test("dirty-date: a typed day is kept when the saved answer arrives late", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await delayed(w, eid);
+  await until(() => !!win.document.querySelector("#zf-date"));
+  setVal(win, "#zf-date", "2030-01-02");
+  await wait(600);
+  expect(win.document.querySelector("#zf-date").value).toBe("2030-01-02");
 });
