@@ -444,7 +444,7 @@
     const hasName = typeof i.name === "string" && i.name.trim() !== "";
     // each answer the person has typed stays; the others come back from the saved draft
     if (hasName && !form.touchedOcc) { // the name is clipped to 40 UTF-16 units, never splitting a pair (14 Dec 2026)
-      const trimmed = i.name.replace(/\s+/g, " ").trim(); const named = OCC.indexOf(trimmed) >= 0, name = clipUnits(trimmed, 40);
+      const trimmed = i.name.replace(/\s+/g, " ").trim(); const named = OCC.indexOf(trimmed) >= 0 && trimmed !== "Other", name = clipUnits(trimmed, 40); // a name that is exactly "Other" keeps its text in the box (14 Dec 2026, CI: the Other option is in OCC)
       form.occ = named ? trimmed : "Other"; form.oname = named ? "" : name;
     }
     if (!form.touchedZone) { form.zone = "Asia/Kolkata"; form.zoneNote = true; } // the zone is always Asia/Kolkata here: the zone that was picked is not stored (note shown)
