@@ -1,9 +1,12 @@
 // Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1 reload test.
-// Version 1.17.16 (the next patch after live 1.17.15, if this ships alone). Change CHG-CORP-20261214-71 (PR 71). Date 14 Dec 2026.
+// Version 1.17.16: this PR ships together with PR 69 as one release (1.17.16); it gets no version bump of its own. Change CHG-CORP-20261214-71 (PR 71). Date 14 Dec 2026.
 // Purpose: after a reload, the step-1 answers of a saved draft (occasion, day, time) come back (BUG-HOUSIE-01).
 // Test fixtures are test-only: the organizer address is boss@example.com and the keys below are fixed test values, never used outside tests.
 // The real pack code runs in a DOM against the real Worker code (in-memory D1). A second Window with the same database and token is the reload.
-// The zone of a restored start is always Asia/Kolkata (the zone that was picked is not stored).
+// The zone of a restored start is always Asia/Kolkata (the zone that was picked is not stored); the page says so in a note (zf-zone-note).
+// Seconds: a start is shown to the minute. Whole-minute starts (the only kind the time picker makes) are exact; a start with seconds is shown truncated (left as is, 14 Dec 2026).
+// Guard tests: each guard test is checked by removing its guard and confirming it fails (a separate check, not in this file).
+// Negative tests (refused answers) assert that the info answer WAS served, so they cannot pass vacuously.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,6 +24,7 @@ const roundAt = (ms: number) => Math.floor((ms / 1000 - GEN) / 3) + 1;
 const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 /** waits until a condition holds (at most about 3 seconds), instead of a fixed sleep */
 async function until(cond: () => boolean, tries = 150) { for (let i = 0; i < tries && !cond(); i++) await wait(); }
+const DAY = 86400000;
 
 async function world() {
   const d = makeD1();
@@ -33,14 +37,16 @@ async function world() {
 type W = Awaited<ReturnType<typeof world>>;
 
 /** One page load of the console on `url`, with the real Worker answering its calls.
- *  `patchInfo` (optional) changes the answer of the game's info call, to test a corrupt or out-of-range value the Worker itself would not send. */
-async function open(w: W, url: string, patchInfo?: (info: any) => any | Promise<any>) {
+ *  `patchInfo` changes the answer of the game's info call (a corrupt or out-of-range value the Worker would not send), and counts it in `seen`.
+ *  `failInfo` makes the info call fail with 500. */
+async function open(w: W, url: string, patchInfo?: (info: any) => any | Promise<any>, failInfo = false) {
   const win: any = new Window({ url });
   win.document.body.innerHTML = '<main id="app"></main>';
   win.ZG = { roundAt, PRIZE_HOUSES };
   win.sessionStorage.setItem("ctz-org", w.token);
   const fetchReal = async (u: string, o: any = {}) => {
     const path = new URL(String(u), "http://localhost").pathname;
+    if (failInfo && /\/info$/.test(path)) return new Response("{}", { status: 500, headers: { "content-type": "application/json" } });
     const res = await realHandle(new Request(new URL(String(u), "http://localhost"), o), w.env, w.now);
     if (patchInfo && /\/info$/.test(path) && res.ok) return new Response(JSON.stringify(await patchInfo(await res.json())), { status: 200, headers: { "content-type": "application/json" } });
     return res;
@@ -80,9 +86,8 @@ function snap(win: any) {
 }
 /** a page on a saved draft whose saved answer is held back 300 ms (so the person can type first) */
 const delayed = (w: W, eid: string) => open(w, "http://localhost/zc.html?flow=new&e=" + eid, async (info) => { await wait(300); return info; });
-const DAY = 86400000;
 
-test("reload-step1-restores-occasion-and-day-time: after a reload the saved draft's step 1 shows the occasion, the day and the time, and step 1 is marked saved", async () => {
+test("reload-step1-restores-occasion-day-time-and-zone-note: after a reload the saved draft's step 1 shows the occasion, the day and the time, the zone box shows Asia/Kolkata with the note, and step 1 is marked saved", async () => {
   const w = await world();
   const { eid, day } = await step1(w);
   expect(eid.length).toBeGreaterThan(3);
@@ -91,9 +96,23 @@ test("reload-step1-restores-occasion-and-day-time: after a reload the saved draf
   expect(snap(win).chips).toEqual(["Office online party"]);
   expect(win.document.querySelector("#zf-date").value).toBe(day);
   expect(win.document.querySelector("#zf-time").value).toBe("18:00");
+  // the zone box shows the zone this page uses, and the note says the zone the person picked is not saved
+  await until(() => !!win.document.querySelector("#zf-zone-note"));
+  expect(win.document.querySelector("#zf-zone").value).toBe("Asia/Kolkata");
+  expect(win.document.querySelector("#zf-zone-note").textContent).toMatch(/India time; the zone you picked is not saved/);
   await until(() => completed(win, "occ") && completed(win, "when"));
   expect(completed(win, "occ")).toBe(true);
   expect(completed(win, "when")).toBe(true);
+});
+
+test("zone-note-clears-when-the-zone-is-changed: changing the zone removes the note", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
+  await until(() => !!win.document.querySelector("#zf-zone-note"));
+  setVal(win, "#zf-zone", "America/New_York");
+  await until(() => !win.document.querySelector("#zf-zone-note"));
+  expect(win.document.querySelector("#zf-zone-note")).toBeNull();
 });
 
 test("reload-step1-restores-a-minute-off-the-grid: a start at 18:05 is shown in the time box after a reload (no rounding; the start is whole-minute on the grid)", async () => {
@@ -107,36 +126,42 @@ test("reload-step1-restores-a-minute-off-the-grid: a start at 18:05 is shown in 
   expect(Array.from(win.document.querySelectorAll("#zf-time option")).some((o: any) => o.value === "18:05")).toBe(true);
 });
 
-// Refused answers: the page must look exactly like a first visit (the refusal changes nothing).
+// Refused answers: the page must look exactly like a first visit, and the answer must really have been served.
 for (const [label, v] of [["a string", "18:00"], ["NaN", NaN], ["negative", -5], ["zero", 0], ["missing", undefined]] as const) {
-  test(`corrupt-startMs-${label.replace(/\s+/g, "-")}: a bad start is refused and the whole form is as on a first visit`, async () => {
+  test(`corrupt-startMs-${label.replace(/\s+/g, "-")}: a bad start is refused, the whole form is as on a first visit, and the answer was served`, async () => {
     const w = await world();
     const { eid } = await step1(w);
     const control = await open(w, "http://localhost/zc.html?flow=new");
     await until(() => !!control.document.querySelector("#zf-date"));
     await wait(200);
     const expected = snap(control);
-    const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => { const x = { ...info }; if (v === undefined) delete x.startMs; else x.startMs = v; return x; });
-    await wait(400);
+    let seen = 0;
+    const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => { seen++; const x = { ...info }; if (v === undefined) delete x.startMs; else x.startMs = v; return x; });
+    await until(() => seen > 0);
+    await wait(200);
+    expect(seen).toBe(1);
     expect(snap(win)).toEqual(expected);
   });
 }
 
-// Range: the start must be between one day in the past and two years ahead (both edges inclusive, to the minute).
+// Range: a start must be later than now and at most 30 days ahead (the rule the save uses). Edges to the minute.
 const RANGE: [string, number, boolean][] = [
-  ["one-hour-ago", -3600_000, true],
-  ["just-under-one-day-ago", -DAY + 60_000, true],
-  ["just-over-one-day-ago", -DAY - 60_000, false],
-  ["just-under-two-years-ahead", 2 * 365 * DAY - 60_000, true],
-  ["just-over-two-years-ahead", 2 * 365 * DAY + 60_000, false],
+  ["one-hour-ago", -3600_000, false],
+  ["just-under-now", -60_000, false],
+  ["just-over-now", 60_000, true],
+  ["just-under-30-days-ahead", 30 * DAY - 60_000, true],
+  ["just-over-30-days-ahead", 30 * DAY + 60_000, false],
 ];
 for (const [label, offset, restores] of RANGE) {
-  test(`range-${label}: a start ${restores ? "is" : "is not"} restored`, async () => {
+  test(`range-${label}: a start ${restores ? "is" : "is not"} restored, and the answer was served`, async () => {
     const w = await world();
     const { eid } = await step1(w);
     const startMs = Date.now() + offset;
-    const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, startMs }));
-    await wait(400);
+    let seen = 0;
+    const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => { seen++; return { ...info, startMs }; });
+    await until(() => seen > 0);
+    await wait(200);
+    expect(seen).toBe(1);
     if (restores) await until(() => win.document.querySelector("#zf-date").value !== "");
     if (restores) expect(win.document.querySelector("#zf-date").value).not.toBe("");
     else expect(win.document.querySelector("#zf-date").value).toBe("");
@@ -144,7 +169,17 @@ for (const [label, offset, restores] of RANGE) {
   });
 }
 
-test("name-clipped-to-40: a restored name longer than 40 characters is clipped to 40", async () => {
+test("info-call-fails: when the info call fails the page still works, shows no restored answer, and marks nothing as saved", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, undefined, true);
+  await until(() => !!win.document.querySelector("#zf-date"));
+  await wait(300);
+  expect(win.document.querySelector("#zf-date").value).toBe("");
+  expect(completed(win, "when")).toBe(false);
+});
+
+test("name-clipped-to-40-units: a restored name longer than 40 characters is clipped to 40 UTF-16 units", async () => {
   const w = await world();
   const { eid } = await step1(w);
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "Q".repeat(60) }));
@@ -152,14 +187,14 @@ test("name-clipped-to-40: a restored name longer than 40 characters is clipped t
   expect(win.document.querySelector("#zf-oname").value).toBe("Q".repeat(40));
 });
 
-test("emoji-at-the-cut: a name whose 40th character is an emoji is clipped by characters, never splitting the pair", async () => {
+test("emoji-at-the-cut: 40 UTF-16 units of emoji are kept whole and no pair is split", async () => {
   const w = await world();
   const { eid } = await step1(w);
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "😀".repeat(45) }));
   await until(() => !!win.document.querySelector("#zf-oname"));
   const v = win.document.querySelector("#zf-oname").value as string;
-  expect(Array.from(v).length).toBe(40);
-  expect(v).toBe("😀".repeat(40));
+  expect(v.length).toBe(40);
+  expect(v).toBe("😀".repeat(20));
 });
 
 test("trimmed-occasion-name: a saved occasion with spaces around it is matched after trimming", async () => {
@@ -168,6 +203,15 @@ test("trimmed-occasion-name: a saved occasion with spaces around it is matched a
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "  Vendor online meet  " }));
   await until(() => snap(win).chips.length > 0);
   expect(snap(win).chips).toEqual(["Vendor online meet"]);
+});
+
+test("other-name-Other: a saved name that is exactly 'Other' shows the Other chip with 'Other' in the name box (not empty)", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "Other" }));
+  await until(() => !!win.document.querySelector("#zf-oname"));
+  expect(snap(win).chips).toEqual(["Other"]);
+  expect(win.document.querySelector("#zf-oname").value).toBe("Other");
 });
 
 test("restored-values-are-text: a name with markup stays text and creates no element", async () => {
@@ -191,7 +235,17 @@ test("non-text-name-is-no-name: a name that is not text is treated as no name; o
   expect(completed(win, "when")).toBe(false);
 });
 
-test("no-name-restores-the-time-only: a draft without a name restores the day and time, leaves the name empty, and does not mark step 1 saved", async () => {
+test("whitespace-name-is-no-name: a name of spaces only is treated as no name", async () => {
+  const w = await world();
+  const { eid, day } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "   " }));
+  await until(() => !!win.document.querySelector("#zf-date") && win.document.querySelector("#zf-date").value !== "");
+  expect(win.document.querySelector("#zf-date").value).toBe(day);
+  expect(snap(win).chips).toEqual([]);
+  expect(completed(win, "occ")).toBe(false);
+});
+
+test("no-name-keeps-step-2-locked: a draft without a name restores the time, is not marked saved, and step 2 stays locked", async () => {
   const w = await world();
   const { eid, day } = await step1(w);
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => { const x = { ...info }; delete x.name; return x; });
@@ -200,6 +254,7 @@ test("no-name-restores-the-time-only: a draft without a name restores the day an
   expect(win.document.querySelector("#zf-time").value).toBe("18:00");
   expect(completed(win, "when")).toBe(false);
   expect(snap(win).chips).toEqual([]);
+  expect(win.document.querySelector('[data-step="2"]').disabled).toBe(true);
 });
 
 test("step-2-opens-after-reload: after a reload step 2 is not locked and opens when pressed", async () => {
@@ -213,6 +268,16 @@ test("step-2-opens-after-reload: after a reload step 2 is not locked and opens w
   pill.click();
   await until(() => !!win.document.querySelector("#zf-sec2.open"));
   expect(!!win.document.querySelector("#zf-sec2.open")).toBe(true);
+});
+
+test("edit-after-restore-clears-completed: changing the day after a reload removes the Completed mark for it", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
+  await until(() => completed(win, "when"));
+  setVal(win, "#zf-date", "2030-01-02");
+  await wait(100);
+  expect(completed(win, "when")).toBe(false);
 });
 
 // A late restore must not overwrite what the person typed, at each place they can type or choose.
@@ -274,4 +339,15 @@ test("dirty-date: a typed day is kept when the saved answer arrives late", async
   setVal(win, "#zf-date", "2030-01-02");
   await wait(600);
   expect(win.document.querySelector("#zf-date").value).toBe("2030-01-02");
+});
+test("dirty-one-field-does-not-cancel-the-rest: a typed day keeps the typed day, and the occasion still comes back", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await delayed(w, eid);
+  await until(() => !!win.document.querySelector("#zf-date"));
+  setVal(win, "#zf-date", "2030-01-02");
+  await wait(600);
+  expect(win.document.querySelector("#zf-date").value).toBe("2030-01-02");
+  expect(snap(win).chips).toEqual(["Office online party"]);
+  expect(completed(win, "when")).toBe(false); // partly typed: not marked saved until the person saves
 });
