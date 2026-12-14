@@ -417,7 +417,6 @@
   /* ---- Step 1 ---- */
   const form = { occ: typeof G.occasionDefault === "string" ? G.occasionDefault : "Team party", oname: "", date: "", time: "", zone: "Asia/Kolkata", zoneOther: "" };
   api.form = form;
-  window.__zfForm = form; window.__zfLog = []; /* DIAG-TEMP */
   /* Question marks (Housie 1.17.4, owner 5 Dec 2026): after a Save found an answer wrong, that question shows a maroon "Please recheck" and one line saying
      what to fix (form.bad); the cross goes the moment that answer changes. "Completed" shows only for an answer that was saved (form.saved) and is unchanged:
      never before a Save, never after a Save the server refused, never once the answer was changed after the save. */
@@ -434,7 +433,6 @@
      The start is shown in the Kolkata zone (the form's default); the zone that was picked is not stored, so it is not restored.
      A whole-minute start always lands exactly on the 3-second round grid, so the start is shown as stored (no rounding). */
   api.restoreWhen = (i) => {
-    window.__zfLog.push('restore-called touched=' + form.touched + ' zone=' + form.zone); /* DIAG-TEMP */
     // every check happens before anything is written: a bad answer leaves the form, and the step's marks, exactly as they were
     if (!i || typeof i.startMs !== "number" || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
     const nowMs = Date.now(), DAY = 86400000;
@@ -468,9 +466,10 @@
     box.append(head("What is the occasion?", "occ")); { const w = why("occ"); if (w) box.append(w); } box.append(occ);
     if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { form.touched = true; form.oname = e.target.value; if (change("occ")) redo(); } }));
     if (!okZone) { box.append(el("p", { class: "zf-msg", text: "Choose a time zone to see the times." })); }
-    const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { window.__zfLog.push('zone-handler:' + e.target.value + ' touched-before=' + form.touched); form.touched = true; form.zone = e.target.value; /* DIAG-TEMP */ form.time = ""; change("when"); redo(); } });
+    const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { form.touched = true; form.zone = e.target.value; form.time = ""; change("when"); redo(); } });
     for (const z of ZONES) zsel.append(el("option", { value: z.id, ...(form.zone === z.id ? { selected: "" } : {}) }, z.label));
     zsel.append(el("option", { value: OTHER_ZONE, ...(form.zone === OTHER_ZONE ? { selected: "" } : {}) }, "Other"));
+    zsel.value = form.zone; /* the box shows the zone the person chose or the restored one (the option flag alone is not always applied) */
     const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.touched = true; form.date = e.target.value; form.time = ""; change("when"); redo(); } });
     const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.touched = true; form.time = e.target.value; change("when"); redo(); } }, el("option", { value: "" }, "Choose a time"));
     if (okZone && form.date) for (const t of timeOptions(form.date, zone, now)) tsel.append(el("option", { value: t.t, ...(t.passed ? { disabled: "" } : {}), ...(form.time === t.t ? { selected: "" } : {}) }, t.t));
