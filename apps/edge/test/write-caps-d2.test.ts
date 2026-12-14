@@ -158,7 +158,7 @@ describe("over: a no-op over is not charged; one counted over is; the next is re
 describe("vote: a paid pack passes 308 counted POSTs without a 429; a pack-0 office is refused at POST 301", () => {
   async function run(pack: number | null, id: string) {
     await published(id);
-    if (pack !== null) raw.run("UPDATE engagement SET pack = ? WHERE id = ?", [pack, id]);
+    if (pack !== null && pack > 0) raw.run("INSERT INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,?,?)", ["ent-" + id, "org-" + id, pack, "test", id, T]); // a bought pack lifts the vote floor (14 Dec 2026)
     const seats: { pid: string; dev: string }[] = [];
     for (let i = 0; i < 44; i++) {
       const phone = "9" + String(700000000 + i);
