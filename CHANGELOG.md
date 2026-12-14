@@ -2,35 +2,28 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## 1.17.16 - 2026-12-13 - Housie: per-network daily allowances for claims, votes and game-over reports
+## 1.17.16 - 2026-12-14 - Housie: per-network daily allowances for claims, votes and game-over reports
 
 **What changed for you**
 - Players: no change to the screen.
 - Organizers: no change to settings, prizes or payments.
-- Security (route review D2, 12 Dec 2026): the claim, vote and game-over writes had only the shared daily write budget, so one script could use it up and block joins. Each network now has its own daily allowance for each of these routes, counted with the same key as the join limit. A network over its allowance gets the calm busy answer (HTTP 429, code busy); a claim keeps its existing claims sentence. Base allowances a day: claims 2000, vote 300, over 300; a paid game raises the claims floor to pack x 300, and the vote floor to pack x 60 and the over floor to pack x 3, so one office on one address is not refused.
-- A request is charged only when it changed something: a claim only when it stored a new claim; a vote or a game-over report only when the route counts it. Repeats, no-ops, junk and refused requests never use the allowance.
-- Charge by rows: a POST is charged by the number of claims it stores (up to 7 per POST), in one atomic statement.
-- A claim refused by the shared daily write budget (503) counts only the rows stored before the refusal: those rows are charged, and the refused rows are not.
-- The cap is soft (not fixed in this release): the read happens before the store and the charge after it, so in-flight posts from one network can overshoot the allowance (up to 7 rows per claims POST, per concurrent post). The charge itself is one atomic statement, so no charge is lost.
-- IPv6: the join limit and these allowances key the exact address, not its /64 prefix. An address that rotates inside one /64 gets a fresh allowance each time. Not fixed in this release.
-- Seats per address: the join limit is 1500 joins a day per address. A claims allowance of 2000 rows is reached by about 7 seats at the 300-row per-ticket maximum; a normal seat stores far fewer. The vote allowance (300 a day) covers a free game (at most 10 people; quorum 5 of 10 phones, all of them may vote). A 100-seat paid game from one address uses the vote floor (pack x 60 = 6000 a day) against about 20 voting phones.
-- A fabricated claim from one joined card (a new pid, pattern, round and idx row) is counted: the server cannot know whether the card won. Accepted; documented.
-- Claims floor: pack x 300. A claim is a row per pattern key, round and number index. Each person may store at most one claim per ticket for each pattern key and round (13 Dec 2026, audit B2): a claim beyond that is refused and not stored or charged. The maximum is 3 tickets x 20 claimable pattern keys x 5 rounds = 300 rows per person, so pack x 300 covers one office at the largest ticket count. Not measured against real volume.
-- Free games: free games are not offered at 100 seats (owner decision, 13 Dec 2026); no FREE_LAUNCH change in this release.
-- The late-claim path (noteLateClaim) is not charged and was not capped before D2. Vote charge unit: a successful vote POST is charged 1 (as before); a vote refused with 503 after counting rows is charged 1 per counted row (13 Dec 2026).
-- The wlim/ rows (one per network, route and day) are purged by the daily sweep after two days (13 Dec 2026).
-- Sizing: claims floor = pack x 300 (a 50-seat pack: 15000 a day); vote floor = pack x 60 (a 100-seat pack: 6000 a day; a 50-seat pack: 3000 a day); base allowances 2000 (claims), 300 (vote), 300 (over) a day for a free office, which is at most 10 people ("Free up to 10 people"). Not measured against real volume; the shared budget is the backstop.
-- A claim beyond the per-ticket bound is skipped: it is not stored and not charged, and the answer is the rows that were stored (the answer is not a refusal). The bound uses the game's own tickets setting (1 to 3), not the participant's own. Clearer refusals are not done in this release.
-- Bogey, check-in and the master console bridge are not capped on master; bogeys are bounded per ticket by their route.
-- The master console bridge (/api/console/) is deliberately NOT capped: its calls come server to server and are authenticated by their own key.
+- Security (route review D2): the claim, vote and game-over writes had only the shared daily write budget, so one script could use it up and block joins. Each network (one exact address) now has its own daily allowance for each of these routes: claims 2000 rows, vote 300 POSTs, over 300 POSTs. A network over its allowance gets the calm busy answer (HTTP 429, code busy, Retry-After 600).
+- Scope: the allowance caps one address. A script that changes addresses is not stopped by it; the shared daily write budget remains the only limit across addresses. IPv6 is keyed by the exact address, not its /64 prefix (not fixed in this release).
+- Charges: a request refused by the calm 429 is never charged. A claims POST is charged by the rows it stores (up to 7 per POST, one atomic statement). A successful vote POST is charged 1. A vote refused with 503 after counting rows is charged 1 per counted row. A claims POST refused by the shared daily budget (503) is charged for the rows it stored before the refusal.
+- The cap is soft (not fixed in this release): posts in flight can overshoot an allowance (up to 7 rows per claims POST, per concurrent post). The charge itself is one atomic statement, so no charge is lost.
+- Floors (a paid game raises its office's allowance): claims = pack x 300; vote = pack x 60; over = pack x 3. A 50-seat pack: claims 15000 a day, vote 3000 a day. A 100-seat pack: vote 6000 a day.
+- Claims per ticket: one stored claim per ticket for each pattern key and round, using the game's own tickets setting (1 to 3), not the participant's. A claim beyond the bound is skipped: it is not stored and not charged, and the answer lists the rows that were stored. The maximum is 3 x 20 x 5 = 300 rows per person.
+- Seats per address: the join limit is 1500 joins a day per address. About 7 seats at the 300-row maximum reach the 2000-row claims allowance; a normal seat stores far fewer rows. A free game is at most 10 people: quorumFor(10) = 3 phones and votersFor(10) = all 10 phones, so a free game needs at most 10 vote POSTs per result, far under 300. A 100-seat paid game: quorum 5, up to 20 voting phones, vote floor 6000 a day. Not measured against real volume; the shared budget is the backstop.
 - Counters are per route, day and network (not per game): several games on one address share one allowance for each route.
-- A request with no cf-connecting-ip falls back to one shared bucket ("local"), so every such request shares one allowance; documented, not changed.
-- Repository has no VERSION file: the version is kept in releases.json, CHANGELOG.md and package.json (version.json does not exist here).
+- The per-network counters (wlim/) are purged by the daily sweep after two days (ordered by key, 2000 keys a day; any rows above that are taken by the next day's sweep).
+- Not capped: the master console bridge (/api/console/), which is server to server with its own key; bogey and check-in on master.
+- A request with no cf-connecting-ip falls back to one shared bucket ("local").
+- Free games: not offered at 100 seats (owner decision, 14 Dec 2026); no FREE_LAUNCH change in this release.
+- Repository has no VERSION file: the version is kept in releases.json, CHANGELOG.md and package.json.
 - No service worker cache bump in this release: offline.html is not changed here.
-- Known gaps, documented: the wlim/ rows (one per network, route and day) are not purged (a few rows a day); no per-device sub-limit; the join limit keys the exact address (no IPv6 /64 cut in this codebase yet).
-- Test files (new or changed in this release): apps/edge/test/write-caps-d2.test.ts, apps/edge/test/claims-per-ticket-bound.test.ts, apps/edge/test/claims-paid-floor-route.test.ts, apps/edge/test/vote-503-charge.test.ts, apps/edge/test/retention-wlim.test.ts. Each restores the real allowances after each test. Tests of the write-cap behaviour: the office floor, no count on a refusal, the day rollover, fail-open, the real claims route (junk and repeats free, another network unaffected, calm 429), the real over route (no-op before the game ended not charged, one counted over charged, second refused calmly).
+- Tests (new or changed): apps/edge/test/write-caps-d2.test.ts, claims-per-ticket-bound.test.ts, claims-paid-floor-route.test.ts, claims-network-key.test.ts, vote-503-charge.test.ts, retention-wlim.test.ts. Each restores the real allowances after each test. Not yet written: Retry-After assertions for the vote and over 429s; the over paid-floor route test.
 - Project CORP_TAMBOLA (needs_confirmation); change CHG-CORP-20261214-69.
-- Version 1.17.16 (13 Dec 2026). Not merged and not deployed; the PR holds the status. Includes the Housie setup step 1 reload fix, PR 71 (PR 71 gets no version bump).
+- Version 1.17.16 (14 Dec 2026). Not merged and not deployed. Ships together with PR 71 (the Housie setup step 1 reload fix) as 1.17.16; PR 71 is a separate PR and is not in this diff.
 
 ## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone
 
