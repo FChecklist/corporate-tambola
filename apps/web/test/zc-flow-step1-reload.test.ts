@@ -149,3 +149,38 @@ test("a-typed-answer-is-not-overwritten: if the person already answered step 1 b
   expect(win.document.querySelector("#zf-date").value).toBe("2030-01-02");
   expect(day.length).toBe(10);
 });
+
+test("step-2-opens-after-reload: after a reload step 2 is not locked and opens when pressed", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
+  await until(() => completed(win, "when"));
+  const pill = win.document.querySelector('[data-step="2"]');
+  expect(pill).not.toBeNull();
+  expect(pill.disabled).toBe(false);
+  pill.click();
+  await until(() => !!win.document.querySelector("#zf-sec2.open"));
+  expect(!!win.document.querySelector("#zf-sec2.open")).toBe(true);
+});
+
+test("no-name-restores-the-time-only: a draft without a name restores the day and time, leaves the name empty, and does not mark step 1 saved", async () => {
+  const w = await world();
+  const { eid, day } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => { const x = { ...info }; delete x.name; return x; });
+  await until(() => !!win.document.querySelector("#zf-date") && win.document.querySelector("#zf-date").value !== "");
+  expect(win.document.querySelector("#zf-date").value).toBe(day);
+  expect(win.document.querySelector("#zf-time").value).toBe("18:00");
+  expect(completed(win, "when")).toBe(false);
+  expect(win.document.querySelector('[data-occ="Office online party"]').classList.contains("on")).toBe(false);
+});
+
+test("emoji-at-the-cut: a name whose 40th character is an emoji is clipped by characters, never splitting the pair", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const name = "😀".repeat(45);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name }));
+  await until(() => !!win.document.querySelector("#zf-oname"));
+  const v = win.document.querySelector("#zf-oname").value as string;
+  expect(Array.from(v).length).toBe(40);
+  expect(v).toBe("😀".repeat(40));
+});
