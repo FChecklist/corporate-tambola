@@ -442,7 +442,7 @@
     const hasName = typeof i.name === "string" && i.name.trim() !== "";
     if (hasName) { // the name is clipped by code points, so an emoji is never split
       const trimmed = i.name.replace(/\s+/g, " ").trim(); const named = OCC.indexOf(trimmed) >= 0, name = Array.from(trimmed).slice(0, 40).join("");
-      form.occ = named ? i.name : "Other"; form.oname = named ? "" : name;
+      form.occ = named ? trimmed : "Other"; form.oname = named ? "" : name; // the matched occasion is the trimmed text, so its chip is the one shown
     }
     form.zone = "Asia/Kolkata"; // the zone is always Asia/Kolkata here: the zone that was picked is not stored
     form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi);
