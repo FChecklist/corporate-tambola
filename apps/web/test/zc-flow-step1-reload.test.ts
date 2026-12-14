@@ -241,8 +241,11 @@ test("dirty-zone: a chosen time zone is kept when the saved answer arrives late"
   const { eid } = await step1(w);
   const win = await delayed(w, eid);
   await until(() => !!win.document.querySelector("#zf-zone"));
+  const before = win.document.querySelector("#zf-zone");
   setVal(win, "#zf-zone", "America/New_York");
+  console.log("DIAG after setVal", JSON.stringify({ value: win.document.querySelector("#zf-zone").value, sameEl: before === win.document.querySelector("#zf-zone"), touched: win.__zfForm.touched, zone: win.__zfForm.zone, log: win.__zfLog })); /* DIAG-TEMP */
   await wait(600);
+  console.log("DIAG after restore", JSON.stringify({ value: win.document.querySelector("#zf-zone").value, touched: win.__zfForm.touched, zone: win.__zfForm.zone, log: win.__zfLog })); /* DIAG-TEMP */
   expect(win.document.querySelector("#zf-zone").value).toBe("America/New_York");
 });
 test("dirty-time: a chosen time is kept when the saved answer arrives late", async () => {
