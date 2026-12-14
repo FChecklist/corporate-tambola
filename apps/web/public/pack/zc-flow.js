@@ -434,16 +434,19 @@
      The start is kept on a 3-second round grid, so the minute is rounded to the nearest whole minute: a 18:00 start shows as 18:00. */
   api.restoreWhen = (i) => {
     // every check happens before anything is written: a bad answer leaves the form, and the step's marks, exactly as they were
-    if (!i || typeof i.name !== "string" || !i.name.trim()) return false;
-    if (typeof i.startMs !== "number" || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
+    if (!i || typeof i.startMs !== "number" || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
     const nowMs = Date.now(), DAY = 86400000;
     if (i.startMs < nowMs - DAY || i.startMs > nowMs + 2 * 365 * DAY) return false; // out of range: the normal first-visit step 1 is shown
     if (form.touched) return false; // the person already answered step 1 before this answer came: their answers stand
     const p = partsIn(Math.round(i.startMs / 60000) * 60000, "Asia/Kolkata");
-    const named = OCC.indexOf(i.name) >= 0, name = i.name.replace(/\s+/g, " ").trim().slice(0, 40);
-    form.occ = named ? i.name : "Other"; form.oname = named ? "" : name;
+    const hasName = typeof i.name === "string" && i.name.trim() !== "";
+    if (hasName) { // the name is clipped by code points, so an emoji is never split
+      const named = OCC.indexOf(i.name) >= 0, name = Array.from(i.name.replace(/\s+/g, " ").trim()).slice(0, 40).join("");
+      form.occ = named ? i.name : "Other"; form.oname = named ? "" : name;
+    }
     form.zone = "Asia/Kolkata"; // the zone is always Asia/Kolkata here: the zone that was picked is not stored
     form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi);
+    if (!hasName) return true; // no name: the time comes back, but the occasion is still to be chosen, so step 1 is not marked saved
     form.saved = { occ: occPart(form), when: whenPart(form) }; // the draft already holds these answers, so step 1 shows as saved
     state.done[1] = true;
     return true;
