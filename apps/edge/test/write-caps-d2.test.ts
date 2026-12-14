@@ -1,8 +1,8 @@
-// P05 Housie 1.17.16 (change CHG-P05-20261213-D2, route review D2 of 12 Dec 2026): the open writes claims, vote and over had only the shared daily write budget.
+// Project CORP_TAMBOLA, Housie 1.17.16, change CHG-CORP-20261214-69 (13 Dec 2026).
 // Now each network has its own daily allowance per route. The vote route is exercised by the paid-pack test and its pack-0 control (the join limit's network key), and a refusal is a calm 429 "busy".
 // A request is charged only when it changed something: a claim only when it stored a new claim, a vote or an over only when counted. Repeats, no-ops and junk are free.
 // The check-in and bogey routes are not capped: their writes are already bounded per ticket by the routes themselves. The master console bridge is not capped (server to server, keyed).
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { deviceOf } from "./device";
 import { type Env, WRITE_PER_IP_DAY, writeOverLimit, writeOverFull, writeCharge } from "../src/worker";
 import { handle } from "./with-terms";
@@ -13,6 +13,7 @@ const T = Date.UTC(2026, 9, 1, 10, 0, 0);
 const H = 3_600_000;
 const DAY = 86_400_000;
 const DEFAULT_CAPS = { ...WRITE_PER_IP_DAY };
+afterEach(() => Object.assign(WRITE_PER_IP_DAY, DEFAULT_CAPS)); // restore the real figures after each test (13 Dec 2026)
 let env: PayEnv;
 let raw: ReturnType<typeof makeD1>["raw"];
 const call = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}, now = T) =>
