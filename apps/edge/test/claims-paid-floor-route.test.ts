@@ -1,9 +1,11 @@
 // Project CORP_TAMBOLA (needs_confirmation), Housie 1.17.16 (PR 69, change CHG-CORP-20261214-69). Date 14 Dec 2026.
 // Route-level test (audit B, 13 Dec 2026): a paid office's claims floor (pack x 300) lifts the per-network claims allowance.
 // The base allowance is lowered to 2 here, so the third claims POST from one network is refused for a free office and passes for a paid one.
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { deviceOf } from "./device";
 import { type Env, WRITE_PER_IP_DAY } from "../src/worker";
+const ORIG_CAPS = { ...WRITE_PER_IP_DAY };
+afterEach(() => Object.assign(WRITE_PER_IP_DAY, ORIG_CAPS)); // restore the real figures after each test (13 Dec 2026)
 import { handle } from "./with-terms";
 import type { PayEnv } from "../src/pay";
 import { makeD1 } from "./d1-sqlite";
