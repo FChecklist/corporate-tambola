@@ -1,9 +1,11 @@
-// P05 Housie (13 Dec 2026, PR 69 audit B2): a person may store at most one claim per ticket for each house and round.
+// Project CORP_TAMBOLA, Housie 1.17.16, change CHG-CORP-20261214-69 (13 Dec 2026).
 // Without this, one person could store a row for every number (90) of every house (about 20) in every round (5): far more than the office's floor, each row charged.
 // This test drives the real claims route and checks that junk rows for numbers the person never won are refused and not stored.
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { deviceOf } from "./device";
 import { type Env, WRITE_PER_IP_DAY } from "../src/worker";
+const ORIG_CAPS = { ...WRITE_PER_IP_DAY };
+afterEach(() => Object.assign(WRITE_PER_IP_DAY, ORIG_CAPS)); // restore the real figures after each test (13 Dec 2026)
 import { handle } from "./with-terms";
 import type { PayEnv } from "../src/pay";
 import { makeD1 } from "./d1-sqlite";
