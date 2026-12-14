@@ -1,5 +1,5 @@
 // Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1 failed-save test.
-// Version 1.17.16 (the next patch after live 1.17.15, if this ships alone). Change CHG-CORP-20261214-71 (PR 71). Date 14 Dec 2026.
+// Version 1.17.16: this PR ships together with PR 69 as one release (1.17.16); it gets no version bump of its own. Change CHG-CORP-20261214-71 (PR 71). Date 14 Dec 2026.
 // Purpose: a refused save of step 1 shows the server's message, does not move on, and leaves step 1 editable (not a reload test).
 // Test fixtures are test-only: the organizer address is boss@example.com.
 import { expect, setDefaultTimeout, test } from "bun:test";
