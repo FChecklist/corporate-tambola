@@ -498,6 +498,10 @@ export const WRITE_PER_IP_DAY: Record<"claims" | "vote" | "over", number> = { cl
 async function overvoteCount(env: Env, eid: string): Promise<number> { // how many over reports this game holds; a repeat adds none
   try { return Number((await env.DB.prepare("SELECT COUNT(*) AS c FROM overvote WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0); } catch { return 0; }
 }
+/** The paid floor of a game (14 Dec 2026, second fix): only a bought entitlement (the entitlement row linked to the game) lifts the network allowances. A FREE_LAUNCH game keeps pack = cap for its paid views, but its pack gives no floor. */
+async function floorOf(env: Env, e: any): Promise<number> {
+  try { const r = await env.DB.prepare("SELECT pack FROM entitlement WHERE eid=? LIMIT 1").bind(e.id).first<{ pack: number }>(); return Number(r?.pack ?? 0); } catch { return 0; }
+}
 async function writeKey(env: Env, req: Request, now: number, route: string): Promise<string> {
   // 14 Dec 2026 (owner approved): the network part is a KEYED hash, so a copy of the counters cannot be turned back into addresses by enumeration. The secret is the visit key (VISIT_KEY, else DATA_KEY: the same pattern as the visits); no secret value is written in code.
   const secret = String((env as any).VISIT_KEY || (env as any).DATA_KEY || "unset");
@@ -2168,13 +2172,13 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       { // THE RULE: a prize completed on number N can be claimed only until number N+1 is announced. The Worker's clock decides (a claim at the very instant of the next number is late), the same moment the winners are worked out with.
         const cw = claimWindowOf(cfgOf(e)); const nextAt = c.idx + cw <= 89 ? await callTimeMs(env as any, e, round, c.idx + cw) : await (async () => { const last = await callTimeMs(env as any, e, round, 89); return last === null ? null : last + (cfgOf(e).callMode === "host" ? 12 : Number(e.call_seconds)) * 1000; })(); // the last number of a round closes one gap (12.000 s) after it is announced; null: a Host who has not pressed yet, a game that was ended
         if (nextAt !== null && now >= nextAt) { // a late claim is a write too (14 Dec 2026, second audit 2): the same network allowance applies, and it is charged
-          if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 300)) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return busy429("Busy day. Your claim is kept on your phone and will be sent again.", stored); }
+          if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return busy429("Busy day. Your claim is kept on your phone and will be sent again.", stored); }
           late++; await noteLateClaim(env.DB, eid!, b.pid, String(c.pattern), now); await writeCharge(env, req, now, "claims", 1); continue; }
       }
       if (await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=? AND idx=?").bind(eid, b.pid, c.pattern, round, c.idx).first()) continue; // F-03: sent before (stored once): a repeat costs nothing, so it cannot use up the shared daily write allowance
       { const base = String(c.pattern).split("@")[0]; /* AZ2 M1 (14 Dec 2026): house, house@1 and house@2 are one house for the bound */ const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND (pattern=? OR pattern=? OR pattern=?) AND round=?").bind(eid, b.pid, base, base + "@1", base + "@2", round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
       // 13 Dec 2026 (N4): the full-network check comes AFTER the repeat and late-claim answers, so a repeat is still answered as already stored
-      if (await writeOverFull(env, req, now, "claims", (e.pack ?? 0) * 300)) { // the rows stored so far get the same hold and clock bump as the normal path (13 Dec 2026, AZ1)
+      if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { // the rows stored so far get the same hold and clock bump as the normal path (13 Dec 2026, AZ1)
         if (stored > 0) { await writeCharge(env, req, now, "claims", stored); try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
         return busy429("Busy day. Your claim is kept on your phone and will be sent again.", stored); } // read only: charged once a claim is really stored
       if (!(await spend(env, now))) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); } // a refusal from the shared budget still charges the rows stored before it
@@ -2293,7 +2297,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       // "e-mail owed": same all-or-nothing step as the publish, deleted once the mail is handed over. Written only by the request that really publishes (placed BEFORE the pub row, which makes the NOT EXISTS test true only for the first), so a second tab at the same moment neither re-creates a marker nor sends a second mail.
       env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM kv WHERE k=?)").bind(`mailowed/${eid}`, JSON.stringify({ to: cEmail, subject: mailSubject, text: mailText }), `pub/${eid}`),
       env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`pub/${eid}`, String(now)),
-      ...(ent || free ? [env.DB.prepare("UPDATE engagement SET pack=? WHERE id=? AND pack=0").bind(ent?.pack ?? (demo ? e.cap : 0), eid)] : []), // 14 Dec 2026: a FREE_LAUNCH game (not a demo, nothing bought) keeps pack 0, so no paid floor (AZ2 2)
+      ...(ent || free ? [env.DB.prepare("UPDATE engagement SET pack=? WHERE id=? AND pack=0").bind(ent?.pack ?? e.cap, eid)] : []),
       ...(ent ? [env.DB.prepare("UPDATE entitlement SET eid=? WHERE id=? AND eid IS NULL").bind(eid, ent.id)] : []),
       await consentStatement(env.DB, { subject: e.org ?? "platform", kind: "K1", ref: eid!, now }), // the K1 record is part of the same all-or-nothing step (a repeat after a later hiccup used to skip it)
     ]);
@@ -2359,7 +2363,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   }
   if (action === "won" && req.method === "POST") return acceptWon(env, e, eid!, await body(req), now, json, spend);
   if (action === "over" && req.method === "POST") { // D2: "over" is sent once per phone, so a small daily allowance per network is ample
-    if (await writeOverFull(env, req, now, "over", (e.pack ?? 0) * 3)) return busy429("It is busy right now. Please try again in a few minutes.");
+    if (await writeOverFull(env, req, now, "over", (await floorOf(env, e)) * 3)) return busy429("It is busy right now. Please try again in a few minutes.");
     const ovBefore = await overvoteCount(env, eid!);
     const res = await acceptOver(env, e, eid!, await body(req), now, json, spend);
     if (res.ok && (await overvoteCount(env, eid!)) > ovBefore) await writeCharge(env, req, now, "over"); // charged only when a new over report was written: not before the game ended, not a repeat
@@ -2382,7 +2386,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ ready, sent: !!life?.report_ms, url: ready ? await reportLink(env as any, eid!) : null });
   }
   if (action === "vote" && req.method === "POST") { // D2: a vote is a few per phone a round; the allowance is per network, raised for a paid office
-    if (await writeOverFull(env, req, now, "vote", (e.pack ?? 0) * 60)) return busy429("It is busy right now. Please try again in a few minutes.");
+    if (await writeOverFull(env, req, now, "vote", (await floorOf(env, e)) * 60)) return busy429("It is busy right now. Please try again in a few minutes.");
     return chargedWhenOk(acceptVotes(env as any, e, eid!, await body(req, 65_536), now, json, spend), env, req, now, "vote");
   }
   if (action === "confirm" && req.method === "POST") return confirmPrize(env as any, eid!, await body(req), now, json, spend);
