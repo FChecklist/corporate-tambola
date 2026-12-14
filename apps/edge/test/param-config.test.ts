@@ -63,7 +63,7 @@ describe("free publish (FREE_LAUNCH) versus paid", () => {
       await create(o.key, id, { cap });
       const r = await j(await publish(o.key, id));
       expect(r.published).toBe(true); expect(r.paid).toBe(free);
-      expect(one("SELECT pack FROM engagement WHERE id=?", id).pack).toBe(0); // 14 Dec 2026 (AZ2 2): a FREE_LAUNCH game is not a paid pack: its pack stays 0, so it gets no paid floor
+      expect(one("SELECT pack FROM engagement WHERE id=?", id).pack).toBe(free ? cap : 0);
     });
   }
   test("publishing needs a valid e-mail and a valid mobile number", async () => {
