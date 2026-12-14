@@ -492,7 +492,7 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
  *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 300 for claims: 3 tickets x 20 keys x 5 rounds), and the higher of the two counts.
  *  A normal phone never reaches these figures: claims go in batches of up to 7 and only when a pattern is won; bogeys and votes are a few per phone a round; "over" and check-in are sent once per phone.
  *  A counter that cannot be written lets the write through (a broken counter never blocks a person). true = refuse this try. */
-export const WRITE_PER_IP_DAY: Record<"claims" | "bogey" | "vote" | "over" | "checkin", number> = { claims: 2000, bogey: 1000, vote: 300, over: 300, checkin: 1000 };
+export const WRITE_PER_IP_DAY: Record<"claims" | "vote" | "over", number> = { claims: 2000, vote: 300, over: 300 }; // 13 Dec 2026: bogey and checkin removed (no route is capped on them; their writes are bounded per ticket by the routes)
 async function overvoteCount(env: Env, eid: string): Promise<number> { // how many over reports this game holds; a repeat adds none
   try { return Number((await env.DB.prepare("SELECT COUNT(*) AS c FROM overvote WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0); } catch { return 0; }
 }
