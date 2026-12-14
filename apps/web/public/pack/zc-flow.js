@@ -422,7 +422,7 @@
      never before a Save, never after a Save the server refused, never once the answer was changed after the save. */
   const occPart = (f) => JSON.stringify([f.occ, f.occ === "Other" ? String(f.oname || "").replace(/\s+/g, " ").trim() : ""]);
   const whenPart = (f) => JSON.stringify([f.date, f.time, f.zone, f.zone === OTHER_ZONE ? f.zoneOther : ""]);
-  form.bad = {}; form.saved = null; form.touchedOcc = false; form.touchedWhen = false; form.touchedZone = false; // per field: the person's own answers (a late restore must not overwrite them)
+  form.bad = {}; form.saved = null; form.touchedOcc = false; form.touchedWhen = false; form.touchedZone = false; form.farNote = false; // per field: the person's own answers (a late restore must not overwrite them)
   const occBadWord = /occasion|name for your game/;
   /** Which question a refusal of the server is about (a 400 about the start), or "" (the message only). */
   const serverQ1 = (e) => (e && e.status === 400 && /start|day and time|30 days|days from|too far/i.test(String(e.message || "")) ? "when" : e && e.status === 400 && /name/i.test(String(e.message || "")) ? "occ" : "");
@@ -439,7 +439,9 @@
     if (!i || typeof i.startMs !== "number" || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
     // the same rule the save uses (whenProblems): a start later than now and at most 30 days ahead (14 Dec 2026)
     const nowMs = Date.now(), DAY = 86400000;
-    if (i.startMs <= nowMs || i.startMs > nowMs + 30 * DAY) return false; // the normal first-visit step 1 is shown
+    if (i.startMs <= nowMs) return false; // a past start: the normal first-visit step 1 is shown
+    if (i.startMs > nowMs + 30 * DAY) { form.farNote = true; return false; } // more than 30 days ahead: no date is shown, and the page says so
+    if (form.touchedZone) return false; // the person already chose a zone: the whole restore is skipped, so nothing is marked Completed against their zone
     const p = partsIn(i.startMs, "Asia/Kolkata"); // no rounding: a whole-minute start lands exactly on the 3-second round grid (13 Dec 2026)
     const hasName = typeof i.name === "string" && i.name.trim() !== "";
     // each answer the person has typed stays; the others come back from the saved draft
@@ -447,7 +449,7 @@
       const trimmed = i.name.replace(/\s+/g, " ").trim(); const named = OCC.indexOf(trimmed) >= 0 && trimmed !== "Other", name = clipUnits(trimmed, 40); // a name that is exactly "Other" keeps its text in the box (14 Dec 2026, CI: the Other option is in OCC)
       form.occ = named ? trimmed : "Other"; form.oname = named ? "" : name;
     }
-    if (!form.touchedZone) { form.zone = "Asia/Kolkata"; form.zoneNote = true; } // the zone is always Asia/Kolkata here: the zone that was picked is not stored (note shown)
+    form.zone = "Asia/Kolkata"; form.zoneNote = true; // the zone is always Asia/Kolkata here: the zone that was picked is not stored (note shown)
     if (!form.touchedWhen) { form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi); }
     if (!hasName) return true; // no name: the time comes back, but the occasion is still to be chosen, so step 1 is not marked saved
     if (form.touchedOcc || form.touchedWhen) return true; // partly typed by the person: step 1 is not marked saved until they save it
@@ -480,6 +482,7 @@
     if (okZone && form.date && form.time && !timeOptions(form.date, zone, now).some((t) => t.t === form.time)) tsel.append(el("option", { value: form.time, selected: "" }, form.time)); /* a restored minute that is not on the 15-minute grid is still shown, so the box is never blank */
     if (form.time) tsel.value = form.time;
     box.append(head("Which day and time?", "when")); { const w = why("when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
+    if (form.farNote) box.append(el("p", { class: "zf-msg", id: "zf-far-note", role: "note", text: "This game starts more than 30 days ahead, so its day and time are not shown here. Choose them again in this step." }));
     if (form.zoneNote) box.append(el("p", { class: "zf-msg", id: "zf-zone-note", role: "note", text: "Times are shown in India time; the zone you picked is not saved." }));
     if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.touchedZone = true; form.zoneOther = e.target.value.trim(); change("when"); redo(); } }));
     if (okZone && form.date && form.time) {
@@ -1090,5 +1093,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
-  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft && api.restoreWhen(i)) { draw(); } }).catch(() => {}); }
+  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { api.restoreWhen(i); draw(); } }).catch(() => {}); }
 })();
