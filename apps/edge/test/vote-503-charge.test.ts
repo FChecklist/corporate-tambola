@@ -57,10 +57,10 @@ test("a vote refused with 503 after two rows were counted is charged for those t
   expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/vote/%'").all()).toEqual([{ v: "2" }]); // charged by the two counted rows
 });
 
-test("a successful vote POST is charged once, as before (not by its rows)", async () => {
+test("a successful vote POST is charged per counted row (two rows counted: charged 2)", async () => {
   const s = await seat("VCH-2", "9833333332");
   const r = await votePost("VCH-2", s, ["early5", "top"]);
   expect(r.status).toBe(200);
   expect(await j(r)).toMatchObject({ counted: 2 });
-  expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/vote/%'").all()).toEqual([{ v: "1" }]); // one charge for the success, unchanged
+  expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/vote/%'").all()).toEqual([{ v: "2" }]); // charged per counted row (AZ2 m2)
 });
