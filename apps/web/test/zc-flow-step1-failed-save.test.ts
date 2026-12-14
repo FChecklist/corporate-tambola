@@ -1,0 +1,52 @@
+// Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1 failed-save test.
+// Version 1.17.16 (the next patch after live 1.17.15, if this ships alone). Change CHG-CORP-20261214-71 (PR 71). Date 14 Dec 2026.
+// Purpose: a refused save of step 1 shows the server's message, does not move on, and leaves step 1 editable (not a reload test).
+// Test fixtures are test-only: the organizer address is boss@example.com.
+import { expect, setDefaultTimeout, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Window } from "happy-dom";
+import { handle as handleWithTerms } from "../../edge/test/with-terms";
+import { handle as realHandle } from "../../edge/src/worker";
+import { makeD1 } from "../../edge/test/d1-sqlite";
+import { PRIZE_HOUSES } from "../../../packages/beacon/src/config";
+
+setDefaultTimeout(60_000);
+const PUB = join(import.meta.dir, "../public");
+const src = ["consent.js", "zc-flow-game.js", "pack/zc-flow.js"].map((f) => readFileSync(join(PUB, f), "utf8")).join("\n");
+const GEN = 1692803367;
+const roundAt = (ms: number) => Math.floor((ms / 1000 - GEN) / 3) + 1;
+const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+async function until(cond: () => boolean, tries = 150) { for (let i = 0; i < tries && !cond(); i++) await wait(); }
+
+test("failed-save-shows-server-message: a refused save of step 1 shows the server's message, does not move on, and leaves step 1 editable", async () => {
+  const d = makeD1();
+  const env: any = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "http://localhost", PHONE_SALT: "salt" };
+  const now = Date.now();
+  const st: any = await (await handleWithTerms(new Request("http://localhost/api/start", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "7.7.7.2" }, body: JSON.stringify({ email: "boss@example.com" }) }), env, now)).json();
+  const win: any = new Window({ url: "http://localhost/zc.html?flow=new" });
+  win.document.body.innerHTML = '<main id="app"></main>';
+  win.ZG = { roundAt, PRIZE_HOUSES };
+  win.sessionStorage.setItem("ctz-org", st.token);
+  const fetchRefusing = async (u: string, o: any = {}) => {
+    const method = String(o.method || "GET").toUpperCase(), path = new URL(String(u), "http://localhost").pathname;
+    if (method === "POST" && path === "/api/z") return new Response(JSON.stringify({ error: "The game has already started, so it can no longer be changed." }), { status: 409, headers: { "content-type": "application/json" } });
+    return realHandle(new Request(new URL(String(u), "http://localhost"), o), env, now);
+  };
+  for (const k of ["Uint8Array", "crypto", "Intl", "Date", "Math", "JSON", "Set", "Promise", "Number", "String", "Array", "Object", "URLSearchParams", "setTimeout"]) if ((win as any)[k] === undefined) (win as any)[k] = (globalThis as any)[k];
+  new Function("window", "document", "location", "fetch", "sessionStorage", "crypto", src)(win, win.document, win.location, fetchRefusing, win.sessionStorage, (globalThis as any).crypto);
+  const text = () => String(win.document.getElementById("app")?.textContent ?? "").replace(/\s+/g, " ");
+  await until(() => !!win.document.querySelector("#zf-date"));
+  const day = new Date(now + 3 * 86400000).toISOString().slice(0, 10);
+  const set = (sel: string, v: string) => { const el = win.document.querySelector(sel); el.value = v; el.dispatchEvent(new win.Event("change", { bubbles: true })); };
+  set("#zf-date", day); set("#zf-time", "18:00");
+  win.document.querySelector('[data-occ="Office online party"]').click();
+  win.document.querySelector("#zf-save1").click();
+  await until(() => /already started/.test(text()));
+  expect(text()).toMatch(/already started/);
+  expect(text()).not.toMatch(/Invite people with just an ID/);
+  expect(text()).not.toMatch(/Saved/);
+  const save = win.document.querySelector("#zf-save1");
+  expect(save && save.disabled).toBe(false);
+  expect(win.document.querySelector("#zf-date").value).toBe(day);
+});
