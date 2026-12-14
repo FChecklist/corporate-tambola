@@ -1,9 +1,11 @@
 // Project CORP_TAMBOLA (needs_confirmation), Housie 1.17.16 (PR 69, change CHG-CORP-20261214-69). Date 14 Dec 2026.
 // Route-level test (audit B, 13 Dec 2026): a vote POST refused with 503 after some rows were counted is charged for exactly those rows,
 // and a successful vote POST is charged once, as before.
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { deviceOf } from "./device";
 import { type Env, WRITE_PER_IP_DAY } from "../src/worker";
+const ORIG_CAPS = { ...WRITE_PER_IP_DAY };
+afterEach(() => Object.assign(WRITE_PER_IP_DAY, ORIG_CAPS)); // restore the real figures after each test (13 Dec 2026)
 import { handle } from "./with-terms";
 import type { PayEnv } from "../src/pay";
 import { makeD1 } from "./d1-sqlite";
