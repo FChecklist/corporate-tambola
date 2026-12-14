@@ -190,11 +190,11 @@ test("name-clipped-to-40-units: a restored name longer than 40 characters is cli
 test("emoji-at-the-cut: 40 UTF-16 units of emoji are kept whole and no pair is split", async () => {
   const w = await world();
   const { eid } = await step1(w);
-  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "😀".repeat(45) }));
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, name: "a" + "😀".repeat(45) }));
   await until(() => !!win.document.querySelector("#zf-oname"));
   const v = win.document.querySelector("#zf-oname").value as string;
-  expect(v.length).toBe(40);
-  expect(v).toBe("😀".repeat(20));
+  expect(v.length).toBe(39); // an odd UTF-16 boundary: "a" then 20 emoji (41 units); the clip keeps 39 units and never splits a pair
+  expect(v).toBe("a" + "😀".repeat(19));
 });
 
 test("trimmed-occasion-name: a saved occasion with spaces around it is matched after trimming", async () => {
@@ -350,4 +350,25 @@ test("dirty-one-field-does-not-cancel-the-rest: a typed day keeps the typed day,
   expect(win.document.querySelector("#zf-date").value).toBe("2030-01-02");
   expect(snap(win).chips).toEqual(["Office online party"]);
   expect(completed(win, "when")).toBe(false); // partly typed: not marked saved until the person saves
+});
+
+test("zone-touched-before-answer-skips-restore: a zone chosen before the saved answer arrives keeps the zone, marks nothing Completed, and restores nothing", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await delayed(w, eid);
+  await until(() => !!win.document.querySelector("#zf-zone"));
+  setVal(win, "#zf-zone", "America/New_York");
+  await wait(600);
+  expect(win.document.querySelector("#zf-zone").value).toBe("America/New_York");
+  expect(completed(win, "when")).toBe(false);
+  expect(win.document.querySelector("#zf-date").value).toBe("");
+});
+
+test("far-start-shows-note: a start more than 30 days ahead restores no date and the page says so", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, startMs: Date.now() + 31 * DAY }));
+  await until(() => !!win.document.querySelector("#zf-far-note"));
+  expect(win.document.querySelector("#zf-far-note").textContent).toMatch(/more than 30 days ahead/);
+  expect(win.document.querySelector("#zf-date").value).toBe("");
 });
