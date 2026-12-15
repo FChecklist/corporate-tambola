@@ -1,7 +1,8 @@
 // Project CORP_TAMBOLA (needs_confirmation), Housie 1.17.16 (PR 69, change CHG-CORP-20261214-69). Date 15 Dec 2026.
-// M1 (second audit B): a claim already stored is answered as stored BEFORE the late answer and the network allowance, and a late resend costs nothing.
+// M1 (audit B, and the contract in claim-window.test.ts): a stored claim sent again after its late time is refused with 409 claim-late, the earlier row stays,
+// nothing is charged, and the answer is given before the full-network 429.
 // The harness (a running game, the claim rule's clock, the claim call) is the one in claim-window.test.ts.
-// Revert check: with the old order (the late branch before the repeat check) this test fails: the late resend gets 409 claim-late, not the stored answer.
+// Revert check: with the old order (the late branch before the repeat check) this test fails on the counter and on the 429 assertion.
 import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 setDefaultTimeout(60_000);
 import { withDevice } from "./device";
@@ -10,25 +11,20 @@ import { handle } from "./with-terms";
 import { makeD1 } from "./d1-sqlite";
 import { nextMessage, publicKeyFromSecret, readPublished, signControlWithSecret, type KV } from "../../../packages/beacon/src/control";
 import { callTimeMs } from "../src/lifecycle";
+import { CLAIM_LATE_MSG } from "../src/modes";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);
 const roundAt = (ms: number) => Math.floor((ms / 1000 - 1692803367) / 3) + 1;
-const START = roundAt(T) + 2400, AT = T + 2 * 3_600_000;
-const ORG = "11".repeat(32);
+const START = roundAt(T) + 2400;
 const ORIG_CAPS = { ...WRITE_PER_IP_DAY };
 let env: Env; let raw: ReturnType<typeof makeD1>["raw"];
 const call = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}, now = T) =>
   handle(new Request("http://x" + path, { method, headers: { "content-type": "application/json", ...headers }, body: withDevice(method, path, body) }), env, now);
 const j = async (r: Response) => (await r.json()) as any;
 const P = { "x-organizer": "plat" };
-const kv = (): KV => ({ get: async (k) => (raw.query("SELECT v FROM kv WHERE k=?").get(k) as any)?.v ?? null, put: async () => {} });
 beforeEach(() => { const d = makeD1(); raw = d.raw; env = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "http://localhost", PHONE_SALT: "salt" } as any; });
 afterEach(() => Object.assign(WRITE_PER_IP_DAY, ORIG_CAPS));
 
-const press = async (id: string, now: number) => {
-  const m = signControlWithSecret(ORG, nextMessage((await readPublished(kv(), id))!, roundAt(now), { action: "go" }));
-  const r = await call("POST", `/api/z/${id}/control`, { message: m }, {}, now); expect(r.status).toBe(200);
-};
 /** a running game (auto start, auto calls) with one player; returns the player's id and when each of the first four numbers was announced */
 async function running(id: string) {
   expect((await call("POST", "/api/z", { id, startRound: START, callSeconds: 9, cap: 100, startMode: "auto", callMode: "auto" }, P)).status).toBe(200);
@@ -41,23 +37,22 @@ async function running(id: string) {
 const claim = (id: string, pid: string, pattern: string, idx: number, now: number) => call("POST", `/api/z/${id}/claims`, { pid, claims: [{ pattern, idx }] }, {}, now);
 const claimCounter = () => (raw.query("SELECT COALESCE(SUM(CAST(v AS INTEGER)),0) AS n FROM kv WHERE k LIKE 'wlim/claims/%'").get() as any).n as number;
 
-test("a claim stored on time, resent after its late time: answered as stored, not charged, and not refused by a full network", async () => {
+test("a stored claim sent again after its late time: 409 claim-late, the earlier row stays, nothing charged, and a full network still gets 409 (not 429)", async () => {
   const id = "LR-1";
   const { pid, at } = await running(id);
-  void press; // the game is started by the scheduler in the harness; the clock below decides lateness
   const next = at[2]!; // a claim for call number 1 is late once number 2 is announced
   const onTime = await claim(id, pid, "top", 1, next - 1000);
   expect(onTime.status).toBe(200); expect((await j(onTime)).stored).toBe(1);
-  const before = claimCounter();
-  expect(before).toBe(1);
-  // the same claim, resent after the late time: the stored answer, no charge
-  const resent = await claim(id, pid, "top", 1, next + 30_000);
-  expect(resent.status).toBe(200);
-  expect(await j(resent)).toMatchObject({ ok: true, stored: 0 });
-  expect(claimCounter()).toBe(before);
-  // a full network (the allowance is used up): the resend is still the stored answer, not the calm 429
+  expect(claimCounter()).toBe(1);
+  // the same claim, resent at the late time: the friendly 409, the earlier row stays, and no charge
+  const late = await claim(id, pid, "top", 1, next + 30_000);
+  expect(late.status).toBe(409);
+  const lb = await j(late); expect(lb.code).toBe("claim-late"); expect(lb.error).toBe(CLAIM_LATE_MSG);
+  expect((raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pattern='top' AND idx=1").get(id) as any).c).toBe(1);
+  expect(claimCounter()).toBe(1);
+  // a full network (the allowance is used up): the late resend is still the 409, not the calm 429
   WRITE_PER_IP_DAY.claims = 1;
   const full = await claim(id, pid, "top", 1, next + 60_000);
-  expect(full.status).toBe(200);
-  expect(await j(full)).toMatchObject({ ok: true, stored: 0 });
+  expect(full.status).toBe(409);
+  expect((await j(full)).code).toBe("claim-late");
 });
