@@ -219,6 +219,8 @@ describe("free-plan guard and scale", () => {
   test("a large engagement stores claims too (real housie: a prize is won only by a claim), once each however often a phone sends them, and says when each arrived", async () => {
     env.DAILY_WRITE_BUDGET = "200000";
     await create({ cap: 20000 });
+    // 14 Dec 2026: the paid floor reads the entitlement linked to the game. This large game is a paid one, so it is linked to its pack here, as a purchase would link it.
+    raw.run("INSERT INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,?,?)", ["big-ENG1", "org-big", 20000, "test", "ENG1", 0]);
     const pids: string[] = [];
     for (let i = 0; i < 10000; i++) pids.push(((await (await join(i)).json()) as any).pid);
     const pats = ["early5", "top", "mid", "bot", "corners", "star", "full"];
