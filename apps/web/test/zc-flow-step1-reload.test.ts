@@ -5,7 +5,7 @@
 // The real pack code runs in a DOM against the real Worker code (in-memory D1). A second Window with the same database and token is the reload.
 // The zone of a restored start is always Asia/Kolkata (the zone that was picked is not stored); the page says so in a note (zf-zone-note).
 // Seconds: a start is shown to the minute. Whole-minute starts (the only kind the time picker makes) are exact; a start with seconds is shown truncated (left as is, 14 Dec 2026).
-// Guard tests: each guard test is checked by removing its guard and confirming it fails (a separate check, not in this file).
+// Guard tests: NOT yet checked by removing each guard (open item; the PR body says so). No claim of such a check is made here.
 // Negative tests (refused answers) assert that the info answer WAS served, so they cannot pass vacuously.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync } from "node:fs";
