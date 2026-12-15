@@ -73,7 +73,10 @@ test("the write-counter key is a keyed hash, not a plain hash of the address (14
   expect(rows.length).toBe(1);
   const suffix = rows[0].split("/").pop() as string;
   const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
-  const plain = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("jip|203.0.113.9"))).slice(0, 16);
+  // m1 (14 Dec 2026): the key must equal the KEYED value writeKey computes (secret = VISIT_KEY, else DATA_KEY; this test env sets DATA_KEY), so an unkeyed key fails here
+  const keyed = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wip|k|203.0.113.9"))).slice(0, 16);
+  expect(suffix).toBe(keyed);
+  const plain = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wip|203.0.113.9"))).slice(0, 16);
   expect(suffix).not.toBe(plain);
   expect(suffix).toMatch(/^[0-9a-f]{16}$/);
 });
