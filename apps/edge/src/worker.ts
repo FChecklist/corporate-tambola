@@ -543,7 +543,7 @@ async function chargedWhenOk(p: Promise<Response>, env: Env, req: Request, now: 
 }
 const BUSY = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
 /** A calm 429 for a network over its allowance, with Retry-After (13 Dec 2026): the allowances reset each day, so the client waits a while. */
-const busy429 = (msg: string, stored?: number) => new Response(JSON.stringify({ error: msg, code: "busy", ...(stored === undefined ? {} : { stored }) }), { status: 429, headers: { "content-type": "application/json", "retry-after": "600" } });
+const busy429 = (msg: string, stored?: number) => new Response(JSON.stringify({ error: msg, code: "busy", ...(stored === undefined ? {} : { stored }) }), { status: 429, headers: { "content-type": "application/json", "retry-after": "600", "cache-control": "no-store" } }); // m6 (15 Dec 2026): a calm refusal is never cached
 /** What one successful join writes to the database (participant, seat, person/consent/audit rows ...: counted ~9 on the 1.1.x logs). The daily write guard charges this, so "2,000,000 writes a day" means writes, not joins x 3. */
 const JOIN_WRITES = 9;
 
@@ -2537,7 +2537,7 @@ export async function retentionSweep(env: Env, now: number): Promise<void> {
   const safe = async (f: () => Promise<unknown>) => { try { await f(); } catch { /* one failing step must not stop the others */ } };
   const cutoff = new Date(now - 2 * DAY).toISOString().slice(0, 10);
   // 14 Dec 2026 (M2): the write counters (wlim/) get their own pass, so older prefixes can never starve them; each pass takes the first 2000 keys in key order
-  for (const pattern of ["wlim/%", "start/%", "linkfail/%", "plim/%", "jlim/%", "jbm/%"]) {
+  for (const pattern of ["wlim/claims/%", "wlim/vote/%", "wlim/over/%", "start/%", "linkfail/%", "plim/%", "jlim/%", "jbm/%"]) {
     await safe(async () => {
       const r = await db.prepare("SELECT k FROM kv WHERE k LIKE ? ORDER BY k LIMIT 2000").bind(pattern).all<{ k: string }>();
       for (const x of r.results ?? []) { const d = x.k.match(/\d{4}-\d{2}-\d{2}/)?.[0]; if (d && d < cutoff) await db.prepare("DELETE FROM kv WHERE k=?").bind(x.k).run(); }
