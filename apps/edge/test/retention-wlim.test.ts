@@ -28,3 +28,13 @@ test("the per-prefix passes: old start/ rows above the 2000-key pass do not star
   const wlim = (raw.query("SELECT k FROM kv WHERE k LIKE 'wlim/%'").all() as any[]).length;
   expect(wlim).toBe(0);
 });
+
+test("retention: an old vote or over counter is purged even when many old claims counters sort first (15 Dec 2026, m4)", async () => {
+  for (let i = 0; i < 2100; i++) raw.run("INSERT INTO kv(k,v) VALUES(?,?)", ["wlim/claims/2026-11-01/" + String(i).padStart(5, "0"), "1"]);
+  raw.run("INSERT INTO kv(k,v) VALUES(?,?)", ["wlim/vote/2026-12-10/dddddddddddddddd", "9"]);
+  raw.run("INSERT INTO kv(k,v) VALUES(?,?)", ["wlim/over/2026-12-10/eeeeeeeeeeeeeeee", "9"]);
+  await retentionSweep(env, NOW);
+  const left = (raw.query("SELECT k FROM kv WHERE k LIKE 'wlim/vote/%' OR k LIKE 'wlim/over/%'").all() as any[]).length;
+  expect(left).toBe(0);
+});
+
