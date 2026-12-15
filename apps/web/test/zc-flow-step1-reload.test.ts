@@ -178,7 +178,7 @@ test("info-call-fails: when the info call fails the page still works, shows no r
   const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, undefined, true);
   await until(() => !!win.document.querySelector("#zf-info-note"));
   expect(win.__infoCalls).toBeGreaterThan(0); // the info call really was made and really failed
-  expect(win.document.querySelector("#zf-info-note").textContent).toMatch(/could not load this game/);
+  expect(win.document.querySelector("#zf-info-note").textContent).toMatch(/could not be loaded/); // the note as written in the pack (14 Dec 2026: the banned-wording rule rewrote it)
   expect(win.document.querySelector("#zf-date")).not.toBeNull(); // the page still works: step 1 is there
   expect(win.document.querySelector("#zf-date").value).toBe("");
   expect(completed(win, "when")).toBe(false);
