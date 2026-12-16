@@ -439,8 +439,10 @@
     if (!i || typeof i.startMs !== "number" || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
     // the same rule the save uses (whenProblems): a start later than now and at most 30 days ahead (14 Dec 2026)
     const nowMs = Date.now(), DAY = 86400000;
-    if (i.startMs <= nowMs) return false; // a past start: the normal first-visit step 1 is shown
-    if (i.startMs > nowMs + 30 * DAY) { form.farNote = true; return false; } // more than 30 days ahead: no date is shown, and the page says so
+    // p1 (15 Dec 2026): the occasion name comes back even when the date cannot be shown (a past start or one more than 30 days ahead)
+    const nameOnly = () => { if (typeof i.name === "string" && i.name.trim() !== "" && !form.touchedOcc) { const trimmed = i.name.replace(/\s+/g, " ").trim(); const named = OCC.indexOf(trimmed) >= 0 && trimmed !== "Other"; form.occ = named ? trimmed : "Other"; form.oname = named ? "" : clipUnits(trimmed, 40); } };
+    if (i.startMs <= nowMs) { nameOnly(); return false; } // a past start: no date is shown; the step is the first-visit step with the name back
+    if (i.startMs > nowMs + 30 * DAY) { form.farNote = true; nameOnly(); return false; } // more than 30 days ahead: no date is shown, and the page says so
     if (form.touchedZone) return false; // the person already chose a zone: the whole restore is skipped, so nothing is marked Completed against their zone
     const p = partsIn(i.startMs, "Asia/Kolkata"); // no rounding: a whole-minute start lands exactly on the 3-second round grid (13 Dec 2026)
     const hasName = typeof i.name === "string" && i.name.trim() !== "";
@@ -1094,5 +1096,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
-  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { api.restoreWhen(i); draw(); } }).catch(() => { form.infoFailed = true; draw(); }); } // a failed answer is said plainly, not left silent (14 Dec 2026)
+  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { api.restoreWhen(i); draw(); } }, (err) => { if (err) { form.infoFailed = true; draw(); } }); } // a failed answer is said plainly, not left silent (14 Dec 2026)
 })();
