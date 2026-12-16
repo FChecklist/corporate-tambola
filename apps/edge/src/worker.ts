@@ -502,9 +502,12 @@ async function overvoteCount(env: Env, eid: string): Promise<number> { // how ma
 async function floorOf(env: Env, e: any): Promise<number> {
   try { const r = await env.DB.prepare("SELECT pack FROM entitlement WHERE eid=? LIMIT 1").bind(e.id).first<{ pack: number }>(); return Number(r?.pack ?? 0); } catch { return 0; }
 }
-async function writeKey(env: Env, req: Request, now: number, route: string): Promise<string> {
+let keyWarned = false; // one clear error line per isolate, never a key value
+async function writeKey(env: Env, req: Request, now: number, route: string): Promise<string | null> {
   // 14 Dec 2026 (owner approved): the network part is a KEYED hash, so a copy of the counters cannot be turned back into addresses by enumeration. The secret is the visit key (VISIT_KEY, else DATA_KEY: the same pattern as the visits); no secret value is written in code.
-  const secret = String((env as any).VISIT_KEY || (env as any).DATA_KEY || "unset");
+  // 15 Dec 2026 (fail closed on the counter only): with neither key set there is no guessable fallback. The counter is skipped (the request is let through, uncounted) and the claim itself proceeds.
+  const secret = String((env as any).VISIT_KEY || (env as any).DATA_KEY || "").trim();
+  if (!secret) { if (!keyWarned) { keyWarned = true; console.error("[housie] VISIT_KEY and DATA_KEY are both unset: the per-network write counters are skipped (no key values logged)"); } return null; }
   const ip = (await sha("wip|" + secret + "|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16);
   return `wlim/${route}/${new Date(now).toISOString().slice(0, 10)}/${ip}`;
 }
@@ -512,6 +515,7 @@ async function writeKey(env: Env, req: Request, now: number, route: string): Pro
 export async function writeOverFull(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
   try {
     const k = await writeKey(env, req, now, route);
+    if (k === null) return false; // no key: the counter is skipped, the request is let through
     const max = Math.max(WRITE_PER_IP_DAY[route], floor);
     const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
     return n >= max;
@@ -521,6 +525,7 @@ export async function writeOverFull(env: Env, req: Request, now: number, route: 
 export async function writeCharge(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, n = 1): Promise<void> {
   try {
     const k = await writeKey(env, req, now, route);
+    if (k === null) return; // no key: nothing is counted
     // one statement adds n to the stored count, so two concurrent posts cannot read the same value and lose a charge
     await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=CAST(CAST(v AS INTEGER)+? AS TEXT)").bind(k, String(n), n).run();
   } catch { /* a counter that cannot be written never blocks a person */ }
@@ -688,7 +693,7 @@ async function lazyTick(env: Env, now: number): Promise<void> {
 /** Safety net while the scheduled job is not running: an organizer-side request, or a phone saying the game is over, also nudges the lifecycle (at most once a minute per Worker instance). The scheduled job is the real clock. */
 let lastNudge = 0;
 /** The names of the secrets this Worker needs in production (STRICT_KEYS=1) and does not have. Empty when strict mode is off (local runs and tests). */
-export const missingKeys = (env: Env): string[] => (env.STRICT_KEYS === "1" ? ["DATA_KEY", "PHONE_SALT", "ORGANIZER_SECRET", "CRON_KEY", "INBOUND_SECRET"].filter((k) => !String((env as any)[k] ?? "").trim()) : []);
+export const missingKeys = (env: Env): string[] => (env.STRICT_KEYS === "1" ? ["DATA_KEY", "PHONE_SALT", "ORGANIZER_SECRET", "CRON_KEY", "INBOUND_SECRET"].filter((k) => !String((env as any)[k] ?? "").trim()) : []).concat(env.STRICT_KEYS === "1" && !String((env as any).VISIT_KEY ?? "").trim() && !String((env as any).DATA_KEY ?? "").trim() ? ["VISIT_KEY or DATA_KEY"] : []); // 15 Dec 2026: under STRICT_KEYS one of the two network-key secrets must be set (VISIT_KEY is optional when DATA_KEY is set)
 const keysMissing = (env: Env) => missingKeys(env).length > 0;
 /** The front door: the owner's site switch (admin.ts) first, then the real handler; every 5xx answer is counted for the error signal (A7). */
 
