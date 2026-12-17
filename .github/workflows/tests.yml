@@ -54,3 +54,14 @@ jobs:
           done
           echo "files=$total pass=$pass fail=$fail"
           if [ ${#bad[@]} -gt 0 ]; then echo "failing files:"; printf ' %s\n' "${bad[@]}"; exit 1; fi
+
+  pages-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.14 }
+      - run: bun install --frozen-lockfile
+      - name: pages build (fails on any build error)
+        run: bun run pages:build
