@@ -50,3 +50,57 @@ test("failed-save-shows-server-message: a refused save of step 1 shows the serve
   expect(save && save.disabled).toBe(false);
   expect(win.document.querySelector("#zf-date").value).toBe(day);
 });
+
+/**
+ * Opens the step-1 page with a real organizer session, and answers only the "create game" call with `refuse`.
+ * Everything else goes to the real Worker. Returns the page text, the save button and the typed day,
+ * so each test can check that the person was told, did not move on, and kept their answers.
+ */
+async function saveWithBrokenCall(refuse: () => Promise<Response>) {
+  const d = makeD1();
+  const env: any = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "http://localhost", PHONE_SALT: "salt" };
+  const now = Date.now();
+  const st: any = await (await handleWithTerms(new Request("http://localhost/api/start", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "7.7.7.3" }, body: JSON.stringify({ email: "boss@example.com" }) }), env, now)).json();
+  const win: any = new Window({ url: "http://localhost/zc.html?flow=new" });
+  win.document.body.innerHTML = '<main id="app"></main>';
+  win.ZG = { roundAt, PRIZE_HOUSES };
+  win.sessionStorage.setItem("ctz-org", st.token);
+  const fetchBroken = async (u: string, o: any = {}) => {
+    const method = String(o.method || "GET").toUpperCase(), path = new URL(String(u), "http://localhost").pathname;
+    if (method === "POST" && path === "/api/z") return refuse();
+    return realHandle(new Request(new URL(String(u), "http://localhost"), o), env, now);
+  };
+  for (const k of ["Uint8Array", "crypto", "Intl", "Date", "Math", "JSON", "Set", "Promise", "Number", "String", "Array", "Object", "URLSearchParams", "setTimeout"]) if ((win as any)[k] === undefined) (win as any)[k] = (globalThis as any)[k];
+  new Function("window", "document", "location", "fetch", "sessionStorage", "crypto", src)(win, win.document, win.location, fetchBroken, win.sessionStorage, (globalThis as any).crypto);
+  const text = () => String(win.document.getElementById("app")?.textContent ?? "").replace(/\s+/g, " ");
+  await until(() => !!win.document.querySelector("#zf-date"));
+  const day = new Date(now + 3 * 86400000).toISOString().slice(0, 10);
+  const set = (sel: string, v: string) => { const el = win.document.querySelector(sel); el.value = v; el.dispatchEvent(new win.Event("change", { bubbles: true })); };
+  set("#zf-date", day); set("#zf-time", "18:00");
+  win.document.querySelector('[data-occ="Office online party"]').click();
+  win.document.querySelector("#zf-save1").click();
+  // wait until the save has either shown a message or given up; the button comes back enabled in both failure cases
+  await until(() => /Could not|Failed|network|Please try again|fetch/i.test(text()));
+  return { text, win, day };
+}
+
+test("failed-save-network-down: when the save never reaches the server, the person is told, is not moved on, and keeps the answers", async () => {
+  const { text, win, day } = await saveWithBrokenCall(async () => { throw new TypeError("Failed to fetch"); });
+  // told: the page shows the error text (not silent)
+  expect(text()).toMatch(/Failed to fetch/);
+  // no false success: no "Saved" mark and no move to step 2
+  expect(text()).not.toMatch(/Invite people with just an ID/);
+  expect(text()).not.toMatch(/Saved/);
+  // nothing discarded: the typed day is still there and step 1 can be saved again
+  expect(win.document.querySelector("#zf-date").value).toBe(day);
+  expect(win.document.querySelector("#zf-save1").disabled).toBe(false);
+});
+
+test("failed-save-unreadable-reply: a server error with no readable body shows the default message, is not a success, and keeps the answers", async () => {
+  const { text, win, day } = await saveWithBrokenCall(async () => new Response("<html>gateway down</html>", { status: 502, headers: { "content-type": "text/html" } }));
+  expect(text()).toMatch(/Could not do that\. Please try again\./);
+  expect(text()).not.toMatch(/Invite people with just an ID/);
+  expect(text()).not.toMatch(/Saved/);
+  expect(win.document.querySelector("#zf-date").value).toBe(day);
+  expect(win.document.querySelector("#zf-save1").disabled).toBe(false);
+});

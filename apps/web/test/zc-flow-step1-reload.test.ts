@@ -386,3 +386,36 @@ test("far-start-shows-note: a start more than 30 days ahead restores no date and
   expect(win.document.querySelector("#zf-far-note").textContent).toMatch(/more than 30 days ahead/);
   expect(win.document.querySelector("#zf-date").value).toBe("");
 });
+
+// Round trip (persistence): change step 1, save it again, hard reload the page, and compare what comes back with what was saved.
+// The "hard reload" is a brand-new page (new Window) on the same database and organizer session.
+test("round-trip-change-save-reload: a changed step 1, saved again, comes back identical after a hard reload", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win1 = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
+  await until(() => !!win1.document.querySelector("#zf-date") && win1.document.querySelector("#zf-date").value !== "");
+  // change the day and the time, then save again
+  const day2 = new Date(w.now + 5 * DAY).toISOString().slice(0, 10);
+  setVal(win1, "#zf-date", day2);
+  setVal(win1, "#zf-time", "19:30");
+  click(win1, "#zf-save1");
+  // wait until the server holds the new start (the save is done), not a fixed sleep
+  const want = roundAt(Date.parse(day2 + "T19:30:00+05:30"));
+  for (let i = 0; i < 150; i++) {
+    const row: any = await w.env.DB.prepare("SELECT start_round FROM engagement WHERE id=?").bind(eid).first();
+    if (row && Number(row.start_round) === want) break;
+    await wait();
+  }
+  const saved = await w.env.DB.prepare("SELECT start_round FROM engagement WHERE id=?").bind(eid).first();
+  expect(Number((saved as any).start_round)).toBe(want);
+  // hard reload: a new page with nothing kept from the first one
+  const win2 = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
+  await until(() => !!win2.document.querySelector("#zf-date") && win2.document.querySelector("#zf-date").value !== "");
+  await until(() => completed(win2, "when"));
+  const back = snap(win2);
+  expect(back.chips).toEqual(["Office online party"]);
+  expect(back.date).toBe(day2);
+  expect(back.time).toBe("19:30");
+  expect(back.completedOcc).toBe(true);
+  expect(back.completedWhen).toBe(true);
+});
