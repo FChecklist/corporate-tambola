@@ -94,8 +94,6 @@ export interface Env {
   CRON_KEY?: string;
   /** "1" on the live site: the Worker refuses every request (503) unless every secret below is set, so a missing key can never fall back to a built-in constant. */
   STRICT_KEYS?: string;
-  /** Keys the per-network write counters (claims, vote, over). Without one of them the counted routes answer 503 (fail closed, 16 Dec 2026). */
-  VISIT_KEY?: string; DATA_KEY?: string;
   /** TESTS ONLY: "1" lets the counted routes run without a key (uncounted). Never set in wrangler.toml or on the live Worker. */
   ALLOW_UNKEYED_COUNTERS?: string;
   /** Optional: a public R2 bucket behind a cached custom domain. Phones then read the pause file from the CDN and never invoke the Worker for it. */
