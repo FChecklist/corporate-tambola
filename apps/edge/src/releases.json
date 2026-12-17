@@ -1,5 +1,22 @@
 [
   {
+    "version": "1.17.16",
+    "date": "2026-12-17",
+    "commit": "unverified",
+    "title": "Housie: each network has its own daily allowance for claims, votes and game-over reports",
+    "changes": [
+      "Each network (one address) has its own daily allowance a UTC day for claims, votes and game-over reports. It caps one address: a script that changes addresses is not stopped by it; the shared daily write budget remains the only limit across addresses.",
+      "The vote allowance is the larger of 1000 counted rows and 40 rows for each seat of the game. Claims have 2000 rows a day and game-over reports 300.",
+      "Over its allowance a network gets a calm answer: the claim, vote or report is not counted, the screen says so, and it says when the allowance starts again (midnight UTC, 5:30 am India time). The wait given is the real time left, not a fixed guess.",
+      "A late claim is always answered as too late, never as busy, so the phone stops sending it.",
+      "Claims are charged one by one inside each request, so one request cannot pass the allowance.",
+      "Free up to 10 people. The switch that publishes a game without a payment covers up to 10 people, and the demo is up to 10 people. Larger demo games only come from owner-issued demo links (default 100 people, max 250); a bigger game otherwise needs a paid pack.",
+      "If the counted routes (claims, votes, game-over report) cannot find a counter key (neither VISIT_KEY nor DATA_KEY is set), they answer 503 with a 'not configured' message and write one log line, counters_closed, that names no key value. Nothing is counted in that state; the owner sets DATA_KEY.",
+      "Players and organizers see no other change. Payments and prizes do not change.",
+      "Not measured against real volume; the shared daily write budget is the backstop."
+    ]
+  },
+  {
     "version": "1.17.15",
     "date": "2026-12-12",
     "commit": "this release",

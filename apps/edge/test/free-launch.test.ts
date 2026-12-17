@@ -161,12 +161,12 @@ describe("build first, pay to publish", () => {
     expect(await purgeOld(env as Env, T + 31 * 86_400_000)).toBe(1);
     expect(raw.prepare("SELECT COUNT(*) AS c FROM kv WHERE k LIKE '%/OLD-DRAFT'").get()).toEqual({ c: 0 });
   });
-  test("optional free-publish switch lets small engagements go out already paid", async () => {
+  test("optional free-publish switch lets engagements of up to 10 people go out already paid; 11 need a purchase", async () => {
     env.FREE_LAUNCH = "1";
     const { h } = await organizer();
-    await call("POST", "/api/z", eng("DRAFT-6", 100), h);
+    await call("POST", "/api/z", eng("DRAFT-6", 10), h);
     expect(((await (await call("POST", "/api/z/DRAFT-6/publish", ok, h)).json()) as any).paid).toBe(true);
-    await call("POST", "/api/z", eng("DRAFT-7", 101), h);
+    await call("POST", "/api/z", eng("DRAFT-7", 11), h);
     expect(((await (await call("POST", "/api/z/DRAFT-7/publish", ok, h)).json()) as any).paid).toBe(false);
   });
   test("ten unpublished drafts at most", async () => {

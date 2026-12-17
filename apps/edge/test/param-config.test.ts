@@ -5,6 +5,7 @@ import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { PRIZE_HOUSES, LUCKY_WINNERS, MAX_ROUNDS, OPENING_WINDOW_SECONDS, maxMidFor } from "../../../packages/beacon/src/config";
 import { luckyWinners } from "../../../packages/beacon/src/game";
 import { MAX_AHEAD_MS } from "../src/lifecycle";
+import { FREE_CAP } from "../src/pay";
 import { DAY, HOUR, MIN, T, W, call, capture, checkout, create, eng, j, keyH, organizer, paidGame, publish, q, one, reset, restore, roundAt, roundMs, startIn, uid, verify, mob, dev, join, PLAT } from "./param-harness";
 
 beforeEach(() => reset());
@@ -52,8 +53,9 @@ describe("packs x price (packages/shared pricing is the single source)", () => {
 });
 
 describe("free publish (FREE_LAUNCH) versus paid", () => {
+  test("FREE_CAP is 10 people (owner decision 17 Dec 2026: free up to 10, not 100)", () => { expect(FREE_CAP).toBe(10); });
   const rows: [string, Record<string, string>, number, boolean][] = [
-    ["switch on, 1 player", { FREE_LAUNCH: "1" }, 1, true], ["switch on, 100 players", { FREE_LAUNCH: "1" }, 100, true], ["switch on, 101 players", { FREE_LAUNCH: "1" }, 101, false],
+    ["switch on, 1 player", { FREE_LAUNCH: "1" }, 1, true], ["switch on, 10 players (FREE_CAP)", { FREE_LAUNCH: "1" }, 10, true], ["switch on, 11 players", { FREE_LAUNCH: "1" }, 11, false],
     ["switch off, 50 players", {}, 50, false], ["switch off, 100 players", {}, 100, false], ["switch off, 500 players", {}, 500, false],
   ];
   for (const [name, env, cap, free] of rows) {

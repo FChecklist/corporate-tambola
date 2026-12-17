@@ -647,7 +647,7 @@ describe("winners, the end, and break media on the phone", () => {
     } finally { clearInterval(along); }
   }, 90_000);
   test("a player who joined too late to win anything still gets the thank-you and the share button when the game ends, and no prizes are listed", async () => {
-    const o = await organizer({ FREE_LAUNCH: "1" }); await make(o, "UI-WIN2"); await o.api("PATCH", "/api/z/UI-WIN2/settings", prizes, o.aiKey); await publish(o, "UI-WIN2");
+    const o = await organizer({ FREE_LAUNCH: "1" }); await make(o, "UI-WIN2", { cap: 10 }); await o.api("PATCH", "/api/z/UI-WIN2/settings", prizes, o.aiKey); await publish(o, "UI-WIN2");
     expect((await o.api("POST", "/api/z/UI-WIN2/join", { phone: "9877777777", device: "9".repeat(32) })).status).toBe(200); // the one player who joined in time
     o.world.now = roundMs(START + 40) + 1_000_000; // the whole game has been played: the one player won everything
     const p = await page(o, "/z?e=UI-WIN2", "z.html", ["audio.js", "zgame.js", "z.js"], {}, { afterLoad: (win, f) => { if (f === "zgame.js") rtFake3(win, () => o.world.now); } });
@@ -657,7 +657,7 @@ describe("winners, the end, and break media on the phone", () => {
     expect(p.win.__rt.view().late).not.toBeNull(); expect(p.win.__rt.view().log).toEqual([]); // and it was never shown a single old number
   }, 90_000);
   test("a phone that joins mid-game is told old numbers are gone, counts down to its own first number, and then plays on from there", async () => {
-    const o = await organizer({ FREE_LAUNCH: "1" }); await make(o, "UI-LATE1"); await publish(o, "UI-LATE1");
+    const o = await organizer({ FREE_LAUNCH: "1" }); await make(o, "UI-LATE1", { cap: 10 }); await publish(o, "UI-LATE1");
     expect((await o.api("POST", "/api/z/UI-LATE1/join", { phone: "9866666666", device: "8".repeat(32) })).status).toBe(200);
     o.world.now = roundMs(START + 40) + 200_000; // about 22 numbers are already out
     const p = await page(o, "/z?e=UI-LATE1", "z.html", ["audio.js", "zgame.js", "z.js"], {}, { afterLoad: (win, f) => { if (f === "zgame.js") rtFake3(win, () => o.world.now); } });
@@ -691,7 +691,7 @@ describe("winners, the end, and break media on the phone", () => {
 describe("console: results go out on their own, and a person can move to a new phone", () => {
   const until = async (cond: () => Promise<boolean> | boolean, ms = 30000) => { const t0 = Date.now(); while (!(await cond())) { if (Date.now() - t0 > ms) throw new Error("timed out"); await new Promise((r) => setTimeout(r, 300)); } };
   test("the console only watches: with numbers called it publishes nothing and offers no Publish button; the phones settle the winners", async () => {
-    const o = await organizer({ FREE_LAUNCH: "1" }); await make(o, "UI-AUTO"); await publish(o, "UI-AUTO");
+    const o = await organizer({ FREE_LAUNCH: "1" }); await make(o, "UI-AUTO", { cap: 10 }); await publish(o, "UI-AUTO");
     const j = await o.api("POST", "/api/z/UI-AUTO/join", { phone: "9844444444", device: "f".repeat(32) });
     expect(j.status).toBe(200);
     o.world.now = START_MS + 1_000_000; // every one of the 90 numbers is out: every house is complete for the one player
@@ -782,7 +782,7 @@ describe("invitations on the pages", () => {
   const paidOrg = () => organizer({ FREE_LAUNCH: "1" });
   const setInvites = (o: O, id: string, invites: unknown) => o.api("PATCH", `/api/z/${id}/settings`, { invites }, o.aiKey);
   test("a participant sees 'Invite your colleagues / family members' with only the kinds the organizer allowed, their own link per kind, and how many invitations are left", async () => {
-    const o = await paidOrg(); await make(o, "UI-INV1"); await setInvites(o, "UI-INV1", { on: true, per: 4, cats: ["family", "colleagues", "dealers"] }); await publish(o, "UI-INV1");
+    const o = await paidOrg(); await make(o, "UI-INV1", { cap: 10 }); await setInvites(o, "UI-INV1", { on: true, per: 4, cats: ["family", "colleagues", "dealers"] }); await publish(o, "UI-INV1");
     const p = await page(o, "/z?e=UI-INV1", "z.html", ["audio.js", "zgame.js", "z.js"], {}, { afterLoad: (win, f) => { if (f === "zgame.js") rtFake3(win, () => o.world.now); } });
     await p.waitFor((x) => /Join the game/.test(x)); (p.$("#ph") as any).value = "9811111111"; p.click("#go");
     const t = await p.waitFor((x) => /Invite your colleagues \/ family members/i.test(x) && /You have invited 0/.test(x));
@@ -794,13 +794,13 @@ describe("invitations on the pages", () => {
     expect(p.win.document.querySelector('a[href^="https://wa.me/"]')).toBeTruthy(); expect(p.errors).toEqual([]);
   }, 60_000);
   test("with invitations off there is no invite card at all", async () => {
-    const o = await paidOrg(); await make(o, "UI-INV2"); await publish(o, "UI-INV2");
+    const o = await paidOrg(); await make(o, "UI-INV2", { cap: 10 }); await publish(o, "UI-INV2");
     const p = await page(o, "/z?e=UI-INV2", "z.html", ["audio.js", "zgame.js", "z.js"], {}, { afterLoad: (win, f) => { if (f === "zgame.js") rtFake3(win, () => o.world.now); } });
     await p.waitFor((x) => /Join the game/.test(x)); (p.$("#ph") as any).value = "9811111112"; p.click("#go"); await p.waitFor((x) => /Your ticket|What you can win/.test(x));
     expect(p.text()).not.toMatch(/Invite your colleagues/i);
   }, 60_000);
   test("a guest opening an invitation link is told who it came from, joins with their own number, is recorded under the inviter, and the 5th guest of a 4-person link is told it is used up", async () => {
-    const o = await paidOrg(); await make(o, "UI-INV3"); await setInvites(o, "UI-INV3", { on: true, per: 4, cats: ["family", "colleagues"] }); await publish(o, "UI-INV3");
+    const o = await paidOrg(); await make(o, "UI-INV3", { cap: 10 }); await setInvites(o, "UI-INV3", { on: true, per: 4, cats: ["family", "colleagues"] }); await publish(o, "UI-INV3");
     expect((await o.api("POST", "/api/z/UI-INV3/join", { phone: "9822222221", device: "1".repeat(32) })).status).toBe(200); // the inviter is seat 1
     const guest = async (n: number) => { const p = await page(o, "/z?e=UI-INV3&from=1&c=colleagues", "z.html", ["audio.js", "zgame.js", "z.js"], {}, { afterLoad: (win, f) => { if (f === "zgame.js") rtFake3(win, () => o.world.now); } }); await p.waitFor((x) => /Join the game/.test(x)); (p.$("#ph") as any).value = "98222222" + String(30 + n); p.click("#go"); return p; };
     const g1 = await guest(1); await g1.waitFor((x) => /Your ticket|What you can win|Starting in|Getting ready/.test(x));
@@ -811,7 +811,7 @@ describe("invitations on the pages", () => {
     const fresh = await page(o, "/z?e=UI-INV3&from=1&c=colleagues", "z.html", ["audio.js", "zgame.js", "z.js"]); await fresh.waitFor((x) => /You were invited by a colleague or family member/.test(x));
   }, 120_000);
   test("the organizer's console saves the invitation policy: on/off, how many each, and the kinds of guests", async () => {
-    const o = await paidOrg(); await make(o, "UI-INV4"); await publish(o, "UI-INV4");
+    const o = await paidOrg(); await make(o, "UI-INV4", { cap: 10 }); await publish(o, "UI-INV4");
     const p = await consolePage(o, "UI-INV4"); await p.waitFor((x) => /Hello|Your game/.test(x)); openStep(p, 2);
     p.click('[data-ck="aud"][data-v="4"]'); expect(p.win.document.querySelectorAll('[data-ck="cats"]').length).toBe(10); // a list plus the people they invite
     p.click('[data-ck="per"][data-v="3"]');

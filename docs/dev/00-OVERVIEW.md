@@ -56,7 +56,7 @@ Price is **per engagement, by size** (not per ticket, not a subscription). Sourc
 - **We do not give refunds.** If you cancel a paid game before it starts, your payment stays as credit for your next game for 365 days; unused credit lapses at the end of day 365 (India time). Unused places are not credited once the game has started (`AI_MANIFEST.payment_faq` in `apps/edge/src/worker.ts`; mechanics in `06-BUSINESS-LOGIC.md` section 3c).
 - **Refer & Earn**: partners earn **50% of the taxable (pre-GST) value** of a referred, paid purchase, and the same 50% on the same customer's repeat purchases within 365 days (`apps/edge/src/partners.ts:15-18`).
 - Cost to us: zero fixed cost by design (Cloudflare free plan, Resend free mail, shared domain). Daily D1 write guard **80,000** of Cloudflare's 100,000 (`worker.ts:172`).
-- Optional launch switch `FREE_LAUNCH=1`: engagements up to 100 participants publish already paid (`pay.ts:41`).
+- Optional launch switch `FREE_LAUNCH=1`: engagements up to 10 participants (FREE_CAP = 10) publish already paid (`pay.ts`).
 
 ## 5. The zero-cost Cloudflare architecture in 6 lines
 

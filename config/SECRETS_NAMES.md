@@ -19,6 +19,7 @@ Where things are set:
 | `CRON_KEY` | The scheduled job's own key: it can call only `/api/lifecycle/tick` | Pages secret and Cron secret (same value) | secret |
 | `INBOUND_SECRET` | Shared secret of the mail service's inbound webhook (e-mail to us asking for a deletion) | Pages secret | secret |
 | `VISIT_KEY` | Key that hashes network addresses for first-party public-page visit counts | Pages secret | secret |
+| `ALLOW_UNKEYED_COUNTERS` | TESTS ONLY: "1" lets the claim, vote and game-over routes run without a counter key. Never set on the live Worker | Test runner env only (never a Worker secret or variable) | setting |
 | `VISIT_DAILY_WRITES` | Most visit-count writes per day (a cap) | Optional Pages variable | setting |
 | `REPORT_KEY` | Key to read the first-party error and speed reports (`/api/telemetry`) | Pages secret | secret |
 | `RESEND_API_KEY` | Sends e-mail through the mail service (sign-in codes, invoices, reports, notes to the owner) | Pages secret | secret |
@@ -54,7 +55,7 @@ Where things are set:
 | `TEST_MAIL_ALLOW` | Extra addresses TEST mode may mail (comma separated) | Optional Pages variable | setting |
 | `COMPANY_JSON` | Company details shown on invoices and the contact page (public) | wrangler var | setting |
 | `TEST_MODE` | "1" lets a local or test run show codes instead of mailing them; never set on the live site | Local and test runs only | setting |
-| `FREE_LAUNCH` | "1" lets small games be made without payment | Optional Pages variable | setting |
+| `FREE_LAUNCH` | "1" lets games of up to 10 people be made without payment | Optional Pages variable | setting |
 | `PARTNER_COMMISSION_RATE` | Partner commission rate | Optional Pages variable | setting |
 | `DAILY_WRITE_BUDGET` | Most database writes the Worker allows itself per day | wrangler var | setting |
 | `ONLY_12S` | When set to 1, new games use one speed, a new number every 12 seconds (older games keep theirs) | wrangler var | setting |
@@ -62,6 +63,7 @@ Where things are set:
 | `JOIN_PER_IP_DAY` | Most new places one network address may open in a day; the Worker uses 1,500 if this is not set | wrangler var | setting |
 | `AI_LINK_MAIL_AT_SIGNUP` | Switch for the AI work-link welcome e-mail sent when an account is made; the live site turns it off because the AI link is hidden in the console | wrangler var | setting |
 | `STRICT_KEYS` | "1" on the live site: the Worker refuses every request unless the required secrets are set | Pages variable | setting |
+| `ENVIRONMENT` | "production" marks the live site: the tests-only ALLOW_UNKEYED_COUNTERS flag is then ignored (17 Dec 2026) | Pages variable | setting |
 | `GOOGLE_CLIENT_ID` | Google sign-in client id (public, not a secret); without it the Google button is off | Optional Pages variable | setting |
 | `CONTROL_R2` | Optional R2 bucket holding the static copy of the pause file | Optional binding | binding |
 | `CONTROL_BASE` | Optional public address of that bucket | Optional Pages variable | setting |

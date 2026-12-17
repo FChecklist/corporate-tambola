@@ -87,8 +87,9 @@ async function reportToCentral(env: PayEnv, b: any): Promise<any | null> {
   const c = centralOf(env); if (!c) return null;
   try { const r = await fetch(`${c.url}/api/pay/verify`, { method: "POST", headers: { "content-type": "application/json", "x-site-key": c.key }, body: JSON.stringify({ site: c.site, razorpay_order_id: String(b.razorpay_order_id), razorpay_payment_id: String(b.razorpay_payment_id), razorpay_signature: String(b.razorpay_signature) }), signal: AbortSignal.timeout(4000) }); return r.ok ? await r.json().catch(() => null) : null; } catch { return null; /* the webhook records it */ }
 }
-/** Optional switch (env FREE_LAUNCH="1"): small engagements (up to FREE_CAP participants) may be published without a purchase. Building a draft is always free. */
-export const FREE_CAP = 100, MAX_DRAFTS = 10;
+/** Optional switch (env FREE_LAUNCH="1"): engagements of up to FREE_CAP participants may be published without a purchase. Building a draft is always free.
+ *  FREE_CAP is 10 (owner decision, 17 Dec 2026: "housie is free for demo upto 10 people, not for 100"). Anything bigger needs a paid pack. */
+export const FREE_CAP = 10, MAX_DRAFTS = 10;
 /** A game held for payment begins this many rounds (3 s each = 2 minutes) after the payment is confirmed. */
 export const LATE_PAY_LEAD_ROUNDS = 40;
 export const freeLaunch = (env: PayEnv) => env.FREE_LAUNCH === "1";

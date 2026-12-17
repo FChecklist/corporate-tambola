@@ -29,7 +29,7 @@ Read via `env.<NAME>` in the Worker / Pages Function. Found by scanning `apps/ed
 | `RAZORPAY_BASE_URL` | var (tests) | point at a stand-in gateway | `pay.ts:39` | - | `https://api.razorpay.com/v1` |
 | `RAZORPAY_INTERNATIONAL` | var | `"1"` enables USD payments | `pay.ts:199` | var | USD refused |
 | `COMPANY_JSON` | var | supplier details for invoices (legal name, GSTIN, PAN, state code, address lines, SAC, e-mail, phone); missing parts make invoices DRAFT | `pay.ts:38`, `mode.ts` (allow-list fallback) | `pages/wrangler.toml` `[vars]` (public company data is committed) | invoices are DRAFT |
-| `FREE_LAUNCH` | var | `"1"`: engagements up to 100 participants publish already paid | `pay.ts:42` | var | off |
+| `FREE_LAUNCH` | var | `"1"`: engagements up to 10 participants (FREE_CAP) publish already paid | `pay.ts:42` | var | off |
 | `PARTNER_COMMISSION_RATE` | var | **lowers** the partner rate below 50% (0 to 0.5) | `partners.ts:53` | var | 0.5 |
 | `TEST_MODE` | var | `"1"`: payments fulfil without Razorpay and sign-in/partner codes are echoed in answers. **Local only, never in production** | `pay.ts:43`, `worker.ts:549`, `partners.ts:111` | local env only | off |
 | `OWNER_EMAIL`, `TEST_MAIL_ALLOW` | var | TEST-mode e-mail allow-list defaults (comma list) | `mode.ts:64` | var | falls back to company e-mail |

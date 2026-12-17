@@ -1,3 +1,5 @@
+// Project CORP_TAMBOLA (needs_confirmation), Housie 1.17.16 (PR 69, change CHG-CORP-20261214-69). Date 14 Dec 2026.
+// Version 1.17.16: per-network daily allowances for claims, vote and over (D2), the per-ticket claim bound, the vote charge by counted rows, and the purge of the wlim/ counters.
 // Cloudflare-Workers-shaped store for the zero-server design. It keeps only what must outlive phones: who joined, which claims were made,
 // and the settled results. It never draws numbers and never verifies BLS (a free Worker has ~10 ms CPU; one verify costs ~60 ms),
 // so winners are never posted by a person: every phone works them out from the public numbers and reports them, and a result is accepted when several different phones agree (winners.ts).
@@ -92,6 +94,8 @@ export interface Env {
   CRON_KEY?: string;
   /** "1" on the live site: the Worker refuses every request (503) unless every secret below is set, so a missing key can never fall back to a built-in constant. */
   STRICT_KEYS?: string;
+  /** TESTS ONLY: "1" lets the counted routes run without a key (uncounted). Never set in wrangler.toml or on the live Worker. */
+  ALLOW_UNKEYED_COUNTERS?: string;
   /** Optional: a public R2 bucket behind a cached custom domain. Phones then read the pause file from the CDN and never invoke the Worker for it. */
   CONTROL_R2?: R2Like; CONTROL_BASE?: string;
   /** Optional: an OpenAI-compatible chat endpoint the OWNER's 'analyze' route may send MASKED aggregates to (never IPs, device ids or names). */
@@ -487,7 +491,74 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
     return (await bump(`jbm/${iso.slice(0, 16)}/${ip}`, perMin)) || (await bump(`jlim/${iso.slice(0, 10)}/${ip}`, perDay));
   } catch { return false; }
 }
+/** D2 (route review of 12 Dec 2026, Housie 1.17.16): the open writes below had only the shared daily write budget, so one script could use the whole budget up and block joins.
+ *  Each network now has its own daily allowance per route, kept in the same counter table as the join limit (the same network key). The base allowance is the figure here (the tests lower it through the exported WRITE_PER_IP_DAY object).
+ *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 300 for claims: 3 tickets x 20 base houses x 5 rounds; house, house@1 and house@2 count as one house), and the higher of the two counts.
+ *  A normal phone never reaches these figures: claims go in batches of up to 7 and only when a pattern is won; bogeys and votes are a few per phone a round; "over" and check-in are sent once per phone.
+ *  A counter that cannot be written lets the write through (a broken counter never blocks a person). true = refuse this try. */
+// 16 Dec 2026 (PM decision M2): the vote allowance is 1000 COUNTED ROWS a network a UTC day (it was 300 POSTs). The cap is soft: posts already in flight can overshoot it.
+export const WRITE_PER_IP_DAY: Record<"claims" | "vote" | "over", number> = { claims: 2000, vote: 1000, over: 300 }; // 13 Dec 2026: bogey and checkin removed (no route is capped on them; their writes are bounded per ticket by the routes)
+async function overvoteCount(env: Env, eid: string): Promise<number> { // how many over reports this game holds; a repeat adds none
+  try { return Number((await env.DB.prepare("SELECT COUNT(*) AS c FROM overvote WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0); } catch { return 0; }
+}
+/** The paid floor of a game (14 Dec 2026, second fix): only a bought entitlement (the entitlement row linked to the game) lifts the network allowances. A FREE_LAUNCH game keeps pack = cap for its paid views, but its pack gives no floor. */
+async function floorOf(env: Env, e: any): Promise<number> {
+  try { const r = await env.DB.prepare("SELECT pack FROM entitlement WHERE eid=? LIMIT 1").bind(e.id).first<{ pack: number }>(); return Number(r?.pack ?? 0); } catch { return 0; }
+}
+let keyWarned = false; // one clear error line per isolate, never a key value
+async function writeKey(env: Env, req: Request, now: number, route: string): Promise<string | null> {
+  // 14 Dec 2026 (owner approved): the network part is a KEYED hash, so a copy of the counters cannot be turned back into addresses by enumeration. The secret is the visit key (VISIT_KEY, else DATA_KEY: the same pattern as the visits); no secret value is written in code.
+  // 15 Dec 2026: with neither key set there is no guessable fallback. 16 Dec 2026: the counted routes now refuse with 503 before reaching here (countersClosed in handleCore); this null return only matters for the tests-only ALLOW_UNKEYED_COUNTERS opt-out, where the counter is skipped.
+  const secret = String((env as any).VISIT_KEY || (env as any).DATA_KEY || "").trim();
+  if (!secret) { if (!keyWarned) { keyWarned = true; console.error("[housie] VISIT_KEY and DATA_KEY are both unset: the per-network write counters are skipped (no key values logged)"); } return null; }
+  const ip = (await sha("wip|" + secret + "|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16);
+  return `wlim/${route}/${new Date(now).toISOString().slice(0, 10)}/${ip}`;
+}
+/** Read only: true when this network has used up its allowance for the route today (or the office floor). Counts nothing. A counter that cannot be read lets the request through. */
+export async function writeOverFull(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
+  try {
+    const k = await writeKey(env, req, now, route);
+    if (k === null) return false; // no key: the counter is skipped, the request is let through
+    const max = Math.max(WRITE_PER_IP_DAY[route], floor);
+    const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
+    return n >= max;
+  } catch { return false; }
+}
+/** The claim refusal text: the daily-limit line, then what was and was not recorded (16 Dec 2026, PM decision M2). */
+const claimLimitText = (stored: number): string => stored > 0 ? `${DAY_LIMIT_MSG} ${stored} claim${stored === 1 ? " was" : "s were"} recorded; the rest were NOT recorded.` : `${DAY_LIMIT_MSG} Your claim was NOT recorded.`;
+/** Counts one request against this network's allowance. Call it only after the request has passed its own checks, so junk never uses an office's allowance. A counter that cannot be written never blocks a person. */
+export async function writeCharge(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, n = 1): Promise<void> {
+  try {
+    const k = await writeKey(env, req, now, route);
+    if (k === null) return; // no key: nothing is counted
+    // one statement adds n to the stored count, so two concurrent posts cannot read the same value and lose a charge
+    await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=CAST(CAST(v AS INTEGER)+? AS TEXT)").bind(k, String(n), n).run();
+  } catch { /* a counter that cannot be written never blocks a person */ }
+}
+/** Read and count in one step: true = refuse (over the allowance; nothing is counted); false = counted and let through. */
+export async function writeOverLimit(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, floor = 0): Promise<boolean> {
+  if (await writeOverFull(env, req, now, route, floor)) return true;
+  await writeCharge(env, req, now, route);
+  return false;
+}
+/** Charges only when the answer is a success (the request passed its own checks). */
+async function chargedWhenOk(p: Promise<Response>, env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY): Promise<Response> {
+  const r = await p;
+  // charged only when the answer says this request changed something (counted above zero): a repeat or a no-op is free
+  // 13 Dec 2026 (audit B): a refusal that still counted rows (the 503 from the shared budget) carries `counted`, so those rows are charged too
+  const j = await r.clone().json().catch(() => null) as any;
+  if (r.ok) { const n = Math.floor(Number(j?.counted) || 0); if (n > 0) await writeCharge(env, req, now, route, n); } // a success is charged per counted row (up to 3 per vote POST; AZ2 m2, 14 Dec 2026)
+  else { const n = Math.floor(Number(j?.counted) || 0); if (n > 0) await writeCharge(env, req, now, route, n); } // a refusal that still counted rows (the 503 from the shared budget) is charged by those rows
+  return r;
+}
 const BUSY = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
+/** A calm 429 for a network over its allowance, with Retry-After (13 Dec 2026): the allowances reset each day, so the client waits a while. */
+/** 16 Dec 2026 (PM decision M2): the text every network-allowance 429 says, in plain words. */
+export const DAY_LIMIT_MSG = "Daily limit reached from this network; try again after midnight UTC.";
+/** Seconds from `now` until the next 00:00 UTC, the moment the allowance resets (at least 1). */
+export const secsToUtcMidnight = (now: number): number => Math.max(1, Math.ceil(((Math.floor(now / 86_400_000) + 1) * 86_400_000 - now) / 1000));
+/** The 429 for a network over its daily allowance. Retry-After is the real wait until the reset, not a guess. `msg` is the full text. */
+const dayLimit429 = (now: number, msg: string = DAY_LIMIT_MSG, stored?: number) => new Response(JSON.stringify({ error: msg, code: "busy", ...(stored === undefined ? {} : { stored }) }), { status: 429, headers: { "content-type": "application/json", "retry-after": String(secsToUtcMidnight(now)), "cache-control": "no-store" } });
 /** What one successful join writes to the database (participant, seat, person/consent/audit rows ...: counted ~9 on the 1.1.x logs). The daily write guard charges this, so "2,000,000 writes a day" means writes, not joins x 3. */
 const JOIN_WRITES = 9;
 
@@ -632,8 +703,21 @@ async function lazyTick(env: Env, now: number): Promise<void> {
 /** Safety net while the scheduled job is not running: an organizer-side request, or a phone saying the game is over, also nudges the lifecycle (at most once a minute per Worker instance). The scheduled job is the real clock. */
 let lastNudge = 0;
 /** The names of the secrets this Worker needs in production (STRICT_KEYS=1) and does not have. Empty when strict mode is off (local runs and tests). */
-export const missingKeys = (env: Env): string[] => (env.STRICT_KEYS === "1" ? ["DATA_KEY", "PHONE_SALT", "ORGANIZER_SECRET", "CRON_KEY", "INBOUND_SECRET"].filter((k) => !String((env as any)[k] ?? "").trim()) : []);
+export const missingKeys = (env: Env): string[] => (env.STRICT_KEYS === "1" ? ["DATA_KEY", "PHONE_SALT", "ORGANIZER_SECRET", "CRON_KEY", "INBOUND_SECRET"].filter((k) => !String((env as any)[k] ?? "").trim()) : []).concat(env.STRICT_KEYS === "1" && !String((env as any).VISIT_KEY ?? "").trim() && !String((env as any).DATA_KEY ?? "").trim() ? ["VISIT_KEY or DATA_KEY"] : []); // 15 Dec 2026: under STRICT_KEYS one of the two network-key secrets must be set (VISIT_KEY is optional when DATA_KEY is set)
 const keysMissing = (env: Env) => missingKeys(env).length > 0;
+/** 16 Dec 2026 (owner's PM decision, fail closed): the per-network counters need a key. With neither VISIT_KEY nor DATA_KEY set, the counted routes are refused (503) rather than let through uncounted. The only way round it is ALLOW_UNKEYED_COUNTERS=1, which tests use. */
+export const productionMarked = (env: Env): boolean => env.STRICT_KEYS === "1" || String((env as any).ENVIRONMENT ?? "").trim() === "production"; // 17 Dec 2026 (audit P05-A2 m4): the production markers: STRICT_KEYS=1 (the live switch) or ENVIRONMENT=production
+export const countersClosed = (env: Env): boolean =>
+  !String(env.VISIT_KEY ?? "").trim() && !String(env.DATA_KEY ?? "").trim() && !(env.ALLOW_UNKEYED_COUNTERS === "1" && !productionMarked(env));
+// 16 Dec 2026 (PM decision M2): ALLOW_UNKEYED_COUNTERS is ignored when STRICT_KEYS=1, the production switch (docs/compliance/KEY_RUNBOOK.md). A live Worker with a leftover tests-only flag stays closed.
+let closedLogged = false;
+/** 17 Dec 2026 (audit P05-B2): the fail-closed answer (no counter key set) writes one log line per isolate, findable as "counters_closed" in the Worker/Pages logs (owner check after every deploy: docs/compliance/KEY_RUNBOOK.md). It never names a key value. */
+const countersClosedAnswer = (): Response => {
+  if (!closedLogged) { closedLogged = true; console.error("[housie] counters_closed: the counted routes answer 503 because neither VISIT_KEY nor DATA_KEY is set. Set DATA_KEY on the Pages project (no value is logged)."); }
+  return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+};
+/** The POST routes that are counted per network: claims, vote and over of one game. */
+const COUNTED_ROUTE = /^\/api\/z\/[^/]+\/(claims|vote|over)$/;
 /** The front door: the owner's site switch (admin.ts) first, then the real handler; every 5xx answer is counted for the error signal (A7). */
 
 /** What a proven e-mail gets: an Organizer key when there is an Organizer account, a Host key when the address is a confirmed Host, and BOTH when the person is both
@@ -734,6 +818,8 @@ export async function handle(req: Request, env: Env, now = Date.now(), waitUntil
 async function handleCore(req: Request, env: Env, now = Date.now(), waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
   if (keysMissing(env)) return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   const pn = new URL(req.url).pathname;
+  // Fail closed (16 Dec 2026): a counted write with no counter key is refused with the same customer-safe 503, and no key name is said.
+  if (req.method === "POST" && countersClosed(env) && COUNTED_ROUTE.test(pn)) return countersClosedAnswer();
   if (pn === "/ai" || pn.startsWith("/ai/")) return aiLink(req, env, now, waitUntil);
   if (req.method === "GET" && pn.startsWith("/j/")) return joinLinkPage(env, decodeURIComponent(pn.slice(3)).replace(/\/$/, ""), (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, (e) => cfgOf(e).name || e.id); // the short personal link (people.ts)
   return handle0(req, env, now, waitUntil);
@@ -854,6 +940,9 @@ async function createOrganizer(env: Env, req: Request, email: string, now: numbe
 }
 async function handle0(req: Request, env: Env, now: number, waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  // 17 Dec 2026 (audit P05-A1, M1): the fail-closed counter gate lives here too, because the AI and Host links call handle0 directly and skipped handleCore's check.
+  // Every counted POST passes through this one place, whether it came from the front door or from an AI link (including GET with _method=POST).
+  if (req.method === "POST" && countersClosed(env) && COUNTED_ROUTE.test(new URL(req.url).pathname)) return countersClosedAnswer();
   if (waitUntil && !lazyBusy && now - lazyCheckedAt >= 60_000 && /^\/api\//.test(new URL(req.url).pathname) && new URL(req.url).pathname !== "/api/lifecycle/tick") { lazyCheckedAt = now; try { waitUntil(lazyTick(env, now)); } catch { /* never blocks or breaks a request */ } } // the lazy tick: at most one look a minute per instance
   if (waitUntil && now - lastNudge > 60_000 && (req.headers.has("x-organizer") || /\/over$/.test(new URL(req.url).pathname))) { lastNudge = now; waitUntil(lifecycleTick(env as any, now).then(() => undefined, () => undefined)); }
   if ((req.method === "POST" && new URL(req.url).pathname === "/api/z") || new URL(req.url).pathname === "/api/history") { const h = housekeeping(env, now); if (waitUntil) waitUntil(h); else await h; }
@@ -2106,24 +2195,37 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (!who) return json({ error: "Not a participant of this game." }, 403);
     if (who.blocked) return json({ error: "You were removed from this game by the organizer.", code: "removed", removed: true }, 403); // the seat stays in the public list, the phone stops
     if (checkinRequired(e)) { const st = seatOfPidText(b.pid); if (!st || (await presentMsOf(env.DB, eid!, st)) === null) return json({ error: "Mark yourself present first: the check-in is on your ticket page.", code: "not-present" }, 403); } if (!(await ticketDeviceOk(env, e, eid!, b.pid, b.device))) return json({ error: "This ticket belongs to another phone.", code: "other-phone" }, 403); // the participant id is public: only the ticket's own phone may act for it
+    // D2: charged only now, after the ticket's own checks, so junk posts never use an office's allowance (a paid game raises the cap to pack x 300)
     // only a person who checked in can win
     let stored = 0, late = 0;
     const maxRound = cfgOf(e).rounds;
     for (const c of list) {
       const round = c?.round === undefined ? 1 : c.round;
       if (!patOk(c?.pattern) || !Number.isInteger(c?.idx) || c.idx < 0 || c.idx > 89 || !Number.isInteger(round) || round < 1 || round > maxRound) continue;
-      { // THE RULE: a prize completed on number N can be claimed only until number N+1 is announced. The Worker's clock decides (a claim at the very instant of the next number is late), the same moment the winners are worked out with.
+      // M1 (15 Dec 2026): a repeat of a stored claim is never charged. A late repeat is still answered 409 claim-late (the player-visible contract, claim-window.test.ts), and it is answered before the full-network 429.
+      const already = await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=? AND idx=?").bind(eid, b.pid, c.pattern, round, c.idx).first();
+      {
         const cw = claimWindowOf(cfgOf(e)); const nextAt = c.idx + cw <= 89 ? await callTimeMs(env as any, e, round, c.idx + cw) : await (async () => { const last = await callTimeMs(env as any, e, round, 89); return last === null ? null : last + (cfgOf(e).callMode === "host" ? 12 : Number(e.call_seconds)) * 1000; })(); // the last number of a round closes one gap (12.000 s) after it is announced; null: a Host who has not pressed yet, a game that was ended
-        if (nextAt !== null && now >= nextAt) { late++; await noteLateClaim(env.DB, eid!, b.pid, String(c.pattern), now); continue; }
+        if (nextAt !== null && now >= nextAt) { // a late claim: refused with the friendly 409; it stores no row, so it is not charged
+          if (already) { late++; continue; } // a late repeat of a stored claim: 409 claim-late, the earlier row stays, nothing charged
+          // 17 Dec 2026 (audit P05-A2 m2): a late claim can never be stored, so it gets the 409 "stop sending", never the 429 "try later", even when the network is full
+          late++; await noteLateClaim(env.DB, eid!, b.pid, String(c.pattern), now); continue; } // a late claim stores no row, so it is not charged (M1: charge only rows actually stored)
       }
-      if (await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=? AND idx=?").bind(eid, b.pid, c.pattern, round, c.idx).first()) continue; // F-03: sent before (stored once): a repeat costs nothing, so it cannot use up the shared daily write allowance
-      if (!(await spend(env, now))) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503);
+      if (already) continue; // a repeat of a stored claim: stored once, never charged
+      { const base = String(c.pattern).split("@")[0]; /* AZ2 M1 (14 Dec 2026): house, house@1 and house@2 are one house for the bound */ const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND (pattern=? OR pattern=? OR pattern=?) AND round=?").bind(eid, b.pid, base, base + "@1", base + "@2", round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
+      // 13 Dec 2026 (N4): the full-network check comes AFTER the repeat and late-claim answers, so a repeat is still answered as already stored
+      if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { // the rows stored so far get the same hold and clock bump as the normal path (13 Dec 2026, AZ1)
+        if (stored > 0) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
+        return dayLimit429(now, claimLimitText(stored), stored); } // read only: charged once a claim is really stored
+      if (!(await spend(env, now))) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); // rows already stored were charged one by one // a refusal from the shared budget still charges the rows stored before it
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
-      stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
+      const got = r.meta?.changes ?? 0; stored += got; // a claim sent twice is stored once
+      if (got > 0) await writeCharge(env, req, now, "claims", got); // 17 Dec 2026 (audit P05-A2 m1): charged per row, inside the loop, so the allowance is checked against the real count for every row of this POST
     }
     if (stored) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* the hold is a convenience: a database error while writing it must never fail a claim that is already stored, or skip the claim signal below (1.17.3) */ } } /* the game waits for everyone while the claim is checked (flag CLAIM_HOLD) */
     if (stored || late) await bumpCv(env.DB, eid!);
     if (late && !stored) return json({ error: claimLateText(claimWindowOf(cfgOf(e))), code: "claim-late", stored: 0, atMs: now }, 409); // nothing was recorded: the phone says it kindly and stops sending it
+    // one charge per stored row (charged above, before the clock bump): a POST of 7 new claims adds 7 // charged only when this post stored something new
     return json({ ok: true, stored, ...(late ? { late } : {}), atMs: now }); // atMs: the store's clock, the time that decides whether the claim came before the next number
   }
   if (action === "results" && req.method === "GET") {
@@ -2296,7 +2398,13 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ endMs: end, endSrc: l?.end_src ?? "schedule", reportSent: !!l?.report_ms, reportState: l?.report_state ?? null, purged: !!l?.purged_ms, personalDeleteAtMs: personalDeleteAt(end), fullDeleteAtMs: fullDeleteAt(end), started: now >= roundMs(e.start_round + GRACE_ROUNDS) });
   }
   if (action === "won" && req.method === "POST") return acceptWon(env, e, eid!, await body(req), now, json, spend);
-  if (action === "over" && req.method === "POST") return acceptOver(env, e, eid!, await body(req), now, json, spend);
+  if (action === "over" && req.method === "POST") { // D2: "over" is sent once per phone, so a small daily allowance per network is ample
+    if (await writeOverFull(env, req, now, "over", (await floorOf(env, e)) * 3)) return dayLimit429(now, DAY_LIMIT_MSG + " Your report was NOT counted.");
+    const ovBefore = await overvoteCount(env, eid!);
+    const res = await acceptOver(env, e, eid!, await body(req), now, json, spend);
+    if (res.ok && (await overvoteCount(env, eid!)) > ovBefore) await writeCharge(env, req, now, "over"); // charged only when a new over report was written: not before the game ended, not a repeat
+    return res;
+  }
   if (action === "settle" && req.method === "POST") return json({ error: "Winners are decided by the software, from the public numbers, when several phones agree. Nobody can post or change them." }, 403);
   if (action === "reportlink" && req.method === "POST") { // the organizer replaces the report link (lost it, shared it by mistake): the old link stops at once. Never an AI or a co-host.
     if (!can(a, e, true)) return deny(a);
@@ -2313,7 +2421,10 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (a.kind === "ai" || a.viaLink) return json({ ready, sent: !!life?.report_ms, url: null, note: "The report holds every participant's name and number, so its address goes only to the organizer (it is e-mailed to them). Tell them to open their e-mail or their console." }); // the address is a key to personal data: it never travels through an outside AI (an Organizer-AI key, or a Host key used through an AI work link, a.viaLink)
     return json({ ready, sent: !!life?.report_ms, url: ready ? await reportLink(env as any, eid!) : null });
   }
-  if (action === "vote" && req.method === "POST") return acceptVotes(env as any, e, eid!, await body(req, 65_536), now, json, spend);
+  if (action === "vote" && req.method === "POST") { // D2: a vote is a few per phone a round; the allowance is per network, raised for a paid office
+    if (await writeOverFull(env, req, now, "vote", Math.max((await floorOf(env, e)) * 60, 40 * (Number(e.cap) || 0)))) return dayLimit429(now, DAY_LIMIT_MSG + " Your vote was NOT counted."); // 17 Dec 2026 (PM decision, audit P05-A2 F2): every game gets 40 vote rows a seat a UTC day, so a 100-seat free game has 4000
+    return chargedWhenOk(acceptVotes(env as any, e, eid!, await body(req, 65_536), now, json, spend), env, req, now, "vote");
+  }
   if (action === "confirm" && req.method === "POST") return confirmPrize(env as any, eid!, await body(req), now, json, spend);
   if (action === "myprizes" && req.method === "GET") return myPrizes(env as any, eid!, url, json);
   if (action === "prizes" && req.method === "GET") { if (!can(a, e)) return deny(a); const outside = a.kind === "ai" || a.scopeKind === "lh" || (a.kind === "host" && req.headers.get("x-ct-link") === "1"); return listPrizes(env as any, eid!, json, outside, !outside && (a.plat || a.kind === "master" || a.kind === "host")); } // an AI (or a co-host's AI link) sees ticket numbers only
@@ -2453,17 +2564,20 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
 /** Deletes engagements (and their people, claims and results) older than the 365-day retention period. */
 /**
  * Housekeeping for everything that is not an engagement (see docs/RETENTION.md for the schedule). Runs with the daily purge. Never throws.
- * network-address hashes (start/, linkfail/, plim/): 2 days; sign-in codes: 1 day after they expire; partner sign-up codes (penr/): 1 day;
+ * network-address hashes (start/, linkfail/, plim/) and the per-network write counters (wlim/, 13 Dec 2026): 2 days; sign-in codes: 1 day after they expire; partner sign-up codes (penr/): 1 day;
  * "new place" records (seen/, alert/): when their key is no longer live; e-mailed 24-hour keys: 7 days after they expire; retired keys: 90 days; daily counters: 90 days.
  */
 export async function retentionSweep(env: Env, now: number): Promise<void> {
   const DAY = 86_400_000, db = env.DB;
   const safe = async (f: () => Promise<unknown>) => { try { await f(); } catch { /* one failing step must not stop the others */ } };
   const cutoff = new Date(now - 2 * DAY).toISOString().slice(0, 10);
-  await safe(async () => {
-    const r = await db.prepare("SELECT k FROM kv WHERE k LIKE 'start/%' OR k LIKE 'linkfail/%' OR k LIKE 'plim/%' OR k LIKE 'jlim/%' OR k LIKE 'jbm/%' LIMIT 2000").all<{ k: string }>();
-    for (const x of r.results ?? []) { const d = x.k.match(/\d{4}-\d{2}-\d{2}/)?.[0]; if (d && d < cutoff) await db.prepare("DELETE FROM kv WHERE k=?").bind(x.k).run(); }
-  });
+  // 14 Dec 2026 (M2): the write counters (wlim/) get their own pass, so older prefixes can never starve them; each pass takes the first 2000 keys in key order
+  for (const pattern of ["wlim/claims/%", "wlim/vote/%", "wlim/over/%", "start/%", "linkfail/%", "plim/%", "jlim/%", "jbm/%"]) {
+    await safe(async () => {
+      const r = await db.prepare("SELECT k FROM kv WHERE k LIKE ? ORDER BY k LIMIT 2000").bind(pattern).all<{ k: string }>();
+      for (const x of r.results ?? []) { const d = x.k.match(/\d{4}-\d{2}-\d{2}/)?.[0]; if (d && d < cutoff) await db.prepare("DELETE FROM kv WHERE k=?").bind(x.k).run(); }
+    });
+  }
   await safe(() => db.prepare("DELETE FROM login_code WHERE expires_ms < ?").bind(now - DAY).run());
   await safe(async () => {
     const r = await db.prepare("SELECT k, v FROM kv WHERE k LIKE 'penr/%' OR k LIKE 'delreq/%' LIMIT 2000").all<{ k: string; v: string }>();

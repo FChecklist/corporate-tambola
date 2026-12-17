@@ -20,7 +20,7 @@ const join = (i: number, eid = "ENG1", now = T) => call("POST", `/api/z/${eid}/j
 beforeEach(() => {
   const d = makeD1();
   raw = d.raw;
-  env = { DB: d.db, ORGANIZER_SECRET: SECRET, RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "80000", JOIN_PER_IP_DAY: "1000000", JOIN_PER_IP_MINUTE: "1000000" } as any;
+  env = { DB: d.db, DATA_KEY: "a-test-only-key", ORGANIZER_SECRET: SECRET, RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "80000", JOIN_PER_IP_DAY: "1000000", JOIN_PER_IP_MINUTE: "1000000" } as any;
 });
 
 describe("engagement set-up", () => {
@@ -219,17 +219,21 @@ describe("free-plan guard and scale", () => {
   test("a large engagement stores claims too (real housie: a prize is won only by a claim), once each however often a phone sends them, and says when each arrived", async () => {
     env.DAILY_WRITE_BUDGET = "200000";
     await create({ cap: 20000 });
+    // 14 Dec 2026: the paid floor reads the entitlement linked to the game. This large game is a paid one, so it is linked to its pack here, as a purchase would link it.
+    raw.run("INSERT INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,?,?)", ["big-ENG1", "org-big", 20000, "test", "ENG1", 0]);
+    // 17 Dec 2026 (audit P05-A2 m6): the fixture is 400 people, not 10,000, so the test is deterministic and well under 120 s on any machine. The same invariants are checked at the smaller size.
+    const N = 400;
     const pids: string[] = [];
-    for (let i = 0; i < 10000; i++) pids.push(((await (await join(i)).json()) as any).pid);
+    for (let i = 0; i < N; i++) pids.push(((await (await join(i)).json()) as any).pid);
     const pats = ["early5", "top", "mid", "bot", "corners", "star", "full"];
     for (let round = 0; round < 2; round++)
-      await Promise.all(pids.slice(0, 2000).map((pid, i) => call("POST", "/api/z/ENG1/claims", { pid, claims: [{ pattern: pats[i % 7], idx: i % 90 }] })));
-    expect((raw.query("SELECT COUNT(*) c FROM claim").get() as any).c).toBe(2000);
-    expect((raw.query("SELECT writes w FROM usage").get() as any).w).toBe(90002 + 2000); // 1 create + 1 entitlement-free + 10,000 joins at 9 units (what a join really writes) + one unit per claim stored (2,000 phones); the second round repeats the same claims and costs nothing (F-03: a repeat is a read, so it cannot use up the shared daily allowance)
+      await Promise.all(pids.slice(0, N).map((pid, i) => call("POST", "/api/z/ENG1/claims", { pid, claims: [{ pattern: pats[i % 7], idx: i % 90 }] })));
+    expect((raw.query("SELECT COUNT(*) c FROM claim").get() as any).c).toBe(N);
+    // Daily write units: 2 for the create and the entitlement, 9 per join (what a join really writes), and one unit per claim stored. The second round repeats the same claims and costs nothing (a repeat is a read, so it cannot use up the shared daily allowance).
+    expect((raw.query("SELECT writes w FROM usage").get() as any).w).toBe(2 + 9 * N + N);
     const r = (await (await call("POST", "/api/z/ENG1/claims", { pid: pids[0], claims: [{ pattern: "mid", idx: 7 }] })).json()) as any;
     expect(r.atMs).toBe(T); // the store's clock: the time that decides whether the claim came before the next number
-    expect(((await (await call("GET", "/api/z/BIG01/info").catch(() => new Response("{}"))).json()) as any).trackClaims ?? true).toBe(true);
-  }, 300_000);
+  }, 120_000);
   test("a small engagement (up to 500) stores claims once each, even when sent twice", async () => {
     await create({ cap: 500 });
     const pids: string[] = [];

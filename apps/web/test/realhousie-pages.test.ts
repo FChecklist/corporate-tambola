@@ -13,6 +13,11 @@ const rnd = (r: number) => createHash("sha256").update("fake" + r).digest("hex")
 let open: Page[] = [];
 afterEach(async () => { for (const p of open) await p.close(); open = []; });
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// 17 Dec 2026 (PM, make deterministic under load): wait for the condition itself, not for a fixed time. Fails after 10 s with a clear message.
+async function until<T>(f: () => T | null | undefined | false, what = "the page to show it"): Promise<T> {
+  const t0 = Date.now();
+  for (;;) { const v = f(); if (v) return v as T; if (Date.now() - t0 > 10_000) throw new Error("timed out waiting for " + what); await wait(15); }
+}
 
 /** A published, paid game two hours before its start, with the classic houses. Returns the world and a step() that moves the clock 3 s. */
 async function setup(eid: string, over: Record<string, unknown> = {}) {
@@ -117,18 +122,19 @@ describe("the ticket on the phone never marks itself", () => {
     x.goLive(); await untilCalled(x, p, 12);
     const called = new Set<number>(rt.view().log), top: number[] = rt.tickets[0][0].filter((v: any) => v !== null);
     const stales = top.filter((n) => !called.has(n));
-    if (!stales.length) return; // (the whole top line came in the first dozen numbers: not this ticket's day; the runtime test covers the rule)
+    // 17 Dec 2026 (deterministic): the ticket and the call order come from fixed seeds, so there is always a stale top-line number here. An empty list used to return early and pass without testing anything; now it fails loudly.
+    expect(stales.length).toBeGreaterThan(0);
     // a stale mark from earlier (the numbers moved after a late pause message): put it in the phone's storage and make the page read it again
     p.win.localStorage.setItem("ctz:RH-BOG:marks", JSON.stringify({ marks: { 1: stales }, pressed: [], bogeys: {} })); rt.loadMarks();
     for (const n of top) if (called.has(n)) cell(p, n).click();
     await wait(1200);
     const btn = doc.querySelector('[data-claim="top"]') as any; expect(btn).toBeTruthy();
-    btn.click(); await wait(100); expect(doc.querySelector("#bogeyask")).toBeTruthy(); (doc.querySelector("#bgsubmit") as any).click(); await wait(100); // a grey button asks first; Submit sends the wrong claim
+    btn.click(); await until(() => doc.querySelector("#bogeyask"), "the Bogey question"); expect(doc.querySelector("#bogeyask")).toBeTruthy(); (doc.querySelector("#bgsubmit") as any).click(); await until(() => doc.querySelector("#tapnote .ctg-inline"), "the Bogey message"); // a grey button asks first; Submit sends the wrong claim
     expect(doc.querySelector("#tapnote .ctg-inline")?.textContent).toMatch(new RegExp(`Bogey! ${stales[0]} has not been called\\. Unmark it and keep playing\\.`));
     expect(p.text()).toMatch(/Bogeys: Top line 1/);
     expect(rt.view().pressed).toEqual([]); expect((x.w.world.raw.query("SELECT COUNT(*) c FROM claim").get() as any).c).toBe(0);
     expect((x.w.world.raw.query("SELECT COUNT(*) c FROM bogey").get() as any).c).toBe(1); // recorded for every phone
-    (doc.querySelector('[data-claim="top"]') as any).click(); await wait(100); (doc.querySelector("#bgsubmit") as any).click(); await wait(100);
+    (doc.querySelector('[data-claim="top"]') as any).click(); await until(() => doc.querySelector("#bgsubmit"), "the claim question"); (doc.querySelector("#bgsubmit") as any).click(); await until(() => /Two Bogeys on Top line/.test(p.text()), "the second Bogey");
     expect(p.text()).toMatch(/Two Bogeys on Top line: this ticket is out of the Top line prize\. Other prizes are still open to you\./);
     expect(p.text()).toMatch(/Bogeys: Top line 2/);
     expect(doc.querySelector('[data-claim="top"]')).toBeNull(); // the button is gone
