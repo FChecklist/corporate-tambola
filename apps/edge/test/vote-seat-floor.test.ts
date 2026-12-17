@@ -41,7 +41,7 @@ describe("the vote allowance is max(1000, 40 x seats) counted rows a UTC day (PM
       g.setCounter(floor);
       const r = await g.vote(); // counted row number floor+1
       expect(r.status).toBe(429);
-      expect(await j(r)).toEqual({ error: "Daily limit reached from this network; try again after midnight UTC or ask the host. Your vote was NOT counted.", code: "busy" });
+      expect(await j(r)).toEqual({ error: "Daily limit reached from this network; try again after midnight UTC. Your vote was NOT counted.", code: "busy" });
       expect(Number(r.headers.get("retry-after"))).toBe(50400); // 10:00 UTC
     });
   }

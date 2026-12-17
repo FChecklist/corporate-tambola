@@ -554,7 +554,7 @@ async function chargedWhenOk(p: Promise<Response>, env: Env, req: Request, now: 
 const BUSY = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
 /** A calm 429 for a network over its allowance, with Retry-After (13 Dec 2026): the allowances reset each day, so the client waits a while. */
 /** 16 Dec 2026 (PM decision M2): the text every network-allowance 429 says, in plain words. */
-export const DAY_LIMIT_MSG = "Daily limit reached from this network; try again after midnight UTC or ask the host.";
+export const DAY_LIMIT_MSG = "Daily limit reached from this network; try again after midnight UTC.";
 /** Seconds from `now` until the next 00:00 UTC, the moment the allowance resets (at least 1). */
 export const secsToUtcMidnight = (now: number): number => Math.max(1, Math.ceil(((Math.floor(now / 86_400_000) + 1) * 86_400_000 - now) / 1000));
 /** The 429 for a network over its daily allowance. Retry-After is the real wait until the reset, not a guess. `msg` is the full text. */

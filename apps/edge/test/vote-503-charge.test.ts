@@ -71,7 +71,7 @@ test("a vote refused by the network allowance answers the honest daily-limit 429
   raw.run("UPDATE kv SET v=? WHERE k LIKE 'wlim/vote/%'", ["20000"]); // this game has cap 500 seats, so its floor is 40 x 500 = 20000 (17 Dec 2026): the network has used it all today
   const second = await votePost("VCH-3", s, ["top"]);
   expect(second.status).toBe(429);
-  expect(await j(second)).toEqual({ error: "Daily limit reached from this network; try again after midnight UTC or ask the host. Your vote was NOT counted.", code: "busy" });
+  expect(await j(second)).toEqual({ error: "Daily limit reached from this network; try again after midnight UTC. Your vote was NOT counted.", code: "busy" });
   expect(second.headers.get("retry-after")).toBe("50400"); // the request is at 10:00 UTC: 14 hours to the next midnight
 });
 

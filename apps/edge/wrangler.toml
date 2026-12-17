@@ -1,4 +1,4 @@
-# Cloudflare Worker + D1 for Corporate Housie (Tambola)'s zero-server mode. NOT deployed yet; every value below is a placeholder to fill when going live.
+# Template only (17 Dec 2026): the live Worker code is the Pages Function pages/functions/api/[[path]].ts, which imports apps/edge/src/worker.ts. Set real secrets in the Pages project, not in this file. Every value below is a placeholder.
 # Free plan limits this is designed around: Workers 100,000 requests/day, D1 100,000 rows written/day (the Worker refuses politely at 80,000).
 name = "corporate-tambola-edge"
 main = "src/worker.ts"

@@ -13,7 +13,7 @@ Date: 17 Dec 2026 (the day this version was finished; it is set again on the day
   - claims: 2000 counted rows;
   - vote: the larger of 1000 counted rows and 40 rows per seat of the game (so a 10-seat game has 1000, a 30-seat game 1200, a 100-seat game 4000);
   - game-over reports: 300 posts.
-- Over the allowance the answer is HTTP 429, code busy, with the text "Daily limit reached from this network; try again after midnight UTC or ask the host.", and Retry-After is the real number of seconds until 00:00 UTC (not a fixed 600). The customer message is in the guide: it says the allowance starts again at midnight UTC (5:30 am India time). The claims answer also says whether the claim was recorded ("Your claim was NOT recorded." or how many were recorded).
+- Over the allowance the answer is HTTP 429, code busy, with the text "Daily limit reached from this network; try again after midnight UTC.", and Retry-After is the real number of seconds until 00:00 UTC (not a fixed 600). The customer message is in the guide: it says the allowance starts again at midnight UTC (5:30 am India time). The claims answer also says whether the claim was recorded ("Your claim was NOT recorded." or how many were recorded).
 - Late claim at a full allowance: a claim that is already late can never be stored, so it gets the 409 "claim-late" answer, even when the network is full (a late claim at a full allowance used to get the 429; now it does not).
 - Charges: a request refused by the 429 is never charged. A claims POST is charged row by row, inside the POST, so the allowance is checked against the real count for every row (a POST cannot store past the cap; this was a 5-row overshoot before this fix). A vote POST is charged per counted row (up to 3 per POST). A vote refused with 503 after counting rows is charged per counted row. A game-over report is charged when a new one is written.
 - The cap is soft. It is checked before each row, so one POST cannot pass it. Concurrent posts that are in flight at the same moment can still overshoot by the rows they carry (up to 3 per vote POST and 7 per claims POST, per concurrent post). The charge is one atomic statement per row.
@@ -23,7 +23,7 @@ Date: 17 Dec 2026 (the day this version was finished; it is set again on the day
 - Day boundary: UTC (counters reset at 00:00 UTC, 05:30 IST).
 - Purge: the per-network counters are kept for two days and purged by the daily sweep in passes of 2000 keys; docs/RETENTION.md lists them.
 - Not capped: the master console bridge (server to server, with its own key); bogey and check-in.
-- Free games: FREE_LAUNCH=1 lets a game of up to 10 people publish without a purchase (FREE_CAP = 10 in apps/edge/src/pay.ts; owner decision 17 Dec 2026: "housie is free for demo upto 10 people, not for 100"). A bigger game needs a paid pack. Without FREE_LAUNCH=1 a game without a purchase is not free to publish. The demo game is also at most 10 people, and the public page says "Free up to 10 people". A free game gets no paid floor from its pack; its vote allowance is the base 1000 rows (10 seats).
+- Free up to 10 people. FREE_LAUNCH=1 lets a game of up to 10 people publish without a purchase (FREE_CAP = 10 in apps/edge/src/pay.ts; owner decision 17 Dec 2026: "housie is free for demo upto 10 people, not for 100"). Larger demo games come only from owner-issued demo links (apps/edge/src/prospect-links.ts: default 100 people, max 250; a Rs 0 link gives a pack of its size). Any other bigger game needs a paid pack. Without FREE_LAUNCH=1 a game without a purchase is not free to publish. The demo game is also at most 10 people, and the public page says "Free up to 10 people". A free game gets no paid floor from its pack; its vote allowance is the base 1000 rows (10 seats).
 - Fail closed (16 Dec 2026): the claim, vote and game-over routes answer 503 when neither VISIT_KEY nor DATA_KEY is set, instead of letting writes through uncounted. The answer names no key. ALLOW_UNKEYED_COUNTERS=1 is a tests-only opt-out. It is ignored when STRICT_KEYS=1 or ENVIRONMENT=production is set (17 Dec 2026), so a live Worker stays closed even with the flag by mistake.
 - Production target: NOT re-checked in this change. apps/edge/wrangler.toml (name corporate-tambola-edge) is a template; an earlier wrangler lookup of that name found no Worker. Whether VISIT_KEY, DATA_KEY or STRICT_KEYS are set on the live site is unverified, and so is the live value of FREE_LAUNCH. No secret value was read or changed. The owner check after deploy (docs/compliance/KEY_RUNBOOK.md) settles it.
 
@@ -50,7 +50,7 @@ Date: 17 Dec 2026 (the day this version was finished; it is set again on the day
 
 **Project and change**
 - Project CORP_TAMBOLA (needs_confirmation). Change CHG-CORP-20261214-69.
-- Version 1.17.16 (14 Dec 2026). Not merged and not deployed.
+- Version 1.17.16: work opened 14 Dec 2026; the release date is 17 Dec 2026 in releases.json and this heading. The release time is set at deploy. Not merged and not deployed.
 
 
 ## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone
