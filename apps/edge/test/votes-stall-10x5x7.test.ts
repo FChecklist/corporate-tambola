@@ -20,7 +20,7 @@ test("10 phones on one address, 5 rounds, 7 houses: 350 counted vote rows, the f
   const env = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "https://tambola.test", DATA_KEY: "a-test-only-key", TEST_OPEN_JOIN: "1" } as unknown as Env;
   const x = await j(await call(env, "POST", "/api/start", { email: "bossstall@acme.com" }, { "cf-connecting-ip": "10.8.0.1" }));
   const h = { "x-organizer": x.token as string };
-  await call(env, "POST", "/api/z", { id: "STL-1", startRound: roundAt(T) + 1200, callSeconds: 6, cap: 500 }, h);
+  await call(env, "POST", "/api/z", { id: "STL-1", startRound: roundAt(T) + 1200, callSeconds: 6, cap: 500, rounds: 5 }, h);
   await call(env, "POST", "/api/z/STL-1/publish", { email: "bossstall@acme.com", phone: "98765 43210" }, h);
   const seats: { pid: string; dev: string }[] = [];
   for (let i = 0; i < 10; i++) {

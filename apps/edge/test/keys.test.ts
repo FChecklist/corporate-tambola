@@ -14,8 +14,8 @@ describe("strict keys", () => {
   });
   for (const k of Object.keys(ALL) as (keyof typeof ALL)[]) test(`strict mode without ${k}: every request is refused with 503 and nothing else is said`, async () => {
     const { [k]: _gone, ...rest } = ALL; const env = mk({ STRICT_KEYS: "1", ...rest });
-    expect(missingKeys(env)).toEqual([k]); const r = await hit(env); expect(r.status).toBe(503); expect(await r.text()).not.toContain(k);
+    expect(missingKeys(env)).toContain(k); const r = await hit(env); expect(r.status).toBe(503); expect(await r.text()).not.toContain(k);
   });
-  test("a blank (spaces only) secret counts as missing", () => { expect(missingKeys(mk({ STRICT_KEYS: "1", ...ALL, DATA_KEY: "  " }))).toEqual(["DATA_KEY"]); });
+  test("a blank (spaces only) secret counts as missing", () => { expect(missingKeys(mk({ STRICT_KEYS: "1", ...ALL, DATA_KEY: "  " }))).toEqual(["DATA_KEY", "VISIT_KEY or DATA_KEY"]); });
   test("without STRICT_KEYS (local runs, tests) nothing changes", async () => { expect(missingKeys(mk({}))).toEqual([]); expect((await hit(mk({}))).status).toBe(403); });
 });
