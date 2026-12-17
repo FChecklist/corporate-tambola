@@ -231,7 +231,7 @@ describe("free-plan guard and scale", () => {
     const r = (await (await call("POST", "/api/z/ENG1/claims", { pid: pids[0], claims: [{ pattern: "mid", idx: 7 }] })).json()) as any;
     expect(r.atMs).toBe(T); // the store's clock: the time that decides whether the claim came before the next number
     expect(((await (await call("GET", "/api/z/BIG01/info").catch(() => new Response("{}"))).json()) as any).trackClaims ?? true).toBe(true);
-  }, 300_000);
+  }, 1_000_000); // 16 Dec 2026: was 300 s; one run on the busy laptop took 324 s, so the limit is about 3x that (time limit only: the checks are unchanged)
   test("a small engagement (up to 500) stores claims once each, even when sent twice", async () => {
     await create({ cap: 500 });
     const pids: string[] = [];

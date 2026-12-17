@@ -63,7 +63,8 @@ test("a repeat of a stored claim from a full network is answered as stored (not 
   expect(await j(repeat)).toMatchObject({ ok: true, stored: 0 });
   const fresh = await claimPost("CNK-2", s, "early10", "3.3.3.4");
   expect(fresh.status).toBe(429);
-  expect(fresh.headers.get("retry-after")).toBe("600");
+  expect(fresh.headers.get("retry-after")).toBe("50400"); // 10:00 UTC: 14 hours to the next midnight, the real reset (16 Dec 2026)
+  expect(await j(fresh)).toEqual({ error: "Daily limit reached from this network; try again after midnight UTC or ask the host. Your claim was NOT recorded.", code: "busy", stored: 0 });
 });
 
 test("the write-counter key is a keyed hash, not a plain hash of the address (14 Dec 2026)", async () => {

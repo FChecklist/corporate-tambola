@@ -1,6 +1,6 @@
 // The Worker refuses to run in production without its secrets (no built-in fallback keys).
 import { describe, expect, test } from "bun:test";
-import { missingKeys, type Env } from "../src/worker";
+import { countersClosed, missingKeys, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { makeD1 } from "./d1-sqlite";
 
@@ -32,8 +32,17 @@ describe("counter keys fail closed", () => {
     expect((await post(mk({ DATA_KEY: "d" }), POSTS[1]!)).status).not.toBe(503);
     expect((await post(mk({ VISIT_KEY: "v" }), POSTS[2]!)).status).not.toBe(503);
   });
-  test("ALLOW_UNKEYED_COUNTERS=1 (tests only) lets the counted routes run without a key", async () => {
-    expect((await post(mk({ ALLOW_UNKEYED_COUNTERS: "1" }), POSTS[0]!)).status).not.toBe(503);
+  test("ALLOW_UNKEYED_COUNTERS=1 (tests only) lets the counted routes run without a key: the handler itself answers (the game is unknown, so 404 No such game), for every counted route", async () => {
+    for (const path of POSTS) { // 16 Dec 2026: asserts the handler is reached, not merely that the answer is not 503
+      const r = await post(mk({ ALLOW_UNKEYED_COUNTERS: "1" }), path);
+      expect(r.status).toBe(404); expect(await r.json()).toEqual({ error: "No such game." });
+    }
+  });
+  test("16 Dec 2026 (PM decision M2): ALLOW_UNKEYED_COUNTERS=1 is ignored under STRICT_KEYS=1, the production switch, so a live Worker stays closed", async () => {
+    expect(countersClosed(mk({ STRICT_KEYS: "1", ALLOW_UNKEYED_COUNTERS: "1" }))).toBe(true);
+    expect(countersClosed(mk({ ALLOW_UNKEYED_COUNTERS: "1" }))).toBe(false); // tests only: no production flag set
+    const { DATA_KEY: _k, ...noData } = ALL; // no counter key and STRICT_KEYS: refused whatever the tests-only flag says
+    for (const path of POSTS) { const r = await post(mk({ STRICT_KEYS: "1", ALLOW_UNKEYED_COUNTERS: "1", ...noData }), path); expect(r.status).toBe(503); expect(await r.text()).not.toContain("KEY"); }
   });
   test("a GET on a counted path and other POST routes are not affected", async () => {
     expect((await handle(new Request("http://x/api/whoami"), mk({}), Date.UTC(2026, 9, 1))).status).toBe(403);

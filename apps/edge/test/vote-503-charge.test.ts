@@ -30,7 +30,6 @@ beforeEach(() => {
   const d = makeD1();
   raw = d.raw;
   env = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "https://tambola.test", DATA_KEY: "k", TEST_OPEN_JOIN: "1" } as PayEnv;
-  WRITE_PER_IP_DAY.vote = 300;
 });
 
 /** One participant, joined on a published game. */
@@ -65,14 +64,14 @@ test("a successful vote POST is charged per counted row (two rows counted: charg
   expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/vote/%'").all()).toEqual([{ v: "2" }]); // charged per counted row (AZ2 m2)
 });
 
-test("a vote refused by the network allowance answers the calm busy body with Retry-After (14 Dec 2026)", async () => {
+test("a vote refused by the network allowance answers the honest daily-limit 429 with Retry-After = seconds to midnight UTC (14 Dec 2026; text and wait 16 Dec 2026)", async () => {
   WRITE_PER_IP_DAY.vote = 1;
   const s = await seat("VCH-3", "9833333333");
   const first = await votePost("VCH-3", s, ["early5"]);
   expect(first.status).toBe(200);
   const second = await votePost("VCH-3", s, ["top"]);
   expect(second.status).toBe(429);
-  expect(await j(second)).toEqual({ error: "It is busy right now. Please try again in a few minutes.", code: "busy" });
-  expect(second.headers.get("retry-after")).toBe("600");
+  expect(await j(second)).toEqual({ error: "Daily limit reached from this network; try again after midnight UTC or ask the host.", code: "busy" });
+  expect(second.headers.get("retry-after")).toBe("50400"); // the request is at 10:00 UTC: 14 hours to the next midnight
 });
 

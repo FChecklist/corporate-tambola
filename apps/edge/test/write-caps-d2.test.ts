@@ -4,7 +4,7 @@
 // The check-in and bogey routes are not capped: their writes are already bounded per ticket by the routes themselves. The master console bridge is not capped (server to server, keyed).
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { deviceOf } from "./device";
-import { type Env, WRITE_PER_IP_DAY, writeOverLimit, writeOverFull, writeCharge } from "../src/worker";
+import { type Env, WRITE_PER_IP_DAY, writeOverLimit, writeOverFull, writeCharge, DAY_LIMIT_MSG, secsToUtcMidnight } from "../src/worker";
 import { handle } from "./with-terms";
 import type { PayEnv } from "../src/pay";
 import { makeD1 } from "./d1-sqlite";
@@ -21,7 +21,7 @@ const call = (method: string, path: string, body?: unknown, headers: Record<stri
 const j = async (r: Response) => (await r.json()) as any;
 const roundAt = (ms: number) => Math.floor((ms / 1000 - 1692803367) / 3) + 1;
 const req = (ip: string) => new Request("http://x/", { headers: { "cf-connecting-ip": ip } });
-const BUSY = { error: "It is busy right now. Please try again in a few minutes.", code: "busy" };
+const BUSY = { error: DAY_LIMIT_MSG, code: "busy" }; // 16 Dec 2026 (PM decision M2): the honest daily-limit text
 
 // A published game that is not yet locked (it starts an hour after T), so the joins below reach their own checks.
 async function published(id: string) {
@@ -70,7 +70,7 @@ describe("claims: a POST is charged by the rows it stores", () => {
     expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/claims/%'").all()).toEqual([{ v: "7" }]); // the counter went up by the 7 stored rows
     const r = await call("POST", "/api/z/WRC-5/claims", { pid, device: dev, claims: [{ pattern: "topbottom", idx: 3 }] }, { "cf-connecting-ip": "6.6.6.6" });
     expect(r.status).toBe(429);
-    expect(await j(r)).toEqual({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy", stored: 0 });
+    expect(await j(r)).toEqual({ error: DAY_LIMIT_MSG + " Your claim was NOT recorded.", code: "busy", stored: 0 });
   });
 });
 
@@ -129,7 +129,7 @@ describe("claims: junk and repeats are free; a new stored claim uses the network
     expect(await writeOverFull(env, req("3.3.3.3"), T, "claims")).toBe(false); // the second network holds 1 charge: not full
     const r = await post("2.2.2.2", "bot", 3); // a third new claim from the first network: refused calmly
     expect(r.status).toBe(429);
-    expect(await j(r)).toEqual({ error: "Busy day. Your claim is kept on your phone and will be sent again.", code: "busy", stored: 0 });
+    expect(await j(r)).toEqual({ error: DAY_LIMIT_MSG + " Your claim was NOT recorded.", code: "busy", stored: 0 });
   });
 });
 
@@ -151,11 +151,12 @@ describe("over: a no-op over is not charged; one counted over is; the next is re
     const second = await over();
     expect(second.status).toBe(429);
     expect(await j(second)).toEqual(BUSY);
+    expect(second.headers.get("retry-after")).toBe(String(secsToUtcMidnight(later))); // the real seconds to the next UTC midnight
     expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/over/%'").get()).toEqual({ v: "1" });
   });
 });
 
-describe("vote: a paid pack passes 308 counted POSTs without a 429; a pack-0 office is refused at POST 301", () => {
+describe("vote: a paid pack and a pack-0 office both pass 308 counted POSTs (the base is 1000 counted rows a UTC day, 16 Dec 2026)", () => {
   async function run(pack: number | null, id: string) {
     await published(id);
     if (pack !== null && pack > 0) raw.run("INSERT INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,?,?)", ["ent-" + id, "org-" + id, pack, "test", id, T]); // a bought pack lifts the vote floor (14 Dec 2026)
@@ -180,9 +181,13 @@ describe("vote: a paid pack passes 308 counted POSTs without a 429; a pack-0 off
     expect(st.every((s) => s === 200)).toBe(true);
     expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/vote/%'").get()).toEqual({ v: "308" });
   });
-  test("control: a pack-0 office gets 200 for its first 300 counted POSTs and the calm 429 at POST 301", async () => {
+  test("control: a pack-0 office also passes its 308 counted POSTs (under the base of 1000 rows)", async () => {
     const st = await run(null, "WRC-9");
-    expect(st[299]).toBe(200);
-    expect(st[300]).toBe(429);
+    expect(st.length).toBe(308);
+    expect(st.every((s) => s === 200)).toBe(true);
+    expect(raw.query("SELECT v FROM kv WHERE k LIKE 'wlim/vote/%'").get()).toEqual({ v: "308" });
+  });
+  test("the base vote allowance is 1000 counted rows a day (pinned figure; the 1001st row is refused in votes-stall-10x5x7.test.ts)", () => {
+    expect(DEFAULT_CAPS.vote).toBe(1000);
   });
 });

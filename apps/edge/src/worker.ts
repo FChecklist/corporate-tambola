@@ -496,7 +496,8 @@ async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0,
  *  A paid game raises the allowance for its whole office behind one address: the caller passes the floor (for example pack x 300 for claims: 3 tickets x 20 base houses x 5 rounds; house, house@1 and house@2 count as one house), and the higher of the two counts.
  *  A normal phone never reaches these figures: claims go in batches of up to 7 and only when a pattern is won; bogeys and votes are a few per phone a round; "over" and check-in are sent once per phone.
  *  A counter that cannot be written lets the write through (a broken counter never blocks a person). true = refuse this try. */
-export const WRITE_PER_IP_DAY: Record<"claims" | "vote" | "over", number> = { claims: 2000, vote: 300, over: 300 }; // 13 Dec 2026: bogey and checkin removed (no route is capped on them; their writes are bounded per ticket by the routes)
+// 16 Dec 2026 (PM decision M2): the vote allowance is 1000 COUNTED ROWS a network a UTC day (it was 300 POSTs). The cap is soft: posts already in flight can overshoot it.
+export const WRITE_PER_IP_DAY: Record<"claims" | "vote" | "over", number> = { claims: 2000, vote: 1000, over: 300 }; // 13 Dec 2026: bogey and checkin removed (no route is capped on them; their writes are bounded per ticket by the routes)
 async function overvoteCount(env: Env, eid: string): Promise<number> { // how many over reports this game holds; a repeat adds none
   try { return Number((await env.DB.prepare("SELECT COUNT(*) AS c FROM overvote WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0); } catch { return 0; }
 }
@@ -523,6 +524,8 @@ export async function writeOverFull(env: Env, req: Request, now: number, route: 
     return n >= max;
   } catch { return false; }
 }
+/** The claim refusal text: the daily-limit line, then what was and was not recorded (16 Dec 2026, PM decision M2). */
+const claimLimitText = (stored: number): string => stored > 0 ? `${DAY_LIMIT_MSG} ${stored} claim${stored === 1 ? " was" : "s were"} recorded; the rest were NOT recorded.` : `${DAY_LIMIT_MSG} Your claim was NOT recorded.`;
 /** Counts one request against this network's allowance. Call it only after the request has passed its own checks, so junk never uses an office's allowance. A counter that cannot be written never blocks a person. */
 export async function writeCharge(env: Env, req: Request, now: number, route: keyof typeof WRITE_PER_IP_DAY, n = 1): Promise<void> {
   try {
@@ -550,7 +553,12 @@ async function chargedWhenOk(p: Promise<Response>, env: Env, req: Request, now: 
 }
 const BUSY = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
 /** A calm 429 for a network over its allowance, with Retry-After (13 Dec 2026): the allowances reset each day, so the client waits a while. */
-const busy429 = (msg: string, stored?: number) => new Response(JSON.stringify({ error: msg, code: "busy", ...(stored === undefined ? {} : { stored }) }), { status: 429, headers: { "content-type": "application/json", "retry-after": "600", "cache-control": "no-store" } }); // m6 (15 Dec 2026): a calm refusal is never cached
+/** 16 Dec 2026 (PM decision M2): the text every network-allowance 429 says, in plain words. */
+export const DAY_LIMIT_MSG = "Daily limit reached from this network; try again after midnight UTC or ask the host.";
+/** Seconds from `now` until the next 00:00 UTC, the moment the allowance resets (at least 1). */
+export const secsToUtcMidnight = (now: number): number => Math.max(1, Math.ceil(((Math.floor(now / 86_400_000) + 1) * 86_400_000 - now) / 1000));
+/** The 429 for a network over its daily allowance. Retry-After is the real wait until the reset, not a guess. `msg` is the full text. */
+const dayLimit429 = (now: number, msg: string = DAY_LIMIT_MSG, stored?: number) => new Response(JSON.stringify({ error: msg, code: "busy", ...(stored === undefined ? {} : { stored }) }), { status: 429, headers: { "content-type": "application/json", "retry-after": String(secsToUtcMidnight(now)), "cache-control": "no-store" } });
 /** What one successful join writes to the database (participant, seat, person/consent/audit rows ...: counted ~9 on the 1.1.x logs). The daily write guard charges this, so "2,000,000 writes a day" means writes, not joins x 3. */
 const JOIN_WRITES = 9;
 
@@ -699,7 +707,8 @@ export const missingKeys = (env: Env): string[] => (env.STRICT_KEYS === "1" ? ["
 const keysMissing = (env: Env) => missingKeys(env).length > 0;
 /** 16 Dec 2026 (owner's PM decision, fail closed): the per-network counters need a key. With neither VISIT_KEY nor DATA_KEY set, the counted routes are refused (503) rather than let through uncounted. The only way round it is ALLOW_UNKEYED_COUNTERS=1, which tests use. */
 export const countersClosed = (env: Env): boolean =>
-  !String(env.VISIT_KEY ?? "").trim() && !String(env.DATA_KEY ?? "").trim() && env.ALLOW_UNKEYED_COUNTERS !== "1";
+  !String(env.VISIT_KEY ?? "").trim() && !String(env.DATA_KEY ?? "").trim() && !(env.ALLOW_UNKEYED_COUNTERS === "1" && env.STRICT_KEYS !== "1");
+// 16 Dec 2026 (PM decision M2): ALLOW_UNKEYED_COUNTERS is ignored when STRICT_KEYS=1, the production switch (docs/compliance/KEY_RUNBOOK.md). A live Worker with a leftover tests-only flag stays closed.
 /** The POST routes that are counted per network: claims, vote and over of one game. */
 const COUNTED_ROUTE = /^\/api\/z\/[^/]+\/(claims|vote|over)$/;
 /** The front door: the owner's site switch (admin.ts) first, then the real handler; every 5xx answer is counted for the error signal (A7). */
@@ -2192,7 +2201,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
         const cw = claimWindowOf(cfgOf(e)); const nextAt = c.idx + cw <= 89 ? await callTimeMs(env as any, e, round, c.idx + cw) : await (async () => { const last = await callTimeMs(env as any, e, round, 89); return last === null ? null : last + (cfgOf(e).callMode === "host" ? 12 : Number(e.call_seconds)) * 1000; })(); // the last number of a round closes one gap (12.000 s) after it is announced; null: a Host who has not pressed yet, a game that was ended
         if (nextAt !== null && now >= nextAt) { // a late claim: refused with the friendly 409; it stores no row, so it is not charged
           if (already) { late++; continue; } // a late repeat of a stored claim: 409 claim-late, the earlier row stays, nothing charged
-          if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return busy429("Busy day. Your claim is kept on your phone and will be sent again.", stored); }
+          if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return dayLimit429(now, claimLimitText(stored), stored); }
           late++; await noteLateClaim(env.DB, eid!, b.pid, String(c.pattern), now); continue; } // a late claim stores no row, so it is not charged (M1: charge only rows actually stored)
       }
       if (already) continue; // a repeat of a stored claim: stored once, never charged
@@ -2200,7 +2209,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       // 13 Dec 2026 (N4): the full-network check comes AFTER the repeat and late-claim answers, so a repeat is still answered as already stored
       if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { // the rows stored so far get the same hold and clock bump as the normal path (13 Dec 2026, AZ1)
         if (stored > 0) { await writeCharge(env, req, now, "claims", stored); try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
-        return busy429("Busy day. Your claim is kept on your phone and will be sent again.", stored); } // read only: charged once a claim is really stored
+        return dayLimit429(now, claimLimitText(stored), stored); } // read only: charged once a claim is really stored
       if (!(await spend(env, now))) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); } // a refusal from the shared budget still charges the rows stored before it
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
@@ -2383,7 +2392,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   }
   if (action === "won" && req.method === "POST") return acceptWon(env, e, eid!, await body(req), now, json, spend);
   if (action === "over" && req.method === "POST") { // D2: "over" is sent once per phone, so a small daily allowance per network is ample
-    if (await writeOverFull(env, req, now, "over", (await floorOf(env, e)) * 3)) return busy429("It is busy right now. Please try again in a few minutes.");
+    if (await writeOverFull(env, req, now, "over", (await floorOf(env, e)) * 3)) return dayLimit429(now);
     const ovBefore = await overvoteCount(env, eid!);
     const res = await acceptOver(env, e, eid!, await body(req), now, json, spend);
     if (res.ok && (await overvoteCount(env, eid!)) > ovBefore) await writeCharge(env, req, now, "over"); // charged only when a new over report was written: not before the game ended, not a repeat
@@ -2406,7 +2415,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ ready, sent: !!life?.report_ms, url: ready ? await reportLink(env as any, eid!) : null });
   }
   if (action === "vote" && req.method === "POST") { // D2: a vote is a few per phone a round; the allowance is per network, raised for a paid office
-    if (await writeOverFull(env, req, now, "vote", (await floorOf(env, e)) * 60)) return busy429("It is busy right now. Please try again in a few minutes.");
+    if (await writeOverFull(env, req, now, "vote", (await floorOf(env, e)) * 60)) return dayLimit429(now);
     return chargedWhenOk(acceptVotes(env as any, e, eid!, await body(req, 65_536), now, json, spend), env, req, now, "vote");
   }
   if (action === "confirm" && req.method === "POST") return confirmPrize(env as any, eid!, await body(req), now, json, spend);
