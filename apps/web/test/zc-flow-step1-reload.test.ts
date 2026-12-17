@@ -1,11 +1,12 @@
 // Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1 reload test.
-// Version 1.17.16: this PR ships together with PR 69 as one release (1.17.16); it gets no version bump of its own. Change CHG-CORP-20261214-71 (PR 71). Date 14 Dec 2026.
+// Version 1.17.17: a bug fix (PATCH) on 1.17.16. Change CHG-CORP-20261214-71 (PR 71, rebased as PR 74). Date 18 Dec 2026.
 // Purpose: after a reload, the step-1 answers of a saved draft (occasion, day, time) come back (BUG-HOUSIE-01).
 // Test fixtures are test-only: the organizer address is boss@example.com and the keys below are fixed test values, never used outside tests.
 // The real pack code runs in a DOM against the real Worker code (in-memory D1). A second Window with the same database and token is the reload.
 // The zone of a restored start is always Asia/Kolkata (the zone that was picked is not stored); the page says so in a note (zf-zone-note).
 // Seconds: a start is shown to the minute. Whole-minute starts (the only kind the time picker makes) are exact; a start with seconds is shown truncated (left as is, 14 Dec 2026).
-// Guard tests: NOT yet checked by removing each guard (open item; the PR body says so). No claim of such a check is made here.
+// Guard checks (18 Dec 2026, auditor P05-A5, by removing one guard at a time on the branch code): M1 partly-typed guard: 1 test fails; M2 zone-touched guard: 3 fail; M3 30-day upper bound: 2 fail; M4 restore call removed: 18 fail.
+// Guards NOT yet checked this way: the no-name guard, the infoFailed note, the 40-unit name clip, the other per-field dirty guards. Those stay an open item.
 // Negative tests (refused answers) assert that the info answer WAS served, so they cannot pass vacuously.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -39,13 +40,15 @@ type W = Awaited<ReturnType<typeof world>>;
 /** One page load of the console on `url`, with the real Worker answering its calls.
  *  `patchInfo` changes the answer of the game's info call (a corrupt or out-of-range value the Worker would not send), and counts it in `seen`.
  *  `failInfo` makes the info call fail with 500. */
-async function open(w: W, url: string, patchInfo?: (info: any) => any | Promise<any>, failInfo = false) {
+async function open(w: W, url: string, patchInfo?: (info: any) => any | Promise<any>, failInfo = false, refuse?: (path: string, method: string) => Response | null) {
   const win: any = new Window({ url });
   win.document.body.innerHTML = '<main id="app"></main>';
   win.ZG = { roundAt, PRIZE_HOUSES };
   win.sessionStorage.setItem("ctz-org", w.token);
   const fetchReal = async (u: string, o: any = {}) => {
     const path = new URL(String(u), "http://localhost").pathname;
+    const refused = refuse ? refuse(path, String(o.method || "GET").toUpperCase()) : null;
+    if (refused) return refused;
     if (/\/info$/.test(path)) win.__infoCalls = (win.__infoCalls || 0) + 1;
     if (failInfo && /\/info$/.test(path)) return new Response("{}", { status: 500, headers: { "content-type": "application/json" } });
     const res = await realHandle(new Request(new URL(String(u), "http://localhost"), o), w.env, w.now);
@@ -418,4 +421,46 @@ test("round-trip-change-save-reload: a changed step 1, saved again, comes back i
   expect(back.time).toBe("19:30");
   expect(back.completedOcc).toBe(true);
   expect(back.completedWhen).toBe(true);
+});
+
+// Guard for BUG-HOUSIE-01 that fails on master: a save the server refuses must not be what comes back after a reload.
+// The saved answers (the first save) come back; the refused answers (the second save) do not. Master has no restore, so it fails here.
+test("refused-save-then-reload: after a refused save, a reload shows the saved answers, not the refused ones", async () => {
+  const w = await world();
+  const { eid, day } = await step1(w);
+  const refusePatch = (path: string, method: string) => (method === "PATCH" && /\/settings$/.test(path))
+    ? new Response(JSON.stringify({ error: "The game has already started, so it can no longer be changed." }), { status: 409, headers: { "content-type": "application/json" } })
+    : null;
+  const win1 = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, undefined, false, refusePatch);
+  await until(() => !!win1.document.querySelector("#zf-date") && win1.document.querySelector("#zf-date").value !== "");
+  const other = new Date(w.now + 9 * DAY).toISOString().slice(0, 10);
+  setVal(win1, "#zf-date", other);
+  setVal(win1, "#zf-time", "21:15");
+  click(win1, "#zf-save1");
+  await until(() => /already started/.test(String(win1.document.getElementById("app")?.textContent ?? "")));
+  expect(String(win1.document.getElementById("app")?.textContent ?? "")).toMatch(/already started/);
+  // hard reload, normal server: the saved day and time come back, the refused ones do not
+  const win2 = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
+  await until(() => !!win2.document.querySelector("#zf-date") && win2.document.querySelector("#zf-date").value !== "");
+  await until(() => completed(win2, "when"));
+  expect(win2.document.querySelector("#zf-date").value).toBe(day);
+  expect(win2.document.querySelector("#zf-time").value).toBe("18:00");
+  expect(win2.document.querySelector("#zf-date").value).not.toBe(other);
+  expect(completed(win2, "when")).toBe(true);
+});
+
+// Step 5 after a reload: the review keeps the Game line (name and start) that step 1 restored (the state the review reads).
+test("review-after-reload-keeps-game-line: after a reload, step 5 shows the Game line with the occasion and the start", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid);
+  await until(() => !!win.document.querySelector("#zf-date") && win.document.querySelector("#zf-date").value !== "");
+  await until(() => completed(win, "when"));
+  const F = win.ZFLOW;
+  // open step 5 directly with steps 2 to 4 marked done, as the review needs (the other steps are not part of this test)
+  F.state.done[2] = F.state.done[3] = F.state.done[4] = true; F.state.open = 5; F.draw();
+  const read = String(win.document.getElementById("zf-read")?.textContent ?? "");
+  expect(read).toContain("Office online party");
+  expect(read).toMatch(/India time/);
+  expect(read).toMatch(/18:00/);
 });

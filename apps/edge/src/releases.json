@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.17.17",
+    "date": "2026-12-18",
+    "commit": "unverified",
+    "title": "Housie: the step 1 answers (occasion, day, time) come back after a reload",
+    "changes": [
+      "Organizers: when a saved game is opened again, step 1 shows the occasion, the day and the time that were saved. Before, they were lost after a reload.",
+      "The zone box shows India time and a note says the zone you picked is not saved. A start more than 30 days ahead or in the past shows the occasion name only, and the page says why.",
+      "Your typed answers are never overwritten by the saved ones.",
+      "A save that cannot reach the server says so in plain words and keeps your answers on the page. Nothing is shown as saved when it was not.",
+      "Players and payments: no change."
+    ]
+  },
+  {
     "version": "1.17.16",
     "date": "2026-12-17",
     "commit": "unverified",

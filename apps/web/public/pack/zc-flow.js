@@ -1,5 +1,5 @@
 /* Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1.
-   Version 1.17.16: this PR ships together with PR 69 as one release (1.17.16); it gets no version bump of its own. Change CHG-CORP-20261214-71 (PR 71). Date 14 Dec 2026.
+   Version 1.17.17: a bug fix (PATCH) on 1.17.16. Change CHG-CORP-20261214-71 (PR 71, rebased as PR 74). Date 18 Dec 2026.
    Purpose: after a reload, the step-1 answers of a saved draft (occasion, day, time) come back (BUG-HOUSIE-01). */
 /* The NEW organizer flow, shared by every game (option only: open /zc.html?flow=new). Five steps and a Game dashboard.
    The current console (zc.js) is not touched: it stands aside when flow=new is in the address. Words follow docs 191 (language guide).
@@ -406,7 +406,10 @@
   { const k = q.get("k"); if (k && /^ct[hcak]_[0-9a-f]{48}$/.test(k)) { try { if (window.CTK) window.CTK.set("ctz-org", k); else sessionStorage.setItem("ctz-org", k); q.delete("k"); const rest = q.toString(); window.history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); } catch { /* the page then asks for the link again */ } } } // a sign-in link from the current console (?k=...) works here too
   state.eid = q.get("e") || "";
   async function call(method, path, body) {
-    const r = await fetch(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) });
+    // a request that never gets an answer (no connection, server unreachable) gets a plain sentence, not the browser's own error text
+    let r;
+    try { r = await fetch(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) }); }
+    catch (_e) { throw Object.assign(new Error("Could not reach the server. Check your internet connection, then try again. Your answers are still on this page."), { status: 0 }); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error || "Could not do that. Please try again."), { status: r.status });
     return j;
@@ -453,6 +456,8 @@
     }
     form.zone = "Asia/Kolkata"; form.zoneNote = true; // the zone is always Asia/Kolkata here: the zone that was picked is not stored (note shown)
     if (!form.touchedWhen) { form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi); }
+    // the saved start is also the page's start for step 5 (the Game line and the start warning), so a reloaded review is the same as before the reload
+    state.when = { ms: i.startMs, zone: "Asia/Kolkata" };
     if (!hasName) return true; // no name: the time comes back, but the occasion is still to be chosen, so step 1 is not marked saved
     if (form.touchedOcc || form.touchedWhen) return true; // partly typed by the person: step 1 is not marked saved until they save it
     form.saved = { occ: occPart(form), when: whenPart(form) }; // the draft already holds these answers, so step 1 shows as saved
@@ -1096,5 +1101,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
-  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { api.restoreWhen(i); draw(); } }, (err) => { if (err) { form.infoFailed = true; draw(); } }); } // a failed answer is said plainly, not left silent (14 Dec 2026)
+  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { try { api.restoreWhen(i); } catch (_e) { form.infoFailed = true; } draw(); } }, (err) => { if (err) { form.infoFailed = true; draw(); } }); } // a failed answer is said plainly, not left silent (14 Dec 2026)
 })();

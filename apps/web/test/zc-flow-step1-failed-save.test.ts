@@ -1,5 +1,6 @@
 // Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1 failed-save test.
-// Version 1.17.16: this PR ships together with PR 69 as one release (1.17.16); it gets no version bump of its own. Change CHG-CORP-20261214-71 (PR 71). Date 14 Dec 2026.
+// Version 1.17.17: a bug fix (PATCH) on 1.17.16. Change CHG-CORP-20261214-71 (PR 71, rebased as PR 74). Date 18 Dec 2026.
+// Guard note: these tests pin the save-failure behaviour. The reload-after-refused-save test in zc-flow-step1-reload.test.ts is the one that fails on master (it needs the restore).
 // Purpose: a refused save of step 1 shows the server's message, does not move on, and leaves step 1 editable (not a reload test).
 // Test fixtures are test-only: the organizer address is boss@example.com.
 import { expect, setDefaultTimeout, test } from "bun:test";
@@ -56,7 +57,7 @@ test("failed-save-shows-server-message: a refused save of step 1 shows the serve
  * Everything else goes to the real Worker. Returns the page text, the save button and the typed day,
  * so each test can check that the person was told, did not move on, and kept their answers.
  */
-async function saveWithBrokenCall(refuse: () => Promise<Response>) {
+async function saveWithBrokenCall(refuse?: () => Promise<Response>, clicks = 1) {
   const d = makeD1();
   const env: any = { DB: d.db, ORGANIZER_SECRET: "plat", RUNNER_KEY: "test-runner-key-test-runner-key-test0000", DAILY_WRITE_BUDGET: "1000000", PUBLIC_ORIGIN: "http://localhost", PHONE_SALT: "salt" };
   const now = Date.now();
@@ -67,7 +68,7 @@ async function saveWithBrokenCall(refuse: () => Promise<Response>) {
   win.sessionStorage.setItem("ctz-org", st.token);
   const fetchBroken = async (u: string, o: any = {}) => {
     const method = String(o.method || "GET").toUpperCase(), path = new URL(String(u), "http://localhost").pathname;
-    if (method === "POST" && path === "/api/z") return refuse();
+    if (method === "POST" && path === "/api/z" && refuse) return refuse();
     return realHandle(new Request(new URL(String(u), "http://localhost"), o), env, now);
   };
   for (const k of ["Uint8Array", "crypto", "Intl", "Date", "Math", "JSON", "Set", "Promise", "Number", "String", "Array", "Object", "URLSearchParams", "setTimeout"]) if ((win as any)[k] === undefined) (win as any)[k] = (globalThis as any)[k];
@@ -78,16 +79,29 @@ async function saveWithBrokenCall(refuse: () => Promise<Response>) {
   const set = (sel: string, v: string) => { const el = win.document.querySelector(sel); el.value = v; el.dispatchEvent(new win.Event("change", { bubbles: true })); };
   set("#zf-date", day); set("#zf-time", "18:00");
   win.document.querySelector('[data-occ="Office online party"]').click();
-  win.document.querySelector("#zf-save1").click();
-  // wait until the save has either shown a message or given up; the button comes back enabled in both failure cases
-  await until(() => /Could not|Failed|network|Please try again|fetch/i.test(text()));
-  return { text, win, day };
+  // the person presses Save; `clicks` > 1 is a double press before the answer comes back
+  for (let i = 0; i < clicks; i++) win.document.querySelector("#zf-save1")?.click();
+  // wait until the save has either shown a message or given up (refused case), or moved on (success case)
+  if (refuse) await until(() => /Could not|Please try again/i.test(text()));
+  else await until(() => /Invite people with just an ID/.test(text()));
+  return { text, win, day, env };
 }
+
+test("double-save-one-game: pressing Save twice on a new game makes one game, not two", async () => {
+  const { win, env } = await saveWithBrokenCall(undefined, 2);
+  await wait(200);
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM engagement").first();
+  expect(Number((n as any).n)).toBe(1);
+  // the page moved on once, and the save button is not offered again on the step it left
+  expect(win.document.querySelector("#zf-save1")).toBeNull();
+});
 
 test("failed-save-network-down: when the save never reaches the server, the person is told, is not moved on, and keeps the answers", async () => {
   const { text, win, day } = await saveWithBrokenCall(async () => { throw new TypeError("Failed to fetch"); });
   // told: the page shows the error text (not silent)
-  expect(text()).toMatch(/Failed to fetch/);
+  // a plain sentence, never the browser's own error text
+  expect(text()).toMatch(/Could not reach the server\. Check your internet connection, then try again\./);
+  expect(text()).not.toMatch(/Failed to fetch/);
   // no false success: no "Saved" mark and no move to step 2
   expect(text()).not.toMatch(/Invite people with just an ID/);
   expect(text()).not.toMatch(/Saved/);
