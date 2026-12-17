@@ -1,14 +1,17 @@
 [
   {
     "version": "1.17.16",
-    "date": "2026-12-14",
+    "date": "2026-12-17",
     "commit": "unverified",
     "title": "Housie: each network has its own daily allowance for claims, votes and game-over reports",
     "changes": [
-      "Each network (one address) has its own daily allowance for claims, votes and game-over reports. It caps one address: a script that changes addresses is not stopped by it; the shared daily write budget remains the only limit across addresses.",
-      "A network over its allowance gets the calm busy answer; players' screens, organizers' settings, prizes and payments do not change",
-      "Not measured against real volume; IPv6 is keyed by the exact address (not its /64 prefix) in this release.",
-      "Housie step 1 (ships with PR 71): after a reload the saved occasion, day and time come back; a note says the zone picked is not saved; a start more than 30 days ahead shows no date and says so."
+      "Each network (one address) has its own daily allowance a UTC day for claims, votes and game-over reports. It caps one address: a script that changes addresses is not stopped by it; the shared daily write budget remains the only limit across addresses.",
+      "The vote allowance is the larger of 1000 counted rows and 40 rows for each seat of the game. Claims have 2000 rows a day and game-over reports 300.",
+      "Over its allowance a network gets a calm answer: the claim, vote or report is not counted, the screen says so, and it says when the allowance starts again (midnight UTC, 5:30 am India time). The wait given is the real time left, not a fixed guess.",
+      "A late claim is always answered as too late, never as busy, so the phone stops sending it.",
+      "Claims are charged one by one inside each request, so one request cannot pass the allowance.",
+      "Players and organizers see no other change. Payments and prizes do not change.",
+      "Not measured against real volume; the shared daily write budget is the backstop."
     ]
   },
   {

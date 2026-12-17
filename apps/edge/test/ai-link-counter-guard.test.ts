@@ -38,5 +38,6 @@ test("the AI link cannot reach a counted write when neither counter key is set (
 test("with a counter key set, the same AI-link POST is not refused by the gate (control)", async () => {
   const x = await j(await call("POST", "/api/start", { email: "boss2@acme.com" }, { "cf-connecting-ip": "1.1.1.2" }));
   const r = await call("POST", `/ai/${x.aiKey}/z/ANY-1/vote`, { pid: "P1", device: deviceOf("9800000002"), results: [] });
-  expect(r.status).not.toBe(503);
+  expect(r.status).toBe(404); // the handler itself is reached: the game ANY-1 does not exist (17 Dec 2026, audit P05-A2 m5)
+  expect((await r.json() as any).error).toBe("No such game.");
 });

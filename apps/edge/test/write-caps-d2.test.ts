@@ -21,7 +21,7 @@ const call = (method: string, path: string, body?: unknown, headers: Record<stri
 const j = async (r: Response) => (await r.json()) as any;
 const roundAt = (ms: number) => Math.floor((ms / 1000 - 1692803367) / 3) + 1;
 const req = (ip: string) => new Request("http://x/", { headers: { "cf-connecting-ip": ip } });
-const BUSY = { error: DAY_LIMIT_MSG, code: "busy" }; // 16 Dec 2026 (PM decision M2): the honest daily-limit text
+const BUSY = { error: DAY_LIMIT_MSG + " Your report was NOT counted.", code: "busy" }; // 16 Dec 2026 (PM decision M2): the honest daily-limit text
 
 // A published game that is not yet locked (it starts an hour after T), so the joins below reach their own checks.
 async function published(id: string) {

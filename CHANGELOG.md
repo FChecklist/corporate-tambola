@@ -2,37 +2,57 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## 1.17.16 - 2026-12-14 - Housie: per-network daily allowances for claims, votes and game-over reports
+## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
+
+Date: 17 Dec 2026 (the day this version was finished; it is set again on the day of deploy). The decisions of 14, 16 and 17 Dec 2026 are in this one version.
 
 **What changed for you**
-- Players: no change to the screen.
+- Players: a new message when a network has used up its daily allowance (see below). Nothing else on the player screen changes.
 - Organizers: no change to settings, prizes or payments.
-- Organizers, step 1 of a game (ships with PR 71, one release): after a reload the saved occasion, day and time come back; a note says the zone picked is not saved (the times are shown in India time); a start more than 30 days ahead shows no date and a note says so. A refused or failed save shows its message.
-- Tests added with PR 71: apps/web/test/zc-flow-step1-reload.test.ts and apps/web/test/zc-flow-step1-failed-save.test.ts.
-- Security (route review D2): the claim, vote and game-over writes had only the shared daily write budget, so one script could use it up and block joins. Each network (one exact address) now has its own daily allowance for each of these routes: claims 2000 rows, vote 1000 counted rows, over 300 POSTs. A network over its allowance gets HTTP 429, code busy, the text "Daily limit reached from this network; try again after midnight UTC or ask the host.", and Retry-After = the real seconds until the next 00:00 UTC (not a fixed 600). The claims refusal also says whether the claim was recorded (it says so when it was not). (PM decision M2, 16 Dec 2026: the vote figure was 300 POSTs; it is now 1000 counted rows.)
-- Scope: the allowance caps one address. A script that changes addresses is not stopped by it; the shared daily write budget remains the only limit across addresses. IPv6 is keyed by the exact address, not its /64 prefix (not fixed in this release).
-- Charges: a request refused by the calm 429 is never charged. A claims POST is charged by the rows it stores (up to 7 per POST, one atomic statement). A successful vote POST is charged per counted row (up to 3 per POST, because one POST can count up to 3 rows). A vote refused with 503 after counting rows is charged per counted row.
-- The cap is soft (the soft nature is disclosed here and in the code; the vote and claims allowances count rows, not POSTs): posts in flight can overshoot an allowance (up to 7 rows per claims POST, per concurrent post). The charge itself is one atomic statement, so no charge is lost.
-- Floors (a paid game raises its office's allowance): claims = pack x 300; vote = pack x 60; over = pack x 3. A 50-seat pack: claims 15000 a day, vote 3000 a day. A 100-seat pack: vote 6000 a day.
-- Claims per ticket: one stored claim per ticket for each pattern key and round, using the game's own tickets setting (1 to 3), not the participant's. A claim beyond the bound is skipped: it is not stored and not charged, and the answer lists the rows that were stored. The bound counts house, house@1 and house@2 as one house, so the maximum is 3 tickets x 20 base houses x 5 rounds = 300 rows per person (the @1 and @2 variants add no rows).
-- Seats per address: the join limit is 1500 joins a day per address. About 7 seats at the 300-row maximum reach the 2000-row claims allowance; a normal seat stores far fewer rows. A free game is at most 10 people: quorumFor(10) = 3 phones and votersFor(10) = all 10 phones, so a free game needs at most 10 vote rows per result (the code counts rows, not POSTs); but over 5 rounds and up to 20 houses a worst case can exceed the base for one address. The vote base is 1000 counted rows a UTC day (PM decision M2, 16 Dec 2026; it was 300). A 100-seat paid game: quorum 5, up to 20 voting phones, vote floor 6000 a day. Not measured against real volume; the shared budget is the backstop.
-- Counters are per route, day and network (not per game): several games on one address share one allowance for each route.
-- The day boundary is UTC: counters reset at 00:00 UTC (05:30 IST). Several free games on one address share the 2000 claim rows of that address.
-- The per-network counters (wlim/) are purged by the daily sweep after two days (ordered by key, 2000 keys a day; any rows above that are taken by the next day's sweep).
-- Not capped: the master console bridge (/api/console/), which is server to server with its own key; bogey and check-in on master.
-- A request with no cf-connecting-ip falls back to one shared bucket ("local").
-- Free games (FREE_LAUNCH=1 wording): a game without a purchase is free only when the FREE_LAUNCH=1 switch is set, and then up to FREE_CAP = 100 participants (the code). Without the switch there is no free publish. A demo game is at most 10 people. The public page still says "Free up to 10 people"; that wording is not changed in this release (open point for the owner: it differs from FREE_CAP = 100). Not offered at 100 seats in the free case (owner decision, 14 Dec 2026); no FREE_LAUNCH change in this release.
-- Known stall (15 Dec 2026): a free game of 10 phones over 5 rounds and 7 houses on ONE shared address makes 350 vote rows. It is resolved by PM decision M2 (16 Dec 2026): the vote base is 1000 counted rows a UTC day, so those 350 rows pass; the 1001st row on that address in one UTC day is refused with the daily-limit 429 until 00:00 UTC (test: apps/edge/test/votes-stall-10x5x7.test.ts).
-- The vote gate runs before the repeat check: a repeat sent from a full network is answered busy, not as already stored (known; not changed).
+- Security (route review D2): the claim, vote and game-over writes had only the shared daily write budget, so one script could use it up and block joins. Each network (one exact address) now has its own daily allowance for each route, per UTC day:
+  - claims: 2000 counted rows;
+  - vote: the larger of 1000 counted rows and 40 rows per seat of the game (so a 10-seat game has 1000, a 30-seat game 1200, a 100-seat game 4000);
+  - game-over reports: 300 posts.
+- Over the allowance the answer is HTTP 429, code busy, with the text "Daily limit reached from this network; try again after midnight UTC or ask the host.", and Retry-After is the real number of seconds until 00:00 UTC (not a fixed 600). The customer message is in the guide: it says the allowance starts again at midnight UTC (5:30 am India time). The claims answer also says whether the claim was recorded ("Your claim was NOT recorded." or how many were recorded).
+- Late claim at a full allowance: a claim that is already late can never be stored, so it gets the 409 "claim-late" answer, even when the network is full (a late claim at a full allowance used to get the 429; now it does not).
+- Charges: a request refused by the 429 is never charged. A claims POST is charged row by row, inside the POST, so the allowance is checked against the real count for every row (a POST cannot store past the cap; this was a 5-row overshoot before this fix). A vote POST is charged per counted row (up to 3 per POST). A vote refused with 503 after counting rows is charged per counted row. A game-over report is charged when a new one is written.
+- The cap is soft. It is checked before each row, so one POST cannot pass it. Concurrent posts that are in flight at the same moment can still overshoot by the rows they carry (up to 3 per vote POST and 7 per claims POST, per concurrent post). The charge is one atomic statement per row.
+- Scope: the allowance caps one address. A script that changes addresses is not stopped by it; the shared daily write budget remains the only limit across addresses. IPv6 is keyed by the exact address, not its /64 prefix (not fixed in this release). A request with no connecting address falls back to one shared bucket.
+- Seats per address: the join limit is 1500 joins a day per address. A 10-phone, 5-round, 7-house game on one address makes 350 vote rows: all pass (the 1000 base). Ties add 10 rows per tie; at most 100 winners per house (MAX_WINNERS_PER_HOUSE) are possible. A 100-seat game on one address needs about 3500 rows (100 phones x 5 rounds x 7 houses) and is allowed 4000.
+- Counters are per route, day and network, not per game: several games on one address share one allowance for each route. Several free games on one address share the 2000 claim rows of that address.
+- Day boundary: UTC (counters reset at 00:00 UTC, 05:30 IST).
+- Purge: the per-network counters are kept for two days and purged by the daily sweep in passes of 2000 keys; docs/RETENTION.md lists them.
+- Not capped: the master console bridge (server to server, with its own key); bogey and check-in.
+- Free games: FREE_LAUNCH=1 lifts free games to 100 seats (FREE_CAP = 100 in the code), and then the vote floor of 40 rows per seat applies, so a 100-seat free game has 4000 vote rows a day per network. Without FREE_LAUNCH=1 a game without a purchase is not free to publish. The demo game stays at most 10 people, and the public page keeps its "Free up to 10 people" wording for the demo.
+- Fail closed (16 Dec 2026): the claim, vote and game-over routes answer 503 when neither VISIT_KEY nor DATA_KEY is set, instead of letting writes through uncounted. The answer names no key. ALLOW_UNKEYED_COUNTERS=1 is a tests-only opt-out. It is ignored when STRICT_KEYS=1 or ENVIRONMENT=production is set (17 Dec 2026), so a live Worker stays closed even with the flag by mistake.
+- Production target (checked 17 Dec 2026): the live edge Worker is bundled in the Pages project `corporate-tambola`; there is no separate Worker deploy. apps/edge/wrangler.toml (name corporate-tambola-edge) is a template and is not deployed. Production secret names include DATA_KEY and STRICT_KEYS; VISIT_KEY is not set (no values were read). The live value of FREE_LAUNCH is not verified.
+
+**Scope of this release, beyond the allowances (each affects all games)**
+- Per-ticket claim bound: one stored claim per ticket for each pattern key and round, using the game's own tickets setting (1 to 3). A claim beyond the bound is skipped (not stored, not charged). house, house@1 and house@2 count as one house: maximum 3 tickets x 20 base houses x 5 rounds = 300 rows per person. Test: claims-per-ticket-bound.test.ts.
+- Paid floors: a bought pack raises its office's allowances (claims = pack x 300; vote = pack x 60; over = pack x 3; a 50-seat pack: claims 15000 and vote 3000; a 100-seat pack: vote 6000). A FREE_LAUNCH game gets no floor from its pack. Test: claims-paid-floor-route.test.ts.
+- Late-claim ordering: a repeat of a stored claim is answered as stored before the late-claim answer and the full-network check. Test: claims-late-repeat.test.ts.
+- Claim hold: a stored claim starts the claim hold as before; the hold is not started by a refused request.
+- Purge: the daily sweep covers the per-network counters (wlim/) and the other per-network keys (start/, linkfail/, plim/, jlim/, jbm/) in passes of 2000 keys. Test: retention-wlim.test.ts.
+
+**Known and stated, not changed**
+- IPv6 keyed by exact address (above).
+- The vote gate runs before the repeat check: a repeat sent from a full network is answered busy, not as already stored (known; not changed). On claims, the repeat check comes first.
+- Baseline for the vote allowance: 10 phones, 5 rounds, 7 houses, one winner per house = 350 rows (votes-stall-10x5x7.test.ts). Each winning result is voted by all 10 phones.
 - Repository has no VERSION file: the version is kept in releases.json, CHANGELOG.md and package.json.
 - No service worker cache bump in this release: offline.html is not changed here.
-- Tests (new or changed): apps/edge/test/write-caps-d2.test.ts, claims-per-ticket-bound.test.ts, claims-paid-floor-route.test.ts, claims-network-key.test.ts (new), vote-503-charge.test.ts, retention-wlim.test.ts (new), votes-stall-10x5x7.test.ts, keys.test.ts, and apps/edge/test/release-1-11-2.test.ts (changed: its expected top release is 1.17.16; its time limit is 120 s, was 30 s). Each restores the real allowances after each test. Retry-After is asserted for the claims 429 (claims-network-key.test.ts), the vote 429 (vote-503-charge.test.ts, line 76) and the over 429 (write-caps-d2.test.ts). Not yet written: the over paid-floor route test.
-- Timing: worker.test.ts large-engagement test limit is 1,000 s (was 300 s; one run took 324 s on the laptop).
-- Fail closed (16 Dec 2026, owner's PM decision): the claim, vote and game-over routes answer 503 ("The service is not configured") when neither VISIT_KEY nor DATA_KEY is set, instead of letting writes through uncounted. The answer names no key. ALLOW_UNKEYED_COUNTERS=1 is a tests-only opt-out and must never be set on the live Worker; it is ignored when STRICT_KEYS=1 (PM decision M2, 16 Dec 2026). The 1000-row vote test (10 phones x 5 rounds x 7 houses, then 20 more phones: the 1001st counted row is refused) runs with a dummy DATA_KEY; the late-claim 409 contract is tested for first claims and repeats, including a full allowance.
-- Project CORP_TAMBOLA (needs_confirmation); change CHG-CORP-20261214-69.
-- Production target (checked 17 Dec 2026): the live edge Worker is bundled in the Pages project `corporate-tambola` (pages/wrangler.toml name; Pages Functions import apps/edge/src/worker.ts; no separate Worker deploy, per audit-reports/2026-12-06/housie-1178-deploy.md in ops-register). apps/edge/wrangler.toml (name corporate-tambola-edge) is a template and is not deployed. Pages production secret NAMES include DATA_KEY and STRICT_KEYS; VISIT_KEY is not set (values not read).
 - Release time: releases.json does not carry a releasedAtIST key for 1.17.16. The release checks do not require it; the deploy step fills the release time. No time is written here.
-- Version 1.17.16 (14 Dec 2026; the 16 Dec 2026 decisions above are in this same unreleased version, and the date stays 14 Dec 2026 as the date the version was opened: owner to confirm). Not merged and not deployed. Ships together with PR 71 (the Housie setup step 1 reload fix) as 1.17.16; PR 71 is a separate PR and is not in this diff.
+
+**Tests (new or changed)**
+- apps/edge/test/write-caps-d2.test.ts, claims-per-ticket-bound.test.ts, claims-paid-floor-route.test.ts, claims-late-repeat.test.ts, claims-network-key.test.ts (new), vote-503-charge.test.ts, vote-seat-floor.test.ts (new: 10, 30 and 100 seats), votes-stall-10x5x7.test.ts (350 rows pass; 1001st refused), keys.test.ts, ai-link-counter-guard.test.ts, retention-wlim.test.ts (new), release-1-11-2.test.ts (top release 1.17.16; time limit 120 s, was 30 s), worker.test.ts (time limit raised; see below).
+- apps/web/test/daily-limit-guide.test.ts (new): the customer message for the daily-limit 429, the claim not-recorded 429 and the busy 503.
+- Retry-After is asserted for the claims 429 (claims-network-key.test.ts), the vote 429 (vote-503-charge.test.ts) and the over 429 (write-caps-d2.test.ts). Each restores the real allowances after each test.
+- Timing: worker.test.ts large-engagement test limit is 1,000 s (was 300 s; one run took 737 s on the laptop; see the PR body).
+
+**Project and change**
+- Project CORP_TAMBOLA (needs_confirmation). Change CHG-CORP-20261214-69.
+- Version 1.17.16 (14 Dec 2026). Not merged and not deployed.
+- PR 71 (Housie setup step 1) is a separate PR. It is not in this diff and has no part in this release's text.
+
 
 ## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone
 

@@ -24,3 +24,7 @@ Where they live: Cloudflare Pages secrets for project `corporate-tambola` (produ
 ## History scrub
 
 The local repository has no remote. The two commits that held the secret files were rewritten out of every commit with `git filter-branch` (files `config/platform-key.txt`, `config/live-secrets.txt`). Safety steps: tag `pre-scrub-2026-10-05` keeps the old history; the rewrite was done on branch `scrub-rewrite`; the working trees were compared (identical); the old secret values were searched for in the new history (found in 0 commits; found in 2 commits of the old). `master` now points at the scrubbed history. The tag and `refs/original/` still contain the (now retired) old secrets: delete them with `git tag -d pre-scrub-2026-10-05`, `git update-ref -d refs/original/refs/heads/scrub-rewrite`, `git gc --prune=now` when you are sure. The worktree `C:\ct\tb-wt-ai` (branch `feat/ai-link-and-pause`) still has the old history.
+
+## Owner check after every deploy: counters_closed (17 Dec 2026)
+
+The counted routes (claims, vote, game-over report) answer 503 when neither VISIT_KEY nor DATA_KEY is set. The Worker then writes one line per instance that starts with `[housie] counters_closed` (no key value is ever written). After each deploy, look for that line in the Pages/Workers logs; if it appears, set DATA_KEY on the Pages project before anything else. ALLOW_UNKEYED_COUNTERS is ignored when STRICT_KEYS=1 or ENVIRONMENT=production is set, so it can never open the counted routes on a live site.

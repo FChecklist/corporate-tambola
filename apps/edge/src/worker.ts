@@ -706,9 +706,16 @@ let lastNudge = 0;
 export const missingKeys = (env: Env): string[] => (env.STRICT_KEYS === "1" ? ["DATA_KEY", "PHONE_SALT", "ORGANIZER_SECRET", "CRON_KEY", "INBOUND_SECRET"].filter((k) => !String((env as any)[k] ?? "").trim()) : []).concat(env.STRICT_KEYS === "1" && !String((env as any).VISIT_KEY ?? "").trim() && !String((env as any).DATA_KEY ?? "").trim() ? ["VISIT_KEY or DATA_KEY"] : []); // 15 Dec 2026: under STRICT_KEYS one of the two network-key secrets must be set (VISIT_KEY is optional when DATA_KEY is set)
 const keysMissing = (env: Env) => missingKeys(env).length > 0;
 /** 16 Dec 2026 (owner's PM decision, fail closed): the per-network counters need a key. With neither VISIT_KEY nor DATA_KEY set, the counted routes are refused (503) rather than let through uncounted. The only way round it is ALLOW_UNKEYED_COUNTERS=1, which tests use. */
+export const productionMarked = (env: Env): boolean => env.STRICT_KEYS === "1" || String((env as any).ENVIRONMENT ?? "").trim() === "production"; // 17 Dec 2026 (audit P05-A2 m4): the production markers: STRICT_KEYS=1 (the live switch) or ENVIRONMENT=production
 export const countersClosed = (env: Env): boolean =>
-  !String(env.VISIT_KEY ?? "").trim() && !String(env.DATA_KEY ?? "").trim() && !(env.ALLOW_UNKEYED_COUNTERS === "1" && env.STRICT_KEYS !== "1");
+  !String(env.VISIT_KEY ?? "").trim() && !String(env.DATA_KEY ?? "").trim() && !(env.ALLOW_UNKEYED_COUNTERS === "1" && !productionMarked(env));
 // 16 Dec 2026 (PM decision M2): ALLOW_UNKEYED_COUNTERS is ignored when STRICT_KEYS=1, the production switch (docs/compliance/KEY_RUNBOOK.md). A live Worker with a leftover tests-only flag stays closed.
+let closedLogged = false;
+/** 17 Dec 2026 (audit P05-B2): the fail-closed answer (no counter key set) writes one log line per isolate, findable as "counters_closed" in the Worker/Pages logs (owner check after every deploy: docs/compliance/KEY_RUNBOOK.md). It never names a key value. */
+const countersClosedAnswer = (): Response => {
+  if (!closedLogged) { closedLogged = true; console.error("[housie] counters_closed: the counted routes answer 503 because neither VISIT_KEY nor DATA_KEY is set. Set DATA_KEY on the Pages project (no value is logged)."); }
+  return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+};
 /** The POST routes that are counted per network: claims, vote and over of one game. */
 const COUNTED_ROUTE = /^\/api\/z\/[^/]+\/(claims|vote|over)$/;
 /** The front door: the owner's site switch (admin.ts) first, then the real handler; every 5xx answer is counted for the error signal (A7). */
@@ -812,7 +819,7 @@ async function handleCore(req: Request, env: Env, now = Date.now(), waitUntil?: 
   if (keysMissing(env)) return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   const pn = new URL(req.url).pathname;
   // Fail closed (16 Dec 2026): a counted write with no counter key is refused with the same customer-safe 503, and no key name is said.
-  if (req.method === "POST" && countersClosed(env) && COUNTED_ROUTE.test(pn)) return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  if (req.method === "POST" && countersClosed(env) && COUNTED_ROUTE.test(pn)) return countersClosedAnswer();
   if (pn === "/ai" || pn.startsWith("/ai/")) return aiLink(req, env, now, waitUntil);
   if (req.method === "GET" && pn.startsWith("/j/")) return joinLinkPage(env, decodeURIComponent(pn.slice(3)).replace(/\/$/, ""), (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, (e) => cfgOf(e).name || e.id); // the short personal link (people.ts)
   return handle0(req, env, now, waitUntil);
@@ -935,7 +942,7 @@ async function handle0(req: Request, env: Env, now: number, waitUntil?: (p: Prom
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   // 17 Dec 2026 (audit P05-A1, M1): the fail-closed counter gate lives here too, because the AI and Host links call handle0 directly and skipped handleCore's check.
   // Every counted POST passes through this one place, whether it came from the front door or from an AI link (including GET with _method=POST).
-  if (req.method === "POST" && countersClosed(env) && COUNTED_ROUTE.test(new URL(req.url).pathname)) return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  if (req.method === "POST" && countersClosed(env) && COUNTED_ROUTE.test(new URL(req.url).pathname)) return countersClosedAnswer();
   if (waitUntil && !lazyBusy && now - lazyCheckedAt >= 60_000 && /^\/api\//.test(new URL(req.url).pathname) && new URL(req.url).pathname !== "/api/lifecycle/tick") { lazyCheckedAt = now; try { waitUntil(lazyTick(env, now)); } catch { /* never blocks or breaks a request */ } } // the lazy tick: at most one look a minute per instance
   if (waitUntil && now - lastNudge > 60_000 && (req.headers.has("x-organizer") || /\/over$/.test(new URL(req.url).pathname))) { lastNudge = now; waitUntil(lifecycleTick(env as any, now).then(() => undefined, () => undefined)); }
   if ((req.method === "POST" && new URL(req.url).pathname === "/api/z") || new URL(req.url).pathname === "/api/history") { const h = housekeeping(env, now); if (waitUntil) waitUntil(h); else await h; }
@@ -2201,21 +2208,21 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
         const cw = claimWindowOf(cfgOf(e)); const nextAt = c.idx + cw <= 89 ? await callTimeMs(env as any, e, round, c.idx + cw) : await (async () => { const last = await callTimeMs(env as any, e, round, 89); return last === null ? null : last + (cfgOf(e).callMode === "host" ? 12 : Number(e.call_seconds)) * 1000; })(); // the last number of a round closes one gap (12.000 s) after it is announced; null: a Host who has not pressed yet, a game that was ended
         if (nextAt !== null && now >= nextAt) { // a late claim: refused with the friendly 409; it stores no row, so it is not charged
           if (already) { late++; continue; } // a late repeat of a stored claim: 409 claim-late, the earlier row stays, nothing charged
-          if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return dayLimit429(now, claimLimitText(stored), stored); }
+          // 17 Dec 2026 (audit P05-A2 m2): a late claim can never be stored, so it gets the 409 "stop sending", never the 429 "try later", even when the network is full
           late++; await noteLateClaim(env.DB, eid!, b.pid, String(c.pattern), now); continue; } // a late claim stores no row, so it is not charged (M1: charge only rows actually stored)
       }
       if (already) continue; // a repeat of a stored claim: stored once, never charged
       { const base = String(c.pattern).split("@")[0]; /* AZ2 M1 (14 Dec 2026): house, house@1 and house@2 are one house for the bound */ const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND (pattern=? OR pattern=? OR pattern=?) AND round=?").bind(eid, b.pid, base, base + "@1", base + "@2", round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
       // 13 Dec 2026 (N4): the full-network check comes AFTER the repeat and late-claim answers, so a repeat is still answered as already stored
       if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { // the rows stored so far get the same hold and clock bump as the normal path (13 Dec 2026, AZ1)
-        if (stored > 0) { await writeCharge(env, req, now, "claims", stored); try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
+        if (stored > 0) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
         return dayLimit429(now, claimLimitText(stored), stored); } // read only: charged once a claim is really stored
-      if (!(await spend(env, now))) { if (stored > 0) await writeCharge(env, req, now, "claims", stored); return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); } // a refusal from the shared budget still charges the rows stored before it
+      if (!(await spend(env, now))) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); // rows already stored were charged one by one // a refusal from the shared budget still charges the rows stored before it
       const r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
-      stored += r.meta?.changes ?? 0; // a claim sent twice is stored once
+      const got = r.meta?.changes ?? 0; stored += got; // a claim sent twice is stored once
+      if (got > 0) await writeCharge(env, req, now, "claims", got); // 17 Dec 2026 (audit P05-A2 m1): charged per row, inside the loop, so the allowance is checked against the real count for every row of this POST
     }
     if (stored) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* the hold is a convenience: a database error while writing it must never fail a claim that is already stored, or skip the claim signal below (1.17.3) */ } } /* the game waits for everyone while the claim is checked (flag CLAIM_HOLD) */
-    if (stored > 0) await writeCharge(env, req, now, "claims", stored); // charged BEFORE the clock bump, so a failure in the bump cannot skip the charge (AZ2 m3)
     if (stored || late) await bumpCv(env.DB, eid!);
     if (late && !stored) return json({ error: claimLateText(claimWindowOf(cfgOf(e))), code: "claim-late", stored: 0, atMs: now }, 409); // nothing was recorded: the phone says it kindly and stops sending it
     // one charge per stored row (charged above, before the clock bump): a POST of 7 new claims adds 7 // charged only when this post stored something new
@@ -2392,7 +2399,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   }
   if (action === "won" && req.method === "POST") return acceptWon(env, e, eid!, await body(req), now, json, spend);
   if (action === "over" && req.method === "POST") { // D2: "over" is sent once per phone, so a small daily allowance per network is ample
-    if (await writeOverFull(env, req, now, "over", (await floorOf(env, e)) * 3)) return dayLimit429(now);
+    if (await writeOverFull(env, req, now, "over", (await floorOf(env, e)) * 3)) return dayLimit429(now, DAY_LIMIT_MSG + " Your report was NOT counted.");
     const ovBefore = await overvoteCount(env, eid!);
     const res = await acceptOver(env, e, eid!, await body(req), now, json, spend);
     if (res.ok && (await overvoteCount(env, eid!)) > ovBefore) await writeCharge(env, req, now, "over"); // charged only when a new over report was written: not before the game ended, not a repeat
@@ -2415,7 +2422,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ ready, sent: !!life?.report_ms, url: ready ? await reportLink(env as any, eid!) : null });
   }
   if (action === "vote" && req.method === "POST") { // D2: a vote is a few per phone a round; the allowance is per network, raised for a paid office
-    if (await writeOverFull(env, req, now, "vote", (await floorOf(env, e)) * 60)) return dayLimit429(now);
+    if (await writeOverFull(env, req, now, "vote", Math.max((await floorOf(env, e)) * 60, 40 * (Number(e.cap) || 0)))) return dayLimit429(now, DAY_LIMIT_MSG + " Your vote was NOT counted."); // 17 Dec 2026 (PM decision, audit P05-A2 F2): every game gets 40 vote rows a seat a UTC day, so a 100-seat free game has 4000
     return chargedWhenOk(acceptVotes(env as any, e, eid!, await body(req, 65_536), now, json, spend), env, req, now, "vote");
   }
   if (action === "confirm" && req.method === "POST") return confirmPrize(env as any, eid!, await body(req), now, json, spend);

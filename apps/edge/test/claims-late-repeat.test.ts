@@ -68,12 +68,13 @@ test("a FIRST claim sent after its late time (never stored): 409 claim-late, no 
   expect(claimCounter()).toBe(0);
 });
 
-test("a FIRST late claim while the network is over its allowance: the calm 429 busy answer (not the 409), nothing stored", async () => {
+test("a FIRST late claim while the network is over its allowance: 409 claim-late (it can never be stored, so the phone stops; not the 429 'try later'), nothing stored (audit P05-A2 m2, 17 Dec 2026)", async () => {
   const id = "LR-3";
   const { pid, at } = await running(id);
   WRITE_PER_IP_DAY.claims = 0; // the allowance is already used up for this network today
   const r = await claim(id, pid, "top", 1, at[2]! + 30_000);
-  expect(r.status).toBe(429);
+  expect(r.status).toBe(409);
+  const b = await j(r); expect(b.code).toBe("claim-late"); expect(b.stored).toBe(0);
   expect((raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid=?").get(id) as any).c).toBe(0);
 });
 
