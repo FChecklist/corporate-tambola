@@ -27,6 +27,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - Repository has no VERSION file: the version is kept in releases.json, CHANGELOG.md and package.json.
 - No service worker cache bump in this release: offline.html is not changed here.
 - Tests (new or changed): apps/edge/test/write-caps-d2.test.ts, claims-per-ticket-bound.test.ts, claims-paid-floor-route.test.ts, claims-network-key.test.ts (new), vote-503-charge.test.ts, retention-wlim.test.ts (new), and apps/edge/test/release-1-11-2.test.ts (changed: its expected top release is 1.17.16). Each restores the real allowances after each test. Not yet written: Retry-After assertions for the vote and over 429s; the over paid-floor route test.
+- Fail closed (16 Dec 2026, owner's PM decision): the claim, vote and game-over routes answer 503 ("The service is not configured") when neither VISIT_KEY nor DATA_KEY is set, instead of letting writes through uncounted. The answer names no key. ALLOW_UNKEYED_COUNTERS=1 is a tests-only opt-out and must never be set on the live Worker. The 300-vote cap test (10 phones x 5 rounds x 7 houses) runs with a dummy DATA_KEY; the late-claim 409 contract is tested for first claims and repeats, including a full allowance.
 - Project CORP_TAMBOLA (needs_confirmation); change CHG-CORP-20261214-69.
 - Version 1.17.16 (14 Dec 2026). Not merged and not deployed. Ships together with PR 71 (the Housie setup step 1 reload fix) as 1.17.16; PR 71 is a separate PR and is not in this diff.
 

@@ -19,3 +19,23 @@ describe("strict keys", () => {
   test("a blank (spaces only) secret counts as missing", () => { expect(missingKeys(mk({ STRICT_KEYS: "1", ...ALL, DATA_KEY: "  " }))).toEqual(["DATA_KEY", "VISIT_KEY or DATA_KEY"]); });
   test("without STRICT_KEYS (local runs, tests) nothing changes", async () => { expect(missingKeys(mk({}))).toEqual([]); expect((await hit(mk({}))).status).toBe(403); });
 });
+
+// 16 Dec 2026 (fail closed): the counted routes (claims, vote, over) need VISIT_KEY or DATA_KEY. Without one they answer 503 with no key name in the answer.
+describe("counter keys fail closed", () => {
+  const POSTS = ["claims", "vote", "over"].map((a) => `/api/z/GAME-1/${a}`);
+  const post = (env: Env, path: string) => handle(new Request("http://x" + path, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }), env, Date.UTC(2026, 9, 1));
+  for (const path of POSTS) test(`no VISIT_KEY and no DATA_KEY: POST ${path} is refused 503 and names no key`, async () => {
+    const r = await post(mk({}), path); expect(r.status).toBe(503); const t = await r.text(); expect(t).not.toContain("KEY"); expect(r.headers.get("cache-control")).toBe("no-store");
+  });
+  test("a blank counter key counts as missing", async () => { expect((await post(mk({ DATA_KEY: "  ", VISIT_KEY: " " }), POSTS[0]!)).status).toBe(503); });
+  test("DATA_KEY alone or VISIT_KEY alone opens the counted routes", async () => {
+    expect((await post(mk({ DATA_KEY: "d" }), POSTS[1]!)).status).not.toBe(503);
+    expect((await post(mk({ VISIT_KEY: "v" }), POSTS[2]!)).status).not.toBe(503);
+  });
+  test("ALLOW_UNKEYED_COUNTERS=1 (tests only) lets the counted routes run without a key", async () => {
+    expect((await post(mk({ ALLOW_UNKEYED_COUNTERS: "1" }), POSTS[0]!)).status).not.toBe(503);
+  });
+  test("a GET on a counted path and other POST routes are not affected", async () => {
+    expect((await handle(new Request("http://x/api/whoami"), mk({}), Date.UTC(2026, 9, 1))).status).toBe(403);
+  });
+});

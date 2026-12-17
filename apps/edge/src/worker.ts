@@ -94,6 +94,10 @@ export interface Env {
   CRON_KEY?: string;
   /** "1" on the live site: the Worker refuses every request (503) unless every secret below is set, so a missing key can never fall back to a built-in constant. */
   STRICT_KEYS?: string;
+  /** Keys the per-network write counters (claims, vote, over). Without one of them the counted routes answer 503 (fail closed, 16 Dec 2026). */
+  VISIT_KEY?: string; DATA_KEY?: string;
+  /** TESTS ONLY: "1" lets the counted routes run without a key (uncounted). Never set in wrangler.toml or on the live Worker. */
+  ALLOW_UNKEYED_COUNTERS?: string;
   /** Optional: a public R2 bucket behind a cached custom domain. Phones then read the pause file from the CDN and never invoke the Worker for it. */
   CONTROL_R2?: R2Like; CONTROL_BASE?: string;
   /** Optional: an OpenAI-compatible chat endpoint the OWNER's 'analyze' route may send MASKED aggregates to (never IPs, device ids or names). */
@@ -505,7 +509,7 @@ async function floorOf(env: Env, e: any): Promise<number> {
 let keyWarned = false; // one clear error line per isolate, never a key value
 async function writeKey(env: Env, req: Request, now: number, route: string): Promise<string | null> {
   // 14 Dec 2026 (owner approved): the network part is a KEYED hash, so a copy of the counters cannot be turned back into addresses by enumeration. The secret is the visit key (VISIT_KEY, else DATA_KEY: the same pattern as the visits); no secret value is written in code.
-  // 15 Dec 2026 (fail closed on the counter only): with neither key set there is no guessable fallback. The counter is skipped (the request is let through, uncounted) and the claim itself proceeds.
+  // 15 Dec 2026: with neither key set there is no guessable fallback. 16 Dec 2026: the counted routes now refuse with 503 before reaching here (countersClosed in handleCore); this null return only matters for the tests-only ALLOW_UNKEYED_COUNTERS opt-out, where the counter is skipped.
   const secret = String((env as any).VISIT_KEY || (env as any).DATA_KEY || "").trim();
   if (!secret) { if (!keyWarned) { keyWarned = true; console.error("[housie] VISIT_KEY and DATA_KEY are both unset: the per-network write counters are skipped (no key values logged)"); } return null; }
   const ip = (await sha("wip|" + secret + "|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16);
@@ -695,6 +699,11 @@ let lastNudge = 0;
 /** The names of the secrets this Worker needs in production (STRICT_KEYS=1) and does not have. Empty when strict mode is off (local runs and tests). */
 export const missingKeys = (env: Env): string[] => (env.STRICT_KEYS === "1" ? ["DATA_KEY", "PHONE_SALT", "ORGANIZER_SECRET", "CRON_KEY", "INBOUND_SECRET"].filter((k) => !String((env as any)[k] ?? "").trim()) : []).concat(env.STRICT_KEYS === "1" && !String((env as any).VISIT_KEY ?? "").trim() && !String((env as any).DATA_KEY ?? "").trim() ? ["VISIT_KEY or DATA_KEY"] : []); // 15 Dec 2026: under STRICT_KEYS one of the two network-key secrets must be set (VISIT_KEY is optional when DATA_KEY is set)
 const keysMissing = (env: Env) => missingKeys(env).length > 0;
+/** 16 Dec 2026 (owner's PM decision, fail closed): the per-network counters need a key. With neither VISIT_KEY nor DATA_KEY set, the counted routes are refused (503) rather than let through uncounted. The only way round it is ALLOW_UNKEYED_COUNTERS=1, which tests use. */
+export const countersClosed = (env: Env): boolean =>
+  !String(env.VISIT_KEY ?? "").trim() && !String(env.DATA_KEY ?? "").trim() && env.ALLOW_UNKEYED_COUNTERS !== "1";
+/** The POST routes that are counted per network: claims, vote and over of one game. */
+const COUNTED_ROUTE = /^\/api\/z\/[^/]+\/(claims|vote|over)$/;
 /** The front door: the owner's site switch (admin.ts) first, then the real handler; every 5xx answer is counted for the error signal (A7). */
 
 /** What a proven e-mail gets: an Organizer key when there is an Organizer account, a Host key when the address is a confirmed Host, and BOTH when the person is both
@@ -795,6 +804,8 @@ export async function handle(req: Request, env: Env, now = Date.now(), waitUntil
 async function handleCore(req: Request, env: Env, now = Date.now(), waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
   if (keysMissing(env)) return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   const pn = new URL(req.url).pathname;
+  // Fail closed (16 Dec 2026): a counted write with no counter key is refused with the same customer-safe 503, and no key name is said.
+  if (req.method === "POST" && countersClosed(env) && COUNTED_ROUTE.test(pn)) return new Response(JSON.stringify({ error: "The service is not configured. Please try again later." }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   if (pn === "/ai" || pn.startsWith("/ai/")) return aiLink(req, env, now, waitUntil);
   if (req.method === "GET" && pn.startsWith("/j/")) return joinLinkPage(env, decodeURIComponent(pn.slice(3)).replace(/\/$/, ""), (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, (e) => cfgOf(e).name || e.id); // the short personal link (people.ts)
   return handle0(req, env, now, waitUntil);

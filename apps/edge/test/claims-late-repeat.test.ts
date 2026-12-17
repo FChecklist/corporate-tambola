@@ -56,3 +56,32 @@ test("a stored claim sent again after its late time: 409 claim-late, the earlier
   expect(full.status).toBe(409);
   expect((await j(full)).code).toBe("claim-late");
 });
+
+test("a FIRST claim sent after its late time (never stored): 409 claim-late, no row, nothing charged", async () => {
+  const id = "LR-2";
+  const { pid, at } = await running(id);
+  const next = at[2]!;
+  const late = await claim(id, pid, "top", 1, next + 30_000);
+  expect(late.status).toBe(409);
+  const lb = await j(late); expect(lb.code).toBe("claim-late"); expect(lb.error).toBe(CLAIM_LATE_MSG); expect(lb.stored).toBe(0);
+  expect((raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid=?").get(id) as any).c).toBe(0);
+  expect(claimCounter()).toBe(0);
+});
+
+test("a FIRST late claim while the network is over its allowance: the calm 429 busy answer (not the 409), nothing stored", async () => {
+  const id = "LR-3";
+  const { pid, at } = await running(id);
+  WRITE_PER_IP_DAY.claims = 0; // the allowance is already used up for this network today
+  const r = await claim(id, pid, "top", 1, at[2]! + 30_000);
+  expect(r.status).toBe(429);
+  expect((raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid=?").get(id) as any).c).toBe(0);
+});
+
+test("the late contract needs a counter key: with neither key set the claim is refused 503 (fail closed), not 409", async () => {
+  const id = "LR-4";
+  const { pid, at } = await running(id);
+  const { DATA_KEY: _k, ...noKey } = env as any; env = noKey as Env;
+  const r = await claim(id, pid, "top", 1, at[2]! + 30_000);
+  expect(r.status).toBe(503);
+  expect(await r.text()).not.toContain("DATA_KEY");
+});

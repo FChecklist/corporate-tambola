@@ -111,7 +111,7 @@ const ticketNums = (p: P) => new Set(p.rt.tickets.flatMap((tk) => tk.flat().filt
 
 beforeEach(async () => {
   const d = makeD1();
-  env = { DB: d.db, ORGANIZER_SECRET: SECRET, DAILY_WRITE_BUDGET: "1000000" };
+  env = { DB: d.db, DATA_KEY: "a-test-only-key", ORGANIZER_SECRET: SECRET, DAILY_WRITE_BUDGET: "1000000" };
   T0 = roundTimeMs(START - 3); t = 0;
   expect((await headCall("POST", "/api/z", { id: EID, startRound: START - GRACE_ROUNDS, callSeconds: 6, cap: 200, rewards: [{ pattern: "top", ordinal: 1 }, { pattern: "top", ordinal: 2 }, { pattern: "early5", ordinal: 1 }, { pattern: "full", ordinal: 1 }] }, { "x-organizer": SECRET })).status).toBe(200);
 });

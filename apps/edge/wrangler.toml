@@ -28,7 +28,7 @@ COMPANY_JSON = '{"email":"hello@corporatetambola.com","phone":"(+91) 96503 97480
 # Secrets are never written in files. Set them once, by hand:
 #   wrangler secret put ORGANIZER_SECRET   (our platform key)
 #   wrangler secret put PHONE_SALT         (random 32+ characters; keeps phone hashes unguessable)
-#   wrangler secret put VISIT_KEY          (optional, random 32+ characters; keys the hash of visitors' network addresses on the public pages. Without it the key is derived from DATA_KEY)
+#   wrangler secret put VISIT_KEY          (optional, random 32+ characters; keys the hash of visitors' network addresses on the public pages. Without it the key is derived from DATA_KEY. With neither key set, the claim, vote and game-over routes answer 503: the Worker fails closed)
 
 # Optional but recommended at scale: serve the pause file from the CDN instead of the Worker (phones poll it every ~9 s).
 # Create a public bucket, attach a custom domain with caching, then:

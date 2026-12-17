@@ -44,7 +44,7 @@ const REWARDS = [
 ];
 beforeEach(async () => {
   const d = makeD1();
-  env = { DB: d.db, ORGANIZER_SECRET: SECRET, DAILY_WRITE_BUDGET: "1000000" };
+  env = { DB: d.db, DATA_KEY: "a-test-only-key", ORGANIZER_SECRET: SECRET, DAILY_WRITE_BUDGET: "1000000" };
   T0 = roundTimeMs(START - 3); t = 0;
   const r = await call("POST", "/api/z", { id: EID, startRound: START - GRACE_ROUNDS, callSeconds: CALL_SECONDS, cap: 200, rewards: REWARDS }, { "x-organizer": SECRET });
   expect(r.status).toBe(200);
@@ -110,7 +110,7 @@ describe("the store enforces the maximum winners per house", () => {
     expect(((await (await call("GET", `/api/z/FUT-1/info`)).json()) as any).rewards.length).toBe(4);
   });
   test("an old saved game with 4 Top Line winners still loads, plays and can be read back", async () => {
-    const d = makeD1(); env = { DB: d.db, ORGANIZER_SECRET: SECRET, DAILY_WRITE_BUDGET: "1000000" };
+    const d = makeD1(); env = { DB: d.db, DATA_KEY: "a-test-only-key", ORGANIZER_SECRET: SECRET, DAILY_WRITE_BUDGET: "1000000" };
     const create = await call("POST", "/api/z", { id: "OLD-1", startRound: START - GRACE_ROUNDS, callSeconds: CALL_SECONDS, cap: 50 }, { "x-organizer": SECRET });
     expect(create.status).toBe(200);
     await env.DB.prepare("UPDATE engagement SET config=? WHERE id=?").bind(JSON.stringify({ rewards: [1, 2, 3, 4].map((ordinal) => ({ pattern: "top", scope: "ticket", ordinal, text: "" })) }), "OLD-1").run();
