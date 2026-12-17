@@ -55,7 +55,7 @@ Where things are set:
 | `TEST_MAIL_ALLOW` | Extra addresses TEST mode may mail (comma separated) | Optional Pages variable | setting |
 | `COMPANY_JSON` | Company details shown on invoices and the contact page (public) | wrangler var | setting |
 | `TEST_MODE` | "1" lets a local or test run show codes instead of mailing them; never set on the live site | Local and test runs only | setting |
-| `FREE_LAUNCH` | "1" lets small games be made without payment | Optional Pages variable | setting |
+| `FREE_LAUNCH` | "1" lets games of up to 10 people be made without payment | Optional Pages variable | setting |
 | `PARTNER_COMMISSION_RATE` | Partner commission rate | Optional Pages variable | setting |
 | `DAILY_WRITE_BUDGET` | Most database writes the Worker allows itself per day | wrangler var | setting |
 | `ONLY_12S` | When set to 1, new games use one speed, a new number every 12 seconds (older games keep theirs) | wrangler var | setting |

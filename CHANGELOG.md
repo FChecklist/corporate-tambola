@@ -23,9 +23,9 @@ Date: 17 Dec 2026 (the day this version was finished; it is set again on the day
 - Day boundary: UTC (counters reset at 00:00 UTC, 05:30 IST).
 - Purge: the per-network counters are kept for two days and purged by the daily sweep in passes of 2000 keys; docs/RETENTION.md lists them.
 - Not capped: the master console bridge (server to server, with its own key); bogey and check-in.
-- Free games: FREE_LAUNCH=1 lifts free games to 100 seats (FREE_CAP = 100 in the code), and then the vote floor of 40 rows per seat applies, so a 100-seat free game has 4000 vote rows a day per network. Without FREE_LAUNCH=1 a game without a purchase is not free to publish. The demo game stays at most 10 people, and the public page keeps its "Free up to 10 people" wording for the demo.
+- Free games: FREE_LAUNCH=1 lets a game of up to 10 people publish without a purchase (FREE_CAP = 10 in apps/edge/src/pay.ts; owner decision 17 Dec 2026: "housie is free for demo upto 10 people, not for 100"). A bigger game needs a paid pack. Without FREE_LAUNCH=1 a game without a purchase is not free to publish. The demo game is also at most 10 people, and the public page says "Free up to 10 people". A free game gets no paid floor from its pack; its vote allowance is the base 1000 rows (10 seats).
 - Fail closed (16 Dec 2026): the claim, vote and game-over routes answer 503 when neither VISIT_KEY nor DATA_KEY is set, instead of letting writes through uncounted. The answer names no key. ALLOW_UNKEYED_COUNTERS=1 is a tests-only opt-out. It is ignored when STRICT_KEYS=1 or ENVIRONMENT=production is set (17 Dec 2026), so a live Worker stays closed even with the flag by mistake.
-- Production target (checked 17 Dec 2026): the live edge Worker is bundled in the Pages project `corporate-tambola`; there is no separate Worker deploy. apps/edge/wrangler.toml (name corporate-tambola-edge) is a template and is not deployed. Production secret names include DATA_KEY and STRICT_KEYS; VISIT_KEY is not set (no values were read). The live value of FREE_LAUNCH is not verified.
+- Production target: NOT re-checked in this change. apps/edge/wrangler.toml (name corporate-tambola-edge) is a template; an earlier wrangler lookup of that name found no Worker. Whether VISIT_KEY, DATA_KEY or STRICT_KEYS are set on the live site is unverified, and so is the live value of FREE_LAUNCH. No secret value was read or changed. The owner check after deploy (docs/compliance/KEY_RUNBOOK.md) settles it.
 
 **Scope of this release, beyond the allowances (each affects all games)**
 - Per-ticket claim bound: one stored claim per ticket for each pattern key and round, using the game's own tickets setting (1 to 3). A claim beyond the bound is skipped (not stored, not charged). house, house@1 and house@2 count as one house: maximum 3 tickets x 20 base houses x 5 rounds = 300 rows per person. Test: claims-per-ticket-bound.test.ts.
@@ -43,15 +43,14 @@ Date: 17 Dec 2026 (the day this version was finished; it is set again on the day
 - Release time: releases.json does not carry a releasedAtIST key for 1.17.16. The release checks do not require it; the deploy step fills the release time. No time is written here.
 
 **Tests (new or changed)**
-- apps/edge/test/write-caps-d2.test.ts, claims-per-ticket-bound.test.ts, claims-paid-floor-route.test.ts, claims-late-repeat.test.ts, claims-network-key.test.ts (new), vote-503-charge.test.ts, vote-seat-floor.test.ts (new: 10, 30 and 100 seats), votes-stall-10x5x7.test.ts (350 rows pass; 1001st refused), keys.test.ts, ai-link-counter-guard.test.ts, retention-wlim.test.ts (new), release-1-11-2.test.ts (top release 1.17.16; time limit 120 s, was 30 s), worker.test.ts (time limit raised; see below).
+- apps/edge/test/write-caps-d2.test.ts, claims-per-ticket-bound.test.ts, claims-paid-floor-route.test.ts, claims-late-repeat.test.ts, claims-network-key.test.ts (new), vote-503-charge.test.ts, vote-seat-floor.test.ts (new: 10, 30 and 100 seats), votes-stall-10x5x7.test.ts (350 rows pass; 1001st refused), keys.test.ts, ai-link-counter-guard.test.ts, retention-wlim.test.ts (new), release-1-11-2.test.ts (top release 1.17.16; time limit 120 s, was 30 s), worker.test.ts (large engagement: 400-person fixture, 120 s limit; see below).
 - apps/web/test/daily-limit-guide.test.ts (new): the customer message for the daily-limit 429, the claim not-recorded 429 and the busy 503.
 - Retry-After is asserted for the claims 429 (claims-network-key.test.ts), the vote 429 (vote-503-charge.test.ts) and the over 429 (write-caps-d2.test.ts). Each restores the real allowances after each test.
-- Timing: worker.test.ts large-engagement test limit is 1,000 s (was 300 s; one run took 737 s on the laptop; see the PR body).
+- Timing (deterministic, 17 Dec 2026): worker.test.ts large-engagement test uses a 400-person fixture (not 10,000) with a 120 s limit, so it does not depend on the laptop's speed. The Bogey test in apps/web/test/realhousie-pages.test.ts no longer returns early when no stale number is found; it asserts one exists.
 
 **Project and change**
 - Project CORP_TAMBOLA (needs_confirmation). Change CHG-CORP-20261214-69.
 - Version 1.17.16 (14 Dec 2026). Not merged and not deployed.
-- PR 71 (Housie setup step 1) is a separate PR. It is not in this diff and has no part in this release's text.
 
 
 ## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone

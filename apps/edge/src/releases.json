@@ -10,6 +10,7 @@
       "Over its allowance a network gets a calm answer: the claim, vote or report is not counted, the screen says so, and it says when the allowance starts again (midnight UTC, 5:30 am India time). The wait given is the real time left, not a fixed guess.",
       "A late claim is always answered as too late, never as busy, so the phone stops sending it.",
       "Claims are charged one by one inside each request, so one request cannot pass the allowance.",
+      "Free games: the switch that publishes a game without a payment covers up to 10 people (the demo is up to 10 people too). A bigger game needs a paid pack.",
       "Players and organizers see no other change. Payments and prizes do not change.",
       "Not measured against real volume; the shared daily write budget is the backstop."
     ]

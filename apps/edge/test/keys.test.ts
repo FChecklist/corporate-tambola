@@ -28,6 +28,15 @@ describe("counter keys fail closed", () => {
     const r = await post(mk({}), path); expect(r.status).toBe(503); const t = await r.text(); expect(t).not.toContain("KEY"); expect(r.headers.get("cache-control")).toBe("no-store");
   });
   test("a blank counter key counts as missing", async () => { expect((await post(mk({ DATA_KEY: "  ", VISIT_KEY: " " }), POSTS[0]!)).status).toBe(503); });
+  // 17 Dec 2026 (audit P05-B2): the owner's post-deploy check looks for "[housie] counters_closed" in the logs. The line is written at most once per isolate and names no key value.
+  test("counters_closed: the refused counted write writes at most one log line, and it names the key but no value", async () => {
+    const seen: string[] = []; const orig = console.error;
+    console.error = (...a: unknown[]) => { seen.push(a.map(String).join(" ")); };
+    try { await post(mk({ DATA_KEY: "", VISIT_KEY: "" }), POSTS[0]!); await post(mk({}), POSTS[1]!); } finally { console.error = orig; }
+    const lines = seen.filter((s) => s.includes("counters_closed"));
+    expect(lines.length).toBeLessThanOrEqual(1);
+    for (const l of lines) { expect(l).toContain("DATA_KEY"); expect(l).not.toMatch(/=\s*\S/); }
+  });
   test("DATA_KEY alone or VISIT_KEY alone opens the counted routes", async () => {
     expect((await post(mk({ DATA_KEY: "d" }), POSTS[1]!)).status).not.toBe(503);
     expect((await post(mk({ VISIT_KEY: "v" }), POSTS[2]!)).status).not.toBe(503);

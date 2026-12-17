@@ -120,7 +120,7 @@ describe("an existing game made in the previous console opens in the new screens
   const START = roundAt(T) + 1200; // one hour after T
   const make = async (free: boolean, publish: boolean, settings: Record<string, unknown> = {}, search = "?e=EX-1") => {
     const w = newWorld(free ? { FREE_LAUNCH: "1" } : {}); const s = await w.json(await w.api("POST", "/api/start", { email: "boss@acme.com" }));
-    await w.api("POST", "/api/z", { id: "EX-1", startRound: START, callSeconds: 9, cap: 100, name: "Old console game" }, s.aiKey);
+    await w.api("POST", "/api/z", { id: "EX-1", startRound: START, callSeconds: 9, cap: 10, name: "Old console game" }, s.aiKey);
     if (Object.keys(settings).length) await w.api("PATCH", "/api/z/EX-1/settings", settings, s.aiKey);
     if (publish) expect((await w.api("POST", "/api/z/EX-1/publish", { email: "boss@acme.com", phone: "98765 43210" }, s.token)).status).toBe(200);
     const p = await openPage(w.world, { url: "http://localhost/zc.html" + search, html: "zc.html", scripts: SCRIPTS, session: { "ctz-org": s.token as string, "ctz-aimsg": s.aiMessage as string, "ctz-email": "boss@acme.com" }, afterLoad: (win: any, f: string) => { if (f === "zgame.js" && win.ZG && !win.ZG.PRIZE_HOUSES) win.ZG.PRIZE_HOUSES = PRIZE_HOUSES; } });

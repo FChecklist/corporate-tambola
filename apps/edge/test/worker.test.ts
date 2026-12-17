@@ -229,10 +229,10 @@ describe("free-plan guard and scale", () => {
     for (let round = 0; round < 2; round++)
       await Promise.all(pids.slice(0, N).map((pid, i) => call("POST", "/api/z/ENG1/claims", { pid, claims: [{ pattern: pats[i % 7], idx: i % 90 }] })));
     expect((raw.query("SELECT COUNT(*) c FROM claim").get() as any).c).toBe(N);
-    expect((raw.query("SELECT writes w FROM usage").get() as any).w).toBe(2 + 9 * N + N); // 1 create + 1 entitlement + N joins at 9 units + one unit per claim stored // 1 create + 1 entitlement-free + 10,000 joins at 9 units (what a join really writes) + one unit per claim stored (2,000 phones); the second round repeats the same claims and costs nothing (F-03: a repeat is a read, so it cannot use up the shared daily allowance)
+    // Daily write units: 2 for the create and the entitlement, 9 per join (what a join really writes), and one unit per claim stored. The second round repeats the same claims and costs nothing (a repeat is a read, so it cannot use up the shared daily allowance).
+    expect((raw.query("SELECT writes w FROM usage").get() as any).w).toBe(2 + 9 * N + N);
     const r = (await (await call("POST", "/api/z/ENG1/claims", { pid: pids[0], claims: [{ pattern: "mid", idx: 7 }] })).json()) as any;
     expect(r.atMs).toBe(T); // the store's clock: the time that decides whether the claim came before the next number
-    expect(((await (await call("GET", "/api/z/BIG01/info").catch(() => new Response("{}"))).json()) as any).trackClaims ?? true).toBe(true);
   }, 120_000);
   test("a small engagement (up to 500) stores claims once each, even when sent twice", async () => {
     await create({ cap: 500 });

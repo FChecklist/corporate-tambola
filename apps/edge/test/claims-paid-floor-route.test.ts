@@ -62,9 +62,9 @@ test("an unpaid FREE_LAUNCH game keeps pack = cap but gets only the base claims 
   env.FREE_LAUNCH = "1";
   const x = await j(await call("POST", "/api/start", { email: "bossfl@example.com" }, { "cf-connecting-ip": "10.4.9.9" }));
   const h = { "x-organizer": x.token as string };
-  await call("POST", "/api/z", { id: "PFR-F", startRound: roundAt(T) + 1200, callSeconds: 6, cap: 50 }, h);
+  await call("POST", "/api/z", { id: "PFR-F", startRound: roundAt(T) + 1200, callSeconds: 6, cap: 10 }, h);
   await call("POST", "/api/z/PFR-F/publish", { email: "bossfl@example.com", phone: "98765 43210" }, h);
-  expect((raw.query("SELECT pack FROM engagement WHERE id='PFR-F'").get() as any).pack).toBe(50);
+  expect((raw.query("SELECT pack FROM engagement WHERE id='PFR-F'").get() as any).pack).toBe(10);
   const dev = deviceOf("9822222229");
   const pid = (await j(await call("POST", "/api/z/PFR-F/join", { phone: "9822222229", name: "Asha", device: dev }, { "cf-connecting-ip": "8.8.8.9" }))).pid as string;
   const codes: number[] = [];

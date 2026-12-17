@@ -122,7 +122,8 @@ describe("the ticket on the phone never marks itself", () => {
     x.goLive(); await untilCalled(x, p, 12);
     const called = new Set<number>(rt.view().log), top: number[] = rt.tickets[0][0].filter((v: any) => v !== null);
     const stales = top.filter((n) => !called.has(n));
-    if (!stales.length) return; // (the whole top line came in the first dozen numbers: not this ticket's day; the runtime test covers the rule)
+    // 17 Dec 2026 (deterministic): the ticket and the call order come from fixed seeds, so there is always a stale top-line number here. An empty list used to return early and pass without testing anything; now it fails loudly.
+    expect(stales.length).toBeGreaterThan(0);
     // a stale mark from earlier (the numbers moved after a late pause message): put it in the phone's storage and make the page read it again
     p.win.localStorage.setItem("ctz:RH-BOG:marks", JSON.stringify({ marks: { 1: stales }, pressed: [], bogeys: {} })); rt.loadMarks();
     for (const n of top) if (called.has(n)) cell(p, n).click();
