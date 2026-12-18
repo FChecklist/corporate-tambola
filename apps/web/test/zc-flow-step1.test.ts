@@ -11,7 +11,7 @@ function page(search = "?flow=new") {
   const win: any = new Window({ url: "http://localhost/zc.html" + search });
   win.document.body.innerHTML = '<main id="app"></main>';
   win.ZG = { roundAt: (ms: number) => Math.floor(ms / 3000) };
-  const fakeFetch = async (url: string, o: any) => { calls.push({ url, method: o.method, body: o.body ? JSON.parse(o.body) : null }); return { ok: true, json: async () => ({ ok: true }) }; };
+  const fakeFetch = async (url: string, o: any) => { calls.push({ url, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null }); return { ok: true, json: async () => ({ ok: true }) }; };
   new Function("window", "document", "location", "fetch", src)(win, win.document, win.location, fakeFetch);
   return win;
 }
@@ -66,7 +66,8 @@ test("Save and continue makes the draft once, then changes it; step 2 opens and 
   set("zf-time", "18:00");
   d.getElementById("zf-save1").click();
   await new Promise((r) => setTimeout(r, 30));
-  expect(calls.length).toBe(1);
+  // only the writes are counted: opening step 2 also reads the size list (a GET, 18 Dec 2026, the reply-check change)
+  expect(calls.filter((c: any) => c.method !== "GET").length).toBe(1);
   expect(calls[0].method).toBe("POST");
   expect(calls[0].body.name).toBe("Office online party");
   expect(calls[0].body.startRound).toBe(Math.floor(win.ZFLOW.wallToMs(soon(), "18:00", "Asia/Kolkata") / 3000));
@@ -76,8 +77,9 @@ test("Save and continue makes the draft once, then changes it; step 2 opens and 
   d.querySelector('[data-step="1"]').click();
   d.getElementById("zf-save1").click();
   await new Promise((r) => setTimeout(r, 30));
-  expect(calls[1].method).toBe("PATCH");
-  expect(calls[1].url).toBe(`/api/z/${calls[0].body.id}/settings`);
+  const writes = calls.filter((c: any) => c.method !== "GET");
+  expect(writes[1].method).toBe("PATCH");
+  expect(writes[1].url).toBe(`/api/z/${calls[0].body.id}/settings`);
 });
 
 test("Save is refused with a plain line when the time has passed", async () => {
