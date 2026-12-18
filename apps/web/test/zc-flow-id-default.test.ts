@@ -28,7 +28,7 @@ async function world() {
   win.document.body.innerHTML = '<main id="app"></main>';
   win.ZG = { roundAt, PRIZE_HOUSES };
   win.sessionStorage.setItem("ctz-org", st.token);
-  const fetchReal = async (u: string, o: any = {}) => realHandle(new Request(new URL(String(u), "http://localhost"), o), env, now); // the pack's own calls, straight to the real Worker
+  const fetchReal = async (u: string, o: any = {}) => realHandle(new Request(new URL(String(u), "http://localhost"), { ...o, signal: undefined }), env, now); // the pack's own calls, straight to the real Worker
   for (const k of ["Uint8Array", "crypto", "Intl", "Date", "Math", "JSON", "Set", "Promise", "Number", "String", "Array", "Object", "URLSearchParams", "setTimeout"]) if ((win as any)[k] === undefined) (win as any)[k] = (globalThis as any)[k];
   new Function("window", "document", "location", "fetch", "sessionStorage", "crypto", src)(win, win.document, win.location, fetchReal, win.sessionStorage, (globalThis as any).crypto);
   return { win, api, env, now, token: st.token as string };

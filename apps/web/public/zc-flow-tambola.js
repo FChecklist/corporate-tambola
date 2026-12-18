@@ -1,3 +1,4 @@
+/* Version 1.17.18 (PR 78, change CHG-CORP-20261214-72, 18 Dec 2026): changed in this release. */
 /* Corporate Housie (Tambola) only: the parts of the new organizer / Host / Co-host console (?flow=new) that other games do not have.
    Loaded AFTER pack/zc-flow.js. It never edits the shared pack: it adds sections to the pack's dashboard and step 3 when they are drawn.
    Wired to the real engine where the engine has support (rehearsals 1.6.0, prizes, prize handed over, presence, game log, claims, delete).
@@ -21,24 +22,24 @@
     const m = location.hash.match(/^#(?:host|cohost)=(ct[hc]_[0-9a-f]{48})$/), k = new URLSearchParams(location.search).get("k"), key = m ? m[1] : k && /^ct[hca]_[0-9a-f]{48}$/.test(k) ? k : "";
     if (key && ss) { try { ss.setItem("ctz-org", key); } catch { /* the page still tries with the old key */ } }
     if (!(key || (ss && ss.getItem("ctz-org")))) return;
-    try { const wh = await Z.call("GET", "/api/whoami"); if (wh && wh.kind === "cohost") { T.kind = "cohost"; st.role = "cohost"; st.team = { email: wh.email || "" }; paint(); load(); } } catch { /* not a Co-host: the organizer screens stay */ }
+    try { const wh = await Z.call("GET", "/api/whoami", undefined, ["kind"]); if (wh && wh.kind === "cohost") { T.kind = "cohost"; st.role = "cohost"; st.team = { email: wh.email || "" }; paint(); load(); } } catch { /* not a Co-host: the organizer screens stay */ }
   }
 
   /* ---- live state for the added sections ---- */
   const T = { kind: "", mode: "auto", paused: false, lastRoll: 0, claim: null, prizes: [], reh: null, presence: null, glog: null, tick: 12, shared: false };
-  const call = (m, p, b) => Z.call(m, p, b);
+  const call = (m, p, b, need) => Z.call(m, p, b, need);
   const eid = () => st.eid;
   async function load() {
     if (!eid()) return;
-    try { T.reh = await call("GET", `/api/z/${eid()}/rehearsals`); } catch { /* the cards stay */ }
-    try { T.prizes = (await call("GET", `/api/z/${eid()}/prizes`)).prizes || []; } catch { /* the list stays */ }
-    try { T.presence = await call("GET", `/api/z/${eid()}/presence`); } catch { T.presence = null; }
-    try { T.glog = await call("GET", `/api/z/${eid()}/gamelog`); } catch { T.glog = null; }
+    try { T.reh = await call("GET", `/api/z/${eid()}/rehearsals`, undefined, ["cards"]); } catch { /* the cards stay */ }
+    try { T.prizes = (await call("GET", `/api/z/${eid()}/prizes`, undefined, ["prizes"])).prizes || []; } catch { /* the list stays */ }
+    try { T.presence = await call("GET", `/api/z/${eid()}/presence`, undefined, ["recent"]); } catch { T.presence = null; }
+    try { T.glog = await call("GET", `/api/z/${eid()}/gamelog`, undefined, ["id"]); } catch { T.glog = null; }
     const open = (dash.claims || []).filter((c) => c && (c.state === "checking" || c.status === "checking")).pop();
-    try { T.waiting = (await call("GET", `/api/z/${eid()}/waiting`)).waiting || []; } catch { /* the last list stays */ }
-    try { T.team = await call("GET", "/api/org/team?e=" + encodeURIComponent(eid())); } catch { T.team = null; }
-    try { T.coLimit = Number(((await call("GET", `/api/z/${eid()}/summary`)) || {}).coHostLimit) || 100; } catch { /* the last limit stays */ }
-    if (st.role === "cohost" || st.view === "cohost") { try { T.mine = await call("GET", `/api/z/${eid()}/people?limit=1`); } catch { T.mine = null; } }
+    try { T.waiting = (await call("GET", `/api/z/${eid()}/waiting`, undefined, ["waiting"])).waiting || []; } catch { /* the last list stays */ }
+    try { T.team = await call("GET", "/api/org/team?e=" + encodeURIComponent(eid()), undefined, ["hosts"]); } catch { T.team = null; }
+    try { T.coLimit = Number(((await call("GET", `/api/z/${eid()}/summary`, undefined, ["coHostLimit"])) || {}).coHostLimit) || 100; } catch { /* the last limit stays */ }
+    if (st.role === "cohost" || st.view === "cohost") { try { T.mine = await call("GET", `/api/z/${eid()}/people?limit=1`, undefined, ["people"]); } catch { T.mine = null; } }
     T.claim = open ? { phase: "check", ticket: open.seat || open.ticket, prize: open.prize || open.name || "a prize" } : T.claim && T.claim.phase !== "check" ? T.claim : null;
     paint();
   }
@@ -61,7 +62,7 @@
   function coHostsBlock() {
     const list = (T.team && T.team.cohosts) || [], lim = T.coLimit || 100, box = el("section", { class: "zt-cohosts", id: "zt-cohosts" }, h3("Your Co-hosts"));
     if (!list.length) { box.append(small("No Co-host added yet.")); return box; }
-    const sel = el("select", { id: "zt-colimit", "aria-label": "Limit for each Co-host", onchange: async (e) => { try { await call("PATCH", `/api/z/${eid()}/settings`, { coHostLimit: Number(e.target.value) }); T.coLimit = Number(e.target.value); dash.note = "Saved."; } catch (er) { dash.note = er.message; } Z.draw(); } }, LIMITS.map((n) => el("option", { value: String(n), ...(n === lim ? { selected: "" } : {}) }, String(n))));
+    const sel = el("select", { id: "zt-colimit", "aria-label": "Limit for each Co-host", onchange: async (e) => { try { await call("PATCH", `/api/z/${eid()}/settings`, { coHostLimit: Number(e.target.value) }, ["ok"]); T.coLimit = Number(e.target.value); dash.note = "Saved."; } catch (er) { dash.note = er.message; } Z.draw(); } }, LIMITS.map((n) => el("option", { value: String(n), ...(n === lim ? { selected: "" } : {}) }, String(n))));
     const t = el("table", { class: "zf-table", id: "zt-cotable" }, el("thead", {}, el("tr", {}, ["Co-host", "Invited so far"].map((c) => el("th", { scope: "col", text: c })))));
     const tb = el("tbody"); for (const c of list) tb.append(el("tr", {}, el("td", { "data-label": "Co-host", text: c.email || c.label || "Co-host" }), el("td", { "data-label": "Invited so far", text: (Number(c.brought) || 0) + " of " + lim }))); t.append(tb);
     box.append(el("div", { class: "zf-tablewrap" }, t), el("label", { for: "zt-colimit", text: "Each Co-host can bring up to " }), sel, small("The limit is the same for every Co-host of this game. You can change it any time."));
@@ -84,13 +85,13 @@
       el("h2", { text: "People you invited, waiting for you" }), small(window.ZROLES ? window.ZROLES.approvalText("cohost") : "", { id: "zt-approves" }));
     const rows = T.waiting || [];
     if (!rows.length) box.append(small("Nobody is waiting right now.", { id: "zt-nowait" }));
-    for (const w of rows) box.append(el("p", { "data-wid": String(w.id) }, "Ticket " + (w.ticket || w.seat || w.id) + " ", el("button", { type: "button", class: "zf-go", onclick: async () => { try { await call("POST", `/api/z/${eid()}/waiting/${encodeURIComponent(w.id)}`, { decision: "admit" }); } catch (e) { dash.note = e.message; } T.waiting = (T.waiting || []).filter((x) => x.id !== w.id); const o = document.getElementById("zt-cohostscreen"); if (o) o.remove(); paint(); } }, "Let in"), " ", el("button", { type: "button", class: "zf-add", onclick: async () => { try { await call("POST", `/api/z/${eid()}/waiting/${encodeURIComponent(w.id)}`, { decision: "later" }); } catch (e) { dash.note = e.message; } T.waiting = (T.waiting || []).filter((x) => x.id !== w.id); const o = document.getElementById("zt-cohostscreen"); if (o) o.remove(); paint(); } }, "Not now")));
+    for (const w of rows) box.append(el("p", { "data-wid": String(w.id) }, "Ticket " + (w.ticket || w.seat || w.id) + " ", el("button", { type: "button", class: "zf-go", onclick: async () => { try { await call("POST", `/api/z/${eid()}/waiting/${encodeURIComponent(w.id)}`, { decision: "admit" }, ["ok"]); } catch (e) { dash.note = e.message; } T.waiting = (T.waiting || []).filter((x) => x.id !== w.id); const o = document.getElementById("zt-cohostscreen"); if (o) o.remove(); paint(); } }, "Let in"), " ", el("button", { type: "button", class: "zf-add", onclick: async () => { try { await call("POST", `/api/z/${eid()}/waiting/${encodeURIComponent(w.id)}`, { decision: "later" }, ["ok"]); } catch (e) { dash.note = e.message; } T.waiting = (T.waiting || []).filter((x) => x.id !== w.id); const o = document.getElementById("zt-cohostscreen"); if (o) o.remove(); paint(); } }, "Not now")));
     return box;
   }
   function deleteBlock() {
     const done = !!(st.raw && st.raw.completed) || st.demoStatus === "completed";
     if (!done) return null;
-    return el("p", {}, el("button", { type: "button", class: "zf-add zt-del green", id: "zt-delete", onclick: async () => { try { await call("POST", `/api/z/${eid()}/erase`, {}); dash.note = "Participant data deleted."; } catch (e) { dash.note = e.message; } Z.draw(); } }, "Delete all participant data"));
+    return el("p", {}, el("button", { type: "button", class: "zf-add zt-del green", id: "zt-delete", onclick: async () => { try { await call("POST", `/api/z/${eid()}/erase`, {}, ["ok"]); dash.note = "Participant data deleted."; } catch (e) { dash.note = e.message; } Z.draw(); } }, "Delete all participant data"));
   }
 
   /* ---- Step 1: how the game starts and who calls the numbers (the engine's own startMode / callMode, 1.5.0 wording) ---- */
@@ -109,7 +110,7 @@
   };
   const savedRun = async () => {
     if (!eid()) return;
-    try { await call("PATCH", `/api/z/${eid()}/settings`, { startMode: RUN.start, callMode: RUN.call, ...(RUN.idTouched ? { idKind: RUN.idKind } : {}) }); if (RUN.idTouched) idSaved = RUN.idKind; runMsg(""); }
+    try { await call("PATCH", `/api/z/${eid()}/settings`, { startMode: RUN.start, callMode: RUN.call, ...(RUN.idTouched ? { idKind: RUN.idKind } : {}) }, ["ok"]); if (RUN.idTouched) idSaved = RUN.idKind; runMsg(""); }
     catch (e) {
       const msg = e && e.message ? e.message : "The choice could not be saved. Please try again.";
       if (e && (e.code === "id-kind-locked" || e.code === "idkind-locked" || /already have people listed/.test(msg))) { RUN.idKind = idSaved || "emp"; RUN.idTouched = false; for (const i of document.querySelectorAll("input[name=zt-idkind]")) i.checked = i.value === RUN.idKind; }
@@ -145,7 +146,7 @@
     const s5 = document.getElementById("zf-sec5");
     if (s5 && s5.classList.contains("open") && !document.getElementById("zt-runread")) { const h = s5.querySelector("h3") || s5.querySelector("h2"); (h || s5).after(el("p", { id: "zt-runread", class: "zf-small", text: runSummary(RUN, timeText()) })); }
     const how2 = document.getElementById("zf-how");
-    if (how2 && !document.getElementById("zt-idkind") && usesId === undefined && eid() && !usesIdAsked) { usesIdAsked = true; call("GET", `/api/z/${eid()}/summary`).then((j) => { usesId = !!j && !!j.verify && j.verify !== "mobile"; if (j && j.idKind) { idSaved = j.idKind; if (!RUN.idTouched) RUN.idKind = j.idKind; } patchSteps(); }).catch(() => { usesIdAsked = false; }); } // H: "Which Employee or Email ID?" only where an ID is asked at the door
+    if (how2 && !document.getElementById("zt-idkind") && usesId === undefined && eid() && !usesIdAsked) { usesIdAsked = true; call("GET", `/api/z/${eid()}/summary`, undefined, ["coHostLimit"]).then((j) => { usesId = !!j && !!j.verify && j.verify !== "mobile"; if (j && j.idKind) { idSaved = j.idKind; if (!RUN.idTouched) RUN.idKind = j.idKind; } patchSteps(); }).catch(() => { usesIdAsked = false; }); } // H: "Which Employee or Email ID?" only where an ID is asked at the door
     if (how2 && usesId && !document.getElementById("zt-idkind")) {
       const g = el("div", { class: "zt-idkind", id: "zt-idkind", role: "radiogroup", "aria-label": "Which Employee or Email ID?" }, el("h3", { text: "Which Employee or Email ID?" }), el("p", { class: "zf-small", text: "The Employee or Email ID your people type to join. An Email ID is read in lower case. Older games keep the way they always read an employee ID." }));
       for (const [v, label] of [["emp", "Employee ID"], ["email", "Email ID"]]) g.append(el("label", { class: "zf-opt" }, el("input", { type: "radio", name: "zt-idkind", value: v, ...(RUN.idKind === v ? { checked: "" } : {}), onchange: () => { RUN.idKind = v; RUN.idTouched = true; savedRun(); } }), " " + label));
@@ -220,7 +221,7 @@
   if (typeof window === "undefined" || !window.ZFLOW || !window.ZFLOW.state || !window.ZFLOW.registry || !window.ZFLOW.registry[4]) return;
   const Z = window.ZFLOW, ORIG4 = Z.registry[4], SAFE = ["#0B3D91", "#B3261E"];
   let list = null, asked = null;
-  const ask = () => asked || (asked = Z.call("GET", "/api/z/ai-manifest").then((m) => {
+  const ask = () => asked || (asked = Z.call("GET", "/api/z/ai-manifest", undefined, ["choices"]).then((m) => {
     const c = m && m.choices && m.choices.brand_colors;
     if (Array.isArray(c) && c.length && c.every((x) => /^#[0-9A-Fa-f]{6}$/.test(x))) list = c;
   }).catch(() => { /* keep the two safe colours */ }));
@@ -251,7 +252,7 @@
   /** Reads the game's info, trying again after a busy or lost answer. A refusal (401, 403, 404) is final: it is not a slow server. */
   async function readInfo() {
     for (let k = 0; k <= DELAYS.length; k++) {
-      try { return await Z.call("GET", "/api/z/" + st.eid + "/info"); }
+      try { return await Z.call("GET", "/api/z/" + st.eid + "/info", undefined, ["startMs", "startRound", "callSeconds", "cap", "waitingFor", "trackClaims"]); }
       catch (e) { if (e && (e.status === 401 || e.status === 403 || e.status === 404)) return null; if (k < DELAYS.length) await wait(DELAYS[k]); }
     }
     return null;
@@ -263,7 +264,7 @@
     running = (async () => {
       const i = await readInfo();
       if (!i || i.draft || !i.startMs) return false;
-      st.raw = i; st.info = { ...(st.info || {}), published: true, paid: !i.unpaid, startMs: i.startMs };
+      st.raw = i; st.info = { ...(st.info || {}), published: true, paid: i.paid === true, startMs: i.startMs };
       for (const s of Z.STEPS) st.done[s.n] = true;
       if (st.view !== "dash") st.view = "dash";
       Z.draw();

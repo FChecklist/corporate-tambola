@@ -36,7 +36,8 @@ export async function openPage(world: { env: Env; now: number }, o: { url: strin
   win.fetch = async (input: any, init?: any) => { // the page talks to the real Worker; nothing else is reachable
     const u = new URL(String(input), "http://localhost");
     if (u.origin !== "http://localhost") throw new Error("offline: " + u.origin);
-    return realHandle(new Request(u, init), world.env, world.now);
+    // the page may pass an abort signal (zc.js writes); a test stand-in does not cancel requests, so the signal is not passed on
+    return realHandle(new Request(u, init ? { ...init, signal: undefined } : init), world.env, world.now);
   };
   // inside the page scope the DOM window shadows the real globals; fill in anything it does not provide
   for (const k of ["encodeURIComponent", "decodeURIComponent", "encodeURI", "decodeURI", "parseInt", "parseFloat", "isNaN", "isFinite", "Math", "JSON", "Date", "Array", "Object", "Promise", "Set", "Map", "WeakMap", "String", "Number", "Boolean", "RegExp", "Error", "TypeError", "RangeError", "Uint8Array", "Uint32Array", "ArrayBuffer", "DataView", "Symbol", "Intl", "BigInt", "TextEncoder", "TextDecoder", "atob", "btoa", "crypto", "Blob", "URL", "URLSearchParams", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "structuredClone", "Request", "Response", "Headers"])

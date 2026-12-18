@@ -7,6 +7,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Window } from "happy-dom";
 
+/** The fields the real game-info answer carries for the organizer (worker.ts, the info handler). Paid is the server's paid:true, which it sends when the game is not unpaid. */
+const fullInfo = (i: any) => ({ startRound: 35000000, callSeconds: 15, cap: 10, waitingFor: null, trackClaims: true, ...i });
+
 const src = ["zc-flow-game.js", "pack/zc-flow.js"].map((f) => readFileSync(join(import.meta.dir, "../public", f), "utf8")).join("\n");
 const START = Date.UTC(2099, 10, 1, 12, 30);
 const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
@@ -27,7 +30,7 @@ function page() {
       if (payStatus === "slow") { await new Promise((r) => setTimeout(r, 400)); return { ok: true, json: async () => ({ viaConsole: true, consoleOrigin: "https://console.test" }) }; }
       if (payStatus === "500") return { ok: false, status: 500, json: async () => { throw new SyntaxError("not JSON"); } };
     }
-    const j = url.endsWith("/api/payments/status") ? (payStatus || { ok: true }) : url.endsWith("/api/whoami") ? { kind: "organizer" } : url.endsWith("/info") ? info : url.endsWith("/waiting") ? { waiting: [] } : url.endsWith("/claims") ? { claims: [] } : { ok: true };
+    const j = url.endsWith("/api/payments/status") ? (payStatus || { ok: true }) : url.endsWith("/api/whoami") ? { kind: "organizer" } : url.endsWith("/info") ? fullInfo(info) : url.endsWith("/waiting") ? { waiting: [] } : url.endsWith("/claims") ? { claims: [] } : { ok: true };
     return { ok: true, json: async () => j };
   };
   new Function("window", "document", "location", "fetch", "sessionStorage", src)(win, win.document, win.location, fakeFetch, win.sessionStorage);
@@ -63,12 +66,15 @@ for (const how of ["fail", "500"]) {
     } finally { payStatus = null; }
   });
 }
-test("D6, an older server that answers without the switch: as before (Pay now and Copy payment link)", async () => {
+// 18 Dec 2026 (PR 78): a status answer without the console switch is a wrong shape. The page no longer guesses "not through the console":
+// it fails closed, the same as a status call that cannot be reached.
+test("D6, a status answer without the switch is a wrong shape: no pay buttons, the please-try-again line (the page does not guess)", async () => {
   info = { unpaid: true, startMs: START }; payStatus = { ok: true };
   try {
     const d = page().document; await wait();
-    expect(!!d.getElementById("zf-paynow")).toBe(true); expect(!!d.getElementById("zf-copypay")).toBe(true);
-    expect(!!d.getElementById("zf-payconsole")).toBe(false);
+    expect(!!d.getElementById("zf-paynow")).toBe(false); expect(!!d.getElementById("zf-copypay")).toBe(false);
+    expect(!!d.getElementById("zf-payprint")).toBe(false); expect(!!d.getElementById("zf-payconsole-go")).toBe(false);
+    expect(d.body.textContent).toContain(TRY);
   } finally { payStatus = null; }
 });
 

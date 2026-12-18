@@ -43,7 +43,7 @@ test("Your Co-hosts table shows 'N of limit' and the limit drop-down saves coHos
   win.document.body.innerHTML = '<main id="app"></main>';
   win.ZG = { roundAt: (ms: number) => Math.floor(ms / 3000), PRIZE_HOUSES };
   const calls: any[] = [];
-  const fakeFetch = async (url: string, o: any = {}) => { calls.push({ url, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null }); const j = url.includes("/api/org/team") ? { cohosts: [{ email: "c@a.com", brought: 34 }] } : url.includes("/summary") ? { coHostLimit: 250 } : url.includes("/people") ? { limit: 250, used: 34 } : { ok: true }; return { ok: true, json: async () => j }; };
+  const fakeFetch = async (url: string, o: any = {}) => { calls.push({ url, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null }); const j = url.includes("/api/org/team") ? { maxHosts: 5, hosts: [], cohosts: [{ email: "c@a.com", brought: 34 }] } : url.includes("/summary") ? { coHostLimit: 250 } : url.includes("/people") ? { people: [], limit: 250, used: 34 } : { ok: true }; return { ok: true, json: async () => j }; };
   new Function("window", "document", "location", "fetch", "MutationObserver", src)(win, win.document, win.location, fakeFetch, win.MutationObserver);
   const s = win.ZFLOW.state; s.eid = "EABCDEF"; s.info = { published: true, paid: true, startMs: Date.now() + 3 * 3600000 }; s.raw = { startMs: s.info.startMs, gameMinutes: 60 };
   for (const k of [1, 2, 3, 4, 5]) s.done[k] = true; s.view = "dash"; win.ZFLOW.draw(); await new Promise((r) => setTimeout(r, 80)); win.ZFLOW.draw(); await new Promise((r) => setTimeout(r, 50));
@@ -113,7 +113,7 @@ test("a Co-host's own key link with ?flow=new opens the Co-host screen: only the
   const key = "cth_" + "a".repeat(48);
   const win: any = new Window({ url: "http://localhost/zc.html?flow=new&e=EABCDEF#cohost=" + key });
   win.document.body.innerHTML = '<main id="app"></main>'; win.ZG = { roundAt: (ms: number) => Math.floor(ms / 3000), PRIZE_HOUSES };
-  const fakeFetch = async (url: string) => { const j = url.includes("/api/whoami") ? { kind: "cohost", email: "c@a.com" } : url.includes("/people") ? { limit: 100, used: 7, commonLink: "https://x/z.html?e=EABCDEF&from=3" } : url.includes("/waiting") ? { waiting: [{ id: "w1", ticket: 12 }] } : url.includes("/summary") ? { coHostLimit: 100 } : { ok: true }; return { ok: true, json: async () => j }; };
+  const fakeFetch = async (url: string) => { const j = url.includes("/api/whoami") ? { kind: "cohost", email: "c@a.com" } : url.includes("/people") ? { people: [], limit: 100, used: 7, commonLink: "https://x/z.html?e=EABCDEF&from=3" } : url.includes("/info") ? { startMs: Date.now() + 3 * 3600000, draft: false } : url.includes("/waiting") ? { waiting: [{ id: "w1", ticket: 12 }] } : url.includes("/summary") ? { coHostLimit: 100 } : { ok: true }; return { ok: true, json: async () => j }; };
   new Function("window", "document", "location", "fetch", "MutationObserver", src)(win, win.document, win.location, fakeFetch, win.MutationObserver);
   win.ZFLOW.state.eid = "EABCDEF"; win.ZFLOW.draw(); await tick(150); win.ZFLOW.draw(); await tick(100);
   const d = win.document, t = d.getElementById("app").textContent;
