@@ -1,3 +1,6 @@
+/* Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1.
+   Version 1.17.17: a bug fix (PATCH) on 1.17.16. Change CHG-CORP-20261214-71 (PR 71, rebased as PR 74). Date 18 Dec 2026.
+   Purpose: after a reload, the step-1 answers of a saved draft (occasion, day, time) come back (BUG-HOUSIE-01). */
 /* The NEW organizer flow, shared by every game (option only: open /zc.html?flow=new). Five steps and a Game dashboard.
    The current console (zc.js) is not touched: it stands aside when flow=new is in the address. Words follow docs 191 (language guide).
    Pure rules live in window.ZFLOW (tested); the page code below only draws them.
@@ -402,6 +405,43 @@
   const secret = () => { try { return (window.CTK ? window.CTK.get("ctz-org") : sessionStorage.getItem("ctz-org")) || ""; } catch { return ""; } };
   { const k = q.get("k"); if (k && /^ct[hcak]_[0-9a-f]{48}$/.test(k)) { try { if (window.CTK) window.CTK.set("ctz-org", k); else sessionStorage.setItem("ctz-org", k); q.delete("k"); const rest = q.toString(); window.history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); } catch { /* the page then asks for the link again */ } } } // a sign-in link from the current console (?k=...) works here too
   state.eid = q.get("e") || "";
+  // The reply check for the STEP 1 create and save (BUG-HOUSIE-01, 18 Dec 2026). A reply counts as saved only when the status is ok,
+  // the body is a JSON object, and it has ok:true (create and settings). Anything else is a plain failure: the page tells the person,
+  // does not move on, and keeps what they typed. Only the step-1 create and save use this; the other server calls are unchanged.
+  const NOT_READABLE = "The server sent a reply that could not be read, so the game was not confirmed as saved. Your answers are still on this page. Please try again.";
+  const NET_MSG = "Could not reach the server. Check your internet connection, then try again. Your answers are still on this page.";
+  const TIMEOUT_MSG = "The server did not answer in time, so it cannot be told whether the game was saved. Please check your games list before you press Save again.";
+  async function readReply(r, need) {
+    // a real reply has text(); a stand-in with only json() is read the same way
+    let j;
+    try {
+      if (typeof r.text === "function") { const text = await r.text(); try { j = JSON.parse(text); } catch (_e) { j = undefined; } }
+      else j = await r.json();
+    } catch (_e) { throw new Error(NOT_READABLE); }
+    if (!r.ok) throw Object.assign(new Error(j && typeof j.error === "string" && j.error ? j.error : "Could not do that. Please try again."), { status: r.status });
+    if (!j || typeof j !== "object" || Array.isArray(j)) throw new Error(NOT_READABLE);
+    if (j.ok === false) throw new Error(typeof j.error === "string" && j.error ? j.error : "Could not do that. Please try again.");
+    for (const k of need || []) if (!(k in j)) throw new Error(NOT_READABLE);
+    // 18 Dec 2026 (audit P05-A8 F1): for a change, 'ok' must be exactly true. null, "banana", 0 or any other value is not a clear yes.
+    if ((need || []).includes("ok") && j.ok !== true) throw new Error(NOT_READABLE);
+    return j;
+  }
+  // the step-1 requests have a time limit, so a server that never answers does not leave the Save button waiting for ever
+  // (no abort signal is passed: the page stops waiting after the limit; a late answer is simply not used)
+  // 18 Dec 2026 (audit P05-A8 F3): the limit covers the reply body too (read(r)), so a body that stalls after the headers also times out.
+  async function fetchWithLimit(url, opts, read) {
+    const ms = Number(window.ZC_CALL_MS) || 20000;
+    let timer = null;
+    const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(TIMEOUT_MSG)), ms); });
+    const work = (async () => { let r; try { r = await fetch(url, opts); } catch (_e) { throw new Error(NET_MSG); } return read ? read(r) : r; })();
+    try { return await Promise.race([work, limit]); }
+    finally { clearTimeout(timer); }
+  }
+  // the same request as call(), with the step-1 reply check (only the step-1 create and save use it)
+  async function callStep1(method, path, body) {
+    return fetchWithLimit(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) }, (r) => readReply(r, ["ok"]));
+  }
+  // unchanged from master: every other server call keeps its behaviour
   async function call(method, path, body) {
     const r = await fetch(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
@@ -410,6 +450,7 @@
   }
   const randId = () => "E" + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
   api.call = call;
+  api.callStep1 = callStep1; api.readReply = readReply; api.fetchWithLimit = fetchWithLimit; // exposed for the step-1 reply-check test // the one reply check and the time limit, exposed for the reply-check test (18 Dec 2026)
 
   /* ---- Step 1 ---- */
   const form = { occ: typeof G.occasionDefault === "string" ? G.occasionDefault : "Team party", oname: "", date: "", time: "", zone: "Asia/Kolkata", zoneOther: "" };
@@ -419,11 +460,46 @@
      never before a Save, never after a Save the server refused, never once the answer was changed after the save. */
   const occPart = (f) => JSON.stringify([f.occ, f.occ === "Other" ? String(f.oname || "").replace(/\s+/g, " ").trim() : ""]);
   const whenPart = (f) => JSON.stringify([f.date, f.time, f.zone, f.zone === OTHER_ZONE ? f.zoneOther : ""]);
-  form.bad = {}; form.saved = null;
+  form.bad = {}; form.saved = null; form.touchedOcc = false; form.touchedWhen = false; form.touchedZone = false; form.farNote = false; form.pastNote = false; form.infoFailed = false; // per field: the person's own answers (a late restore must not overwrite them)
   const occBadWord = /occasion|name for your game/;
   /** Which question a refusal of the server is about (a 400 about the start), or "" (the message only). */
   const serverQ1 = (e) => (e && e.status === 400 && /start|day and time|30 days|days from|too far/i.test(String(e.message || "")) ? "when" : e && e.status === 400 && /name/i.test(String(e.message || "")) ? "occ" : "");
   api.recheck1 = () => Object.keys(form.bad).filter((k) => form.bad[k]).length;
+  /* BUG-HOUSIE-01 (owner walk, 13 Dec 2026): step 1 was saved, but after a reload the form stayed empty, because nothing read the saved game back.
+     The game's own name and start time come back into the form here. Everything is checked before anything is written, so a bad answer leaves the form as it was.
+     A name that is not one of the occasions becomes "Other" with the name written in (clipped to the 40-character limit).
+     The start is shown in the Kolkata zone (the form's default); the zone that was picked is not stored, so it is not restored.
+     A whole-minute start always lands exactly on the 3-second round grid, so the start is shown as stored (no rounding). */
+  /** clips to at most n UTF-16 units (the unit the input's maxlength counts) without splitting a surrogate pair (14 Dec 2026) */
+  const clipUnits = (str, n) => { let out = ""; for (const ch of str) { if (out.length + ch.length > n) break; out += ch; } return out; };
+  api.restoreWhen = (i) => {
+    // every check happens before anything is written: a bad answer leaves the form, and the step's marks, exactly as they were
+    if (!i || typeof i.startMs !== "number" || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
+    state.when = { ms: i.startMs, zone: "Asia/Kolkata" }; // 18 Dec 2026 (audit P05-A8 F5): step 5 gets the saved start whatever the date rule says
+    // the same rule the save uses (whenProblems): a start later than now and at most 30 days ahead (14 Dec 2026)
+    const nowMs = Date.now(), DAY = 86400000;
+    // p1 (15 Dec 2026): the occasion name comes back even when the date cannot be shown (a past start or one more than 30 days ahead)
+    const nameOnly = () => { if (typeof i.name === "string" && i.name.trim() !== "" && !form.touchedOcc) { const trimmed = i.name.replace(/\s+/g, " ").trim(); const named = OCC.indexOf(trimmed) >= 0 && trimmed !== "Other"; form.occ = named ? trimmed : "Other"; form.oname = named ? "" : clipUnits(trimmed, 40); } };
+    if (i.startMs <= nowMs) { form.pastNote = true; nameOnly(); return false; } // a past start: no date is shown, the page says why (m-1, 18 Dec 2026); the step is the first-visit step with the name back
+    if (i.startMs > nowMs + 30 * DAY) { form.farNote = true; nameOnly(); return false; } // more than 30 days ahead: no date is shown, and the page says so
+    if (form.touchedZone) return false; // the person already chose a zone: the whole restore is skipped, so nothing is marked Completed against their zone
+    const p = partsIn(i.startMs, "Asia/Kolkata"); // no rounding: a whole-minute start lands exactly on the 3-second round grid (13 Dec 2026)
+    const hasName = typeof i.name === "string" && i.name.trim() !== "";
+    // each answer the person has typed stays; the others come back from the saved draft
+    if (hasName && !form.touchedOcc) { // the name is clipped to 40 UTF-16 units, never splitting a pair (14 Dec 2026)
+      const trimmed = i.name.replace(/\s+/g, " ").trim(); const named = OCC.indexOf(trimmed) >= 0 && trimmed !== "Other", name = clipUnits(trimmed, 40); // a name that is exactly "Other" keeps its text in the box (14 Dec 2026, CI: the Other option is in OCC)
+      form.occ = named ? trimmed : "Other"; form.oname = named ? "" : name;
+    }
+    form.zone = "Asia/Kolkata"; form.zoneNote = true; // the zone is always Asia/Kolkata here: the zone that was picked is not stored (note shown)
+    if (!form.touchedWhen) { form.date = p.y + "-" + pad(p.mo) + "-" + pad(p.d); form.time = pad(p.h) + ":" + pad(p.mi); }
+    // the saved start is also the page's start for step 5 (the Game line and the start warning), so a reloaded review is the same as before the reload
+    state.when = { ms: i.startMs, zone: "Asia/Kolkata" };
+    if (!hasName) return true; // no name: the time comes back, but the occasion is still to be chosen, so step 1 is not marked saved
+    if (form.touchedOcc || form.touchedWhen) return true; // partly typed by the person: step 1 is not marked saved until they save it
+    form.saved = { occ: occPart(form), when: whenPart(form) }; // the draft already holds these answers, so step 1 shows as saved
+    state.done[1] = true;
+    return true;
+  };
   registry[1] = (box) => {
     const now = Date.now(), zone = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, okZone = !!zone && validZone(zone);
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg1" });
@@ -431,22 +507,29 @@
     const change = (q) => { if (form.bad[q]) { delete form.bad[q]; return true; } return false; }; // the answer changed: its cross goes
     box.append(el("p", { class: "zf-lead", text: "Choose when your game begins. People can join from any location." }));
     const occ = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Occasion" });
-    for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { if (form.occ !== o) change("occ"); form.occ = o; redo(); } }, occLabel(o)));
+    for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { if (form.occ !== o) change("occ"); form.occ = o; form.touchedOcc = true; redo(); } }, occLabel(o)));
     const okNow = { occ: !!form.saved && state.done[1] && occPart(form) === form.saved.occ, when: !!form.saved && state.done[1] && whenPart(form) === form.saved.when };
     const mark = (id) => (form.bad[id] ? el("span", { class: "zc-qm zc-qm-bad", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✗" }), " Please recheck") : okNow[id] ? el("span", { class: "zc-qm zc-qm-ok", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✓" }), " Completed") : null);
     const head = (t, id) => { const h = el("h3", { class: "zf-qhead" }, t); const m = mark(id); if (m) h.append(m); return h; };
     const why = (id) => (form.bad[id] ? el("p", { class: "zc-qbad", id: "qbad-" + id, role: "alert", text: form.bad[id] }) : null);
     box.append(head("What is the occasion?", "occ")); { const w = why("occ"); if (w) box.append(w); } box.append(occ);
-    if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { form.oname = e.target.value; if (change("occ")) redo(); } }));
+    if (form.occ === "Other") box.append(el("label", { for: "zf-oname", text: "Write the occasion (it becomes the name of your game)" }), el("input", { id: "zf-oname", type: "text", maxlength: "40", value: form.oname, oninput: (e) => { form.touchedOcc = true; form.oname = e.target.value; if (change("occ")) redo(); } }));
     if (!okZone) { box.append(el("p", { class: "zf-msg", text: "Choose a time zone to see the times." })); }
-    const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { form.zone = e.target.value; form.time = ""; change("when"); redo(); } });
+    const zsel = el("select", { id: "zf-zone", "aria-label": "Time zone", onchange: (e) => { form.touchedZone = true; form.zoneNote = false; form.zone = e.target.value; form.time = ""; change("when"); redo(); } });
     for (const z of ZONES) zsel.append(el("option", { value: z.id, ...(form.zone === z.id ? { selected: "" } : {}) }, z.label));
     zsel.append(el("option", { value: OTHER_ZONE, ...(form.zone === OTHER_ZONE ? { selected: "" } : {}) }, "Other"));
-    const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.date = e.target.value; form.time = ""; change("when"); redo(); } });
-    const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.time = e.target.value; change("when"); redo(); } }, el("option", { value: "" }, "Choose a time"));
+    zsel.value = form.zone; /* the box shows the zone the person chose or the restored one (the option flag alone is not always applied) */
+    const day = el("input", { id: "zf-date", type: "date", value: form.date, ...(okZone ? { min: todayIn(now, zone) } : {}), onchange: (e) => { form.touchedWhen = true; form.date = e.target.value; form.time = ""; change("when"); redo(); } });
+    const tsel = el("select", { id: "zf-time", "aria-label": "Time", onchange: (e) => { form.touchedWhen = true; form.time = e.target.value; change("when"); redo(); } }, el("option", { value: "" }, "Choose a time"));
     if (okZone && form.date) for (const t of timeOptions(form.date, zone, now)) tsel.append(el("option", { value: t.t, ...(t.passed ? { disabled: "" } : {}), ...(form.time === t.t ? { selected: "" } : {}) }, t.t));
+    if (okZone && form.date && form.time && !timeOptions(form.date, zone, now).some((t) => t.t === form.time)) tsel.append(el("option", { value: form.time, selected: "" }, form.time)); /* a restored minute that is not on the 15-minute grid is still shown, so the box is never blank */
+    if (form.time) tsel.value = form.time;
     box.append(head("Which day and time?", "when")); { const w = why("when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
-    if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.zoneOther = e.target.value.trim(); change("when"); redo(); } }));
+    if (form.pastNote) box.append(el("p", { class: "zf-msg", id: "zf-past-note", role: "note", text: "This game's start time has already passed, so its day and time are not shown here. Choose a new start in this step." }));
+    if (form.farNote) box.append(el("p", { class: "zf-msg", id: "zf-far-note", role: "note", text: "This game starts more than 30 days ahead, so its day and time are not shown here. Choose them again in this step." }));
+    if (form.infoFailed) box.append(el("p", { class: "zf-msg", id: "zf-info-note", role: "alert", text: "This game's saved answers could not be loaded. Check the connection, then choose the day and time again in this step." }));
+    if (form.zoneNote) box.append(el("p", { class: "zf-msg", id: "zf-zone-note", role: "note", text: "Times are shown in India time; the zone you picked is not saved." }));
+    if (form.zone === OTHER_ZONE) box.append(el("label", { for: "zf-zone2", text: "Time zone name, for example Asia/Tokyo" }), el("input", { id: "zf-zone2", type: "text", value: form.zoneOther, onchange: (e) => { form.touchedZone = true; form.zoneOther = e.target.value.trim(); change("when"); redo(); } }));
     if (okZone && form.date && form.time) {
       const ms = wallToMs(form.date, form.time, zone);
       box.append(el("div", { class: "zf-else", id: "zf-else" }, el("b", { text: "What time it is for people elsewhere" }), el("ul", {}, elsewhere(ms, zone).map((x) => el("li", { text: x })))));
@@ -462,8 +545,8 @@
       try {
         const z = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, ms = wallToMs(form.date, form.time, z), name = gameName(form.occ, form.oname);
         const startRound = window.ZG.roundAt(ms);
-        if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound });
-        else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
+        if (state.eid) await callStep1("PATCH", `/api/z/${state.eid}/settings`, { name, startRound });
+        else { const id = randId(); await callStep1("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
         form.saved = { occ: sentOcc, when: sentWhen }; // what was really saved: "Completed" while the answers still equal it
         done(1);
@@ -1055,5 +1138,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
-  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } }).catch(() => {}); }
+  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { try { api.restoreWhen(i); } catch (_e) { form.infoFailed = true; } draw(); } }, (err) => { if (err) { form.infoFailed = true; draw(); } }); } // a failed answer is said plainly, not left silent (14 Dec 2026)
 })();
