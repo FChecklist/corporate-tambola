@@ -20,7 +20,7 @@ function page(search = "?flow=new&e=EABCDEF") {
   win.sessionStorage.setItem("ctz-org", "ctk_" + "0".repeat(48));
   const fakeFetch = async (url: string, o: any = {}) => {
     calls.push({ url, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null });
-    const j = url.endsWith("/api/payments/status") ? (payStatus || { ok: true }) : url.endsWith("/api/whoami") ? { kind: whoKind } : url.endsWith("/info") ? info : url.endsWith("/people/log") ? { log: LOG } : url.endsWith("/waiting") ? { waiting } : url.endsWith("/claims") ? { claims } : { ok: true };
+    const j = url.endsWith("/api/payments/status") ? (payStatus || { ok: true, viaConsole: false }) : url.endsWith("/api/whoami") ? { kind: whoKind } : url.endsWith("/info") ? info : url.endsWith("/people/log") ? { log: LOG } : url.endsWith("/waiting") ? { waiting } : url.endsWith("/claims") ? { claims } : { ok: true };
     return { ok: true, json: async () => j };
   };
   new Function("window", "document", "location", "fetch", "sessionStorage", src)(win, win.document, win.location, fakeFetch, win.sessionStorage);

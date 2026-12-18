@@ -84,7 +84,7 @@ test("the pretend Host / Co-host sign-in is gone (owner rule D): ?team=1&demo=ro
 });
 
 test("What is happening: lines from the game's own log, and Online now from the presence count", async () => {
-  reset({}, { "/gamelog": { people: { joined: 30, waiting: 2 }, prizes: [{ prize: "Top Line", ticket: 9, atMs: 1 }], lucky: [], pauses: [{ by: "The organizer", fromMs: 1, toMs: 2 }], warnings: [] }, "/presence": { listening: 21 } });
+  reset({}, { "/gamelog": { id: "EFAKE1", people: { joined: 30, waiting: 2 }, prizes: [{ prize: "Top Line", ticket: 9, atMs: 1 }], lucky: [], pauses: [{ by: "The organizer", fromMs: 1, toMs: 2 }], warnings: [] }, "/presence": { listening: 21, minute: 0, recent: [] } });
   const win = page(); await wait();
   const t = win.document.getElementById("zf-feed").textContent;
   expect(t).toContain("30 joined, 2 waiting for you.");

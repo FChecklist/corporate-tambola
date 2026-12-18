@@ -60,7 +60,7 @@
     try {
       const send = S.picked ? S.tickets : await Z.resolveTickets(); // 1.15.0: the Host's own choice, or the count the game holds now; never a guessed 1
       follow(); if (S.tickets !== was) { ctx.redraw(); return; } // the saved count arrived late: show the prizes for it, nothing is sent yet
-      await Z.call("PATCH", `/api/z/${st.eid}/settings`, { ...(send ? { tickets: send } : {}), ties: "share", rewards: rewardsOf(rows, S.tickets), prizePlan: { mode: S.mode, currency: c, budget, count: rows.length, prizes: rows.map((r) => ({ id: r.id, amount: r.amount, ...(r.gift ? { gift: r.gift } : {}) })) } });
+      await Z.call("PATCH", `/api/z/${st.eid}/settings`, { ...(send ? { tickets: send } : {}), ties: "share", rewards: rewardsOf(rows, S.tickets), prizePlan: { mode: S.mode, currency: c, budget, count: rows.length, prizes: rows.map((r) => ({ id: r.id, amount: r.amount, ...(r.gift ? { gift: r.gift } : {}) })) } }, ["ok"]);
       Z.prizes.plan = { currency: c, rows: rows.map((r) => ({ label: r.label, amount: r.amount, gift: r.gift || "" })) }; // Step 5 shows each prize with its amount
       if (send) { Z.holdTickets(send); S.picked = false; } // the Step 5 preview and read-back show the right tickets and prize names
       { const sel = Z.prizes.sel || (Z.prizes.sel = {}), count = {}; let sb = 0;
@@ -126,8 +126,8 @@
   async function sheet() {
     if (!st.eid) return null;
     let sum = null, won = [];
-    try { sum = await Z.call("GET", `/api/z/${st.eid}/summary`); } catch { /* no plan */ }
-    try { won = (await Z.call("GET", `/api/z/${st.eid}/prizes`)).prizes || []; } catch { /* no winners yet */ }
+    try { sum = await Z.call("GET", `/api/z/${st.eid}/summary`, undefined, ["coHostLimit"]); } catch { /* no plan */ }
+    try { won = (await Z.call("GET", `/api/z/${st.eid}/prizes`, undefined, ["prizes"])).prizes || []; } catch { /* no winners yet */ }
     const plan = sum && sum.prizePlan; if (!plan) return null;
     const c = plan.currency, rows = plan.prizes.map((p) => {
       const [t, pattern, o] = p.id.split(":"), key = (pattern === "full2" ? "full2" : keyOfId(p.id)), w = won.filter((x) => x.pattern === key && Number(x.ordinal) === Number(o));
