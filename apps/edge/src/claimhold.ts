@@ -11,8 +11,21 @@ interface Rec { iv: Hold[] }
 const key = (eid: string) => `chold/${eid}`;
 export const claimHoldOn = (env: any) => env?.CLAIM_HOLD === "1";
 
+// 18 Dec 2026 (PM, PR 77): a record that cannot be READ is an error, never "no holds". Before, a database error returned an empty record:
+// a read failure reported no holds, and a claim then wrote back a record that kept only its own hold (every stored hold was lost).
+// No record stored yet is still "no holds" (that is a normal game); only a failed read or an unreadable record throws.
 async function load(db: any, eid: string): Promise<Rec> {
-  try { const r = await db.prepare("SELECT v FROM kv WHERE k=?").bind(key(eid)).first(); return r ? (JSON.parse(r.v) as Rec) : { iv: [] }; } catch { return { iv: [] }; }
+  const r = await db.prepare("SELECT v FROM kv WHERE k=?").bind(key(eid)).first();
+  if (!r) return { iv: [] };
+  let rec: Rec;
+  try { rec = JSON.parse(r.v) as Rec; } catch { throw new HoldsUnavailable("the stored claim holds cannot be read"); }
+  if (!rec || !Array.isArray(rec.iv)) throw new HoldsUnavailable("the stored claim holds have an unexpected shape");
+  return rec;
+}
+/** The claim-hold record could not be read (database error or unreadable content). Callers answer with a plain error, never with "no holds". */
+export class HoldsUnavailable extends Error {
+  readonly code = "holds-unavailable";
+  constructor(detail: string) { super("The game's claim holds could not be read right now (" + detail + "). Please try again in a moment."); }
 }
 const save = (db: any, eid: string, rec: Rec) => db.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(key(eid), JSON.stringify({ iv: rec.iv }) /* keep EVERY hold of the game: dropping old ones moved already-called numbers on phones (1.17.12) */).run();
 async function decidedCount(db: any, eid: string): Promise<number> {

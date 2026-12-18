@@ -1584,7 +1584,10 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (!sub && req.method === "GET") return sharedRead(req, 1, async () => { // the pause file every phone asks for every few seconds: one answer per place per second is shared by all of them (far fewer database reads); a pause reaches phones at most a second later
       const f0 = await readPublished(kv, cid!);
       const ge = await env.DB.prepare("SELECT id, pack, start_round, call_seconds, tickets, config, cancelled_ms, unplayed_ms FROM engagement WHERE id=?").bind(cid).first<{ id: string; pack: number | null; start_round: number; call_seconds: number; tickets: number; config: string | null; cancelled_ms: number | null; unplayed_ms: number | null }>();
-      const holds = f0 ? await claimHolds(env, cid!, now) : []; /* claim holds ride in the file phones already poll */ const f = f0 && ge ? { ...f0, live: liveOf(ge, cfgOf(ge)), by: await readBy(env.DB, cid!), ...(holds.length ? { holds } : {}) } : f0;
+      let holds: Awaited<ReturnType<typeof claimHolds>> = [];
+      try { holds = f0 ? await claimHolds(env, cid!, now) : []; } catch (e) { // 18 Dec 2026: an unreadable hold record is answered as unavailable; phones keep the file they have, and never read "no holds" from it
+        return new Response(JSON.stringify({ error: (e as Error).message, code: "holds-unavailable" }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } }); }
+      /* claim holds ride in the file phones already poll */ const f = f0 && ge ? { ...f0, live: liveOf(ge, cfgOf(ge)), by: await readBy(env.DB, cid!), ...(holds.length ? { holds } : {}) } : f0;
       if (ge?.cancelled_ms) return new Response(JSON.stringify({ ...(f ?? {}), cancelled: true }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3" } }); // phones and the big screen: "This game was cancelled by the organizer"
       if (ge?.unplayed_ms) return new Response(JSON.stringify({ ...(f ?? {}), didNotStart: true }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3" } }); // "This game did not start. Your details have been auto-deleted."
       if (ge && ge.pack === 0 && roundMs(ge.start_round) - LOCK_LEAD_MS <= now && (await isPublished(env, ge))) // published, unpaid, start time reached: phones hold, nothing is shown
@@ -2488,7 +2491,10 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   }
   if (action === "gamelog" && req.method === "GET") { // the vital details of the game in plain words: live while it runs, saved when it ends. Tickets by number only; never a name or a mobile number
     if (!canRead) return deny(a);
-    return json((await readSavedGameLog(env, eid!)) ?? (await buildGameLog(env, d1kv(env), e, cfgOf(e), now)));
+    try { return json((await readSavedGameLog(env, eid!)) ?? (await buildGameLog(env, d1kv(env), e, cfgOf(e), now))); }
+    catch (e) { // 18 Dec 2026: an unreadable claim-hold record is a plain 503, never a log with no holds
+      if ((e as { code?: string } | null)?.code === "holds-unavailable") return json({ error: (e as Error).message, code: "holds-unavailable" }, 503);
+      throw e; }
   }
   if (action === "changes" && req.method === "GET") { // "what changed, who, when": plain words, never a player's name, number or ticket
     if (!can(a, e)) return deny(a);

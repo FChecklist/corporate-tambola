@@ -51,7 +51,7 @@ const key = (eid: string) => `glog/${eid}`;
 export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: EngagementCfg, now: number, end?: { endMs: number; endReason: string; numbersCalled: number; firstNumberMs: number | null }): Promise<GameLog> {
   const eid = e.id as string, db = env.DB;
   const f = await readPublished(kvOf, eid);
-  const holds = f ? await storedHolds(env, eid).catch(() => []) : []; // the claim holds move the call times: the log shows the same numbers as the phones
+  const holds = f ? await storedHolds(env, eid) : []; // the claim holds move the call times: the log shows the same numbers as the phones (18 Dec 2026: an unreadable record is an error, not an empty list)
   const st = f ? resolveControl(controlCfg(f, hostGameOf(cfg, e.start_round)), f.messages, holds) : null;
   const stOrg = f && holds.length ? resolveControl(controlCfg(f, hostGameOf(cfg, e.start_round)), f.messages) : st; // the Organizer's and Hosts' own pauses only: a claim hold is not a pause and is not listed as one
   const by = (() => { return db.prepare("SELECT v FROM kv WHERE k=?").bind(`ctlby/${eid}`).first<{ v: string }>().then((r) => { try { const a = r ? JSON.parse(r.v) : []; return Array.isArray(a) ? a : []; } catch { return []; } }).catch(() => []); })();
