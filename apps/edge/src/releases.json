@@ -1,5 +1,43 @@
 [
   {
+    "version": "1.17.18",
+    "date": "2026-12-18",
+    "commit": "unverified",
+    "title": "Housie: the server's reply is checked on every call of the new game screens, and a repeat Save after a lost answer is safe",
+    "changes": [
+      "What you will see: a game dashboard shows a game as paid only when the server says it is paid. A game-info answer with missing details is refused, so a damaged or partial answer never opens the dashboard as paid or published.",
+      "Creating a game: when the answer to a create does not arrive, or cannot be read, the page checks the game before it sends anything again. Pressing Save again never makes a second game, and it sends the current name and time to the game it already made, so the server holds what the screen shows.",
+      "The page keeps that game's number in the same browser tab, so a reload does not lose it. A new tab does not know it: check your games list first.",
+      "Writes on the new game screens: a change whose answer does not arrive, or cannot be read, says the game may already be saved; check your games list before you try again. A change with no answer in 20 seconds is cancelled on this device.",
+      "Let everyone in tells the truth: it says how many were let in and how many are still waiting, or that nobody was let in. A waiting decision that the server did not apply is shown as not changed.",
+      "The game log says when part of it could not be read: the game log page marks it INCOMPLETE and names what is missing; the dashboard shows the same warning as a sentence.",
+      "A claim-hold record that cannot be read is answered as not available: the pause information of that game answers HTTP 503, and the game log answers 503. Before, a read failure looked like no holds. A stored claim stays stored.",
+      "Players: one change only: the pause information of a game whose hold record cannot be read answers HTTP 503 (phones keep what they have). Payments: no change.",
+      "Checked by automated tests of the new game screens (every server call declares the reply fields it needs; the check is by field presence, and ok must be exactly true for the changes that answer ok), the step-1 save, the claim-hold and game-log code, and a count of the unchecked requests of the pages listed in the CHANGELOG.",
+      "Not checked: the previous console page zc (98 request sites), and the helper scripts v2 (26), zgame (11), control (6), blackbox (6), rum (2), guide (2), autoupdate (1), ui language (1), pwa (1), the game log page gamelog (1) and the routing script zc-mode (1). Total 156.",
+      "The previous console serves the demo, pass, quick, quickform, new, cap, do, k and api links, games with a manual start or host-called numbers, and games that are live now. Its requests do not check the reply, so an empty answer counts as success there; its writes are cancelled after 40 seconds, including the reply body.",
+      "Some checks are by field presence only: a field that is present with a null or empty value passes. The terms page is read only where its loader exists."
+    ]
+  },
+  {
+    "version": "1.17.17",
+    "date": "2026-12-18",
+    "commit": "unverified",
+    "title": "Housie: the step 1 answers (occasion, day, time) come back after a reload",
+    "changes": [
+      "Organizers: when a saved game is opened again, step 1 shows the occasion, the day and the time that were saved. Before, they were lost after a reload.",
+      "The zone box shows India time and a note says the zone you picked is not saved. A start more than 30 days ahead or in the past shows the occasion name only, and the page says why.",
+      "Your typed answers are never overwritten by the saved ones.",
+      "When you save step 1 (creating the game and saving its settings), the page checks the server's reply. A reply that is not a clear yes (for example a sign-in page instead of an answer, a cut-off answer, a daily-limit or a server error) is shown as a failure. Nothing is shown as saved, and what you typed stays on the page.",
+      "A step-1 save that gets no answer in 20 seconds says so, and says the game may already be saved, so check your games list before saving again.",
+      "Not checked in this release (PR 78 covers all of these): the step 2 audience save, the step 3 prizes save, the step 4 brand and breaks save, the copy-payment-link request, the clone request and the Let everyone in request.",
+      "Also not checked in this release (PR 78 covers them): publish, the people paste, the waiting-room decision and let everyone in, the prize-given note, the rehearsal start and close, the payments status, the AI size list and the terms page.",
+      "Also not checked (PR 78): the dashboard reads (game info and paid state, claims, life, prizes, presence, game log, rehearsals, waiting list, people log, co-host and team reads). These and the save requests above keep the old reply handling, where an empty 200 reply counts as success.",
+      "A save that cannot reach the server says so in plain words and keeps your answers on the page. Nothing is shown as saved when it was not.",
+      "Players and payments: no change."
+    ]
+  },
+  {
     "version": "1.17.16",
     "date": "2026-12-17",
     "commit": "unverified",

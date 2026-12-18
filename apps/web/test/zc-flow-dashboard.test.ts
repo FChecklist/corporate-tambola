@@ -5,6 +5,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Window } from "happy-dom";
 
+/** The fields the real game-info answer carries for the organizer (worker.ts, the info handler). Paid is the server's paid:true, which it sends when the game is not unpaid. */
+const fullInfo = (i: any) => ({ startRound: 35000000, callSeconds: 15, cap: 10, waitingFor: null, trackClaims: true, ...i });
+
 const src = ["zc-flow-game.js", "pack/zc-flow.js"].map((f) => readFileSync(join(import.meta.dir, "../public", f), "utf8")).join("\n");
 const calls: any[] = [];
 const START = Date.UTC(2099, 10, 1, 12, 30); // 18:00 in India, far ahead so the test never ages
@@ -20,7 +23,7 @@ function page(search = "?flow=new&e=EABCDEF") {
   win.sessionStorage.setItem("ctz-org", "ctk_" + "0".repeat(48));
   const fakeFetch = async (url: string, o: any = {}) => {
     calls.push({ url, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null });
-    const j = url.endsWith("/api/payments/status") ? (payStatus || { ok: true }) : url.endsWith("/api/whoami") ? { kind: whoKind } : url.endsWith("/info") ? info : url.endsWith("/people/log") ? { log: LOG } : url.endsWith("/waiting") ? { waiting } : url.endsWith("/claims") ? { claims } : { ok: true };
+    const j = url.endsWith("/api/payments/status") ? (payStatus || { ok: true, viaConsole: false }) : url.endsWith("/api/whoami") ? { kind: whoKind } : url.endsWith("/info") ? fullInfo(info) : url.endsWith("/people/log") ? { log: LOG } : url.endsWith("/waiting") ? { waiting } : url.endsWith("/claims") ? { claims } : { ok: true };
     return { ok: true, json: async () => j };
   };
   new Function("window", "document", "location", "fetch", "sessionStorage", src)(win, win.document, win.location, fakeFetch, win.sessionStorage);
@@ -56,7 +59,7 @@ test("a paid game says Congratulations with the start time, and has no payment s
 });
 
 test("game link, a ready message, tickets claimed (practice rows left out), game board, report note", async () => {
-  info = { unpaid: false, startMs: START };
+  info = { unpaid: false, paid: true, startMs: START };
   const win = page(); await wait();
   const d = win.document;
   expect(d.getElementById("zf-link").value).toBe("http://localhost/z.html?e=EABCDEF");
@@ -68,7 +71,7 @@ test("game link, a ready message, tickets claimed (practice rows left out), game
 });
 
 test("Waiting for you: Let in sends admit, Not now sends decline, Let everyone in lets all in", async () => {
-  info = { unpaid: false, startMs: START }; calls.length = 0;
+  info = { unpaid: false, paid: true, startMs: START }; calls.length = 0;
   const win = page(); await wait();
   const d = win.document;
   expect(d.querySelectorAll("#zf-wait tbody tr").length).toBe(2);
@@ -85,7 +88,7 @@ test("Waiting for you: Let in sends admit, Not now sends decline, Let everyone i
 });
 
 test("nobody waiting says so in plain words", async () => {
-  info = { unpaid: false, startMs: START }; waiting = [];
+  info = { unpaid: false, paid: true, startMs: START }; waiting = [];
   const win = page(); await wait();
   expect(win.document.getElementById("zf-nowait").textContent).toBe("Nobody is waiting right now.");
   waiting = [{ id: "w1", firstName: "Asha", last4: "4321" }, { id: "w2", firstName: "Ravi", last4: "9988" }];
@@ -110,7 +113,7 @@ test("v2 order: the share card is at the very top, then the banner, then Payment
 });
 
 test("the share card: Game ID, game link, Copy game link, Copy a message to share, Share on WhatsApp, and the message carries the Game ID", async () => {
-  info = { unpaid: false, startMs: START };
+  info = { unpaid: false, paid: true, startMs: START };
   const win = page(); await wait();
   const d = win.document;
   expect(d.getElementById("zf-sh").textContent).toBe("Share this game link with your participants.");
@@ -141,7 +144,7 @@ test("Copy payment link asks the game for its own payment link (the 7-day one) a
 });
 
 test("the waiting table: Ticket number always, the other columns only when somebody gave them, amber; Not now moves a person to the grey list where Let in still works", async () => {
-  info = { unpaid: false, startMs: START };
+  info = { unpaid: false, paid: true, startMs: START };
   waiting = [{ id: "w1", firstName: "Asha", last4: "4321", via: "boss@acme.com" }, { id: "w2" }]; calls.length = 0;
   const win = page(); await wait();
   const d = win.document;
@@ -160,7 +163,7 @@ test("the waiting table: Ticket number always, the other columns only when someb
 });
 
 test("the retro Housie board: HOUSIE title, a gold ball, 90 round discs in 10 columns, stamped ones red", async () => {
-  info = { unpaid: false, startMs: START };
+  info = { unpaid: false, paid: true, startMs: START };
   const win = page(); await wait();
   const d = win.document;
   expect(d.querySelector(".zf-retro-title").textContent).toContain("HOUSIE");
