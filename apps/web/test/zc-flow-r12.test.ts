@@ -76,7 +76,7 @@ test("M1a: a truncated create answer, then the time changed and Save: the server
   await wait(300);
   set(win, "#zf-time", "19:00"); win.document.getElementById("zf-save1").click();
   await wait(600);
-  for (let k = 0; k < 1000 && !win.ZFLOW.state.eid; k++) await wait(20);
+  for (let k = 0; k < 2000 && !win.ZFLOW.state.done[1]; k++) await wait(20);
   expect(win.ZFLOW.state.when).toBeTruthy();
   expect(await serverRound(w)).toBe(roundAt(win.ZFLOW.state.when.ms)); // fails on the previous head: the server keeps 18:00
 });
@@ -97,7 +97,7 @@ test("M1b: a dropped connection after the create, then the time changed and Save
   fillStep1(win, "18:00"); win.document.getElementById("zf-save1").click();
   await wait(300);
   set(win, "#zf-time", "19:00"); win.document.getElementById("zf-save1").click();
-  for (let k = 0; k < 1000 && !win.ZFLOW.state.eid; k++) await wait(20);
+  for (let k = 0; k < 2000 && !win.ZFLOW.state.done[1]; k++) await wait(20);
   expect(win.ZFLOW.state.when).toBeTruthy();
   expect(await serverRound(w)).toBe(roundAt(win.ZFLOW.state.when.ms));
 });

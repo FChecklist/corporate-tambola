@@ -16,7 +16,7 @@ function page(files = ["zc-flow-game.js", "pack/zc-flow.js"]) {
   const win: any = new Window({ url: "http://localhost/zc.html?flow=new" });
   win.document.body.innerHTML = '<main id="app"></main>';
   win.ZG = { roundAt: (ms: number) => Math.floor(ms / 3000) };
-  const fakeFetch = async () => ({ ok: reply.status < 300, status: reply.status, json: async () => (reply.status < 300 ? { ok: true } : { error: reply.error }) });
+  const fakeFetch = async (u: any) => String(u).includes("/info") ? { ok: false, status: 404, json: async () => ({ error: "No such game." }) } : ({ ok: reply.status < 300, status: reply.status, json: async () => (reply.status < 300 ? { ok: true } : { error: reply.error }) });
   new Function("window", "document", "location", "fetch", src)(win, win.document, win.location, fakeFetch);
   return win;
 }
