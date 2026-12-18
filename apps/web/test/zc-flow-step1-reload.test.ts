@@ -464,3 +464,14 @@ test("review-after-reload-keeps-game-line: after a reload, step 5 shows the Game
   expect(read).toMatch(/India time/);
   expect(read).toMatch(/18:00/);
 });
+
+// m-1 (audit P05-A6): a start in the past is not restored, and the page says why (the wording in releases.json and CHANGELOG 1.17.17).
+test("past-start-shows-note: a start in the past restores no date, keeps the occasion name, and the page says so", async () => {
+  const w = await world();
+  const { eid } = await step1(w);
+  const win = await open(w, "http://localhost/zc.html?flow=new&e=" + eid, (info) => ({ ...info, startMs: Date.now() - DAY }));
+  await until(() => !!win.document.querySelector("#zf-past-note"));
+  expect(win.document.querySelector("#zf-past-note").textContent).toMatch(/already passed/);
+  expect(win.document.querySelector("#zf-date").value).toBe("");
+  expect(snap(win).chips).toEqual(["Office online party"]);
+});

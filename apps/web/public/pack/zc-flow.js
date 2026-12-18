@@ -405,17 +405,44 @@
   const secret = () => { try { return (window.CTK ? window.CTK.get("ctz-org") : sessionStorage.getItem("ctz-org")) || ""; } catch { return ""; } };
   { const k = q.get("k"); if (k && /^ct[hcak]_[0-9a-f]{48}$/.test(k)) { try { if (window.CTK) window.CTK.set("ctz-org", k); else sessionStorage.setItem("ctz-org", k); q.delete("k"); const rest = q.toString(); window.history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); } catch { /* the page then asks for the link again */ } } } // a sign-in link from the current console (?k=...) works here too
   state.eid = q.get("e") || "";
-  async function call(method, path, body) {
-    // a request that never gets an answer (no connection, server unreachable) gets a plain sentence, not the browser's own error text
-    let r;
-    try { r = await fetch(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) }); }
-    catch (_e) { throw Object.assign(new Error("Could not reach the server. Check your internet connection, then try again. Your answers are still on this page."), { status: 0 }); }
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(j.error || "Could not do that. Please try again."), { status: r.status });
+  // ONE check for every reply this flow reads from the server (audit P05-A6). A reply counts as a success only when the status is ok,
+  // the body is a JSON object, and the fields the caller needs are there. Anything else is a failure with a plain sentence: the page
+  // tells the person, does not move on, and keeps what they typed. A captive-portal page (HTML with status 200) is caught here.
+  const NOT_READABLE = "The server sent a reply we could not read, so nothing is confirmed. Your answers are still on this page. Please try again.";
+  const NET_MSG = "Could not reach the server. Check your internet connection, then try again. Your answers are still on this page.";
+  const TIMEOUT_MSG = "The server did not answer in time, so we cannot tell whether it was saved. Please check your games list before you press Save again.";
+  async function readReply(r, need) {
+    // a real reply has text(); a stand-in with only json() is read the same way
+    let j;
+    try {
+      if (typeof r.text === "function") { const text = await r.text(); try { j = JSON.parse(text); } catch (_e) { j = undefined; } }
+      else j = await r.json();
+    } catch (_e) { throw new Error(NOT_READABLE); }
+    if (!r.ok) throw Object.assign(new Error(j && typeof j.error === "string" && j.error ? j.error : "Could not do that. Please try again."), { status: r.status });
+    if (!j || typeof j !== "object" || Array.isArray(j)) throw new Error(NOT_READABLE);
+    if (j.ok === false) throw new Error(typeof j.error === "string" && j.error ? j.error : "Could not do that. Please try again.");
+    for (const k of need || []) if (!(k in j)) throw new Error(NOT_READABLE);
     return j;
+  }
+  // every request has a time limit, so a server that never answers does not leave the page waiting for ever
+  // (no abort signal is passed: the page stops waiting after the limit; a late answer is simply not used)
+  async function fetchWithLimit(url, opts) {
+    const ms = Number(window.ZC_CALL_MS) || 20000;
+    let timer = null;
+    const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(TIMEOUT_MSG)), ms); });
+    try { return await Promise.race([fetch(url, opts), limit]); }
+    catch (e) { if (e && e.message === TIMEOUT_MSG) throw e; throw new Error(NET_MSG); }
+    finally { clearTimeout(timer); }
+  }
+  async function call(method, path, body, need) {
+    // a change to a game (settings, or creating one) must answer { ok: true }; any other reply is not a confirmed save
+    const must = need || (method === "PATCH" || (method === "POST" && path === "/api/z") ? ["ok"] : undefined);
+    const r = await fetchWithLimit(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return readReply(r, must);
   }
   const randId = () => "E" + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
   api.call = call;
+  api.readReply = readReply; api.fetchWithLimit = fetchWithLimit; // the one reply check and the time limit, exposed for the reply-check test (18 Dec 2026)
 
   /* ---- Step 1 ---- */
   const form = { occ: typeof G.occasionDefault === "string" ? G.occasionDefault : "Team party", oname: "", date: "", time: "", zone: "Asia/Kolkata", zoneOther: "" };
@@ -425,7 +452,7 @@
      never before a Save, never after a Save the server refused, never once the answer was changed after the save. */
   const occPart = (f) => JSON.stringify([f.occ, f.occ === "Other" ? String(f.oname || "").replace(/\s+/g, " ").trim() : ""]);
   const whenPart = (f) => JSON.stringify([f.date, f.time, f.zone, f.zone === OTHER_ZONE ? f.zoneOther : ""]);
-  form.bad = {}; form.saved = null; form.touchedOcc = false; form.touchedWhen = false; form.touchedZone = false; form.farNote = false; form.infoFailed = false; // per field: the person's own answers (a late restore must not overwrite them)
+  form.bad = {}; form.saved = null; form.touchedOcc = false; form.touchedWhen = false; form.touchedZone = false; form.farNote = false; form.pastNote = false; form.infoFailed = false; // per field: the person's own answers (a late restore must not overwrite them)
   const occBadWord = /occasion|name for your game/;
   /** Which question a refusal of the server is about (a 400 about the start), or "" (the message only). */
   const serverQ1 = (e) => (e && e.status === 400 && /start|day and time|30 days|days from|too far/i.test(String(e.message || "")) ? "when" : e && e.status === 400 && /name/i.test(String(e.message || "")) ? "occ" : "");
@@ -444,7 +471,7 @@
     const nowMs = Date.now(), DAY = 86400000;
     // p1 (15 Dec 2026): the occasion name comes back even when the date cannot be shown (a past start or one more than 30 days ahead)
     const nameOnly = () => { if (typeof i.name === "string" && i.name.trim() !== "" && !form.touchedOcc) { const trimmed = i.name.replace(/\s+/g, " ").trim(); const named = OCC.indexOf(trimmed) >= 0 && trimmed !== "Other"; form.occ = named ? trimmed : "Other"; form.oname = named ? "" : clipUnits(trimmed, 40); } };
-    if (i.startMs <= nowMs) { nameOnly(); return false; } // a past start: no date is shown; the step is the first-visit step with the name back
+    if (i.startMs <= nowMs) { form.pastNote = true; nameOnly(); return false; } // a past start: no date is shown, the page says why (m-1, 18 Dec 2026); the step is the first-visit step with the name back
     if (i.startMs > nowMs + 30 * DAY) { form.farNote = true; nameOnly(); return false; } // more than 30 days ahead: no date is shown, and the page says so
     if (form.touchedZone) return false; // the person already chose a zone: the whole restore is skipped, so nothing is marked Completed against their zone
     const p = partsIn(i.startMs, "Asia/Kolkata"); // no rounding: a whole-minute start lands exactly on the 3-second round grid (13 Dec 2026)
@@ -489,6 +516,7 @@
     if (okZone && form.date && form.time && !timeOptions(form.date, zone, now).some((t) => t.t === form.time)) tsel.append(el("option", { value: form.time, selected: "" }, form.time)); /* a restored minute that is not on the 15-minute grid is still shown, so the box is never blank */
     if (form.time) tsel.value = form.time;
     box.append(head("Which day and time?", "when")); { const w = why("when"); if (w) box.append(w); } box.append(el("label", { for: "zf-date", text: "Day" }), day, el("label", { for: "zf-time", text: "Time" }), tsel, el("label", { for: "zf-zone", text: "Time zone" }), zsel);
+    if (form.pastNote) box.append(el("p", { class: "zf-msg", id: "zf-past-note", role: "note", text: "This game's start time has already passed, so its day and time are not shown here. Choose a new start in this step." }));
     if (form.farNote) box.append(el("p", { class: "zf-msg", id: "zf-far-note", role: "note", text: "This game starts more than 30 days ahead, so its day and time are not shown here. Choose them again in this step." }));
     if (form.infoFailed) box.append(el("p", { class: "zf-msg", id: "zf-info-note", role: "alert", text: "This game's saved answers could not be loaded. Check the connection, then choose the day and time again in this step." }));
     if (form.zoneNote) box.append(el("p", { class: "zf-msg", id: "zf-zone-note", role: "note", text: "Times are shown in India time; the zone you picked is not saved." }));
@@ -535,7 +563,11 @@
   const idsOf = (text) => Array.from(new Set(String(text || "").split(/[\r\n,;\t]+/).map((x) => x.trim()).filter(Boolean)));
   api.who = who;
   registry[2] = (box) => {
-    if (!state.packs) { fetch(BASE + "/api/z/ai-manifest").then((r) => r.json()).then((j) => { state.packs = j.packs || []; draw(); }).catch(() => { state.packs = []; draw(); }); box.append(el("p", { text: "Loading the sizes…" })); return; }
+    if (!state.packs && !state.packsNote) { // asked once; a failed answer is shown plainly and not asked again on every redraw
+      if (!state.packsAsked) { state.packsAsked = true; fetchWithLimit(BASE + "/api/z/ai-manifest", {}).then((r) => readReply(r, ["packs"])).then((j) => { state.packs = Array.isArray(j.packs) ? j.packs : []; draw(); }).catch((e) => { state.packsNote = (e && e.message) || NOT_READABLE; draw(); }); }
+      box.append(el("p", { text: "Loading the sizes…" })); return;
+    }
+    if (!state.packs) { box.append(el("p", { class: "zf-msg", role: "alert", id: "zf-packs-note", text: state.packsNote || NOT_READABLE })); return; }
     const choices = packChoices(state.packs);
     if (!who.upTo) who.upTo = choices[0].upTo; // the smallest size is already chosen for you
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg2" });
@@ -763,7 +795,7 @@
     if (C && typeof C.load === "function") {
       const st = {}; let info = null;
       btn.disabled = true;
-      C.load("K1", (p) => fetch(BASE + p).then((r) => r.json())).then((i) => { info = i; box.innerHTML = C.html(i, st); C.bind(box, i, st, btn); }).catch(() => { box.textContent = "The terms could not be loaded. Please try again."; });
+      C.load("K1", (p) => fetchWithLimit(BASE + p, {}).then((r) => readReply(r))).then((i) => { info = i; box.innerHTML = C.html(i, st); C.bind(box, i, st, btn); }).catch(() => { box.textContent = "The terms could not be loaded. Please try again."; });
       return { payload: () => (info ? C.payload(info, st) : null) };
     }
     if (C && typeof C.wire === "function") { box.innerHTML = C.html("K1"); C.wire(box, "K1", {}, btn); return { payload: () => C.payload(box, "K1") }; }
@@ -824,7 +856,7 @@
   }
   async function loadPayMode() {
     if (dash.payMode) return; dash.payMode = true;
-    try { const r = await Promise.race([fetch(BASE + "/api/payments/status"), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); if (!r.ok) throw new Error("status " + r.status); const s = await r.json(); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = null; dash.payMode = false; }
+    try { const r = await Promise.race([fetch(BASE + "/api/payments/status"), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); const s = await readReply(r); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = null; dash.payMode = false; }
     if (dash.viaConsole === true) { try { dash.kind = String((await call("GET", "/api/whoami")).kind || ""); } catch { dash.kind = ""; } }
   }
   async function refreshDash() {

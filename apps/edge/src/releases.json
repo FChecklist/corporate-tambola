@@ -8,6 +8,8 @@
       "Organizers: when a saved game is opened again, step 1 shows the occasion, the day and the time that were saved. Before, they were lost after a reload.",
       "The zone box shows India time and a note says the zone you picked is not saved. A start more than 30 days ahead or in the past shows the occasion name only, and the page says why.",
       "Your typed answers are never overwritten by the saved ones.",
+      "Every answer the page gets from the server is checked. A reply that is not the expected one (for example a sign-in page instead of the answer, a cut-off answer, or a daily-limit or server error) is shown as a failure. Nothing is shown as saved and nothing is thrown away.",
+      "A request that gets no answer in 20 seconds says so, and says that the game may already be saved, so the person checks the games list before saving again.",
       "A save that cannot reach the server says so in plain words and keeps your answers on the page. Nothing is shown as saved when it was not.",
       "Players and payments: no change."
     ]
