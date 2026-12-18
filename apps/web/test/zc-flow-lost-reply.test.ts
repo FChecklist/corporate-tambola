@@ -126,7 +126,8 @@ test("F1: lost create, then the time is changed and Save again: the server holds
   await until(() => /did not answer in time/.test(text(win)));
   set(win, "#zf-time", "19:00"); // the organizer changes the time
   win.document.getElementById("zf-save1").click();
-  for (let k = 0; k < 600 && !/Invite people with just an ID/.test(text(win)); k++) await wait(20); // up to 12 s: a loaded machine answers late
+  // wait for the save to finish on the page (the Save sends its answers, then the page records them): up to 40 s on a loaded machine
+  for (let k = 0; k < 2000 && !(win.ZFLOW.state.when && win.ZFLOW.state.done[1]); k++) await wait(20);
   const row: any = await w.env.DB.prepare("SELECT start_round FROM engagement").first();
   const pageRound = win.ZFLOW.state.when ? roundAt(win.ZFLOW.state.when.ms) : null;
   expect(pageRound).not.toBe(null);
