@@ -9,11 +9,12 @@ Date: 18 Dec 2026. Change CHG-CORP-20261214-71 (PR 71, rebased on 1.17.16 as PR 
 **What changed for you**
 - Organizers: after a reload, step 1 of a saved game shows the saved occasion, day and time. The zone box shows Asia/Kolkata with a note (the zone you picked is not saved). Step 5 review keeps the Game line and the start warning after a reload.
 - A save that gets no answer from the server shows a plain message, keeps your answers, and never shows "Saved".
-- Every answer the page gets from the server is checked (status, JSON, the fields it needs). A sign-in page, a cut-off answer, a server error or a daily-limit answer is shown as a failure, never as success. A request with no answer in 20 seconds says so.
+- Step 1 (creating the game and saving its settings): the server's reply is checked (status ok, a JSON object, ok:true). A sign-in page, a cut-off answer, a server error or a daily-limit answer is shown as a failure, never as saved. A step-1 request with no answer in 20 seconds says so.
+- NOT checked in this release (next release, PR 77): publishing, the dashboard reads (paid state), the payments status, the rehearsal, the waiting list, the people paste, the prize-given note, the AI size list and the terms page.
 - A start in the past is not restored and the page says so (the note under step 1).
 - Players and payments: no change.
 
-**Tests:** apps/web/test/zc-flow-step1-reload.test.ts (restore, guards, round trip) and apps/web/test/zc-flow-step1-failed-save.test.ts (refused save, no answer, unreadable reply, double save).
+**Tests:** apps/web/test/zc-flow-step1-reload.test.ts (restore, guards, round trip, refused save then reload, step 5 Game line, past-start note) and apps/web/test/zc-flow-step1-failed-save.test.ts (refused save, no answer, unreadable reply, double save), apps/web/test/zc-flow-reply-check.test.ts (step-1 create and save with nine bad replies).
 
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
 

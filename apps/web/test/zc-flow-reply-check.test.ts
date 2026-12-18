@@ -1,12 +1,11 @@
-// Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, ONE reply check for every server call in the flow.
+// Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1: the reply check for the step-1 create and save.
 // Version 1.17.17: a bug fix (PATCH) on 1.17.16. Change CHG-CORP-20261214-71 (PR 71, rebased as PR 74). Date 18 Dec 2026.
-// Purpose (audit P05-A6, M-1): a reply that is not the expected reply must never count as a success. This test runs every server call
-// site of the flow through a set of bad replies (HTML with status 200, an empty 200, truncated JSON, wrong-shape JSON, 429, 503,
-// a network error, a timeout) and checks: the call fails, the message is plain (no browser or parser text), and on the step-1 save the
-// page does not move on and keeps the typed answers.
+// WHAT IS CHECKED: the two server calls of step 1 (create a game, save its settings). A reply counts as saved only when the status is ok,
+// the body is a JSON object, and it has ok:true. Checked here with bad replies: HTML with status 200, an empty 200, truncated JSON,
+// a wrong-shape array, a wrong-shape object without ok, 429, 503 with HTML, a network error and a timeout.
+// WHAT IS NOT CHECKED (plain): publish, the dashboard reads (game info, paid state), the payments status, the rehearsal, the waiting list,
+// the people paste, the prize-given note, the AI size list and the terms. Those are in the next release (PR 77).
 // Test fixtures are test-only: the organizer address is boss@example.com and the token is a fixed test value.
-// Known residual, stated on purpose: a 200 JSON object that has no declared fields is accepted by a call that declares none
-// (GET info, the terms, payments status). The calls that change a game (create, settings) must answer { ok: true }.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,24 +28,18 @@ const FAULTS: Record<string, () => Response | "network" | "timeout"> = {
   "empty 200": () => new Response("", { status: 200, headers: J }),
   "truncated JSON 200": () => new Response('{"ok":true,"dra', { status: 200, headers: J }),
   "wrong shape 200 (array)": () => new Response('["ok"]', { status: 200, headers: J }),
-  "wrong shape 200 (no fields)": () => new Response('{"unexpected":true}', { status: 200, headers: J }),
+  "wrong shape 200 (no ok)": () => new Response('{"unexpected":true}', { status: 200, headers: J }),
   "429 with JSON": () => new Response('{"error":"Daily limit reached from this network; try again after midnight UTC."}', { status: 429, headers: J }),
   "503 with HTML": () => new Response("<html>Service unavailable</html>", { status: 503, headers: H }),
   "network error": () => "network",
   "timeout": () => "timeout",
 };
-/** The server calls of the flow. `need` is the field list a reply must have (the call's own rule when not given). */
-type Site = { name: string; method: string; path: string; body?: unknown; need?: string[]; direct?: boolean };
-const SITES: Site[] = [
-  { name: "step-1 create (POST /api/z)", method: "POST", path: "/api/z", body: { id: "Eprobe12345", name: "x" } },
-  { name: "settings save (PATCH)", method: "PATCH", path: "/api/z/Eprobe12345/settings", body: { name: "y" } },
-  { name: "game info (GET)", method: "GET", path: "/api/z/Eprobe12345/info" },
-  { name: "AI manifest (needs packs)", method: "GET", path: "/api/z/ai-manifest", need: ["packs"], direct: true },
-  { name: "terms K1 (read as one reply)", method: "GET", path: "/terms/K1", direct: true },
-  { name: "payments status (read as one reply)", method: "GET", path: "/api/payments/status", direct: true },
+/** The two step-1 server calls. */
+const SITES = [
+  { name: "step-1 create (POST /api/z)", run: (F: any) => F.callStep1("POST", "/api/z", { id: "Eprobe12345", name: "x" }) },
+  { name: "step-1 settings save (PATCH)", run: (F: any) => F.callStep1("PATCH", "/api/z/Eprobe12345/settings", { name: "y" }) },
 ];
-const effectiveNeed = (s: Site) => s.need ?? (s.method === "PATCH" || (s.method === "POST" && s.path === "/api/z") ? ["ok"] : []);
-const PLAIN_OK = /could not|did not answer|Daily limit|Could not do that|not configured/i;
+const PLAIN_OK = /could not|did not answer|Daily limit|not configured/i;
 const BAD_WORDS = /SyntaxError|Unexpected token|Failed to fetch|<html|\[object|undefined|JSON/i;
 
 /** A page of the flow with every request answered by `fetchFn`. Returns the window. */
@@ -56,18 +49,18 @@ function makePage(url: string, fetchFn: (u: string, o?: any) => Promise<Response
   win.ZG = { roundAt, PRIZE_HOUSES };
   win.ZC_CALL_MS = 50; // a timeout test takes 50 ms, not 20 s
   win.sessionStorage.setItem("ctz-org", "tokentest");
-  for (const k of ["Uint8Array", "crypto", "Intl", "Date", "Math", "JSON", "Set", "Promise", "Number", "String", "Array", "Object", "URLSearchParams", "setTimeout", "AbortController", "DOMException"]) if ((win as any)[k] === undefined) (win as any)[k] = (globalThis as any)[k];
+  for (const k of ["Uint8Array", "crypto", "Intl", "Date", "Math", "JSON", "Set", "Promise", "Number", "String", "Array", "Object", "URLSearchParams", "setTimeout"]) if ((win as any)[k] === undefined) (win as any)[k] = (globalThis as any)[k];
   new Function("window", "document", "location", "fetch", "sessionStorage", "crypto", src)(win, win.document, win.location, fetchFn, win.sessionStorage, (globalThis as any).crypto);
   return win;
 }
-/** Every request answered with the fault, except the ones named in `other` (those answer 404 JSON, a plain "not in this test"). */
-function faultFetch(fault: () => Response | "network" | "timeout", onlyPath?: (p: string, m: string) => boolean) {
+/** Requests matching `onlyPath` get the fault; every other request answers 404 JSON ("not in this test"). */
+function faultFetch(fault: () => Response | "network" | "timeout", onlyPath: (p: string, m: string) => boolean) {
   return async (u: string, o: any = {}) => {
     const path = new URL(String(u), "http://localhost").pathname, method = String(o.method || "GET").toUpperCase();
-    if (onlyPath && !onlyPath(path, method)) return new Response(JSON.stringify({ error: "not in this test" }), { status: 404, headers: J });
+    if (!onlyPath(path, method)) return new Response(JSON.stringify({ error: "not in this test" }), { status: 404, headers: J });
     const f = fault();
     if (f === "network") throw new TypeError("Failed to fetch");
-    if (f === "timeout") return new Promise<Response>((_, no) => { (o.signal as any)?.addEventListener?.("abort", () => no(new Error("aborted"))); });
+    if (f === "timeout") return new Promise<Response>(() => {});
     return f;
   };
 }
@@ -75,36 +68,21 @@ function faultFetch(fault: () => Response | "network" | "timeout", onlyPath?: (p
 for (const [fname, fault] of Object.entries(FAULTS)) {
   for (const site of SITES) {
     test(`reply-check ${site.name} with ${fname}: the call fails, with a plain message`, async () => {
-      const fetchFn = faultFetch(fault, (p) => p === site.path || (site.direct && p === site.path));
-      const win = makePage("http://localhost/zc.html?flow=new", fetchFn);
+      const win = makePage("http://localhost/zc.html?flow=new", faultFetch(fault, (p) => p === "/api/z" || p === "/api/z/Eprobe12345/settings"));
       await until(() => !!win.ZFLOW);
-      const F = win.ZFLOW;
-      expect(typeof F.call).toBe("function");
-      expect(typeof F.readReply).toBe("function");
-      const attempt = site.direct
-        ? F.fetchWithLimit("http://localhost" + site.path, {}).then((r: Response) => F.readReply(r, site.need))
-        : F.call(site.method, site.path, site.body);
-      let got: any = null, failed = false;
-      try { got = await attempt; } catch (e: any) { failed = true; got = e; }
-      const mustFail = fname !== "wrong shape 200 (no fields)" || effectiveNeed(site).length > 0;
-      if (mustFail) {
-        // no false success: the reply is not taken as confirmed
-        expect(failed).toBe(true);
-        const msg = String(got && got.message || "");
-        expect(msg.length).toBeGreaterThan(20);
-        expect(msg).not.toMatch(BAD_WORDS);
-        if (fname === "429 with JSON") expect(msg).toMatch(/Daily limit/);
-        else expect(msg).toMatch(PLAIN_OK);
-      } else {
-        // the one accepted residual: a 200 JSON object without declared fields, on a call that declares none
-        expect(failed).toBe(false);
-      }
+      let failed = false, got: any = null;
+      try { await site.run(win.ZFLOW); } catch (e: any) { failed = true; got = e; }
+      expect(failed).toBe(true); // no false success
+      const msg = String(got && got.message || "");
+      expect(msg.length).toBeGreaterThan(20);
+      expect(msg).not.toMatch(BAD_WORDS);
+      if (fname === "429 with JSON") expect(msg).toMatch(/Daily limit/);
+      else expect(msg).toMatch(PLAIN_OK);
     });
   }
 
   test(`reply-check step-1 save with ${fname}: the person is told, does not move on, keeps the typed answers`, async () => {
-    const fetchFn = faultFetch(fault, (p, m) => p === "/api/z" && m === "POST");
-    const win = makePage("http://localhost/zc.html?flow=new", fetchFn);
+    const win = makePage("http://localhost/zc.html?flow=new", faultFetch(fault, (p, m) => p === "/api/z" && m === "POST"));
     await until(() => !!win.document.querySelector("#zf-date"));
     const text = () => String(win.document.getElementById("app")?.textContent ?? "").replace(/\s+/g, " ");
     const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);

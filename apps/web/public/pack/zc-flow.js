@@ -405,12 +405,12 @@
   const secret = () => { try { return (window.CTK ? window.CTK.get("ctz-org") : sessionStorage.getItem("ctz-org")) || ""; } catch { return ""; } };
   { const k = q.get("k"); if (k && /^ct[hcak]_[0-9a-f]{48}$/.test(k)) { try { if (window.CTK) window.CTK.set("ctz-org", k); else sessionStorage.setItem("ctz-org", k); q.delete("k"); const rest = q.toString(); window.history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); } catch { /* the page then asks for the link again */ } } } // a sign-in link from the current console (?k=...) works here too
   state.eid = q.get("e") || "";
-  // ONE check for every reply this flow reads from the server (audit P05-A6). A reply counts as a success only when the status is ok,
-  // the body is a JSON object, and the fields the caller needs are there. Anything else is a failure with a plain sentence: the page
-  // tells the person, does not move on, and keeps what they typed. A captive-portal page (HTML with status 200) is caught here.
-  const NOT_READABLE = "The server sent a reply we could not read, so nothing is confirmed. Your answers are still on this page. Please try again.";
+  // The reply check for the STEP 1 create and save (BUG-HOUSIE-01, 18 Dec 2026). A reply counts as saved only when the status is ok,
+  // the body is a JSON object, and it has ok:true (create and settings). Anything else is a plain failure: the page tells the person,
+  // does not move on, and keeps what they typed. Only the step-1 create and save use this; the other server calls are unchanged.
+  const NOT_READABLE = "The server sent a reply we could not read, so the game was not confirmed as saved. Your answers are still on this page. Please try again.";
   const NET_MSG = "Could not reach the server. Check your internet connection, then try again. Your answers are still on this page.";
-  const TIMEOUT_MSG = "The server did not answer in time, so we cannot tell whether it was saved. Please check your games list before you press Save again.";
+  const TIMEOUT_MSG = "The server did not answer in time, so we cannot tell whether the game was saved. Please check your games list before you press Save again.";
   async function readReply(r, need) {
     // a real reply has text(); a stand-in with only json() is read the same way
     let j;
@@ -424,7 +424,7 @@
     for (const k of need || []) if (!(k in j)) throw new Error(NOT_READABLE);
     return j;
   }
-  // every request has a time limit, so a server that never answers does not leave the page waiting for ever
+  // the step-1 requests have a time limit, so a server that never answers does not leave the Save button waiting for ever
   // (no abort signal is passed: the page stops waiting after the limit; a late answer is simply not used)
   async function fetchWithLimit(url, opts) {
     const ms = Number(window.ZC_CALL_MS) || 20000;
@@ -434,15 +434,21 @@
     catch (e) { if (e && e.message === TIMEOUT_MSG) throw e; throw new Error(NET_MSG); }
     finally { clearTimeout(timer); }
   }
-  async function call(method, path, body, need) {
-    // a change to a game (settings, or creating one) must answer { ok: true }; any other reply is not a confirmed save
-    const must = need || (method === "PATCH" || (method === "POST" && path === "/api/z") ? ["ok"] : undefined);
+  // the same request as call(), with the step-1 reply check (only the step-1 create and save use it)
+  async function callStep1(method, path, body) {
     const r = await fetchWithLimit(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) });
-    return readReply(r, must);
+    return readReply(r, ["ok"]);
+  }
+  // unchanged from master: every other server call keeps its behaviour
+  async function call(method, path, body) {
+    const r = await fetch(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || "Could not do that. Please try again."), { status: r.status });
+    return j;
   }
   const randId = () => "E" + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
   api.call = call;
-  api.readReply = readReply; api.fetchWithLimit = fetchWithLimit; // the one reply check and the time limit, exposed for the reply-check test (18 Dec 2026)
+  api.callStep1 = callStep1; api.readReply = readReply; api.fetchWithLimit = fetchWithLimit; // exposed for the step-1 reply-check test // the one reply check and the time limit, exposed for the reply-check test (18 Dec 2026)
 
   /* ---- Step 1 ---- */
   const form = { occ: typeof G.occasionDefault === "string" ? G.occasionDefault : "Team party", oname: "", date: "", time: "", zone: "Asia/Kolkata", zoneOther: "" };
@@ -536,8 +542,8 @@
       try {
         const z = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, ms = wallToMs(form.date, form.time, z), name = gameName(form.occ, form.oname);
         const startRound = window.ZG.roundAt(ms);
-        if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound });
-        else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
+        if (state.eid) await callStep1("PATCH", `/api/z/${state.eid}/settings`, { name, startRound });
+        else { const id = randId(); await callStep1("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
         form.saved = { occ: sentOcc, when: sentWhen }; // what was really saved: "Completed" while the answers still equal it
         done(1);
@@ -563,11 +569,7 @@
   const idsOf = (text) => Array.from(new Set(String(text || "").split(/[\r\n,;\t]+/).map((x) => x.trim()).filter(Boolean)));
   api.who = who;
   registry[2] = (box) => {
-    if (!state.packs && !state.packsNote) { // asked once; a failed answer is shown plainly and not asked again on every redraw
-      if (!state.packsAsked) { state.packsAsked = true; fetchWithLimit(BASE + "/api/z/ai-manifest", {}).then((r) => readReply(r, ["packs"])).then((j) => { state.packs = Array.isArray(j.packs) ? j.packs : []; draw(); }).catch((e) => { state.packsNote = (e && e.message) || NOT_READABLE; draw(); }); }
-      box.append(el("p", { text: "Loading the sizes…" })); return;
-    }
-    if (!state.packs) { box.append(el("p", { class: "zf-msg", role: "alert", id: "zf-packs-note", text: state.packsNote || NOT_READABLE })); return; }
+    if (!state.packs) { fetch(BASE + "/api/z/ai-manifest").then((r) => r.json()).then((j) => { state.packs = j.packs || []; draw(); }).catch(() => { state.packs = []; draw(); }); box.append(el("p", { text: "Loading the sizes…" })); return; }
     const choices = packChoices(state.packs);
     if (!who.upTo) who.upTo = choices[0].upTo; // the smallest size is already chosen for you
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg2" });
@@ -795,7 +797,7 @@
     if (C && typeof C.load === "function") {
       const st = {}; let info = null;
       btn.disabled = true;
-      C.load("K1", (p) => fetchWithLimit(BASE + p, {}).then((r) => readReply(r))).then((i) => { info = i; box.innerHTML = C.html(i, st); C.bind(box, i, st, btn); }).catch(() => { box.textContent = "The terms could not be loaded. Please try again."; });
+      C.load("K1", (p) => fetch(BASE + p).then((r) => r.json())).then((i) => { info = i; box.innerHTML = C.html(i, st); C.bind(box, i, st, btn); }).catch(() => { box.textContent = "The terms could not be loaded. Please try again."; });
       return { payload: () => (info ? C.payload(info, st) : null) };
     }
     if (C && typeof C.wire === "function") { box.innerHTML = C.html("K1"); C.wire(box, "K1", {}, btn); return { payload: () => C.payload(box, "K1") }; }
@@ -856,7 +858,7 @@
   }
   async function loadPayMode() {
     if (dash.payMode) return; dash.payMode = true;
-    try { const r = await Promise.race([fetch(BASE + "/api/payments/status"), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); const s = await readReply(r); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = null; dash.payMode = false; }
+    try { const r = await Promise.race([fetch(BASE + "/api/payments/status"), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); if (!r.ok) throw new Error("status " + r.status); const s = await r.json(); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = null; dash.payMode = false; }
     if (dash.viaConsole === true) { try { dash.kind = String((await call("GET", "/api/whoami")).kind || ""); } catch { dash.kind = ""; } }
   }
   async function refreshDash() {
