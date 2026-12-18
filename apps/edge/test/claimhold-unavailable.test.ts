@@ -1,4 +1,4 @@
-// Project CORP_TAMBOLA (status needs_confirmation), Housie 1.17.18 (PR 77), change CHG-CORP-20261214-72. Date 18 Dec 2026.
+// Project CORP_TAMBOLA (status needs_confirmation), Housie 1.17.18 (PR 78), change CHG-CORP-20261214-72. Date 18 Dec 2026.
 // Purpose: a claim-hold record that cannot be READ must not look like "no holds". Before this fix, load() caught the database error and
 // returned an empty record, so a read failure (a) reported no holds, and (b) on a claim, wrote back a record that kept only the new hold,
 // losing every hold already stored for the game.

@@ -100,7 +100,7 @@ test("failed-save-network-down: when the save never reaches the server, the pers
   const { text, win, day } = await saveWithBrokenCall(async () => { throw new TypeError("Failed to fetch"); });
   // told: the page shows the error text (not silent)
   // a plain sentence, never the browser's own error text
-  expect(text()).toMatch(/Could not reach the server\. Check your internet connection, then try again\./);
+  expect(text()).toMatch(/may already be saved/); // an answer that did not arrive says the game may already be saved (audit P05-B12 M-2)
   expect(text()).not.toMatch(/Failed to fetch/);
   // no false success: no "Saved" mark and no move to step 2
   expect(text()).not.toMatch(/Invite people with just an ID/);

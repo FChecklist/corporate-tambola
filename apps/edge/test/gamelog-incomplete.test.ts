@@ -1,4 +1,4 @@
-// Project CORP_TAMBOLA (status needs_confirmation), Housie 1.17.18 (PR 77), change CHG-CORP-20261214-72. Date 18 Dec 2026.
+// Project CORP_TAMBOLA (status needs_confirmation), Housie 1.17.18 (PR 78), change CHG-CORP-20261214-72. Date 18 Dec 2026.
 // Purpose: the game log is evidence for organizers. A read that FAILS must not produce a log that looks complete (zeros or empty lists).
 // Before this fix, every failed read was caught and replaced by 0 or [], so the log read as complete.
 import { expect, test } from "bun:test";
@@ -23,7 +23,7 @@ const cfg: any = { name: "Test game", ties: "next", startMode: "auto", callMode:
 
 test("a log whose waiting-list read fails says it is incomplete, and names what is missing", async () => {
   const log: any = await buildGameLog({ DB: dbFailing(/FROM waiting/) } as any, kvNone, engagement, cfg, Date.now());
-  expect(log.incomplete).toBe(true); // fails today: the log has no such flag and reads as complete
+  expect(log.incomplete).toBe(true); // the log is marked incomplete (before the fix it had no such flag and read as complete)
   expect(log.missing).toContain("waiting list");
 });
 

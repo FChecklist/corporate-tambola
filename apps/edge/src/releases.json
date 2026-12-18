@@ -6,16 +6,17 @@
     "title": "Housie: the server's reply is checked on every call of the new game screens, and a repeat Save after a lost answer is safe",
     "changes": [
       "What you will see: a game dashboard shows a game as paid only when the server says it is paid. A game-info answer with missing details is refused, so a damaged or partial answer never opens the dashboard as paid or published.",
-      "Creating a game: a Save after a lost answer checks the game first and does not send a second create. Pressing Save again sends the current time and name to the game it already made, so the server holds what the screen shows.",
-      "Writes on the new game screens: a change with no answer in 20 seconds is cancelled on this device and says the game may already be saved; check your games list before you try again. It is not shown as Not saved. A page read that gets no answer says only that the server did not answer.",
-      "The game log says when part of it could not be read: it is marked INCOMPLETE and names what is missing, on the dashboard, on the game log page.",
-      "A claim-hold record that cannot be read is answered as not available (the pause information of that game answers HTTP 503; the game log answers 503). Before, a read failure looked like no holds. A stored claim stays stored. A game whose record cannot be read waits one pass for its end-of-game report and purge.",
+      "Creating a game: when the answer to a create does not arrive, or cannot be read, the page checks the game before it sends anything again. Pressing Save again never makes a second game, and it sends the current name and time to the game it already made, so the server holds what the screen shows.",
+      "The page keeps that game's number in the same browser tab, so a reload does not lose it. A new tab does not know it: check your games list first.",
+      "Writes on the new game screens: a change whose answer does not arrive, or cannot be read, says the game may already be saved; check your games list before you try again. A change with no answer in 20 seconds is cancelled on this device.",
+      "Let everyone in tells the truth: it says how many were let in and how many are still waiting, or that nobody was let in. A waiting decision that the server did not apply is shown as not changed.",
+      "The game log says when part of it could not be read: the game log page marks it INCOMPLETE and names what is missing; the dashboard shows the same warning as a sentence.",
+      "A claim-hold record that cannot be read is answered as not available: the pause information of that game answers HTTP 503, and the game log answers 503. Before, a read failure looked like no holds. A stored claim stays stored.",
       "Players: one change only: the pause information of a game whose hold record cannot be read answers HTTP 503 (phones keep what they have). Payments: no change.",
-      "Checked by automated tests: the new game screens (every server call declares a reply field; the check is by field presence, and ok must be exactly true for a change), the step-1 save, the claim-hold and game-log code, and a count of the unchecked requests of the pages listed in the CHANGELOG.",
-      "Not checked, with the number of request sites in each file (counted by the test): the previous console page zc (98); the helper scripts v2 (26), zgame (11), control (6), blackbox (6), rum (2), guide (2), autoupdate (1), ui language (1), pwa (1), the game log page gamelog (1), and the routing script zc-mode (1). Total 156.",
-      "The previous console page serves the demo, pass, quick, new, cap and key links, games with a manual start or host-called numbers, and games that are live now. Its requests do not check the reply, so an empty answer counts as success there.",
-      "The terms page is read only where its loader exists, and its field name is not verified against an endpoint.",
-      "A present field with a null or empty value passes the field check (only ok is checked for its value). The names of the team, summary and people-list answers were spot-checked against the server, not checked line by line."
+      "Checked by automated tests of the new game screens (every server call declares the reply fields it needs; the check is by field presence, and ok must be exactly true for the changes that answer ok), the step-1 save, the claim-hold and game-log code, and a count of the unchecked requests of the pages listed in the CHANGELOG.",
+      "Not checked: the previous console page zc (98 request sites), and the helper scripts v2 (26), zgame (11), control (6), blackbox (6), rum (2), guide (2), autoupdate (1), ui language (1), pwa (1), the game log page gamelog (1) and the routing script zc-mode (1). Total 156.",
+      "The previous console serves the demo, pass, quick, quickform, new, cap, do, k and api links, games with a manual start or host-called numbers, and games that are live now. Its requests do not check the reply, so an empty answer counts as success there; its writes are cancelled after 40 seconds, including the reply body.",
+      "Some checks are by field presence only: a field that is present with a null or empty value passes. The terms page is read only where its loader exists."
     ]
   },
   {

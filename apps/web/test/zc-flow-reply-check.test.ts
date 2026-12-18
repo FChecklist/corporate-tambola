@@ -42,7 +42,7 @@ const SITES = [
   { name: "step-1 create (POST /api/z)", run: (F: any) => F.callStep1("POST", "/api/z", { id: "Eprobe12345", name: "x" }) },
   { name: "step-1 settings save (PATCH)", run: (F: any) => F.callStep1("PATCH", "/api/z/Eprobe12345/settings", { name: "y" }) },
 ];
-const PLAIN_OK = /could not|did not answer|Daily limit|not configured/i;
+const PLAIN_OK = /could not|did not answer|did not arrive|may already be saved|Daily limit|not configured/i;
 const BAD_WORDS = /SyntaxError|Unexpected token|Failed to fetch|<html|\[object|undefined|JSON/i;
 
 /** A page of the flow with every request answered by `fetchFn`. Returns the window. */
@@ -93,11 +93,11 @@ for (const [fname, fault] of Object.entries(FAULTS)) {
     set("#zf-date", day); set("#zf-time", "18:00");
     win.document.querySelector('[data-occ="Office online party"]').click();
     win.document.querySelector("#zf-save1").click();
-    await until(() => PLAIN_OK.test(text()) || /could not read/i.test(text()));
+    await until(() => PLAIN_OK.test(text()) || /could not read|did not arrive/i.test(text()));
     expect(text()).not.toMatch(/Invite people with just an ID/);
     expect(text()).not.toMatch(/Saved/);
     expect(text()).not.toMatch(BAD_WORDS);
-    expect(PLAIN_OK.test(text()) || /could not read/i.test(text())).toBe(true);
+    expect(PLAIN_OK.test(text()) || /could not read|did not arrive/i.test(text())).toBe(true);
     expect(win.document.querySelector("#zf-date").value).toBe(day);
     expect(win.document.querySelector("#zf-save1").disabled).toBe(false);
   });

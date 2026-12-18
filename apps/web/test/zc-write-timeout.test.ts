@@ -32,6 +32,37 @@ test("a write with no answer in time is aborted and reported as Unknown (not Not
     expect(String(err && err.message)).toMatch(/before you try again/);
     expect(err && err.unknown).toBe(true);
     expect(seenSignal).not.toBe(null);
-    expect(seenSignal.aborted).toBe(true); // fails today: the request is never aborted
+    expect(seenSignal.aborted).toBe(true); // the timed-out request is aborted (before the fix it was never aborted)
+  } finally { await p.close(); }
+});
+
+// audit P05-B12 M-5: a write whose reply BODY stalls (headers arrive, the body never ends) is also cancelled after the time limit.
+test("M-5: a write whose reply body stalls is cancelled and shown as Unknown after the time limit", async () => {
+  const w = newWorld();
+  const s = await w.json(await w.api("POST", "/api/start", { email: "boss@acme.com" }));
+  let seen: any = null;
+  const p: Page = await openPage(w.world as any, {
+    url: "http://localhost/zc?e=EABCDEF1", html: "zc.html", scripts: ["zgame.js", "control.js", "zc.js"], session: { "ctz-org": s.token, "ctz-aimsg": s.aiMessage },
+    afterLoad: (win: any, f: string) => {
+      if (f !== "zc.js") return;
+      win.ZC_CALL_MS = 50;
+      const real = win.fetch;
+      win.fetch = (u: any, o: any = {}) => {
+        if (String(o.method || "GET").toUpperCase() !== "GET" && /\/api\/z\//.test(String(u))) {
+          seen = o.signal;
+          return Promise.resolve({ ok: true, status: 200, headers: new Map(), json: () => new Promise(() => {}), text: () => new Promise(() => {}) });
+        }
+        return real(u, o);
+      };
+    },
+  });
+  try {
+    const outcome = await Promise.race([
+      (p.win as any).__zcCall("POST", "/api/z/EABCDEF1/publish", {}).then(() => "resolved", (e: any) => e),
+      new Promise((r) => setTimeout(() => r("hung"), 3000)),
+    ]);
+    expect(outcome).not.toBe("hung"); // fails on the previous head: the body read has no limit
+    expect(String(outcome && outcome.message)).toMatch(/Unknown/);
+    expect(seen && seen.aborted).toBe(true);
   } finally { await p.close(); }
 });

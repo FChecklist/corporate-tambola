@@ -42,16 +42,22 @@
   const hideWrap = (html) => (HIDE_ADVANCED ? `<div class="zc-hide" data-hidden="1">${html}</div>` : html);
   // 18 Dec 2026 (PM, PR 78): a request that gets no answer in time is ABORTED, so the server cannot complete it later behind the person's back.
   // A write that times out is 'Unknown' (it may or may not have been saved): the person is told to check before trying again, never 'Not saved'.
+  // 18 Dec 2026 (PM, PR 78; audit P05-B12 M-5): a request that gets no answer in time is ABORTED, the reply BODY included, so the server cannot complete it later behind the person's back.
+  // A write that times out is 'Unknown' (it may or may not have been saved): the person is told to check before trying again, never 'Not saved'.
   const call = async (method, path, body) => {
-    let r, timedOut = false;
+    let r, timedOut = false, tm = null;
     const write = method !== "GET";
     const ac = typeof AbortController === "function" ? new AbortController() : null;
     const ms = Number(window.ZC_CALL_MS) || 40000;
-    try { let tm; r = await Promise.race([fetch(BASE + path, { method, signal: ac ? ac.signal : undefined, headers: { "content-type": "application/json", "x-organizer": secret }, body: body === undefined ? undefined : JSON.stringify(body) }), new Promise((_, no) => { tm = setTimeout(() => { timedOut = true; if (ac) ac.abort(); no(new Error("no answer")); }, ms); })]); clearTimeout(tm); }
-    catch (e) {
-      if (timedOut && write) throw Object.assign(new Error("Unknown: the server did not answer in time, so it cannot be told whether this was saved. Check the game before you try again."), { status: 0, unknown: true }); // no guided retry: a retry could repeat the write
-      const err = Object.assign(new Error("The service could not be reached. Please check your internet and try again."), { status: 0 }); guided(err, method, path, body); throw err; }
-    const j = await r.json().catch(() => ({}));
+    const limit = new Promise((_, no) => { tm = setTimeout(() => { timedOut = true; if (ac) ac.abort(); no(new Error("no answer")); }, ms); });
+    let j;
+    try {
+      r = await Promise.race([fetch(BASE + path, { method, signal: ac ? ac.signal : undefined, headers: { "content-type": "application/json", "x-organizer": secret }, body: body === undefined ? undefined : JSON.stringify(body) }), limit]);
+      j = await Promise.race([r.json().catch(() => ({})), limit]); // the body is read under the same limit
+    } catch (e) {
+      if (timedOut && write) throw Object.assign(new Error("Unknown: the server did not answer in time. The request was cancelled on this device, but the game may already be saved: check the game before you try again."), { status: 0, unknown: true }); // no guided retry: a retry could repeat the write
+      const err = Object.assign(new Error("The service could not be reached. Please check your internet and try again."), { status: 0 }); guided(err, method, path, body); throw err;
+    } finally { clearTimeout(tm); }
     if (!r.ok) { const err = Object.assign(new Error(j.error || (r.status >= 500 ? "Something went wrong. Please try again in a minute." : "Could not do that. Please try again.")), { code: j.code, status: r.status, needPack: j.needPack, payments: j.payments }); guided(err, method, path, body); throw err; }
     return j;
   };

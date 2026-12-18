@@ -1,5 +1,5 @@
 /* Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1.
-   Step-1 change introduced in 1.17.17 (PR 74); the reply check for every call is in 1.17.18 (PR 78). Date 18 Dec 2026.
+   Version 1.17.18 (PR 78). The step-1 change is in 1.17.17 (PR 74); the reply check for every call is in 1.17.18. Date 18 Dec 2026.
    Purpose: after a reload, the step-1 answers of a saved draft (occasion, day, time) come back (BUG-HOUSIE-01). */
 /* The NEW organizer flow, shared by every game (option only: open /zc.html?flow=new). Five steps and a Game dashboard.
    The current console (zc.js) is not touched: it stands aside when flow=new is in the address. Words follow docs 191 (language guide).
@@ -405,6 +405,8 @@
   const secret = () => { try { return (window.CTK ? window.CTK.get("ctz-org") : sessionStorage.getItem("ctz-org")) || ""; } catch { return ""; } };
   { const k = q.get("k"); if (k && /^ct[hcak]_[0-9a-f]{48}$/.test(k)) { try { if (window.CTK) window.CTK.set("ctz-org", k); else sessionStorage.setItem("ctz-org", k); q.delete("k"); const rest = q.toString(); window.history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); } catch { /* the page then asks for the link again */ } } } // a sign-in link from the current console (?k=...) works here too
   state.eid = q.get("e") || "";
+  // 18 Dec 2026 (audit P05-B12 M-1): a create whose answer was lost, then a reload: the id is kept in this tab, so the next Save checks that game and does not make a second one
+  try { const pend = sessionStorage.getItem("ctz-pending-create"); if (pend && !state.eid && /^E[a-z0-9]{4,40}$/.test(pend)) { state.pendingId = pend; state.pendingLost = true; } } catch (_e) { /* nothing kept */ }
   // ONE reply check for every server call of this flow (BUG-HOUSIE-01 and the PR 78 follow-up, 18 Dec 2026). A reply counts as a success only when
   // the status is ok, the body is a JSON object, the field the call declares is there, and for a change ok is exactly true.
   // Anything else is a failure with a plain sentence: the page tells the person, does not move on, and keeps what they typed.
@@ -443,7 +445,20 @@
   // every call declares the reply field it needs; a call without one is a programming error and is refused before it is sent
   async function call(method, path, body, need) {
     if (!Array.isArray(need) || need.length === 0) throw new Error("internal: a server call without a declared reply field");
-    return fetchWithLimit(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) }, (r) => readReply(r, need));
+    // 18 Dec 2026 (audit P05-B12 M-2, sweep): a write whose answer did not arrive, or could not be read, may already have been saved. Every write says so.
+    const write = method !== "GET";
+    try { return await fetchWithLimit(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) }, (r) => readReply(r, need)); }
+    catch (e) { if (write && e && !e.status && e.message !== TIMEOUT_MSG) throw unknownError(); throw e; }
+  }
+  const keepPending = (id) => { try { sessionStorage.setItem("ctz-pending-create", id); } catch (_e) { /* private mode: kept in this tab only */ } };
+  const dropPending = () => { try { sessionStorage.removeItem("ctz-pending-create"); } catch (_e) { /* nothing kept */ } };
+  /** the one message for an answer that did not arrive (or was unreadable): the game may already be saved (audit P05-B12 M-2) */
+  const UNKNOWN_MSG = "The answer did not arrive, so it cannot be told whether the game was saved. The game may already be saved: check your games list before you press Save again.";
+  const unknownError = () => Object.assign(new Error(UNKNOWN_MSG), { status: 0, unknown: true });
+  async function createGame(id, name, startRound) {
+    const r = await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }, ["ok"]);
+    if (r.existed === true) await call("PATCH", `/api/z/${id}/settings`, { name, startRound }, ["ok"]); // a repeat create keeps the OLD values on the server: send the current ones (audit P05-A12 M1)
+    return r;
   }
   const randId = () => "E" + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
   api.call = call;
@@ -545,20 +560,23 @@
         const startRound = window.ZG.roundAt(ms);
         if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound }, ["ok"]);
         else {
-          // 18 Dec 2026 (audit P05-A10 F2): after a lost answer the SAME game id is kept. A Save first asks whether that game exists,
-          // so a repeat never creates a second game. The id is only ever sent for one game (the server stores one game per id).
-          const id = state.pendingId || randId(); state.pendingId = id;
-          let existed = false;
-          if (state.pendingLost) { try { await call("GET", `/api/z/${id}/info`, undefined, ["startMs"]); existed = true; } catch (_e) { existed = false; } }
-          if (!existed) await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }, ["ok"]);
-          // 18 Dec 2026 (audit P05-A11 F1): the game already exists (the answer to its create was lost): send the CURRENT answers to it, so the server holds what the screen shows
-          else await call("PATCH", `/api/z/${id}/settings`, { name, startRound }, ["ok"]);
-          state.pendingId = null; state.pendingLost = false; state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
+          // 18 Dec 2026 (audit P05-A12 M1, P05-B12 M-1): a create whose answer was not confirmed (timeout, dropped connection, unreadable answer) may
+          // have created the game. The same id is kept (in this tab, and across a reload), and the game is checked before anything is sent again.
+          const id = state.pendingId || randId(); state.pendingId = id; keepPending(id);
+          if (state.pendingLost) {
+            let exists = false;
+            try { await call("GET", `/api/z/${id}/info`, undefined, ["startMs"]); exists = true; }
+            catch (e) { if (!(e && e.status === 404)) throw unknownError(); } // only "no such game" means the create did not arrive
+            if (exists) await call("PATCH", `/api/z/${id}/settings`, { name, startRound }, ["ok"]); // the game exists: it gets the CURRENT answers
+            else await createGame(id, name, startRound);
+          } else await createGame(id, name, startRound);
+          state.pendingId = null; state.pendingLost = false; dropPending(); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
         form.saved = { occ: sentOcc, when: sentWhen }; // what was really saved: "Completed" while the answers still equal it
         done(1);
       } catch (e) {
-        if (e && e.message === TIMEOUT_MSG) state.pendingLost = true; // the next Save checks this game before it sends anything (audit P05-A10 F2)
+        if (state.pendingId && !state.eid && !(e && e.status >= 400 && e.status < 500)) state.pendingLost = true; // any unconfirmed create: the next Save checks the game first (audit P05-A12 M1, P05-B12 M-1)
+        if (!state.eid && e && !e.status && !serverQ1(e) && e.message !== TIMEOUT_MSG) e = unknownError(); // an answer that did not arrive, or could not be read: the game may already be saved (audit P05-B12 M-2)
         // a refused Save never shows "Completed": form.saved still holds what was saved before (if anything), which the changed answers no longer equal
         const q = serverQ1(e); if (q) form.bad[q] = e.message;
         draw(); if (q) goBad(); const m1 = document.getElementById("zf-msg1"); if (m1) m1.textContent = e.message; const g1 = document.getElementById("zf-save1"); if (g1) g1.disabled = false;
@@ -890,12 +908,18 @@
     dash.loaded = true;
     if (state.view === "dash") draw();
   }
+  /** 18 Dec 2026 (audit P05-B12 M-3): what "Let everyone in" really did, from the server's counts */
+  const allNote = (r) => { const a = Number(r.admitted) || 0, left = Number(r.stillWaiting) || 0; if (a === 0 && left === 0) return "Nobody was waiting."; if (a === 0) return "Nobody was let in. " + left + " still waiting (the game is full or closed to some of them)."; if (left === 0) return "Everybody was let in."; return a + " let in. " + left + " still waiting (the game is full or closed to some of them)."; };
   async function decide(w, decision) {
     try {
-      await call("POST", `/api/z/${state.eid}/waiting/${encodeURIComponent(w.id)}`, { decision }, ["ok"]);
-      dash.notNow = dash.notNow.filter((x) => x.id !== w.id); dash.inGame = dash.inGame.filter((x) => x.id !== w.id);
-      if (decision === "admit") dash.inGame.push(w); else dash.notNow.push(w);
-      dash.note = decision === "admit" ? "Let in." : "Not now. You can let them in later.";
+      const r = await call("POST", `/api/z/${state.eid}/waiting/${encodeURIComponent(w.id)}`, { decision }, ["ok"]);
+      // 18 Dec 2026 (audit P05-B12 M-4): the server answers already:<status> when it did not change this person (decided by another Host)
+      if (r.already) dash.note = "Nothing was changed: this person was already " + String(r.already) + ". The list below is up to date.";
+      else {
+        dash.notNow = dash.notNow.filter((x) => x.id !== w.id); dash.inGame = dash.inGame.filter((x) => x.id !== w.id);
+        if (decision === "admit") dash.inGame.push(w); else dash.notNow.push(w);
+        dash.note = decision === "admit" ? "Let in." : "Not now. You can let them in later.";
+      }
     } catch (e) { dash.note = e.message; }
     await refreshDash();
   }
@@ -1079,7 +1103,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
       const tb = el("tbody");
       for (const w of rows) tb.append(el("tr", { "data-wid": String(w.id) }, cols.map((c) => el("td", { "data-label": c.label, text: c.get(w) || "—" })), el("td", {}, el("button", { type: "button", class: "zf-add", "data-decide": "admit", onclick: () => decide(w, "admit") }, "Let in"), " ", el("button", { type: "button", class: "zf-link", "data-decide": "decline", onclick: () => decide(w, "decline") }, "Not now"))));
       table.append(tb); wrap.append(table); sec.append(wrap);
-      sec.append(el("button", { type: "button", class: "zf-add", id: "zf-letall", onclick: async () => { try { await call("POST", `/api/z/${state.eid}/waiting/all`, { decision: "admit" }, ["admitted"]); for (const w of rows) dash.inGame.push(w); dash.note = "Everybody was let in."; } catch (e) { dash.note = e.message; } await refreshDash(); } }, "Let everyone in"));
+      sec.append(el("button", { type: "button", class: "zf-add", id: "zf-letall", onclick: async () => { try { const r = await call("POST", `/api/z/${state.eid}/waiting/all`, { decision: "admit" }, ["admitted", "stillWaiting"]); dash.note = allNote(r); } catch (e) { dash.note = e.message; } await refreshDash(); } }, "Let everyone in"));
     }
     if (dash.notNow.length) {
       sec.append(el("h3", { text: "Not now" }));
