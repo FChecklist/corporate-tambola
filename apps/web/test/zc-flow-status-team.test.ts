@@ -15,7 +15,7 @@ function page(search = "?flow=new&e=EABCDEF", url = "http://localhost/zc.html") 
   win.document.body.innerHTML = '<main id="app"></main>';
   win.ZG = { roundAt: (ms: number) => Math.floor(ms / 3000), PRIZE_HOUSES, ticketsFor };
   win.sessionStorage.setItem("ctz-org", "ctk_" + "0".repeat(48));
-  const fakeFetch = async (u: string, o: any = {}) => { calls.push({ url: u, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null }); const j = u.endsWith("/info") ? info : u.endsWith("/waiting") ? { waiting: [] } : u.endsWith("/claims") ? { claims: [] } : { ok: true }; return { ok: true, json: async () => j }; };
+  const fakeFetch = async (u: string, o: any = {}) => { calls.push({ url: u, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null }); const j = u.includes("/api/payments/status") ? { ok: true, viaConsole: false } : u.endsWith("/info") ? info : u.endsWith("/waiting") ? { waiting: [] } : u.endsWith("/claims") ? { claims: [] } : { ok: true }; return { ok: true, json: async () => j }; };
   new Function("window", "document", "location", "fetch", "sessionStorage", src)(win, win.document, win.location, fakeFetch, win.sessionStorage);
   return win;
 }
