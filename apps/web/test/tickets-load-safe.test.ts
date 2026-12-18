@@ -35,7 +35,7 @@ function open(w: World, src: string, eid = "", gate?: (method: string, path: str
   win.ZG = { roundAt, PRIZE_HOUSES, ticketsFor: (_e: string, _p: string, n: number) => Array.from({ length: n }, () => [[1, null, 21], [null, 33, 45], [5, null, 61]]) };
   win.sessionStorage.setItem("ctz-org", w.token);
   const calls: { method: string; path: string; body?: string }[] = [];
-  const fetchReal = async (u: string, o: any = {}) => { calls.push({ method: o.method || "GET", path: String(u), body: o.body } as any); const g = gate ? await gate(o.method || "GET", String(u)) : null; if (g) return g; return realHandle(new Request(new URL(String(u), "http://localhost"), o), w.env, w.now); };
+  const fetchReal = async (u: string, o: any = {}) => { calls.push({ method: o.method || "GET", path: String(u), body: o.body } as any); const g = gate ? await gate(o.method || "GET", String(u)) : null; if (g) return g; return realHandle(new Request(new URL(String(u), "http://localhost"), { ...o, signal: undefined }), w.env, w.now); };
   for (const k of ["Uint8Array", "crypto", "Intl", "Date", "Math", "JSON", "Set", "Promise", "Number", "String", "Array", "Object", "URLSearchParams", "setTimeout"]) if ((win as any)[k] === undefined) (win as any)[k] = (globalThis as any)[k];
   new Function("window", "document", "location", "fetch", "sessionStorage", "crypto", "MutationObserver", src)(win, win.document, win.location, fetchReal, win.sessionStorage, (globalThis as any).crypto, win.MutationObserver);
   return { win, calls };
