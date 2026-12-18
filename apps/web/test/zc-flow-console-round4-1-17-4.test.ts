@@ -63,12 +63,15 @@ for (const how of ["fail", "500"]) {
     } finally { payStatus = null; }
   });
 }
-test("D6, an older server that answers without the switch: as before (Pay now and Copy payment link)", async () => {
+// 18 Dec 2026 (PR 77): a status answer without the console switch is a wrong shape. The page no longer guesses "not through the console":
+// it fails closed, the same as a status call that cannot be reached.
+test("D6, a status answer without the switch is a wrong shape: no pay buttons, the please-try-again line (the page does not guess)", async () => {
   info = { unpaid: true, startMs: START }; payStatus = { ok: true };
   try {
     const d = page().document; await wait();
-    expect(!!d.getElementById("zf-paynow")).toBe(true); expect(!!d.getElementById("zf-copypay")).toBe(true);
-    expect(!!d.getElementById("zf-payconsole")).toBe(false);
+    expect(!!d.getElementById("zf-paynow")).toBe(false); expect(!!d.getElementById("zf-copypay")).toBe(false);
+    expect(!!d.getElementById("zf-payprint")).toBe(false); expect(!!d.getElementById("zf-payconsole-go")).toBe(false);
+    expect(d.body.textContent).toContain(TRY);
   } finally { payStatus = null; }
 });
 

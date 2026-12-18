@@ -2,6 +2,19 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.18 - 2026-12-18 - Housie: the server's reply is checked on every call of the game flow
+
+Date: 18 Dec 2026. Change CHG-CORP-20261214-72 (PR 77). Commit: unverified until merged.
+
+**What changed for you**
+- Organizers: every server call of the game flow checks the reply. A sign-in page, an empty or cut-off answer, a wrong shape, a daily-limit or server error, a network error or a 20-second wait is shown as a failure. Nothing is shown as saved; what you typed stays on the page.
+- Organizers: the dashboard's game information must have the right shape; a wrong answer no longer shows a game as paid or published.
+- Players and payments: no change.
+
+**Checked by:** apps/web/test/zc-flow-call-sites.test.ts (scans every server call and fetch in the flow files; fails if a call declares no reply field or a fetch is added without the check; runs the field sets through nine bad replies).
+
+**NOT checked in this release:** the terms page (read only where the consent loader exists); the field names of the team, summary and people-list answers of the co-host screens (taken from the page, not verified against the server).
+
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
 
 Date: 17 Dec 2026 (the day this version was finished; it is set again on the day of deploy). The decisions of 14, 16 and 17 Dec 2026 are in this one version.

@@ -402,14 +402,45 @@
   const secret = () => { try { return (window.CTK ? window.CTK.get("ctz-org") : sessionStorage.getItem("ctz-org")) || ""; } catch { return ""; } };
   { const k = q.get("k"); if (k && /^ct[hcak]_[0-9a-f]{48}$/.test(k)) { try { if (window.CTK) window.CTK.set("ctz-org", k); else sessionStorage.setItem("ctz-org", k); q.delete("k"); const rest = q.toString(); window.history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); } catch { /* the page then asks for the link again */ } } } // a sign-in link from the current console (?k=...) works here too
   state.eid = q.get("e") || "";
-  async function call(method, path, body) {
-    const r = await fetch(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(j.error || "Could not do that. Please try again."), { status: r.status });
+  // ONE reply check for every server call in this flow (BUG-HOUSIE-01 follow-up, 18 Dec 2026). A reply counts as a success only when
+  // the status is ok, the body is a JSON object, and the field this call declares (the 4th argument, never empty) is there.
+  // Anything else is a failure with a plain sentence: the page tells the person, does not move on, and keeps what they typed.
+  // A captive-portal page (HTML with status 200), an empty or cut-off reply, a wrong shape, a 429 or a 503 are all failures.
+  const NOT_READABLE = "The server sent a reply we could not read, so nothing is confirmed. Your answers are still on this page. Please try again.";
+  const NET_MSG = "Could not reach the server. Check your internet connection, then try again. Your answers are still on this page.";
+  const TIMEOUT_MSG = "The server did not answer in time, so we cannot tell whether it was saved. Please check before you press Save again.";
+  async function readReply(r, need) {
+    // a real reply has text(); a stand-in with only json() is read the same way
+    let j;
+    try {
+      if (typeof r.text === "function") { const text = await r.text(); try { j = JSON.parse(text); } catch (_e) { j = undefined; } }
+      else j = await r.json();
+    } catch (_e) { throw new Error(NOT_READABLE); }
+    if (!r.ok) throw Object.assign(new Error(j && typeof j.error === "string" && j.error ? j.error : "Could not do that. Please try again."), { status: r.status });
+    if (!j || typeof j !== "object" || Array.isArray(j)) throw new Error(NOT_READABLE);
+    if (j.ok === false) throw new Error(typeof j.error === "string" && j.error ? j.error : "Could not do that. Please try again.");
+    for (const k of need) if (!(k in j)) throw new Error(NOT_READABLE);
     return j;
+  }
+  // every request has a time limit, so a server that never answers does not leave a button waiting for ever
+  // (no abort signal is passed: the page stops waiting after the limit; a late answer is simply not used)
+  async function fetchWithLimit(url, opts) {
+    const ms = Number(window.ZC_CALL_MS) || 20000;
+    let timer = null;
+    const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(TIMEOUT_MSG)), ms); });
+    try { return await Promise.race([fetch(url, opts), limit]); }
+    catch (e) { if (e && e.message === TIMEOUT_MSG) throw e; throw new Error(NET_MSG); }
+    finally { clearTimeout(timer); }
+  }
+  // every call declares the reply field it needs; a call without one is a programming error and is refused before it is sent
+  async function call(method, path, body, need) {
+    if (!Array.isArray(need) || need.length === 0) throw new Error("internal: a server call without a declared reply field");
+    const r = await fetchWithLimit(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return readReply(r, need);
   }
   const randId = () => "E" + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
   api.call = call;
+  api.readReply = readReply; api.fetchWithLimit = fetchWithLimit; // exposed for the reply-check test
 
   /* ---- Step 1 ---- */
   const form = { occ: typeof G.occasionDefault === "string" ? G.occasionDefault : "Team party", oname: "", date: "", time: "", zone: "Asia/Kolkata", zoneOther: "" };
@@ -462,8 +493,8 @@
       try {
         const z = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, ms = wallToMs(form.date, form.time, z), name = gameName(form.occ, form.oname);
         const startRound = window.ZG.roundAt(ms);
-        if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound });
-        else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
+        if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound }, ["ok"]);
+        else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }, ["ok"]); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
         form.saved = { occ: sentOcc, when: sentWhen }; // what was really saved: "Completed" while the answers still equal it
         done(1);
@@ -489,7 +520,11 @@
   const idsOf = (text) => Array.from(new Set(String(text || "").split(/[\r\n,;\t]+/).map((x) => x.trim()).filter(Boolean)));
   api.who = who;
   registry[2] = (box) => {
-    if (!state.packs) { fetch(BASE + "/api/z/ai-manifest").then((r) => r.json()).then((j) => { state.packs = j.packs || []; draw(); }).catch(() => { state.packs = []; draw(); }); box.append(el("p", { text: "Loading the sizes…" })); return; }
+    if (!state.packs && !state.packsNote) { // asked once; a failed answer is shown plainly and not asked again on every redraw
+      if (!state.packsAsked) { state.packsAsked = true; fetchWithLimit(BASE + "/api/z/ai-manifest", {}).then((r) => readReply(r, ["packs"])).then((j) => { state.packs = Array.isArray(j.packs) ? j.packs : []; draw(); }).catch((e) => { state.packsNote = (e && e.message) || NOT_READABLE; draw(); }); }
+      box.append(el("p", { text: "Loading the sizes…" })); return;
+    }
+    if (!state.packs) { box.append(el("p", { class: "zf-msg", role: "alert", id: "zf-packs-note", text: state.packsNote || NOT_READABLE })); return; }
     const choices = packChoices(state.packs);
     if (!who.upTo) who.upTo = choices[0].upTo; // the smallest size is already chosen for you
     const msg = el("p", { class: "zf-msg", role: "status", id: "zf-msg2" });
@@ -512,9 +547,9 @@
         const C = window.CBConsent, consent = C && typeof C.payload === "function" ? C.payload(null, "K6") : { v: C && C.version, boxes: ["A"], notice: true };
         let added = 0, dup = 0, why = "";
         try {
-          await call("PATCH", `/api/z/${state.eid}/settings`, audienceSettings(who.card, who.upTo, who.per)); // a new game holds 10 people until a size is saved: the chosen size goes first, or a list over 10 is refused ("This game is for 10 people")
+          await call("PATCH", `/api/z/${state.eid}/settings`, audienceSettings(who.card, who.upTo, who.per), ["ok"]); // a new game holds 10 people until a size is saved: the chosen size goes first, or a list over 10 is refused ("This game is for 10 people")
           for (let i = 0; i < ids.length; i += PASTE_PART) { // the server takes up to 200 people in one call; a longer list goes in parts, as zc.js does
-            const r = await call("POST", `/api/z/${state.eid}/people`, { consent, people: ids.slice(i, i + PASTE_PART).map((empId) => ({ empId })) });
+            const r = await call("POST", `/api/z/${state.eid}/people`, { consent, people: ids.slice(i, i + PASTE_PART).map((empId) => ({ empId })) }, ["added"]);
             added += typeof r.added === "number" ? r.added : Math.min(PASTE_PART, ids.length - i); dup += Number(r.duplicates) || 0;
             if (!why && r.invalid && r.invalid[0] && r.invalid[0].why) why = String(r.invalid[0].why);
           }
@@ -535,7 +570,7 @@
       if (bad.length) { msg.textContent = bad[0]; return; }
       if (!state.eid) { msg.textContent = "Please save step 1 first."; return; }
       go.disabled = true; msg.textContent = "Saving…";
-      try { await call("PATCH", `/api/z/${state.eid}/settings`, audienceSettings(who.card, who.upTo, who.per)); done(2); }
+      try { await call("PATCH", `/api/z/${state.eid}/settings`, audienceSettings(who.card, who.upTo, who.per), ["ok"]); done(2); }
       catch (e) { go.disabled = false; msg.textContent = e.message; }
     } }, "Save and continue");
     box.append(msg, go);
@@ -548,7 +583,7 @@
       No step may send a count it only drew earlier. A count is sent only when the Host chose it on the Prizes step, or it is the count the game holds; if that cannot be read, none is sent and the game keeps its own. */
   let heldRev = 0; // an answer that started before a newer save, or for another game, is ignored
   function holdTickets(n) { heldRev++; prizes.tix = prizes.saved = n; prizes.known = true; prizes.touched = false; }
-  const loadTickets = () => { const eid = state.eid, rev = heldRev; return call("GET", `/api/z/${eid}/info`).then((i) => { const t = Number(i && i.tickets); if (eid === state.eid && rev === heldRev && G.tickets.indexOf(t) >= 0) { prizes.saved = t; prizes.known = true; if (!prizes.touched) prizes.tix = t; } }); };
+  const loadTickets = () => { const eid = state.eid, rev = heldRev; return call("GET", `/api/z/${eid}/info`, undefined, ["tickets"]).then((i) => { const t = Number(i && i.tickets); if (eid === state.eid && rev === heldRev && G.tickets.indexOf(t) >= 0) { prizes.saved = t; prizes.known = true; if (!prizes.touched) prizes.tix = t; } }); };
   /** The count the game holds, read again now for a game that offers 3 tickets (it may have been changed elsewhere). null = not known: send no count. Other games make no extra call. */
   async function resolveTickets() {
     if (G.tickets.indexOf(3) < 0) return prizes.saved || prizes.tix;
@@ -603,7 +638,7 @@
       if (bad.length) { msg.textContent = bad[0]; return; }
       if (!state.eid) { msg.textContent = "Please save step 1 first."; return; }
       go.disabled = true; msg.textContent = "Saving…";
-      try { const send = prizes.touched ? prizes.tix : await resolveTickets(); await call("PATCH", `/api/z/${state.eid}/settings`, { ...(send ? { tickets: send } : {}), rewards: buildRewards(prizes.sel, prizes.bumper, prizes.tix, prizes.cur), ...(G.lucky ? { breaks: buildBrandPatch(brandForm, prizes.tix).breaks.concat(luckyBreaks()) } : {}) }); if (send) holdTickets(send); done(3); }
+      try { const send = prizes.touched ? prizes.tix : await resolveTickets(); await call("PATCH", `/api/z/${state.eid}/settings`, { ...(send ? { tickets: send } : {}), rewards: buildRewards(prizes.sel, prizes.bumper, prizes.tix, prizes.cur), ...(G.lucky ? { breaks: buildBrandPatch(brandForm, prizes.tix).breaks.concat(luckyBreaks()) } : {}) }, ["ok"]); if (send) holdTickets(send); done(3); }
       catch (e) { go.disabled = false; msg.textContent = e.message; }
     } }, "Save and continue");
     box.append(msg, go);
@@ -664,7 +699,7 @@
       const cleaned = brandNameClean(b.name);
       msg.textContent = "Saving…";
       try {
-        if (!skip) { const now = await resolveTickets(), count = now || tix; /* never the number this step was drawn with */ const bad = breakProblems(brandForm.breaks, count, luckyOn); if (bad.length) { msg.textContent = bad[0]; return; } const patch = buildBrandPatch(brandForm, count); if (!now) delete patch.tickets; patch.breaks = patch.breaks.concat(luckyBreaks()); await call("PATCH", `/api/z/${state.eid}/settings`, patch); }
+        if (!skip) { const now = await resolveTickets(), count = now || tix; /* never the number this step was drawn with */ const bad = breakProblems(brandForm.breaks, count, luckyOn); if (bad.length) { msg.textContent = bad[0]; return; } const patch = buildBrandPatch(brandForm, count); if (!now) delete patch.tickets; patch.breaks = patch.breaks.concat(luckyBreaks()); await call("PATCH", `/api/z/${state.eid}/settings`, patch, ["ok"]); }
         if (!skip && cleaned !== String(b.name).trim()) b.name = cleaned;
         done(4);
       } catch (e) { msg.textContent = e.message; }
@@ -710,14 +745,14 @@
   /* ---- Step 5 ---- */
   const pub = { email: "", phone: "" };
   try { pub.email = (window.CTK ? window.CTK.get("ctz-email") : sessionStorage.getItem("ctz-email")) || ""; } catch { /* the box starts empty */ } // 1.17.8: in a console tab CTK reads only this tab (empty after the hand-off), never the device's old contact e-mail
-  try { if (!pub.email && sessionStorage.getItem("ctz-tab") === "1") call("GET", "/api/whoami").then((wh) => { if (wh && wh.email && !pub.email) pub.email = String(wh.email); }).catch(() => {}); } catch { /* the box starts empty */ }
+  try { if (!pub.email && sessionStorage.getItem("ctz-tab") === "1") call("GET", "/api/whoami", undefined, ["kind"]).then((wh) => { if (wh && wh.email && !pub.email) pub.email = String(wh.email); }).catch(() => {}); } catch { /* the box starts empty */ }
   /** The terms boxes: three games draw them three ways (CBConsent.wire, CBConsent.load/bind, or the TermsBox). One adapter: draws kind K1 into `box`, keeps `btn` disabled until every box is ticked, and says what to send. */
   function mountConsent(box, btn) {
     const C = window.CBConsent;
     if (C && typeof C.load === "function") {
       const st = {}; let info = null;
       btn.disabled = true;
-      C.load("K1", (p) => fetch(BASE + p).then((r) => r.json())).then((i) => { info = i; box.innerHTML = C.html(i, st); C.bind(box, i, st, btn); }).catch(() => { box.textContent = "The terms could not be loaded. Please try again."; });
+      C.load("K1", (p) => fetchWithLimit(BASE + p, {}).then((r) => readReply(r, ["version"]))).then((i) => { info = i; box.innerHTML = C.html(i, st); C.bind(box, i, st, btn); }).catch(() => { box.textContent = "The terms could not be loaded. Please try again."; });
       return { payload: () => (info ? C.payload(info, st) : null) };
     }
     if (C && typeof C.wire === "function") { box.innerHTML = C.html("K1"); C.wire(box, "K1", {}, btn); return { payload: () => C.payload(box, "K1") }; }
@@ -747,7 +782,7 @@
       if (!state.eid) { msg.textContent = "Please save step 1 first."; return; }
       go.disabled = true; msg.textContent = "Publishing…";
       try {
-        const pr = await call("POST", `/api/z/${state.eid}/publish`, { email: pub.email.trim(), phone: pub.phone, consent: ctl ? ctl.payload() || undefined : undefined });
+        const pr = await call("POST", `/api/z/${state.eid}/publish`, { email: pub.email.trim(), phone: pub.phone, consent: ctl ? ctl.payload() || undefined : undefined }, ["ok"]);
         try { if (window.CTK) window.CTK.set("ctz-email", pub.email.trim()); else sessionStorage.setItem("ctz-email", pub.email.trim()); } catch { /* optional */ }
         state.info = { published: true, paid: !!(pr && pr.paid), payUrl: pr && pr.payUrl, shareUrl: pr && pr.shareUrl };
         done(5);
@@ -778,26 +813,26 @@
   }
   async function loadPayMode() {
     if (dash.payMode) return; dash.payMode = true;
-    try { const r = await Promise.race([fetch(BASE + "/api/payments/status"), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); if (!r.ok) throw new Error("status " + r.status); const s = await r.json(); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = null; dash.payMode = false; }
-    if (dash.viaConsole === true) { try { dash.kind = String((await call("GET", "/api/whoami")).kind || ""); } catch { dash.kind = ""; } }
+    try { const r = await Promise.race([fetch(BASE + "/api/payments/status"), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); const s = await readReply(r, ["viaConsole"]); dash.viaConsole = !!s && s.viaConsole === true; dash.consoleOrigin = String((s && s.consoleOrigin) || ""); } catch { dash.viaConsole = null; dash.payMode = false; }
+    if (dash.viaConsole === true) { try { dash.kind = String((await call("GET", "/api/whoami", undefined, ["kind"])).kind || ""); } catch { dash.kind = ""; } }
   }
   async function refreshDash() {
     if (!state.eid) return;
     await loadPayMode();
-    try { const i = await call("GET", `/api/z/${state.eid}/info`); state.raw = i; state.info = { ...(state.info || {}), published: !i.draft, paid: !i.unpaid, startMs: i.startMs }; } catch { /* the last answer stays */ }
-    try { dash.waiting = (await call("GET", `/api/z/${state.eid}/waiting`)).waiting || []; } catch { /* the last list stays */ }
-    try { dash.claims = (await call("GET", `/api/z/${state.eid}/claims`)).claims || []; } catch { /* the last count stays */ }
-    try { const l = await call("GET", `/api/z/${state.eid}/life`); dash.facts = { ...dash.facts, deleted: !!(l && l.purged), completed: !!(l && l.reportSent) }; } catch { /* no life answer: the time decides */ }
-    if (G.handover) { try { dash.prizes = (await call("GET", `/api/z/${state.eid}/prizes`)).prizes || []; for (const p of dash.prizes) if (!(prizeKey(p) in dash.seen)) dash.seen[prizeKey(p)] = dash.loaded ? Date.now() : 0; } catch { /* the last list stays */ } }
-    if (G.presence) { try { dash.pres = await call("GET", `/api/z/${state.eid}/presence`); } catch { /* the last count stays */ } }
-    if (G.feed) { try { dash.glog = await call("GET", `/api/z/${state.eid}/gamelog`); } catch { /* the last log stays */ } }
-    if (G.rehearsal) { try { dash.reh = await call("GET", `/api/z/${state.eid}/rehearsals`); } catch { /* the last cards stay */ } }
+    try { const i = await call("GET", `/api/z/${state.eid}/info`, undefined, ["startMs"]); state.raw = i; state.info = { ...(state.info || {}), published: !i.draft, paid: !i.unpaid, startMs: i.startMs }; } catch { /* the last answer stays */ }
+    try { dash.waiting = (await call("GET", `/api/z/${state.eid}/waiting`, undefined, ["waiting"])).waiting || []; } catch { /* the last list stays */ }
+    try { dash.claims = (await call("GET", `/api/z/${state.eid}/claims`, undefined, ["claims"])).claims || []; } catch { /* the last count stays */ }
+    try { const l = await call("GET", `/api/z/${state.eid}/life`, undefined, ["purged"]); dash.facts = { ...dash.facts, deleted: !!(l && l.purged), completed: !!(l && l.reportSent) }; } catch { /* no life answer: the time decides */ }
+    if (G.handover) { try { dash.prizes = (await call("GET", `/api/z/${state.eid}/prizes`, undefined, ["prizes"])).prizes || []; for (const p of dash.prizes) if (!(prizeKey(p) in dash.seen)) dash.seen[prizeKey(p)] = dash.loaded ? Date.now() : 0; } catch { /* the last list stays */ } }
+    if (G.presence) { try { dash.pres = await call("GET", `/api/z/${state.eid}/presence`, undefined, ["recent"]); } catch { /* the last count stays */ } }
+    if (G.feed) { try { dash.glog = await call("GET", `/api/z/${state.eid}/gamelog`, undefined, ["id"]); } catch { /* the last log stays */ } }
+    if (G.rehearsal) { try { dash.reh = await call("GET", `/api/z/${state.eid}/rehearsals`, undefined, ["cards"]); } catch { /* the last cards stay */ } }
     dash.loaded = true;
     if (state.view === "dash") draw();
   }
   async function decide(w, decision) {
     try {
-      await call("POST", `/api/z/${state.eid}/waiting/${encodeURIComponent(w.id)}`, { decision });
+      await call("POST", `/api/z/${state.eid}/waiting/${encodeURIComponent(w.id)}`, { decision }, ["ok"]);
       dash.notNow = dash.notNow.filter((x) => x.id !== w.id); dash.inGame = dash.inGame.filter((x) => x.id !== w.id);
       if (decision === "admit") dash.inGame.push(w); else dash.notNow.push(w);
       dash.note = decision === "admit" ? "Let in." : "Not now. You can let them in later.";
@@ -849,7 +884,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     return sec;
   }
   async function handOver(p, given) {
-    try { await call("POST", `/api/z/${state.eid}/prizegiven`, { round: p.round, pattern: p.pattern, ordinal: p.ordinal, seat: p.seat, given }); p.given = given; dash.note = given ? "Marked as handed over." : "Marked as not handed over."; }
+    try { await call("POST", `/api/z/${state.eid}/prizegiven`, { round: p.round, pattern: p.pattern, ordinal: p.ordinal, seat: p.seat, given }, ["ok"]); p.given = given; dash.note = given ? "Marked as handed over." : "Marked as not handed over."; }
     catch (e) { dash.note = e.message; }
     draw();
   }
@@ -904,18 +939,18 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   }
   async function startReh(n) {
     dash.rehAsk = 0;
-    try { await call("POST", `/api/z/${state.eid}/rehearsal`, { people: "published" }); dash.note = "Rehearsal " + n + " started."; } catch (e) { dash.note = e.message; }
+    try { await call("POST", `/api/z/${state.eid}/rehearsal`, { people: "published" }, ["ok"]); dash.note = "Rehearsal " + n + " started."; } catch (e) { dash.note = e.message; }
     await refreshDash();
   }
   async function closeReh(id) {
-    try { await call("POST", `/api/z/${id}/rehearsalclose`, {}); } catch (e) { dash.note = e.message; }
+    try { await call("POST", `/api/z/${id}/rehearsalclose`, {}, ["ok"]); } catch (e) { dash.note = e.message; }
     await refreshDash();
   }
   /** Make a copy: a new draft with this game's size, prizes and pace, opened on step 1 so the organizer picks the new date. */
   async function makeCopy() {
     const i = state.raw || {}, id = randId();
     try {
-      await call("POST", "/api/z", { id, name: i.name, startRound: window.ZG.roundAt(Date.now() + 2 * 3600000), callSeconds: i.callSeconds || G.callSeconds, cap: i.cap || 10, tickets: i.tickets || 1, rewards: i.rewards || [] });
+      await call("POST", "/api/z", { id, name: i.name, startRound: window.ZG.roundAt(Date.now() + 2 * 3600000), callSeconds: i.callSeconds || G.callSeconds, cap: i.cap || 10, tickets: i.tickets || 1, rewards: i.rewards || [] }, ["ok"]);
     } catch (e) { dash.note = e.message; return draw(); }
     state.eid = id; state.raw = null; state.info = null; state.done = {}; state.open = 1; state.view = "steps"; state.when = null; dash.waiting = []; dash.claims = []; dash.prizes = []; dash.facts = {}; holdTickets(Number(i.tickets) >= 1 && Number(i.tickets) <= 3 ? Number(i.tickets) : 1);
     try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch { /* the address stays */ }
@@ -946,7 +981,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     const sec = el("section", { class: "zf-pay", id: "zf-pay" }, el("h3", {}, "Payment ", el("span", { class: "zf-pillstatus " + pill[1], id: "zf-paypill", text: pill[0] })));
     if (st === "pending" || st === "overdue") {
       if (viaCon()) sec.append(consolePay("zf-payconsole")); // through the console: no pay page, no payment link to hand on
-      else sec.append(el("a", { class: "zf-go", id: "zf-paynow", href: payLink(o, eid), target: "_blank", rel: "noopener" }, "Pay now"), " ", el("button", { type: "button", class: "zf-add", id: "zf-copypay", onclick: async () => { let u = ""; try { u = (await call("POST", `/api/z/${eid}/paylink`, {})).url || ""; } catch (e) { dash.note = e.message; return draw(); } copy(u || payLink(o, eid), "Payment link"); } }, "Copy payment link"),
+      else sec.append(el("a", { class: "zf-go", id: "zf-paynow", href: payLink(o, eid), target: "_blank", rel: "noopener" }, "Pay now"), " ", el("button", { type: "button", class: "zf-add", id: "zf-copypay", onclick: async () => { let u = ""; try { u = (await call("POST", `/api/z/${eid}/paylink`, {}, ["url"])).url || ""; } catch (e) { dash.note = e.message; return draw(); } copy(u || payLink(o, eid), "Payment link"); } }, "Copy payment link"),
         el("p", { class: "zf-small", id: "zf-payprint", text: PAY_PRINT }));
       if (st === "overdue") sec.append(el("p", {}, el("a", { class: "zf-add", id: "zf-changedate", href: "/zc.html?e=" + encodeURIComponent(eid) }, "Change the date"), " ", el("a", { class: "zf-add", id: "zf-cancelgame", href: "/zc.html?e=" + encodeURIComponent(eid) }, "Cancel this game")));
     }
@@ -957,7 +992,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     const sec = el("section", { class: "zf-invitelog", id: "zf-invitelog" });
     sec.append(el("button", { type: "button", class: "zf-add", id: "zf-logtoggle", onclick: async () => {
       dash.logOpen = !dash.logOpen;
-      if (dash.logOpen) { try { dash.log = (await call("GET", `/api/z/${state.eid}/people/log`)).log || []; } catch { dash.log = []; } }
+      if (dash.logOpen) { try { dash.log = (await call("GET", `/api/z/${state.eid}/people/log`, undefined, ["log"])).log || []; } catch { dash.log = []; } }
       draw();
     } }, dash.logOpen ? "Hide who asked and who was let in" : "Who asked and who was let in"));
     if (dash.logOpen) {
@@ -984,7 +1019,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
       const tb = el("tbody");
       for (const w of rows) tb.append(el("tr", { "data-wid": String(w.id) }, cols.map((c) => el("td", { "data-label": c.label, text: c.get(w) || "—" })), el("td", {}, el("button", { type: "button", class: "zf-add", "data-decide": "admit", onclick: () => decide(w, "admit") }, "Let in"), " ", el("button", { type: "button", class: "zf-link", "data-decide": "decline", onclick: () => decide(w, "decline") }, "Not now"))));
       table.append(tb); wrap.append(table); sec.append(wrap);
-      sec.append(el("button", { type: "button", class: "zf-add", id: "zf-letall", onclick: async () => { try { await call("POST", `/api/z/${state.eid}/waiting/all`, { decision: "admit" }); for (const w of rows) dash.inGame.push(w); dash.note = "Everybody was let in."; } catch (e) { dash.note = e.message; } await refreshDash(); } }, "Let everyone in"));
+      sec.append(el("button", { type: "button", class: "zf-add", id: "zf-letall", onclick: async () => { try { await call("POST", `/api/z/${state.eid}/waiting/all`, { decision: "admit" }, ["admitted"]); for (const w of rows) dash.inGame.push(w); dash.note = "Everybody was let in."; } catch (e) { dash.note = e.message; } await refreshDash(); } }, "Let everyone in"));
     }
     if (dash.notNow.length) {
       sec.append(el("h3", { text: "Not now" }));
@@ -1055,5 +1090,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
-  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } }).catch(() => {}); }
+  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`, undefined, ["startMs"]).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } }).catch(() => {}); }
 })();

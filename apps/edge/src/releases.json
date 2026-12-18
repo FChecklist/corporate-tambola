@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.17.18",
+    "date": "2026-12-18",
+    "commit": "unverified",
+    "title": "Housie: the server's reply is checked on every call of the game flow",
+    "changes": [
+      "Every server call in the organizer's game flow now checks the reply: it must be a JSON object with the field that call expects, and a change must say ok. A sign-in page instead of an answer, an empty or cut-off reply, a wrong shape, a daily-limit or server error, a network error or a 20-second wait is shown as a failure. Nothing is shown as saved, and what you typed stays on the page.",
+      "The game information the dashboard reads must have the right shape. A wrong answer no longer makes a game show as paid or published.",
+      "The payments status read and the size list also refuse a wrong answer (the size list says so on the page and is not asked again on every redraw).",
+      "Not checked in this release, plainly: the terms page is read only where the consent loader exists; the field names of the team, summary and people-list answers that the co-host screens read are taken from the page and are not yet verified against the server.",
+      "Players and payments: no change."
+    ]
+  },
+  {
     "version": "1.17.16",
     "date": "2026-12-17",
     "commit": "unverified",
