@@ -10,6 +10,8 @@ Date: 18 Dec 2026. Change CHG-CORP-20261214-72 (PR 77). Commit: unverified until
 - Organizers: every server call of the game flow checks the reply. A sign-in page, an empty or cut-off answer, a wrong shape, a daily-limit or server error, a network error or a 20-second wait is shown as a failure. Nothing is shown as saved; what you typed stays on the page.
 - Organizers: the dashboard's game information must have the right shape; a wrong answer no longer shows a game as paid or published.
 - A claim-hold record that cannot be read is answered as unavailable (pause file 503, game log 503), never as no holds. Before, a read failure looked like no holds, and a claim could overwrite the holds already stored for the game.
+- The game log says when part of it could not be read: it is marked incomplete and names what is missing.
+- A write that gets no answer in 40 seconds is cancelled and shown as Unknown (check the game before you try again), never as Not saved.
 - Players and payments: no change.
 
 **Checked by:** apps/web/test/zc-flow-call-sites.test.ts (scans every server call and fetch in the flow files; fails if a call declares no reply field or a fetch is added without the check; runs the field sets through nine bad replies).

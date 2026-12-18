@@ -10,6 +10,8 @@
       "The payments status read and the size list also refuse a wrong answer (the size list says so on the page and is not asked again on every redraw).",
       "Not checked in this release, plainly: the terms page is read only where the consent loader exists; the field names of the team, summary and people-list answers that the co-host screens read are taken from the page and are not yet verified against the server.",
       "A claim-hold record that cannot be read is answered as unavailable: the pause file the phones poll answers 503 for that game, and the game log answers 503 with a plain message. Before, a read failure looked like no holds. A claim that is stored is still stored; only the hold for it is not opened when its record cannot be read.",
+      "The game log says when part of it could not be read (it is marked incomplete and names the missing parts), instead of showing zeros or empty lists as if they were complete.",
+      "A write (publish, settings, a prize given, and the like) that gets no answer in 40 seconds is cancelled and shown as Unknown: check the game before you try again. It is no longer shown as Not saved, and it cannot complete later behind your back.",
       "Players and payments: no change."
     ]
   },

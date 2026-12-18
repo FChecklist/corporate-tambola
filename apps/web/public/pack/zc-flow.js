@@ -406,9 +406,9 @@
   // the status is ok, the body is a JSON object, and the field this call declares (the 4th argument, never empty) is there.
   // Anything else is a failure with a plain sentence: the page tells the person, does not move on, and keeps what they typed.
   // A captive-portal page (HTML with status 200), an empty or cut-off reply, a wrong shape, a 429 or a 503 are all failures.
-  const NOT_READABLE = "The server sent a reply we could not read, so nothing is confirmed. Your answers are still on this page. Please try again.";
+  const NOT_READABLE = "The server sent a reply that could not be read, so nothing is confirmed. Your answers are still on this page. Please try again.";
   const NET_MSG = "Could not reach the server. Check your internet connection, then try again. Your answers are still on this page.";
-  const TIMEOUT_MSG = "The server did not answer in time, so we cannot tell whether it was saved. Please check before you press Save again.";
+  const TIMEOUT_MSG = "The server did not answer in time, so it cannot be told whether it was saved. Please check before you press Save again.";
   async function readReply(r, need) {
     // a real reply has text(); a stand-in with only json() is read the same way
     let j;

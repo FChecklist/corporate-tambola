@@ -39,14 +39,22 @@
   const capOf = (pattern, serverMax) => Math.min(Number(serverMax) || 1, PRIZE_MAX[prizeClassOf(pattern)]);
   const hiddenWrap = (html) => `<div hidden data-hidden="1">${html}</div>`;
   const hideWrap = (html) => (HIDE_ADVANCED ? `<div class="zc-hide" data-hidden="1">${html}</div>` : html);
+  // 18 Dec 2026 (PM, PR 77): a request that gets no answer in time is ABORTED, so the server cannot complete it later behind the person's back.
+  // A write that times out is 'Unknown' (it may or may not have been saved): the person is told to check before trying again, never 'Not saved'.
   const call = async (method, path, body) => {
-    let r;
-    try { let tm; r = await Promise.race([fetch(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret }, body: body === undefined ? undefined : JSON.stringify(body) }), new Promise((_, no) => { tm = setTimeout(() => no(new Error("no answer")), 40000); })]); clearTimeout(tm); } // a request that never answers must not hold the page for ever
-    catch (e) { const err = Object.assign(new Error("The service could not be reached. Please check your internet and try again."), { status: 0 }); guided(err, method, path, body); throw err; }
+    let r, timedOut = false;
+    const write = method !== "GET";
+    const ac = typeof AbortController === "function" ? new AbortController() : null;
+    const ms = Number(window.ZC_CALL_MS) || 40000;
+    try { let tm; r = await Promise.race([fetch(BASE + path, { method, signal: ac ? ac.signal : undefined, headers: { "content-type": "application/json", "x-organizer": secret }, body: body === undefined ? undefined : JSON.stringify(body) }), new Promise((_, no) => { tm = setTimeout(() => { timedOut = true; if (ac) ac.abort(); no(new Error("no answer")); }, ms); })]); clearTimeout(tm); }
+    catch (e) {
+      if (timedOut && write) throw Object.assign(new Error("Unknown: the server did not answer in time, so it cannot be told whether this was saved. Check the game before you try again."), { status: 0, unknown: true }); // no guided retry: a retry could repeat the write
+      const err = Object.assign(new Error("The service could not be reached. Please check your internet and try again."), { status: 0 }); guided(err, method, path, body); throw err; }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const err = Object.assign(new Error(j.error || (r.status >= 500 ? "Something went wrong. Please try again in a minute." : "Could not do that. Please try again.")), { code: j.code, status: r.status, needPack: j.needPack, payments: j.payments }); guided(err, method, path, body); throw err; }
     return j;
   };
+  window.__zcCall = call; // the page tests reach the request helper (18 Dec 2026)
   const STEP_NAMES = ["Date and time", "Number of participants", "Set Prizes", "Set Brand Moments", "Make hosts and co-hosts", "Invite and share links", "Check and publish", "Pay", "Game day", "After the game"];
   /** the guide (guide.js): a failed action explains itself, says what to do, and takes the person to the exact step and box; "Done?" brings them back here */
   function guided(err, method, path, body) {
