@@ -3,8 +3,13 @@
 // WHAT IS CHECKED: the two server calls of step 1 (create a game, save its settings). A reply counts as saved only when the status is ok,
 // the body is a JSON object, and it has ok:true. Checked here with bad replies: HTML with status 200, an empty 200, truncated JSON,
 // a wrong-shape array, a wrong-shape object without ok, 429, 503 with HTML, a network error and a timeout.
-// WHAT IS NOT CHECKED (plain): publish, the dashboard reads (game info, paid state), the payments status, the rehearsal, the waiting list,
-// the people paste, the prize-given note, the AI size list and the terms. Those are in the next release (PR 77).
+// WHAT IS CHECKED ALSO: the reply must have ok exactly true (null, "banana", 0 and a missing field are failures).
+// WHAT IS NOT CHECKED (plain, complete list): every other server call of the flow. Those keep the old reply handling (an empty 2xx counts
+// as success on the save ones): the step 2 audience save, the step 3 prizes save, the step 4 brand and breaks save, the copy-payment-link
+// request, the clone request, the "Let everyone in" request, publish, the people paste, the waiting-room decision and "let everyone in",
+// the prize-given note, the rehearsal start and close, the dashboard reads (game info and paid state, claims, life, prizes, presence,
+// game log, rehearsals, waiting list, people log, the co-host and team reads), the payments status, the AI size list and the terms page.
+// PR 77 (1.17.18) covers all of them.
 // Test fixtures are test-only: the organizer address is boss@example.com and the token is a fixed test value.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -29,6 +34,9 @@ const FAULTS: Record<string, () => Response | "network" | "timeout"> = {
   "truncated JSON 200": () => new Response('{"ok":true,"dra', { status: 200, headers: J }),
   "wrong shape 200 (array)": () => new Response('["ok"]', { status: 200, headers: J }),
   "wrong shape 200 (no ok)": () => new Response('{"unexpected":true}', { status: 200, headers: J }),
+  "200 with ok null": () => new Response('{"ok":null}', { status: 200, headers: J }),
+  "200 with ok banana": () => new Response('{"ok":"banana"}', { status: 200, headers: J }),
+  "200 with ok 0": () => new Response('{"ok":0}', { status: 200, headers: J }),
   "429 with JSON": () => new Response('{"error":"Daily limit reached from this network; try again after midnight UTC."}', { status: 429, headers: J }),
   "503 with HTML": () => new Response("<html>Service unavailable</html>", { status: 503, headers: H }),
   "network error": () => "network",

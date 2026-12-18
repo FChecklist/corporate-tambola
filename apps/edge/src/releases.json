@@ -10,7 +10,9 @@
       "Your typed answers are never overwritten by the saved ones.",
       "When you save step 1 (creating the game and saving its settings), the page checks the server's reply. A reply that is not a clear yes (for example a sign-in page instead of an answer, a cut-off answer, a daily-limit or a server error) is shown as a failure. Nothing is shown as saved, and what you typed stays on the page.",
       "A step-1 save that gets no answer in 20 seconds says so, and says the game may already be saved, so check your games list before saving again.",
-      "Not checked in this release (the next release will): publishing, the dashboard reads (the game's paid state), the payments status, the rehearsal, the waiting list, the people paste, the prize-given note, the size list and the terms page.",
+      "Not checked in this release (PR 77 covers all of these): the step 2 audience save, the step 3 prizes save, the step 4 brand and breaks save, the copy-payment-link request, the clone request and the Let everyone in request.",
+      "Also not checked in this release (PR 77 covers them): publish, the people paste, the waiting-room decision and let everyone in, the prize-given note, the rehearsal start and close, the payments status, the AI size list and the terms page.",
+      "Also not checked (PR 77): the dashboard reads (game info and paid state, claims, life, prizes, presence, game log, rehearsals, waiting list, people log, co-host and team reads). These and the save requests above keep the old reply handling, where an empty 200 reply counts as success.",
       "A save that cannot reach the server says so in plain words and keeps your answers on the page. Nothing is shown as saved when it was not.",
       "Players and payments: no change."
     ]

@@ -422,22 +422,24 @@
     if (!j || typeof j !== "object" || Array.isArray(j)) throw new Error(NOT_READABLE);
     if (j.ok === false) throw new Error(typeof j.error === "string" && j.error ? j.error : "Could not do that. Please try again.");
     for (const k of need || []) if (!(k in j)) throw new Error(NOT_READABLE);
+    // 18 Dec 2026 (audit P05-A8 F1): for a change, 'ok' must be exactly true. null, "banana", 0 or any other value is not a clear yes.
+    if ((need || []).includes("ok") && j.ok !== true) throw new Error(NOT_READABLE);
     return j;
   }
   // the step-1 requests have a time limit, so a server that never answers does not leave the Save button waiting for ever
   // (no abort signal is passed: the page stops waiting after the limit; a late answer is simply not used)
-  async function fetchWithLimit(url, opts) {
+  // 18 Dec 2026 (audit P05-A8 F3): the limit covers the reply body too (read(r)), so a body that stalls after the headers also times out.
+  async function fetchWithLimit(url, opts, read) {
     const ms = Number(window.ZC_CALL_MS) || 20000;
     let timer = null;
     const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(TIMEOUT_MSG)), ms); });
-    try { return await Promise.race([fetch(url, opts), limit]); }
-    catch (e) { if (e && e.message === TIMEOUT_MSG) throw e; throw new Error(NET_MSG); }
+    const work = (async () => { let r; try { r = await fetch(url, opts); } catch (_e) { throw new Error(NET_MSG); } return read ? read(r) : r; })();
+    try { return await Promise.race([work, limit]); }
     finally { clearTimeout(timer); }
   }
   // the same request as call(), with the step-1 reply check (only the step-1 create and save use it)
   async function callStep1(method, path, body) {
-    const r = await fetchWithLimit(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) });
-    return readReply(r, ["ok"]);
+    return fetchWithLimit(BASE + path, { method, headers: { "content-type": "application/json", "x-organizer": secret() }, body: body === undefined ? undefined : JSON.stringify(body) }, (r) => readReply(r, ["ok"]));
   }
   // unchanged from master: every other server call keeps its behaviour
   async function call(method, path, body) {
@@ -473,6 +475,7 @@
   api.restoreWhen = (i) => {
     // every check happens before anything is written: a bad answer leaves the form, and the step's marks, exactly as they were
     if (!i || typeof i.startMs !== "number" || !Number.isFinite(i.startMs) || i.startMs <= 0) return false;
+    state.when = { ms: i.startMs, zone: "Asia/Kolkata" }; // 18 Dec 2026 (audit P05-A8 F5): step 5 gets the saved start whatever the date rule says
     // the same rule the save uses (whenProblems): a start later than now and at most 30 days ahead (14 Dec 2026)
     const nowMs = Date.now(), DAY = 86400000;
     // p1 (15 Dec 2026): the occasion name comes back even when the date cannot be shown (a past start or one more than 30 days ahead)
