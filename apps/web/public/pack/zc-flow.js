@@ -410,6 +410,7 @@
   // Anything else is a failure with a plain sentence: the page tells the person, does not move on, and keeps what they typed.
   const NOT_READABLE = "The server sent a reply that could not be read, so nothing is confirmed. Your answers are still on this page. Please try again.";
   const NET_MSG = "Could not reach the server. Check your internet connection, then try again. Your answers are still on this page.";
+  const READ_TIMEOUT_MSG = "The server did not answer in time. Please try again.";
   const TIMEOUT_MSG = "The server did not answer in time. The request was cancelled on this device, but it may already have been saved: check your games list before you press Save again.";
   async function readReply(r, need) {
     // a real reply has text(); a stand-in with only json() is read the same way
@@ -434,7 +435,7 @@
     let timer = null;
     const write = !!(opts && opts.method && opts.method !== "GET");
     const ac = write && typeof AbortController === "function" ? new AbortController() : null;
-    const limit = new Promise((_, no) => { timer = setTimeout(() => { if (ac) ac.abort(); no(new Error(TIMEOUT_MSG)); }, ms); });
+    const limit = new Promise((_, no) => { timer = setTimeout(() => { if (ac) ac.abort(); no(new Error(write ? TIMEOUT_MSG : READ_TIMEOUT_MSG)); }, ms); }); // a read says only that it did not answer (audit P05-A11 m2)
     const work = (async () => { let r; try { r = await fetch(url, ac ? { ...opts, signal: ac.signal } : opts); } catch (_e) { throw new Error(NET_MSG); } return read ? read(r) : r; })();
     try { return await Promise.race([work, limit]); }
     finally { clearTimeout(timer); }
@@ -550,6 +551,8 @@
           let existed = false;
           if (state.pendingLost) { try { await call("GET", `/api/z/${id}/info`, undefined, ["startMs"]); existed = true; } catch (_e) { existed = false; } }
           if (!existed) await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }, ["ok"]);
+          // 18 Dec 2026 (audit P05-A11 F1): the game already exists (the answer to its create was lost): send the CURRENT answers to it, so the server holds what the screen shows
+          else await call("PATCH", `/api/z/${id}/settings`, { name, startRound }, ["ok"]);
           state.pendingId = null; state.pendingLost = false; state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
         form.saved = { occ: sentOcc, when: sentWhen }; // what was really saved: "Completed" while the answers still equal it

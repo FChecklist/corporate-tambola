@@ -1,3 +1,4 @@
+/* Version 1.17.18 (PR 78, change CHG-CORP-20261214-72, 18 Dec 2026): changed in this release. */
 /* Corporate Housie (Tambola) only: the parts of the new organizer / Host / Co-host console (?flow=new) that other games do not have.
    Loaded AFTER pack/zc-flow.js. It never edits the shared pack: it adds sections to the pack's dashboard and step 3 when they are drawn.
    Wired to the real engine where the engine has support (rehearsals 1.6.0, prizes, prize handed over, presence, game log, claims, delete).

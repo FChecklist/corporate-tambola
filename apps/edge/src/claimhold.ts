@@ -1,3 +1,4 @@
+/* Version 1.17.18 (PR 78, change CHG-CORP-20261214-72, 18 Dec 2026): changed in this release. */
 // Claim hold (owner order, 1 Nov 2026): while a claim is being checked the game waits for everyone, then goes on for everyone.
 // The hold is written here as plain pause intervals (beacon rounds) and published with the control file every phone already polls,
 // so every phone and the server work out the same call times (identical logs). It starts a few rounds after the claim (the same lead the

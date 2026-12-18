@@ -1,3 +1,4 @@
+/* Version 1.17.18 (PR 78, change CHG-CORP-20261214-72, 18 Dec 2026): changed in this release. */
 /* Corporate Housie (Tambola), the organizer console: ONE page with numbered, colourful steps that talk you through the game (see docs/ROLES_AND_CONSOLE_SPEC.md).
    Organizer and Host see ten steps; a Co-host sees three. It works on the owner's own machine; the game itself runs on the phones.
    The page holds the sign-in key only in this tab's session. Choices are tap chips, never drop-down lists. */

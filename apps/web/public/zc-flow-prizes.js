@@ -1,3 +1,4 @@
+/* Version 1.17.18 (PR 78, change CHG-CORP-20261214-72, 18 Dec 2026): changed in this release. */
 /* Corporate Housie (Tambola) only (?flow=new): Step 3 "Prizes for your team" (note 370, frozen 30 Oct 2026) and the host's prize sheet at the end of the game.
    Loaded after pack/zc-flow.js, zc-flow-tambola.js and prize-planner.js. It replaces the pack's Step 3 renderer (the shared pack file is not edited); a game made before the prize planner
    (the server answers "prizes-old-game") keeps the pack's own Step 3. Players never see amounts or gift names: they are stored in the organizer-only prize plan; the reward lines

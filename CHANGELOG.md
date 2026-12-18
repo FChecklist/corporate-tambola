@@ -2,27 +2,26 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## 1.17.18 - 2026-12-18 - Housie: the server's reply is checked on every call of the new game screens, and the step-1 save is safe to repeat
+## 1.17.18 - 2026-12-18 - Housie: the server's reply is checked on every call of the new game screens, and a repeat Save after a lost answer is safe
 
 Date: 18 Dec 2026. Change CHG-CORP-20261214-72 (PR 78). Commit: unverified until merged. Built on 1.17.17 (PR 74).
 
 **What changed for you**
-- What you will see: a game dashboard shows a game as paid only when the server says it is paid. A game-info answer with missing fields is refused, so a damaged or partial answer never opens the dashboard as paid or published.
-- Creating a game: a Save after a lost answer checks the game first and does not send a second create. Pressing Save again no longer makes a second game.
-- Writes on the new game screens: a request with no answer in 20 seconds is cancelled on this device and says the game may already be saved; check your games list before you try again. It is not shown as Not saved.
-- The game log says when part of it could not be read: it is marked INCOMPLETE and names what is missing, on the dashboard feed and on the game log page.
-- A claim-hold record that cannot be read is answered as unavailable (the pause file answers 503 for that game; the game log answers 503). Before, a read failure looked like no holds. A stored claim stays stored.
-- Players: one change only: the pause file of a game whose hold record cannot be read answers 503 (phones keep the file they have). Payments: no change.
-- Lifecycle (apps/edge/src/lifecycle.ts, schedule()): a game whose claim-hold record cannot be read is not scheduled on that pass; its end-of-game report and purge wait for the next pass (the per-game tick retries). This is rare (an unreadable record) and is not in the release bullets.
+- What you will see: a game dashboard shows a game as paid only when the server says it is paid. A game-info answer with missing details is refused, so a damaged or partial answer never opens the dashboard as paid or published.
+- Creating a game: a Save after a lost answer checks the game first and does not send a second create. Pressing Save again sends the current time and name to the game it already made, so the server holds what the screen shows.
+- Writes on the new game screens: a change with no answer in 20 seconds is cancelled on this device and says the game may already be saved; check your games list before you try again. It is not shown as Not saved. A page read that gets no answer says only that the server did not answer.
+- The game log says when part of it could not be read: it is marked INCOMPLETE and names what is missing, on the dashboard, on the game log page.
+- A claim-hold record that cannot be read is answered as not available (the pause information of that game answers HTTP 503; the game log answers 503). Before, a read failure looked like no holds. A stored claim stays stored. A game whose record cannot be read waits one pass for its end-of-game report and purge.
+- Players: one change only: the pause information of a game whose hold record cannot be read answers HTTP 503 (phones keep what they have). Payments: no change.
 
 **Checks and their limits**
-- Checked by: apps/web/test/zc-flow-call-sites.test.ts (scans every server call and fetch of the flow files; fails if a call declares no field, a fetch is added without the check, or zc.js gets more unchecked sites than the recorded 98), zc-flow-reply-check.test.ts (step 1, 12 bad replies, 36 tests), zc-flow-lost-reply.test.ts (3 tests), zc-write-timeout.test.ts (zc.js, 1 test), claimhold-unavailable.test.ts (3 tests), gamelog-incomplete.test.ts (3 tests).
-- The check is by field presence. For the calls that change a game, the field ok must be exactly true. Other fields are checked for presence only: a field that is present with a null or odd value is not refused (for example a startMs of null).
-- The terms page is read only where the consent loader exists; its field name (version) is taken from consent-text.json and not verified against an endpoint.
-
-**NOT checked in this release**
-- The previous console, apps/web/public/zc.js, is NOT covered: about 98 request sites (87 call( and 11 fetch(). It serves the links demo, pass, quick, quickform, new, cap, do, k and api; games that need a manual start or host-called numbers; and games that are live now (apps/web/public/zc-mode.js sends them there). Its request helper does not check the reply, so an empty 200 counts as success there. Its writes are cancelled after 40 seconds (AbortController).
-- Every other server call of the new game screens (apps/web/public/pack/zc-flow.js, zc-flow-tambola.js, zc-flow-prizes.js) is covered by the field check. Nothing else is listed as not covered.
+- Checked: every server call of the new game screens (pack/zc-flow.js, zc-flow-tambola.js, zc-flow-prizes.js) declares its reply field, and the scan test fails if one does not (apps/web/test/zc-flow-call-sites.test.ts). The check is by field presence; ok must be exactly true for a change. A present field with a null or empty value passes (presence-only, stated).
+- Not checked, with request-site counts (the scan test counts them and fails if a count rises): apps/web/public/zc.js 98 (the previous console: call( 87 and fetch( 11; used for the demo, pass, quick, quickform, new, cap, do, k and api links; for games with a manual start or host-called numbers; for games live now, routed by apps/web/public/zc-mode.js; an empty 2xx counts as success; its writes are cancelled after 40 s, AbortController).
+- Not checked, same loaded pages (zc.html and gamelog.html): apps/web/public/v2.js 26, apps/web/public/zgame.js 11, apps/web/public/control.js 6, apps/web/public/blackbox.js 6, apps/web/public/rum.js 2, apps/web/public/guide.js 2, apps/web/public/autoupdate.js 1, apps/web/public/lang/ui.js 1, apps/web/public/pwa.js 1, apps/web/public/gamelog.js 1 (game-log page), apps/web/public/zc-mode.js 1 (routing: a synchronous game-info read). Total unchecked 156. Whether each of these runs requests on the new screens is not verified.
+- Scripts with no request sites (counted 0): consent.js, idlist.js, keep.js, lang/hi.js, prize-planner.js, trynew.js, zc-flow-game.js.
+- Not checked: the terms page (read only where the consent loader exists; its field name consent version is not verified against an endpoint). Field names of the team, summary and people-list answers were spot-checked against the server, not checked line by line.
+- Stated limits: a read that times out says only that the server did not answer; a write that times out is cancelled on this device (AbortController) and may already have been saved; a field present with a null value passes the field check.
+- Release wording: releases.json 1.17.18 lists the same items in plain words; the file names here are the authority.
 ## 1.17.17 - 2026-12-18 - Housie: step 1 comes back after a reload (BUG-HOUSIE-01)
 
 Date: 18 Dec 2026. Change CHG-CORP-20261214-71 (PR 71, rebased on 1.17.16 as PR 74). Commit: unverified until merged.

@@ -1,3 +1,4 @@
+/* Version 1.17.18 (PR 78, change CHG-CORP-20261214-72, 18 Dec 2026): changed in this release. */
 // The GAME LOG: the vital details of one game in plain words, for the Organizer and the Host (a Co-host sees their own part only). It is built live while the game runs (the console's "vital details"),
 // and SAVED when the game ends (kv glog/<eid>) so it survives the 20-hour deletion of the players' details; it is deleted with the game, 365 days after it.
 // NO names, mobile numbers, e-mail addresses or keys: people appear as TICKET NUMBERS only. The numbers called, with the time of each, are not stored: they are worked out by the page that shows the log from

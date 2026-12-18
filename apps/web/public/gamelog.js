@@ -1,3 +1,4 @@
+/* Version 1.17.18 (PR 78, change CHG-CORP-20261214-72, 18 Dec 2026): changed in this release. */
 /* Corporate Housie (Tambola) game log: the vital details of one game, as a page to read, print or save as a PDF, and as a plain text file. For the Organizer and the Host only (the key comes from the console link
    after #k= and is checked with the server). Tickets by number only: no names, no mobile numbers, no e-mail addresses. The numbers called, with the time of each, are worked out here from the game's
    schedule, the Organizer's pause record and the public random-number feed, exactly as every phone does it. */

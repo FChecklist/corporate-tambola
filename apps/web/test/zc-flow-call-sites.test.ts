@@ -8,11 +8,15 @@
 // 2. Runs every declared field set through the reply check with bad replies (HTML 200, empty 200, truncated JSON, wrong shape,
 //    429, 503, network error, timeout): each one must fail with a plain sentence, never a success.
 // 3. Page level: a wrong-shape game-info reply must not make the dashboard show the game as paid or published.
-// NOT COVERED, stated plainly: the field names of the game-info, team, summary and people-list replies that the cohost screens read
-// (zc-flow-tambola.js) are taken from what the page reads, not verified against the server; the terms reply (K1) is read only where the
-// consent loader exists. Test fixtures are test-only (boss@example.com, fixed tokens).
+// NOT COVERED by the field check (names, exact; counts are asserted by the UNCHECKED test below, and a count may not rise):
+//  - apps/web/public/zc.js 98 (the previous console: 87 call( and 11 fetch(), see the ZC_UNCHECKED_SITES test);
+//  - v2.js 26, zgame.js 11, control.js 6, blackbox.js 6, rum.js 2, guide.js 2, autoupdate.js 1, lang/ui.js 1, pwa.js 1, gamelog.js 1, zc-mode.js 1
+//    (scripts the console page zc.html and the game-log page gamelog.html load; total 156 with zc.js);
+//  - the terms reply (K1), read only where the consent loader exists; its field name is not verified against an endpoint;
+//  - the field names of the team, summary and people-list replies: spot-checked against the server, not line by line.
+// Presence-only: a field present with a null value passes (only ok is checked for its value).
 import { expect, setDefaultTimeout, test } from "bun:test";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Window } from "happy-dom";
 import { PRIZE_HOUSES } from "../../../packages/beacon/src/config";
@@ -145,4 +149,29 @@ test("zc.js (the previous console, the fallback for some links and games) does n
   const calls = [...z.matchAll(/(^|[^A-Za-z0-9_.$])call\(/g)].length;
   const fetches = [...z.matchAll(/(^|[^A-Za-z0-9_.$])fetch\(/g)].length;
   expect(calls + fetches).toBeLessThanOrEqual(ZC_UNCHECKED_SITES);
+});
+
+// 18 Dec 2026 (audit P05-A11 F2): every script the console page (zc.html) and the game-log page (gamelog.html) load is counted here.
+// The checked files (the new game screens) are covered by the scan above. The others are NOT checked, and each one's count is recorded
+// below. A count that rises, or a new script with requests that is not listed, fails this test.
+const UNCHECKED_RECORD: Record<string, number> = {
+  "zc.js": 98, "v2.js": 26, "zgame.js": 11, "control.js": 6, "blackbox.js": 6, "rum.js": 2, "guide.js": 2,
+  "gamelog.js": 1, "zc-mode.js": 1, "autoupdate.js": 1, "lang/ui.js": 1, "pwa.js": 1,
+  "consent.js": 0, "idlist.js": 0, "keep.js": 0, "lang/hi.js": 0, "prize-planner.js": 0, "trynew.js": 0, "zc-flow-game.js": 0,
+};
+const PAGE_SCRIPTS_CHECKED = ["pack/zc-flow.js", "zc-flow-tambola.js", "zc-flow-prizes.js", "zc-flow-roles.js"];
+const REQUEST_SITE = /(fetch|call|api|sendBeacon|XMLHttpRequest)\(|XMLHttpRequest|sendBeacon/g;
+test("the scripts the console and game-log pages load: unchecked request sites do not grow, and no new script with requests appears", () => {
+  const problems: string[] = [];
+  for (const f of Object.keys(UNCHECKED_RECORD)) {
+    const n = (read(f).match(REQUEST_SITE) || []).length;
+    if (n > UNCHECKED_RECORD[f]) problems.push(`${f}: ${n} request sites, recorded ${UNCHECKED_RECORD[f]}`);
+  }
+  // every script the two pages load (zc.html, gamelog.html) must be checked or recorded above
+  const loaded = [...new Set([...read("zc.html").matchAll(/src="\/([^"]+)"/g), ...read("gamelog.html").matchAll(/src="\/([^"]+)"/g)].map((m) => m[1]))];
+  for (const g of loaded) {
+    if (Object.keys(UNCHECKED_RECORD).includes(g) || PAGE_SCRIPTS_CHECKED.includes(g)) continue;
+    problems.push(g + ": loaded by a page but not listed in the scan test");
+  }
+  expect(problems).toEqual([]);
 });

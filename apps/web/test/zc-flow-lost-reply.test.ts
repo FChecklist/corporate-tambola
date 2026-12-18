@@ -107,3 +107,28 @@ test("F1: a game-info answer with only startMs does not open the dashboard as pa
   expect(!!(st.info && st.info.paid === true)).toBe(false);
   expect(st.view === "dash").toBe(false);
 });
+
+// audit P05-A11 F1: a lost create, the organizer changes the start time, and presses Save again. The server must hold the time on the screen.
+test("F1: lost create, then the time is changed and Save again: the server holds the time the screen shows", async () => {
+  const w = await world();
+  let lost = false;
+  const win = page(w, "http://localhost/zc.html?flow=new", async (path, method, o) => {
+    if (method === "POST" && path === "/api/z" && !lost) {
+      lost = true;
+      await realHandle(new Request(new URL("http://localhost/api/z"), { ...o, signal: undefined }), w.env, w.now);
+      return new Promise<Response>(() => {});
+    }
+    return null;
+  });
+  await until(() => !!win.document.querySelector("#zf-date"));
+  fillStep1(win); // 18:00
+  win.document.getElementById("zf-save1").click();
+  await until(() => /did not answer in time/.test(text(win)));
+  set(win, "#zf-time", "19:00"); // the organizer changes the time
+  win.document.getElementById("zf-save1").click();
+  for (let k = 0; k < 600 && !/Invite people with just an ID/.test(text(win)); k++) await wait(20); // up to 12 s: a loaded machine answers late
+  const row: any = await w.env.DB.prepare("SELECT start_round FROM engagement").first();
+  const pageRound = win.ZFLOW.state.when ? roundAt(win.ZFLOW.state.when.ms) : null;
+  expect(pageRound).not.toBe(null);
+  expect(Number(row.start_round)).toBe(pageRound); // fails before the fix: the server keeps the 18:00 round
+});

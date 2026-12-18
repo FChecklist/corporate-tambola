@@ -1,4 +1,4 @@
-// Project CORP_TAMBOLA (needs_confirmation), Housie 1.17.16 (PR 69, change CHG-CORP-20261214-69). Date 14 Dec 2026.
+// Project CORP_TAMBOLA (needs_confirmation), Housie 1.17.18 (PR 78, change CHG-CORP-20261214-72). Date 18 Dec 2026. (The 1.17.16 header below is history.)
 // Version 1.17.16: per-network daily allowances for claims, vote and over (D2), the per-ticket claim bound, the vote charge by counted rows, and the purge of the wlim/ counters.
 // Cloudflare-Workers-shaped store for the zero-server design. It keeps only what must outlive phones: who joined, which claims were made,
 // and the settled results. It never draws numbers and never verifies BLS (a free Worker has ~10 ms CPU; one verify costs ~60 ms),

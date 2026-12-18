@@ -4,12 +4,7 @@
 // the body is a JSON object, and it has ok:true. Checked here with bad replies: HTML with status 200, an empty 200, truncated JSON,
 // a wrong-shape array, a wrong-shape object without ok, 429, 503 with HTML, a network error and a timeout.
 // WHAT IS CHECKED ALSO: the reply must have ok exactly true (null, "banana", 0 and a missing field are failures).
-// WHAT IS NOT CHECKED (plain, complete list): every other server call of the flow. Those keep the old reply handling (an empty 2xx counts
-// as success on the save ones): the step 2 audience save, the step 3 prizes save, the step 4 brand and breaks save, the copy-payment-link
-// request, the clone request, the "Let everyone in" request, publish, the people paste, the waiting-room decision and "let everyone in",
-// the prize-given note, the rehearsal start and close, the dashboard reads (game info and paid state, claims, life, prizes, presence,
-// game log, rehearsals, waiting list, people log, the co-host and team reads), the payments status, the AI size list and the terms page.
-// PR 78 (1.17.18) covers all of them.
+// THIS FILE TESTS STEP 1 ONLY. The calls of the other screens are covered by zc-flow-call-sites.test.ts. Not covered anywhere is listed in CHANGELOG.md. Those keep the old reply handling (an empty 2xx counts
 // Test fixtures are test-only: the organizer address is boss@example.com and the token is a fixed test value.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync } from "node:fs";
