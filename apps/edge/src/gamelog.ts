@@ -41,7 +41,7 @@ export interface GameLog {
   changes: { atMs: number; when: string; who: string; what: string }[];
   report: { state: string | null; sentMs: number | null };
   warnings: string[];
-  /** 18 Dec 2026 (PR 77): true when a read failed while the log was made; `missing` names what could not be read. Such a log never reads as complete. */
+  /** 18 Dec 2026 (PR 78): true when a read failed while the log was made; `missing` names what could not be read. Such a log never reads as complete. */
   incomplete?: boolean; missing?: string[];
   /** what the page needs to work out every number called and its time */
   schedule: { startRound: number; callSeconds: number; rounds: number; breaks: unknown[]; manualStart: boolean; goRound: number | null; messages: unknown[]; pubKey: string; hostKeys: string[]; leadRounds: number; maxPauseRounds: number; callMode: "auto" | "host"; startOnly: boolean; /** the control file's full-gap rule (see ControlConfig.fullGap): the page that shows the log needs it to work out the same numbers; absent in older logs */ fullGap?: boolean; /** the claim holds (start/end beacon rounds): the page needs them to work out the same numbers as the phones; absent when there were none */ holds?: { start: number; end: number }[] };
@@ -52,7 +52,7 @@ const key = (eid: string) => `glog/${eid}`;
 /** The log as it stands now. `end` (from the report builder) fills in how the game ended. */
 export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: EngagementCfg, now: number, end?: { endMs: number; endReason: string; numbersCalled: number; firstNumberMs: number | null }): Promise<GameLog> {
   const eid = e.id as string, db = env.DB;
-  // 18 Dec 2026 (PM, PR 77): a read that FAILS is recorded here. The log then says it is incomplete, instead of looking complete with zeros or empty lists.
+  // 18 Dec 2026 (PM, PR 78): a read that FAILS is recorded here. The log then says it is incomplete, instead of looking complete with zeros or empty lists.
   const miss: string[] = []; const lost = (what: string) => { miss.push(what); };
   const f = await readPublished(kvOf, eid);
   const holds = f ? await storedHolds(env, eid) : []; // the claim holds move the call times: the log shows the same numbers as the phones (18 Dec 2026: an unreadable record is an error, not an empty list)

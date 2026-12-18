@@ -2,22 +2,27 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## 1.17.18 - 2026-12-18 - Housie: the server's reply is checked on every call of the game flow
+## 1.17.18 - 2026-12-18 - Housie: the server's reply is checked on every call of the new game screens, and the step-1 save is safe to repeat
 
-Date: 18 Dec 2026. Change CHG-CORP-20261214-72 (PR 77). Commit: unverified until merged.
+Date: 18 Dec 2026. Change CHG-CORP-20261214-72 (PR 78). Commit: unverified until merged. Built on 1.17.17 (PR 74).
 
 **What changed for you**
-- Organizers: every server call of the game flow checks the reply. A sign-in page, an empty or cut-off answer, a wrong shape, a daily-limit or server error, a network error or a 20-second wait is shown as a failure. Nothing is shown as saved; what you typed stays on the page.
-- Organizers: the dashboard's game information must have the right shape; a wrong answer no longer shows a game as paid or published.
-- A claim-hold record that cannot be read is answered as unavailable (pause file 503, game log 503), never as no holds. Before, a read failure looked like no holds, and a claim could overwrite the holds already stored for the game.
-- The game log says when part of it could not be read: it is marked incomplete and names what is missing.
-- A write that gets no answer in 40 seconds is cancelled and shown as Unknown (check the game before you try again), never as Not saved.
-- Players and payments: no change.
+- What you will see: a game dashboard shows a game as paid only when the server says it is paid. A game-info answer with missing fields is refused, so a damaged or partial answer never opens the dashboard as paid or published.
+- Creating a game: a Save after a lost answer checks the game first and does not send a second create. Pressing Save again no longer makes a second game.
+- Writes on the new game screens: a request with no answer in 20 seconds is cancelled on this device and says the game may already be saved; check your games list before you try again. It is not shown as Not saved.
+- The game log says when part of it could not be read: it is marked INCOMPLETE and names what is missing, on the dashboard feed and on the game log page.
+- A claim-hold record that cannot be read is answered as unavailable (the pause file answers 503 for that game; the game log answers 503). Before, a read failure looked like no holds. A stored claim stays stored.
+- Players: one change only: the pause file of a game whose hold record cannot be read answers 503 (phones keep the file they have). Payments: no change.
+- Lifecycle (apps/edge/src/lifecycle.ts, schedule()): a game whose claim-hold record cannot be read is not scheduled on that pass; its end-of-game report and purge wait for the next pass (the per-game tick retries). This is rare (an unreadable record) and is not in the release bullets.
 
-**Checked by:** apps/web/test/zc-flow-call-sites.test.ts (scans every server call and fetch in the flow files; fails if a call declares no reply field or a fetch is added without the check; runs the field sets through nine bad replies).
+**Checks and their limits**
+- Checked by: apps/web/test/zc-flow-call-sites.test.ts (scans every server call and fetch of the flow files; fails if a call declares no field, a fetch is added without the check, or zc.js gets more unchecked sites than the recorded 98), zc-flow-reply-check.test.ts (step 1, 12 bad replies, 36 tests), zc-flow-lost-reply.test.ts (3 tests), zc-write-timeout.test.ts (zc.js, 1 test), claimhold-unavailable.test.ts (3 tests), gamelog-incomplete.test.ts (3 tests).
+- The check is by field presence. For the calls that change a game, the field ok must be exactly true. Other fields are checked for presence only: a field that is present with a null or odd value is not refused (for example a startMs of null).
+- The terms page is read only where the consent loader exists; its field name (version) is taken from consent-text.json and not verified against an endpoint.
 
-**NOT checked in this release:** the terms page (read only where the consent loader exists); the field names of the team, summary and people-list answers of the co-host screens (taken from the page, not verified against the server).
-
+**NOT checked in this release**
+- The previous console, apps/web/public/zc.js, is NOT covered: about 98 request sites (87 call( and 11 fetch(). It serves the links demo, pass, quick, quickform, new, cap, do, k and api; games that need a manual start or host-called numbers; and games that are live now (apps/web/public/zc-mode.js sends them there). Its request helper does not check the reply, so an empty 200 counts as success there. Its writes are cancelled after 40 seconds (AbortController).
+- Every other server call of the new game screens (apps/web/public/pack/zc-flow.js, zc-flow-tambola.js, zc-flow-prizes.js) is covered by the field check. Nothing else is listed as not covered.
 ## 1.17.17 - 2026-12-18 - Housie: step 1 comes back after a reload (BUG-HOUSIE-01)
 
 Date: 18 Dec 2026. Change CHG-CORP-20261214-71 (PR 71, rebased on 1.17.16 as PR 74). Commit: unverified until merged.
@@ -26,11 +31,11 @@ Date: 18 Dec 2026. Change CHG-CORP-20261214-71 (PR 71, rebased on 1.17.16 as PR 
 - Organizers: after a reload, step 1 of a saved game shows the saved occasion, day and time. The zone box shows Asia/Kolkata with a note (the zone you picked is not saved). Step 5 review keeps the Game line and the start warning after a reload.
 - A save that gets no answer from the server shows a plain message, keeps your answers, and never shows "Saved".
 - Step 1 (creating the game and saving its settings): the server's reply is checked (status ok, a JSON object, ok exactly true). A sign-in page, a cut-off answer, a server error or a daily-limit answer is shown as a failure, never as saved. A step-1 request with no answer in 20 seconds says so.
-- Not checked in this release (PR 77 covers all of these): the step 2 audience save, the step 3 prizes save, the step 4 brand and breaks save, the copy-payment-link request, the clone request, the 'Let everyone in' request, publish, the people paste, the waiting-room decision and 'let everyone in', the prize-given note, the rehearsal start and close, the dashboard reads (game info and paid state, claims, life, prizes, presence, game log, rehearsals, waiting list, people log, co-host and team reads), the payments status, the AI size list and the terms page. These keep the old reply handling: an empty 200 reply counts as success on the save requests.
+- Not checked in this release (PR 78 covers all of these): the step 2 audience save, the step 3 prizes save, the step 4 brand and breaks save, the copy-payment-link request, the clone request, the 'Let everyone in' request, publish, the people paste, the waiting-room decision and 'let everyone in', the prize-given note, the rehearsal start and close, the dashboard reads (game info and paid state, claims, life, prizes, presence, game log, rehearsals, waiting list, people log, co-host and team reads), the payments status, the AI size list and the terms page. These keep the old reply handling: an empty 200 reply counts as success on the save requests.
 - A start in the past is not restored and the page says so (the note under step 1).
 - Players and payments: no change.
 
-**Tests:** apps/web/test/zc-flow-step1-reload.test.ts (restore, guards, round trip, refused save then reload, step 5 Game line, past-start note) and apps/web/test/zc-flow-step1-failed-save.test.ts (refused save, no answer, unreadable reply, double save), apps/web/test/zc-flow-reply-check.test.ts (step-1 create and save with nine bad replies).
+**Tests:** apps/web/test/zc-flow-step1-reload.test.ts (restore, guards, round trip, refused save then reload, step 5 Game line, past-start note) and apps/web/test/zc-flow-step1-failed-save.test.ts (refused save, no answer, unreadable reply, double save), apps/web/test/zc-flow-reply-check.test.ts (step-1 create and save with twelve bad replies, 36 tests).
 
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
 

@@ -39,7 +39,7 @@
   const capOf = (pattern, serverMax) => Math.min(Number(serverMax) || 1, PRIZE_MAX[prizeClassOf(pattern)]);
   const hiddenWrap = (html) => `<div hidden data-hidden="1">${html}</div>`;
   const hideWrap = (html) => (HIDE_ADVANCED ? `<div class="zc-hide" data-hidden="1">${html}</div>` : html);
-  // 18 Dec 2026 (PM, PR 77): a request that gets no answer in time is ABORTED, so the server cannot complete it later behind the person's back.
+  // 18 Dec 2026 (PM, PR 78): a request that gets no answer in time is ABORTED, so the server cannot complete it later behind the person's back.
   // A write that times out is 'Unknown' (it may or may not have been saved): the person is told to check before trying again, never 'Not saved'.
   const call = async (method, path, body) => {
     let r, timedOut = false;

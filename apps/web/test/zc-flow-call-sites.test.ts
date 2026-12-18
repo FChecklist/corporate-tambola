@@ -1,5 +1,5 @@
 // Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console: the reply check for EVERY server call of the flow.
-// Version 1.17.18: a bug fix (PATCH) on 1.17.17. Change CHG-CORP-20261214-72 (PR 77). Date 18 Dec 2026.
+// Version 1.17.18 (PR 78). Change CHG-CORP-20261214-72. Date 18 Dec 2026.
 // WHAT THIS TEST DOES
 // 1. Scans every flow file for the server calls (call( and Z.call( ) and every fetch( ). It fails if:
 //    - a server call declares no reply field (its 4th argument must be a non-empty array of field names);
@@ -133,4 +133,16 @@ test("a game-info reply of the wrong shape does not make the game paid or publis
   expect(st.info).toBeFalsy();
   expect(st.raw).toBeFalsy();
   expect(st.view === "dash").toBe(false);
+});
+
+// 18 Dec 2026 (audit P05-A10 F4): zc.js (the previous console) is the fallback for demo, pass, quick, quickform, new, cap, do, k and api
+// links, for games that need a manual start or host-called numbers, and for games that are live now (zc-mode.js). Its request helper
+// does not check the reply (an empty 2xx counts as success), so it is NOT covered by the check above. This test counts its sites and
+// fails if the count rises, so a new unchecked site cannot appear without a decision. ZC_UNCHECKED_SITES is the recorded count.
+const ZC_UNCHECKED_SITES = 98; // 87 call( sites and 11 fetch( sites in apps/web/public/zc.js, counted 18 Dec 2026
+test("zc.js (the previous console, the fallback for some links and games) does not grow its unchecked call sites", () => {
+  const z = read("zc.js");
+  const calls = [...z.matchAll(/(^|[^A-Za-z0-9_.$])call\(/g)].length;
+  const fetches = [...z.matchAll(/(^|[^A-Za-z0-9_.$])fetch\(/g)].length;
+  expect(calls + fetches).toBeLessThanOrEqual(ZC_UNCHECKED_SITES);
 });

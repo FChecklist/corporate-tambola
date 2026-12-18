@@ -7,6 +7,9 @@ import { join } from "node:path";
 import { Window } from "happy-dom";
 import { PRIZE_HOUSES } from "../../../packages/beacon/src/config";
 
+/** The fields the real game-info answer carries for the organizer (worker.ts, the info handler). Paid is the server's paid:true, which it sends when the game is not unpaid. */
+const fullInfo = (i: any) => ({ startRound: 35000000, callSeconds: 15, cap: 10, waitingFor: null, trackClaims: true, ...i });
+
 const src = ["zc-flow-game.js", "pack/zc-flow.js"].map((f) => readFileSync(join(import.meta.dir, "../public", f), "utf8")).join("\n");
 const START = Date.UTC(2099, 10, 1, 12, 30);
 const calls: any[] = [];
@@ -22,7 +25,7 @@ function page(search = "?flow=new&e=EABCDEF", extra: (w: any) => void = () => {}
   const fakeFetch = async (u: string, o: any = {}) => {
     calls.push({ url: u, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null });
     const key = Object.keys(answers).find((k) => u.endsWith(k));
-    const j = u.endsWith("/info") ? info : key ? answers[key] : u.endsWith("/waiting") ? { waiting: [] } : u.endsWith("/claims") ? { claims: [] } : { ok: true };
+    const j = u.endsWith("/info") ? fullInfo(info) : key ? answers[key] : u.endsWith("/waiting") ? { waiting: [] } : u.endsWith("/claims") ? { claims: [] } : { ok: true };
     return { ok: true, json: async () => j };
   };
   new Function("window", "document", "location", "fetch", "sessionStorage", src)(win, win.document, win.location, fakeFetch, win.sessionStorage);
@@ -185,7 +188,7 @@ test("a game that says it has none of these (no flags) shows none of them", asyn
   const bare = new Window({ url: "http://localhost/zc.html?flow=new&e=EABCDEF" }) as any;
   bare.document.body.innerHTML = '<main id="app"></main>'; bare.ZG = { roundAt: (ms: number) => Math.floor(ms / 3000), PRIZE_HOUSES }; bare.sessionStorage.setItem("ctz-org", "x");
   const packOnly = readFileSync(join(import.meta.dir, "../public/pack/zc-flow.js"), "utf8");
-  new Function("window", "document", "location", "fetch", "sessionStorage", "window.ZFLOW_GAME = { tickets: [1] };\n" + packOnly)(bare, bare.document, bare.location, async (u: string) => ({ ok: true, json: async () => (u.endsWith("/info") ? { unpaid: false, startMs: START } : { ok: true }) }), bare.sessionStorage);
+  new Function("window", "document", "location", "fetch", "sessionStorage", "window.ZFLOW_GAME = { tickets: [1] };\n" + packOnly)(bare, bare.document, bare.location, async (u: string) => ({ ok: true, json: async () => (u.endsWith("/info") ? { unpaid: false, paid: true, startMs: START, startRound: 35000000, callSeconds: 15, cap: 10, waitingFor: null, trackClaims: true } : { ok: true }) }), bare.sessionStorage);
   await wait();
   const d = bare.document;
   // compare booleans, never DOM nodes: a failing expect(node).toBe(null) makes bun print the whole happy-dom tree (minutes, GBs, then a crash)

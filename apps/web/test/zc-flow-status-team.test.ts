@@ -7,6 +7,9 @@ import { Window } from "happy-dom";
 import { PRIZE_HOUSES } from "../../../packages/beacon/src/config";
 import { ticketsFor } from "../../../packages/beacon/src/game";
 
+/** The fields the real game-info answer carries for the organizer (worker.ts, the info handler). Paid is the server's paid:true, which it sends when the game is not unpaid. */
+const fullInfo = (i: any) => ({ startRound: 35000000, callSeconds: 15, cap: 10, waitingFor: null, trackClaims: true, ...i });
+
 const src = ["zc-flow-game.js", "pack/zc-flow.js"].map((f) => readFileSync(join(import.meta.dir, "../public", f), "utf8")).join("\n");
 const calls: any[] = [];
 let info: any = { unpaid: true, startMs: Date.now() + 3 * 86400000 };
@@ -15,7 +18,7 @@ function page(search = "?flow=new&e=EABCDEF", url = "http://localhost/zc.html") 
   win.document.body.innerHTML = '<main id="app"></main>';
   win.ZG = { roundAt: (ms: number) => Math.floor(ms / 3000), PRIZE_HOUSES, ticketsFor };
   win.sessionStorage.setItem("ctz-org", "ctk_" + "0".repeat(48));
-  const fakeFetch = async (u: string, o: any = {}) => { calls.push({ url: u, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null }); const j = u.includes("/api/payments/status") ? { ok: true, viaConsole: false } : u.endsWith("/info") ? info : u.endsWith("/waiting") ? { waiting: [] } : u.endsWith("/claims") ? { claims: [] } : { ok: true }; return { ok: true, json: async () => j }; };
+  const fakeFetch = async (u: string, o: any = {}) => { calls.push({ url: u, method: o.method || "GET", body: o.body ? JSON.parse(o.body) : null }); const j = u.includes("/api/payments/status") ? { ok: true, viaConsole: false } : u.endsWith("/info") ? fullInfo(info) : u.endsWith("/waiting") ? { waiting: [] } : u.endsWith("/claims") ? { claims: [] } : { ok: true }; return { ok: true, json: async () => j }; };
   new Function("window", "document", "location", "fetch", "sessionStorage", src)(win, win.document, win.location, fakeFetch, win.sessionStorage);
   return win;
 }

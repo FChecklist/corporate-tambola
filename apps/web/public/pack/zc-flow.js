@@ -1,5 +1,5 @@
 /* Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1.
-   Version 1.17.17: a bug fix (PATCH) on 1.17.16. Change CHG-CORP-20261214-71 (PR 71, rebased as PR 74). Date 18 Dec 2026.
+   Step-1 change introduced in 1.17.17 (PR 74); the reply check for every call is in 1.17.18 (PR 78). Date 18 Dec 2026.
    Purpose: after a reload, the step-1 answers of a saved draft (occasion, day, time) come back (BUG-HOUSIE-01). */
 /* The NEW organizer flow, shared by every game (option only: open /zc.html?flow=new). Five steps and a Game dashboard.
    The current console (zc.js) is not touched: it stands aside when flow=new is in the address. Words follow docs 191 (language guide).
@@ -405,12 +405,12 @@
   const secret = () => { try { return (window.CTK ? window.CTK.get("ctz-org") : sessionStorage.getItem("ctz-org")) || ""; } catch { return ""; } };
   { const k = q.get("k"); if (k && /^ct[hcak]_[0-9a-f]{48}$/.test(k)) { try { if (window.CTK) window.CTK.set("ctz-org", k); else sessionStorage.setItem("ctz-org", k); q.delete("k"); const rest = q.toString(); window.history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); } catch { /* the page then asks for the link again */ } } } // a sign-in link from the current console (?k=...) works here too
   state.eid = q.get("e") || "";
-  // ONE reply check for every server call of this flow (BUG-HOUSIE-01 and the PR 77 follow-up, 18 Dec 2026). A reply counts as a success only when
+  // ONE reply check for every server call of this flow (BUG-HOUSIE-01 and the PR 78 follow-up, 18 Dec 2026). A reply counts as a success only when
   // the status is ok, the body is a JSON object, the field the call declares is there, and for a change ok is exactly true.
   // Anything else is a failure with a plain sentence: the page tells the person, does not move on, and keeps what they typed.
   const NOT_READABLE = "The server sent a reply that could not be read, so nothing is confirmed. Your answers are still on this page. Please try again.";
   const NET_MSG = "Could not reach the server. Check your internet connection, then try again. Your answers are still on this page.";
-  const TIMEOUT_MSG = "The server did not answer in time, so it cannot be told whether it was saved. Please check before you press Save again.";
+  const TIMEOUT_MSG = "The server did not answer in time. The request was cancelled on this device, but it may already have been saved: check your games list before you press Save again.";
   async function readReply(r, need) {
     // a real reply has text(); a stand-in with only json() is read the same way
     let j;
@@ -427,11 +427,15 @@
   }
   // every request has a time limit (20 s, or window.ZC_CALL_MS in tests); the limit covers the reply body too, so a body that stalls also times out.
   // No abort signal is passed (the test stand-ins build requests from the same options); a late answer is simply not used.
+  // 18 Dec 2026 (audit P05-A10 F3): a write (any method but GET) that times out is ABORTED on this device (AbortController).
+  // An abort does not undo a request the server already received, so the message says the game may already be saved.
   async function fetchWithLimit(url, opts, read) {
     const ms = Number(window.ZC_CALL_MS) || 20000;
     let timer = null;
-    const limit = new Promise((_, no) => { timer = setTimeout(() => no(new Error(TIMEOUT_MSG)), ms); });
-    const work = (async () => { let r; try { r = await fetch(url, opts); } catch (_e) { throw new Error(NET_MSG); } return read ? read(r) : r; })();
+    const write = !!(opts && opts.method && opts.method !== "GET");
+    const ac = write && typeof AbortController === "function" ? new AbortController() : null;
+    const limit = new Promise((_, no) => { timer = setTimeout(() => { if (ac) ac.abort(); no(new Error(TIMEOUT_MSG)); }, ms); });
+    const work = (async () => { let r; try { r = await fetch(url, ac ? { ...opts, signal: ac.signal } : opts); } catch (_e) { throw new Error(NET_MSG); } return read ? read(r) : r; })();
     try { return await Promise.race([work, limit]); }
     finally { clearTimeout(timer); }
   }
@@ -539,11 +543,19 @@
         const z = form.zone === OTHER_ZONE ? form.zoneOther : form.zone, ms = wallToMs(form.date, form.time, z), name = gameName(form.occ, form.oname);
         const startRound = window.ZG.roundAt(ms);
         if (state.eid) await call("PATCH", `/api/z/${state.eid}/settings`, { name, startRound }, ["ok"]);
-        else { const id = randId(); await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }, ["ok"]); state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
+        else {
+          // 18 Dec 2026 (audit P05-A10 F2): after a lost answer the SAME game id is kept. A Save first asks whether that game exists,
+          // so a repeat never creates a second game. The id is only ever sent for one game (the server stores one game per id).
+          const id = state.pendingId || randId(); state.pendingId = id;
+          let existed = false;
+          if (state.pendingLost) { try { await call("GET", `/api/z/${id}/info`, undefined, ["startMs"]); existed = true; } catch (_e) { existed = false; } }
+          if (!existed) await call("POST", "/api/z", { id, name, startRound, callSeconds: G.callSeconds, cap: 10, verify: "id" }, ["ok"]);
+          state.pendingId = null; state.pendingLost = false; state.eid = id; holdTickets(1); /* a game made here starts with 1 ticket */ try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch {} }
         state.when = { ms, zone: z };
         form.saved = { occ: sentOcc, when: sentWhen }; // what was really saved: "Completed" while the answers still equal it
         done(1);
       } catch (e) {
+        if (e && e.message === TIMEOUT_MSG) state.pendingLost = true; // the next Save checks this game before it sends anything (audit P05-A10 F2)
         // a refused Save never shows "Completed": form.saved still holds what was saved before (if anything), which the changed answers no longer equal
         const q = serverQ1(e); if (q) form.bad[q] = e.message;
         draw(); if (q) goBad(); const m1 = document.getElementById("zf-msg1"); if (m1) m1.textContent = e.message; const g1 = document.getElementById("zf-save1"); if (g1) g1.disabled = false;
@@ -864,7 +876,7 @@
   async function refreshDash() {
     if (!state.eid) return;
     await loadPayMode();
-    try { const i = await call("GET", `/api/z/${state.eid}/info`, undefined, ["startMs"]); state.raw = i; state.info = { ...(state.info || {}), published: !i.draft, paid: !i.unpaid, startMs: i.startMs }; } catch { /* the last answer stays */ }
+    try { const i = await call("GET", `/api/z/${state.eid}/info`, undefined, ["startMs", "startRound", "callSeconds", "cap", "waitingFor", "trackClaims"]); state.raw = i; state.info = { ...(state.info || {}), published: !i.draft, paid: i.paid === true, startMs: i.startMs }; } catch { /* the last answer stays */ }
     try { dash.waiting = (await call("GET", `/api/z/${state.eid}/waiting`, undefined, ["waiting"])).waiting || []; } catch { /* the last list stays */ }
     try { dash.claims = (await call("GET", `/api/z/${state.eid}/claims`, undefined, ["claims"])).claims || []; } catch { /* the last count stays */ }
     try { const l = await call("GET", `/api/z/${state.eid}/life`, undefined, ["purged"]); dash.facts = { ...dash.facts, deleted: !!(l && l.purged), completed: !!(l && l.reportSent) }; } catch { /* no life answer: the time decides */ }
@@ -1135,5 +1147,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
-  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`, undefined, ["startMs"]).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { try { api.restoreWhen(i); } catch (_e) { form.infoFailed = true; } draw(); } }, (err) => { if (err) { form.infoFailed = true; draw(); } }); } // a failed answer is said plainly, not left silent (14 Dec 2026)
+  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`, undefined, ["startMs", "startRound", "callSeconds", "cap", "waitingFor", "trackClaims"]).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: i.paid === true, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } else if (i && i.draft) { try { api.restoreWhen(i); } catch (_e) { form.infoFailed = true; } draw(); } }, (err) => { if (err) { form.infoFailed = true; draw(); } }); } // a failed answer is said plainly, not left silent (14 Dec 2026)
 })();

@@ -1,5 +1,5 @@
 // Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1 failed-save test.
-// Version 1.17.17: a bug fix (PATCH) on 1.17.16. Change CHG-CORP-20261214-71 (PR 71, rebased as PR 74). Date 18 Dec 2026.
+// Introduced in 1.17.17 (PR 74, step 1); part of the 1.17.18 release (PR 78). Date 18 Dec 2026.
 // Guard note: these tests pin the save-failure behaviour. The reload-after-refused-save test in zc-flow-step1-reload.test.ts is the one that fails on master (it needs the restore).
 // Purpose: a refused save of step 1 shows the server's message, does not move on, and leaves step 1 editable (not a reload test).
 // Test fixtures are test-only: the organizer address is boss@example.com.

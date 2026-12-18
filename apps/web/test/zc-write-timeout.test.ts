@@ -1,4 +1,4 @@
-// Project CORP_TAMBOLA (status needs_confirmation), Housie 1.17.18 (PR 77), change CHG-CORP-20261214-72. Date 18 Dec 2026.
+// Project CORP_TAMBOLA (status needs_confirmation), Housie 1.17.18 (PR 78), change CHG-CORP-20261214-72. Date 18 Dec 2026.
 // Purpose: a WRITE that gets no answer in time must (a) be aborted, so the server cannot complete it later behind the person's back, and
 // (b) say "Unknown", never "Not saved". Before this fix the request was not aborted (the race only stopped waiting), so a retry could repeat it.
 import { expect, setDefaultTimeout, test } from "bun:test";

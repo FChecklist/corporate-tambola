@@ -1,5 +1,5 @@
 // Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1 reload test.
-// Version 1.17.17: a bug fix (PATCH) on 1.17.16. Change CHG-CORP-20261214-71 (PR 71, rebased as PR 74). Date 18 Dec 2026.
+// Introduced in 1.17.17 (PR 74, step 1); part of the 1.17.18 release (PR 78). Date 18 Dec 2026.
 // Purpose: after a reload, the step-1 answers of a saved draft (occasion, day, time) come back (BUG-HOUSIE-01).
 // Test fixtures are test-only: the organizer address is boss@example.com and the keys below are fixed test values, never used outside tests.
 // The real pack code runs in a DOM against the real Worker code (in-memory D1). A second Window with the same database and token is the reload.

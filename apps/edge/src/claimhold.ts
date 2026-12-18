@@ -11,7 +11,7 @@ interface Rec { iv: Hold[] }
 const key = (eid: string) => `chold/${eid}`;
 export const claimHoldOn = (env: any) => env?.CLAIM_HOLD === "1";
 
-// 18 Dec 2026 (PM, PR 77): a record that cannot be READ is an error, never "no holds". Before, a database error returned an empty record:
+// 18 Dec 2026 (PM, PR 78): a record that cannot be READ is an error, never "no holds". Before, a database error returned an empty record:
 // a read failure reported no holds, and a claim then wrote back a record that kept only its own hold (every stored hold was lost).
 // No record stored yet is still "no holds" (that is a normal game); only a failed read or an unreadable record throws.
 async function load(db: any, eid: string): Promise<Rec> {

@@ -251,7 +251,7 @@
   /** Reads the game's info, trying again after a busy or lost answer. A refusal (401, 403, 404) is final: it is not a slow server. */
   async function readInfo() {
     for (let k = 0; k <= DELAYS.length; k++) {
-      try { return await Z.call("GET", "/api/z/" + st.eid + "/info", undefined, ["startMs"]); }
+      try { return await Z.call("GET", "/api/z/" + st.eid + "/info", undefined, ["startMs", "startRound", "callSeconds", "cap", "waitingFor", "trackClaims"]); }
       catch (e) { if (e && (e.status === 401 || e.status === 403 || e.status === 404)) return null; if (k < DELAYS.length) await wait(DELAYS[k]); }
     }
     return null;
@@ -263,7 +263,7 @@
     running = (async () => {
       const i = await readInfo();
       if (!i || i.draft || !i.startMs) return false;
-      st.raw = i; st.info = { ...(st.info || {}), published: true, paid: !i.unpaid, startMs: i.startMs };
+      st.raw = i; st.info = { ...(st.info || {}), published: true, paid: i.paid === true, startMs: i.startMs };
       for (const s of Z.STEPS) st.done[s.n] = true;
       if (st.view !== "dash") st.view = "dash";
       Z.draw();

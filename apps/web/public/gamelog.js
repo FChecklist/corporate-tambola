@@ -37,6 +37,8 @@
     const L = [];
     const mode = (log.mode.start === "manual" ? "the host pressed Start" : "started by itself at the time") + "; " + (log.mode.call === "host" ? "a Host called every number" : "the game called the numbers") + "; " + (log.mode.afterPrizes === "keep" ? "kept calling until all 90 numbers" : "ended when every prize was won");
     L.push(["title", `Game log: ${log.name} (${log.id})`]);
+    // 18 Dec 2026 (audit P05-A10 F6): an incomplete log says so first, with what could not be read
+    if (log.incomplete) L.push(["note", "INCOMPLETE: part of this log could not be read when it was made (" + (Array.isArray(log.missing) && log.missing.length ? log.missing.join(", ") : "unknown") + "). Do not treat the numbers below as the whole record."]);
     L.push(["note", log.saved ? "Saved when the game ended. It contains ticket numbers only: no names, mobile numbers or e-mail addresses." : "The game is still running: this log is as it stands now. It contains ticket numbers only: no names, mobile numbers or e-mail addresses."]);
     { const k = { acc: 0, wrong: 0, late: 0 }; for (const c of log.claims || []) { if (c.outcome === "wrong") k.wrong++; else if (c.outcome === "too late") k.late++; else k.acc++; }
       L.push(["h", "At a glance"]);

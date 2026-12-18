@@ -1,5 +1,5 @@
 // Project CORP_TAMBOLA (status needs_confirmation), Housie organizer console, step 1: the reply check for the step-1 create and save.
-// Version 1.17.17: a bug fix (PATCH) on 1.17.16. Change CHG-CORP-20261214-71 (PR 71, rebased as PR 74). Date 18 Dec 2026.
+// Introduced in 1.17.17 (PR 74, step 1); part of the 1.17.18 release (PR 78). Date 18 Dec 2026.
 // WHAT IS CHECKED: the two server calls of step 1 (create a game, save its settings). A reply counts as saved only when the status is ok,
 // the body is a JSON object, and it has ok:true. Checked here with bad replies: HTML with status 200, an empty 200, truncated JSON,
 // a wrong-shape array, a wrong-shape object without ok, 429, 503 with HTML, a network error and a timeout.
@@ -9,7 +9,7 @@
 // request, the clone request, the "Let everyone in" request, publish, the people paste, the waiting-room decision and "let everyone in",
 // the prize-given note, the rehearsal start and close, the dashboard reads (game info and paid state, claims, life, prizes, presence,
 // game log, rehearsals, waiting list, people log, the co-host and team reads), the payments status, the AI size list and the terms page.
-// PR 77 (1.17.18) covers all of them.
+// PR 78 (1.17.18) covers all of them.
 // Test fixtures are test-only: the organizer address is boss@example.com and the token is a fixed test value.
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { readFileSync } from "node:fs";

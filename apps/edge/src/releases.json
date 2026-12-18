@@ -3,16 +3,19 @@
     "version": "1.17.18",
     "date": "2026-12-18",
     "commit": "unverified",
-    "title": "Housie: the server's reply is checked on every call of the game flow",
+    "title": "Housie: the server's reply is checked on every call of the new game screens, and the step-1 save is safe to repeat",
     "changes": [
-      "Every server call in the organizer's game flow now checks the reply: it must be a JSON object with the field that call expects, and a change must say ok. A sign-in page instead of an answer, an empty or cut-off reply, a wrong shape, a daily-limit or server error, a network error or a 20-second wait is shown as a failure. Nothing is shown as saved, and what you typed stays on the page.",
-      "The game information the dashboard reads must have the right shape. A wrong answer no longer makes a game show as paid or published.",
-      "The payments status read and the size list also refuse a wrong answer (the size list says so on the page and is not asked again on every redraw).",
-      "Not checked in this release, plainly: the terms page is read only where the consent loader exists; the field names of the team, summary and people-list answers that the co-host screens read are taken from the page and are not yet verified against the server.",
-      "A claim-hold record that cannot be read is answered as unavailable: the pause file the phones poll answers 503 for that game, and the game log answers 503 with a plain message. Before, a read failure looked like no holds. A claim that is stored is still stored; only the hold for it is not opened when its record cannot be read.",
-      "The game log says when part of it could not be read (it is marked incomplete and names the missing parts), instead of showing zeros or empty lists as if they were complete.",
-      "A write (publish, settings, a prize given, and the like) that gets no answer in 40 seconds is cancelled and shown as Unknown: check the game before you try again. It is no longer shown as Not saved, and it cannot complete later behind your back.",
-      "Players and payments: no change."
+      "What you will see: a game dashboard shows a game as paid only when the server says it is paid. A game-info answer with missing details is refused, so a damaged or partial answer never opens the dashboard as paid or published.",
+      "Creating a game: a Save after a lost answer checks the game first and does not send a second create. Pressing Save again no longer makes a second game.",
+      "Writes on the new game screens: a request with no answer in 20 seconds is cancelled on this device and says the game may already be saved; check your games list before you try again. It is not shown as Not saved.",
+      "The game log says when part of it could not be read: it is marked INCOMPLETE and names what is missing, on the dashboard and on the game log page.",
+      "A claim-hold record that cannot be read is answered as unavailable (the pause screen answers not available for that game; the game log answers not available). Before, a read failure looked like no holds. A stored claim stays stored.",
+      "Players: one change only: the pause information of a game whose hold record cannot be read is not available for a while (phones keep what they have). Payments: no change.",
+      "Checked by automated tests of the new game screens, the claim-hold and game-log code, and a count of the unchecked requests of the previous console page. Details are in the CHANGELOG.",
+      "The check is by field presence. For the requests that change a game, the field ok must be exactly true. Other fields are checked for presence only: a field present with an empty or odd value is not refused.",
+      "The terms page is read only where its loader exists; its field name is taken from the consent text and not verified against an endpoint.",
+      "NOT checked: the previous console page (the page for the demo, pass, quick, new, cap and key links, for games with a manual start or host-called numbers, and for games that are live now). About 98 requests there are not checked for their reply, so an empty answer counts as success on that page. Its changes are cancelled after 40 seconds.",
+      "Every other server call of the new game screens is covered by the field check. Nothing else is listed as not covered."
     ]
   },
   {
@@ -26,9 +29,9 @@
       "Your typed answers are never overwritten by the saved ones.",
       "When you save step 1 (creating the game and saving its settings), the page checks the server's reply. A reply that is not a clear yes (for example a sign-in page instead of an answer, a cut-off answer, a daily-limit or a server error) is shown as a failure. Nothing is shown as saved, and what you typed stays on the page.",
       "A step-1 save that gets no answer in 20 seconds says so, and says the game may already be saved, so check your games list before saving again.",
-      "Not checked in this release (PR 77 covers all of these): the step 2 audience save, the step 3 prizes save, the step 4 brand and breaks save, the copy-payment-link request, the clone request and the Let everyone in request.",
-      "Also not checked in this release (PR 77 covers them): publish, the people paste, the waiting-room decision and let everyone in, the prize-given note, the rehearsal start and close, the payments status, the AI size list and the terms page.",
-      "Also not checked (PR 77): the dashboard reads (game info and paid state, claims, life, prizes, presence, game log, rehearsals, waiting list, people log, co-host and team reads). These and the save requests above keep the old reply handling, where an empty 200 reply counts as success.",
+      "Not checked in this release (PR 78 covers all of these): the step 2 audience save, the step 3 prizes save, the step 4 brand and breaks save, the copy-payment-link request, the clone request and the Let everyone in request.",
+      "Also not checked in this release (PR 78 covers them): publish, the people paste, the waiting-room decision and let everyone in, the prize-given note, the rehearsal start and close, the payments status, the AI size list and the terms page.",
+      "Also not checked (PR 78): the dashboard reads (game info and paid state, claims, life, prizes, presence, game log, rehearsals, waiting list, people log, co-host and team reads). These and the save requests above keep the old reply handling, where an empty 200 reply counts as success.",
       "A save that cannot reach the server says so in plain words and keeps your answers on the page. Nothing is shown as saved when it was not.",
       "Players and payments: no change."
     ]
