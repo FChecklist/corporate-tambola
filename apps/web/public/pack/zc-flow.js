@@ -408,9 +408,9 @@
   // The reply check for the STEP 1 create and save (BUG-HOUSIE-01, 18 Dec 2026). A reply counts as saved only when the status is ok,
   // the body is a JSON object, and it has ok:true (create and settings). Anything else is a plain failure: the page tells the person,
   // does not move on, and keeps what they typed. Only the step-1 create and save use this; the other server calls are unchanged.
-  const NOT_READABLE = "The server sent a reply we could not read, so the game was not confirmed as saved. Your answers are still on this page. Please try again.";
+  const NOT_READABLE = "The server sent a reply that could not be read, so the game was not confirmed as saved. Your answers are still on this page. Please try again.";
   const NET_MSG = "Could not reach the server. Check your internet connection, then try again. Your answers are still on this page.";
-  const TIMEOUT_MSG = "The server did not answer in time, so we cannot tell whether the game was saved. Please check your games list before you press Save again.";
+  const TIMEOUT_MSG = "The server did not answer in time, so it cannot be told whether the game was saved. Please check your games list before you press Save again.";
   async function readReply(r, need) {
     // a real reply has text(); a stand-in with only json() is read the same way
     let j;
