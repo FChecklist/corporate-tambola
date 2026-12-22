@@ -9,8 +9,8 @@ Date: 22 Dec 2026.
 **What changed for you**
 - The e-mail and page stamps in IST print lowercase am and pm.
 - Other web-page time changes in this release are in the code, not itemised in these notes.
-- The payment page keeps capital AM and PM, including the restart time in the confirmation line.
-- Nothing else in any text changes. No prices, payments or settings change.
+- The payment page keeps capital AM and PM, including the restart time in the confirmation line. The restart time on the payment page now shows India time with IST, instead of the browser's own clock.
+- No prices, payments or settings change.
 
 **For the team**
 - Code-only detail of the time changes is not itemised in these notes; see the pull request.
