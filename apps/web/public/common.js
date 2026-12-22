@@ -93,9 +93,9 @@
   document.addEventListener("DOMContentLoaded", ensureShell);
 
   // ---- formatting ----
-  TB.fmtT = (t) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  TB.fmtT = (t) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/\b([AP])M\b/g, (m) => m.toLowerCase());
   TB.fmtD = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-  TB.fmtDT = (t) => new Date(t).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  TB.fmtDT = (t) => new Date(t).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).replace(/\b([AP])M\b/g, (m) => m.toLowerCase());
   TB.ago = (t) => { const s = Math.round((Date.now() - t) / 1000); if (s < 60) return "just now"; const m = Math.round(s / 60); return m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
   TB.plural = (n, a, b) => n + " " + (n === 1 ? a : b || a + "s");
   TB.initials = (s) => (s || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();

@@ -72,7 +72,7 @@
   const firstName = (n) => (n || "").trim().split(/\s+/)[0] || "there";
   const tzName = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata"; } catch { return "Asia/Kolkata"; } };
   const roleName = (r) => (r === "host" ? "Host" : r === "team_lead" ? "Team Lead" : "Participant");
-  const fmtTs = (t) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  const fmtTs = (t) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }).replace(/\b([AP])M\b/g, (m) => m.toLowerCase());
   function statusPill() {
     const s = eng().status;
     return { open: pill("ok", "Open for entry"), started: pill("warn", "Game in progress · entry closed"), ended: pill("bad", "Game ended"), purged: pill("", "Tickets and claims deleted") }[s] || "";

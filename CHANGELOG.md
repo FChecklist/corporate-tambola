@@ -2,16 +2,16 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## 1.17.17 - 2026-12-22 - Times print lowercase am/pm on every machine
+## 1.17.17 - 2026-12-22 - Times print lowercase am/pm on every machine, except the payment page
 
 Date: 22 Dec 2026.
 
 **What changed for you**
-- The times written by the edge files (the mail and page stamps, start times and the like), by zc.js (dmy, whenIst), zc-flow-tambola.js (timeText), and by z.js and report.js now use lowercase am and pm, for example 4:00 pm IST. Other time text in the product is not changed by this release. The payment page (paykit.js) is unchanged: its capital AM and PM are deliberate.
+- Times written by the product now use lowercase am and pm on every machine, for example 4:00 pm IST. This covers the mail and page stamps and start times written by the edge, and the times shown on the player, host, big-screen, board, console, payment-confirmation, report and game-log pages. Time zones and 24-hour times are not changed. The payment page is unchanged: its capital AM and PM are deliberate.
 - Nothing else in any text changes. No prices, payments or settings are touched.
 
 **For the team**
-- New `apps/edge/src/ampm.ts` (`lowerAmPm`, `istClock`); the seven IST formatters in `apps/edge/src` and the time text in `apps/web/public/zc.js`, `z.js`, `report.js` and `zc-flow-tambola.js` lowercase the day-period word after formatting.
+- New `apps/edge/src/ampm.ts` (`lowerAmPm`, `istClock`); the seven IST formatters in `apps/edge/src` lowercase the day-period word after formatting. In `apps/web/public`, every am/pm time in big.js, board.js, common.js, console.js, pay.js, z.js, zc.js, zc-flow-tambola.js, report.js and pack/gamelog.js uses the same inline lowercase step (the browser files cannot import the module). paykit.js is left uppercase on purpose (owner choice).
 - New regression test `apps/edge/test/ampm-lowercase.test.ts` (simulates a runtime that prints capitals).
 
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports

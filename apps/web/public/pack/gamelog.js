@@ -6,7 +6,7 @@
   var IST = { timeZone: "Asia/Kolkata" };
   function when(ts) {
     var d = new Date(ts);
-    return d.toLocaleDateString("en-GB", Object.assign({ day: "numeric", month: "short" }, IST)) + ", " + d.toLocaleTimeString("en-US", Object.assign({ hour: "numeric", minute: "2-digit", second: "2-digit" }, IST)) + " IST";
+    return d.toLocaleDateString("en-GB", Object.assign({ day: "numeric", month: "short" }, IST)) + ", " + d.toLocaleTimeString("en-US", Object.assign({ hour: "numeric", minute: "2-digit", second: "2-digit" }, IST)).replace(/\b([AP])M\b/g, (m) => m.toLowerCase()) + " IST";
   }
   function renderLog(host, rows, opts) {
     var doc = host.ownerDocument || document;
