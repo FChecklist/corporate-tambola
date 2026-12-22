@@ -7,7 +7,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 Date: 22 Dec 2026.
 
 **What changed for you**
-- The mail and page stamps written by the edge, and the times on the player, host, big-screen, board, console, zc, z, report and flow pages and the game log, now print lowercase am and pm, for example 4:00 pm IST, on browsers that show English am and pm. Browsers set to other languages keep their own day-period words, and 24-hour browsers show no am or pm. Time zones are not changed.
+- The mail and page stamps written by the edge always print English lowercase am and pm, for example 4:00 pm IST, because they are fixed to English. The zc, z and report pages, the flow page and the game log are also fixed to English 12-hour time, so they print lowercase am and pm too. On the player, big-screen and console pages, lowercase am and pm appear when the browser shows English am and pm; a browser set to another language keeps its own time words. The board page clock is 24-hour and has no am or pm. Time zones are not changed.
 - The payment page keeps capital AM and PM, by the owner's decision, including the restart time in its confirmation line, which now shows India time, for example 4:00 PM IST. 
 - Nothing else in any text changes. No prices, payments or settings change.
 
