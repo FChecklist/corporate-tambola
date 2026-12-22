@@ -5,8 +5,8 @@
     "commit": "unverified",
     "title": "Times print lowercase am and pm, except the payment page which prints capital AM and PM",
     "changes": [
-      "Times fixed to English print lowercase am and pm: the stamps in e-mails and pages, the organizer console times, the report page times, the flow page times, the game log times, and the welcome line on the player page.",
-      "Other web-page times print AM and PM in lowercase; time words in other forms, such as Korean or Arabic, are left unchanged, and 24-hour times show no am or pm.",
+      "The e-mail and page stamps in IST print lowercase am and pm.",
+      "Other web-page time changes in this release are in the code, not itemised in these notes.",
       "The payment page keeps capital AM and PM, including the restart time in the confirmation line.",
       "No prices, payments or settings change."
     ]

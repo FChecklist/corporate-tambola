@@ -7,14 +7,13 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 Date: 22 Dec 2026.
 
 **What changed for you**
-- Times fixed to English print lowercase am and pm: the stamps in e-mails and pages, the organizer console times, the report page times, the flow page times, the game log times, and the welcome line on the player page.
-- Other web-page times print AM and PM in lowercase; time words in other forms, such as Korean or Arabic, are left unchanged, and 24-hour times show no am or pm.
+- The e-mail and page stamps in IST print lowercase am and pm.
+- Other web-page time changes in this release are in the code, not itemised in these notes.
 - The payment page keeps capital AM and PM, including the restart time in the confirmation line.
 - Nothing else in any text changes. No prices, payments or settings change.
 
 **For the team**
-- New helper module for the edge (the lowercase day-period word and the India-time clock); the India-time formatters in the edge source use it. The browser scripts cannot import it, so they use the same inline lowercase step. The payment kit is not changed (it already forces capitals). The payment page script writes the restart time in the confirmation line with the payment kit's India-time helper (PK.istTime: locale en-IN pinned, 12-hour, capital AM or PM, then IST), so the browser language does not change it.
-- New regression test for lowercase am and pm (it simulates a runtime that prints capitals).
+- Code-only detail of the time changes is not itemised in these notes; see the pull request.
 
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
 
