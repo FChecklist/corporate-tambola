@@ -7,11 +7,11 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 Date: 22 Dec 2026.
 
 **What changed for you**
-- Times written by the product now use lowercase am and pm on every machine, for example 4:00 pm IST. This covers the mail and page stamps and start times written by the edge, and the times shown on the player, host, big-screen, board, console, report and game-log pages. Time zones and 24-hour times are not changed. The payment page is unchanged: it keeps capital AM and PM, by the owner's decision.
+- Times written by the product now use lowercase am and pm on every machine, for example 4:00 pm IST. This covers the mail and page stamps and start times written by the edge, and the times shown on the player, host, big-screen, board, console, report and game-log pages. Time zones and 24-hour times are not changed. The payment page keeps capital AM and PM everywhere, including the restart time in its confirmation line, by the owner's decision.
 - Nothing else in any text changes. No prices, payments or settings are touched.
 
 **For the team**
-- New helper module for the edge (the lowercase day-period word and the India-time clock); the seven India-time formatters in the edge source use it, so the mail stamps and start times print lowercase am and pm. In the web pages, the page scripts big, board, common, console, z, zc, report, the flow page and the game log use the same inline lowercase step (the browser scripts cannot import the module). The payment page script (pay) and the payment kit are not changed: they keep capital AM and PM by the owner's decision, so the restart time on the payment-confirmation line stays in capitals.
+- New helper module for the edge (the lowercase day-period word and the India-time clock); the seven India-time formatters in the edge source use it, so the mail stamps and start times print lowercase am and pm. In the web pages, the page scripts big, board, common, console, z, zc, report, the flow page and the game log use the same inline lowercase step (the browser scripts cannot import the module). The payment kit is not changed (it already forces capitals). The payment page script (pay) now forces capitals on the restart time in the payment-confirmation line with an explicit uppercase step, so it prints AM or PM on every browser, by the owner's decision.
 - New regression test for lowercase am and pm (it simulates a runtime that prints capitals).
 
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
