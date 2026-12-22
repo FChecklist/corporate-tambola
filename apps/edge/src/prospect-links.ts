@@ -9,6 +9,7 @@
 import { logAccess } from "./audit";
 import { cloneGame } from "./clone";
 import type { D1, Env } from "./worker";
+import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
 
 export interface LinkEnv extends Env { OWNER_LINK_KEY?: string }
 export interface ProspectLink { cap: number; label: string; created: number; exp: number; on: boolean; tok: string }
@@ -125,7 +126,7 @@ export async function prospectLinksRoute(req: Request, env: LinkEnv, now: number
     ]);
     await logAccess(env.DB, now, "owner-clone-game", e.id, null, 1 + (out.peopleCopied ?? 0), true, `${out.id}: ${reason || "no reason given"}`);
     const startMs = (1692803367 + (out.startRound - 1) * 3) * 1000; // round 1 is 2023-08-23 15:09:27 UTC; the same clock as clone.ts and worker.ts
-    const startsAtIST = new Date(startMs).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) + " IST";
+    const startsAtIST = lowerAmPm(new Date(startMs).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })) + " IST";
     return json({ ok: true, id: out.id, from: e.id, openUrl: out.openUrl, peopleCopied: out.peopleCopied, startRound: out.startRound, startMs, startsAtIST, callSeconds, cap: e.cap, freePack: e.cap, copied: out.copied, published: false });
   }
   return json({ error: 'Send {"action": "create" | "enable" | "disable" | "apply" | "free" | "clone"}.' }, 400);

@@ -191,7 +191,7 @@
   // 1.7.1 landing: who invites you, when, and what to type (display only; the join itself is unchanged)
   const welcomeLine = (personal) => {
     const co = INFO.brand && INFO.brand.name ? INFO.brand.name : "your company";
-    let when = ""; if (INFO.startMs) { try { when = " on " + new Date(INFO.startMs).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short" }); } catch (e) {} }
+    let when = ""; if (INFO.startMs) { try { when = " on " + new Date(INFO.startMs).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short" }).replace(/\b([AP])M\b/g, (m) => m.toLowerCase()); } catch (e) {} }
     const vm = INFO.verify || "mobile", what = INFO.idKind === "email" ? (vm === "id" ? "your Email ID" : vm === "either" ? "your Email ID or your mobile number" : "your mobile number") : (vm === "id" ? "your ID" : vm === "either" ? "your employee ID or your mobile number" : "your mobile number");
     return `<p class="zwelcome" id="zwelcome"><b>Welcome!</b> You are invited to join the Corporate Housie (Tambola) organized by ${esc(co)}${esc(when)}. ${personal ? "Press the button to get your ticket." : "To join, type " + what + "."}</p>`;
   };

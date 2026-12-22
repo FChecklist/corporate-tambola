@@ -2,6 +2,18 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.17 - 2026-12-22 - Times print lowercase am/pm on every machine
+
+Date: 22 Dec 2026. Owner decision (option A) of 22 Dec 2026. Change CHG-CORP_TAMBOLA-20261222-001.
+
+**What changed for you**
+- Every time the product writes (mails, owner links, the console and pages) says lowercase "am" and "pm", for example "4:00 pm IST". Some machines (the CI runner) printed "PM" and "AM" in capitals because of their own language data; ten tests caught it.
+- Nothing else in any text changes. No prices, payments or settings are touched.
+
+**For the team**
+- New `apps/edge/src/ampm.ts` (`lowerAmPm`, `istClock`); the seven IST formatters in `apps/edge/src` and the time text in `apps/web/public/zc.js`, `z.js`, `report.js` and `zc-flow-tambola.js` lowercase the day-period word after formatting.
+- New regression test `apps/edge/test/ampm-lowercase.test.ts` (simulates a runtime that prints capitals).
+
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
 
 Date: 17 Dec 2026 (the day this version was finished; it is set again on the day of deploy). The decisions of 14, 16 and 17 Dec 2026 are in this one version.
