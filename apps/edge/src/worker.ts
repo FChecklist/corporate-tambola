@@ -347,7 +347,7 @@ async function isPublished(env: Env, e: { id: string; pack: number | null }): Pr
   if (e.pack !== 0) return true;
   return !!(await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind(`pub/${e.id}`).first());
 }
-const istTime = (ms: number) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) + " IST";
+const istTime = (ms: number) => lowerAmPm(new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })) + " IST";
 /** The organizer is e-mailed once, and only about their own engagement. A mail is a nudge, never a requirement. */
 async function nudge(env: Env, id: string, flag: string, now: number, subject: string, text: string): Promise<void> {
   try {
@@ -764,6 +764,7 @@ async function cvFast(env: Env, eid: string, now = Date.now()): Promise<Response
 }
 import { overloadedBeforeRun, transientDb } from "./transient";
 import { payViaConsoleOn } from "./pay-flag";
+import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
 export { transientDb };
 /** A repeat of a request that already failed points to the original request (set by handle() only, so a caller cannot forge it); `counted` holds the originals whose sign-in try really WAS counted (set right after the count succeeded): a repeat then does not count the same 6-digit try twice, and a repeat of a try that was never counted (the hiccup came first) still counts it. */
 const repeatOf = new WeakMap<Request, Request>();

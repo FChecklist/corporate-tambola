@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.17",
+    "date": "2026-12-22",
+    "commit": "unverified",
+    "title": "The e-mail and page stamps print lowercase am and pm, except on the payment pages",
+    "changes": [
+      "The e-mail and page stamps in IST print lowercase am and pm, except on the payment pages.",
+      "Other web-page time changes in this release are in the code, not itemised in these notes.",
+      "The payment page keeps capital AM and PM, including the restart time in the confirmation line. The restart time on the payment page now shows India time with IST, instead of the browser's own clock.",
+      "No prices, payments or settings change."
+    ]
+  },
+  {
     "version": "1.17.16",
     "date": "2026-12-17",
     "commit": "unverified",

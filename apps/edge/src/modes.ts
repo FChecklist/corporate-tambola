@@ -7,10 +7,11 @@ import { hostGameOf } from "../../../packages/beacon/src/game";
 import { MANUAL_MAX_PARTICIPANTS } from "../../../packages/beacon/src/control";
 import { CLAIM_LATE_TEXT, type EngagementCfg } from "../../../packages/beacon/src/config";
 import type { D1 } from "./worker";
+import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
 
 export const GENESIS_S = 1692803367;
 const roundMs = (r: number) => (GENESIS_S + (r - 1) * 3) * 1000;
-const istTime = (ms: number) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) + " IST";
+const istTime = (ms: number) => lowerAmPm(new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })) + " IST";
 
 /** The round a Start was pressed for in a manual-start game, or null (not pressed yet, or the game starts by itself). */
 export async function goRoundOf(kv: KV, e: { id: string; start_round: number }, cfg: EngagementCfg): Promise<number | null> {

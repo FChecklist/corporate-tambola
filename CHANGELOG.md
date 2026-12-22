@@ -2,6 +2,19 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.17 - 2026-12-22 - The e-mail and page stamps print lowercase am/pm, except on the payment pages
+
+Date: 22 Dec 2026.
+
+**What changed for you**
+- The e-mail and page stamps in IST print lowercase am and pm, except on the payment pages.
+- Other web-page time changes in this release are in the code, not itemised in these notes.
+- The payment page keeps capital AM and PM, including the restart time in the confirmation line. The restart time on the payment page now shows India time with IST, instead of the browser's own clock.
+- No prices, payments or settings change.
+
+**For the team**
+- Code-only detail of the time changes is not itemised in these notes; see the pull request.
+
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
 
 Date: 17 Dec 2026 (the day this version was finished; it is set again on the day of deploy). The decisions of 14, 16 and 17 Dec 2026 are in this one version.

@@ -13,6 +13,7 @@ export const HOST_SUBJECT = "A Host AI work link for your Corporate Housie (Tamb
 export interface BuiltMail { subject: string; text: string; html: string }
 
 import { BRAND, esc, footerText, pageHtml } from "./brand";
+import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
 
 const AI_CAN = "It can do what you do in the console.";
 const AI_STAYS = "You keep payment, publishing, deleting data, and pause or stop.";
@@ -48,7 +49,7 @@ ${warn("8px 22px 20px")}
 }
 
 /** The organizer's dedicated AI-link mail: sent when the account is created and when the link is replaced, and nowhere else. */
-const istStamp = (ms: number) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) + " IST";
+const istStamp = (ms: number) => lowerAmPm(new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })) + " IST";
 export const LINK_MAIL_TTL_MS = 24 * 3_600_000;
 const FRESH = "Need a new one? Press the button below.";
 export function aiLinkMail(origin: string, key: string, why: "start" | "replace" | "fresh", expiresMs: number): BuiltMail {

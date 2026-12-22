@@ -9,6 +9,7 @@ import { creditExpiryMs, creditFromPayment, creditLastDay, isConsolePayment, mai
 import type { PayEnv } from "./pay";
 import type { D1 } from "./worker";
 import { payViaConsoleOn } from "./pay-flag";
+import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
 
 export { teamEmails };
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -24,7 +25,7 @@ const GENESIS = 1692803367;
 const roundMs = (r: number) => (GENESIS + (r - 1) * 3) * 1000;
 /** A free DEMO GAME (config.demo): published with pack = its own size, nothing ever paid. */
 const demoGame = (e: { config?: string | null }) => { try { return !!(e.config && JSON.parse(e.config).demo); } catch { return false; } };
-const istStamp = (ms: number) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) + " IST";
+const istStamp = (ms: number) => lowerAmPm(new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true })) + " IST";
 
 /** 1.17.4 (owner ruling 5 Dec 2026): with PAY_VIA_CONSOLE=1, a game paid through the console gets its money back from the console as Moneypenny Credits when it is cancelled before
  *  its start (console 0.4.7). This game then keeps no credit of its own, and such a cancelled game can never be moved back: its money has already gone back to Moneypenny. Flag 0: the words are unchanged, but the move stays refused (audit E1). */
