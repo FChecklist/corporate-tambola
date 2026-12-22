@@ -4,10 +4,10 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 ## 1.17.17 - 2026-12-22 - Times print lowercase am/pm on every machine
 
-Date: 22 Dec 2026. Owner decision (option A) of 22 Dec 2026. Change CHG-CORP_TAMBOLA-20261222-001.
+Date: 22 Dec 2026.
 
 **What changed for you**
-- Every time the product writes (mails, owner links, the console and pages) says lowercase "am" and "pm", for example "4:00 pm IST". Some machines (the CI runner) printed "PM" and "AM" in capitals because of their own language data; ten tests caught it.
+- The times written by the edge files (the mail and page stamps, start times and the like), by zc.js (dmy, whenIst), zc-flow-tambola.js (timeText), and by z.js and report.js now use lowercase am and pm, for example 4:00 pm IST. Other time text in the product is not changed by this release. The payment page (paykit.js) is unchanged: its capital AM and PM are deliberate.
 - Nothing else in any text changes. No prices, payments or settings are touched.
 
 **For the team**

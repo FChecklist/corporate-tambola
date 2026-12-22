@@ -1,5 +1,5 @@
 // Regression test (CORP_TAMBOLA 1.17.17, 22 Dec 2026): times are printed with lowercase "am"/"pm" on every runner.
-// Why: the runtime's locale data (ICU) prints "PM"/"AM" in capitals on some machines (the CI runner did) and lowercase on others.
+// Why: the runtime's locale data (ICU) prints "PM"/"AM" in capitals on some machines and lowercase on others; a test environment printed capitals; this test pins the lowercase output.
 // So this test makes the runtime print CAPITALS on purpose and checks the product still says "4:00 pm" / "11:30 am".
 // On the old code (no lowercase step) this test fails; with the fix it passes on any machine.
 import { afterEach, describe, expect, test } from "bun:test";
