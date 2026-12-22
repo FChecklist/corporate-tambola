@@ -7,12 +7,12 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 Date: 22 Dec 2026.
 
 **What changed for you**
-- Times written by the product now use lowercase am and pm on every machine, for example 4:00 pm IST. This covers the mail and page stamps and start times written by the edge, and the times shown on the player, host, big-screen, board, console, payment-confirmation, report and game-log pages. Time zones and 24-hour times are not changed. The payment page is unchanged: its capital AM and PM are deliberate.
+- Times written by the product now use lowercase am and pm on every machine, for example 4:00 pm IST. This covers the mail and page stamps and start times written by the edge, and the times shown on the player, host, big-screen, board, console, report and game-log pages. Time zones and 24-hour times are not changed. The payment page is unchanged: it keeps capital AM and PM, by the owner's decision.
 - Nothing else in any text changes. No prices, payments or settings are touched.
 
 **For the team**
-- New `apps/edge/src/ampm.ts` (`lowerAmPm`, `istClock`); the seven IST formatters in `apps/edge/src` lowercase the day-period word after formatting. In `apps/web/public`, every am/pm time in big.js, board.js, common.js, console.js, pay.js, z.js, zc.js, zc-flow-tambola.js, report.js and pack/gamelog.js uses the same inline lowercase step (the browser files cannot import the module). paykit.js is left uppercase on purpose (owner choice).
-- New regression test `apps/edge/test/ampm-lowercase.test.ts` (simulates a runtime that prints capitals).
+- New helper module for the edge (the lowercase day-period word and the India-time clock); the seven India-time formatters in the edge source use it, so the mail stamps and start times print lowercase am and pm. In the web pages, the page scripts big, board, common, console, z, zc, report, the flow page and the game log use the same inline lowercase step (the browser scripts cannot import the module). The payment page script (pay) and the payment kit are not changed: they keep capital AM and PM by the owner's decision, so the restart time on the payment-confirmation line stays in capitals.
+- New regression test for lowercase am and pm (it simulates a runtime that prints capitals).
 
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
 
