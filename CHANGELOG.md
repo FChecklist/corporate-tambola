@@ -7,12 +7,13 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 Date: 22 Dec 2026.
 
 **What changed for you**
-- The mail and page stamps written by the edge always print English lowercase am and pm, for example 4:00 pm IST, because they are fixed to English. The zc, z and report pages, the flow page and the game log are also fixed to English 12-hour time, so they print lowercase am and pm too. On the player, big-screen and console pages, lowercase am and pm appear when the browser shows English am and pm; a browser set to another language keeps its own time words. The board page clock is 24-hour and has no am or pm. Time zones are not changed.
-- The payment page keeps capital AM and PM, by the owner's decision, including the restart time in its confirmation line, which now shows India time, for example 4:00 PM IST. 
+- Times fixed to English print lowercase am and pm: the stamps in e-mails and pages, and the welcome line on the player page.
+- Other web-page times print lowercase am and pm when the browser shows English am and pm; a browser set to another language keeps its own time words, and 24-hour times show no am or pm.
+- The payment page keeps capital AM and PM, including the restart time in the confirmation line.
 - Nothing else in any text changes. No prices, payments or settings change.
 
 **For the team**
-- New helper module for the edge (the lowercase day-period word and the India-time clock); the seven India-time formatters in the edge source use it, so the mail stamps and start times print lowercase am and pm. In the web pages, the page scripts big, board, common, console, z, zc, report, the flow page and the game log use the same inline lowercase step (the browser scripts cannot import the module). The payment kit is not changed (it already forces capitals). The payment page script (pay) now writes the restart time in the payment-confirmation line with the payment kit's India-time helper (PK.istTime: locale en-IN pinned, 12-hour, capital AM or PM, then IST), so the browser language no longer changes it. The time is now India time with the IST label instead of the browser's own time zone. The date part and the 24-hour parts are not changed.
+- New helper module for the edge (the lowercase day-period word and the India-time clock); the India-time formatters in the edge source use it. The browser scripts cannot import it, so they use the same inline lowercase step. The payment kit is not changed (it already forces capitals). The payment page script writes the restart time in the confirmation line with the payment kit's India-time helper (PK.istTime: locale en-IN pinned, 12-hour, capital AM or PM, then IST), so the browser language does not change it.
 - New regression test for lowercase am and pm (it simulates a runtime that prints capitals).
 
 ## 1.17.16 - 2026-12-17 - Housie: per-network daily allowances for claims, votes and game-over reports
