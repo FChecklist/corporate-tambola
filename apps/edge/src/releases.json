@@ -3,7 +3,7 @@
     "version": "1.17.17",
     "date": "2026-12-22",
     "commit": "unverified",
-    "title": "Times print lowercase am and pm, except the payment page which prints capital AM and PM",
+    "title": "The e-mail and page stamps print lowercase am and pm; the payment page keeps capital AM and PM",
     "changes": [
       "The e-mail and page stamps in IST print lowercase am and pm.",
       "Other web-page time changes in this release are in the code, not itemised in these notes.",
