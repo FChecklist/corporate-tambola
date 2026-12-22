@@ -2,6 +2,16 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.18 - 2026-12-22 - The game log page title carries the product name
+
+Date: 22 Dec 2026.
+
+**What changed for you**
+- Players and organizers: the browser tab of the game log page now reads "Game log | Corporate Housie (Tambola)" instead of just "Game log". Nothing else on the page changes.
+- Why: every public page title carries the product name, in the same "Page | Corporate Housie (Tambola)" form the other pages use. This was the one page that did not.
+- Release check: a new test reads every public HTML page and fails if a title is missing or lacks the product name. It failed on the old game log title and passes now.
+- No prices, payments or settings change.
+
 ## 1.17.17 - 2026-12-22 - The e-mail and page stamps print lowercase am/pm, except on the payment pages
 
 Date: 22 Dec 2026.
