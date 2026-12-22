@@ -7,9 +7,9 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 Date: 22 Dec 2026.
 
 **What changed for you**
-- Players and organizers: the browser tab of the game log page now reads "Game log | Corporate Housie (Tambola)" instead of just "Game log". Nothing else on the page changes.
-- Why: every public page title carries the product name, in the same "Page | Corporate Housie (Tambola)" form the other pages use. This was the one page that did not.
-- Release check: a new test reads every public HTML page and fails if a title is missing or lacks the product name. It failed on the old game log title and passes now.
+- Players and organizers: the browser tab of the game log page in the pack now reads "Game log | Corporate Housie (Tambola)" instead of just "Game log". Nothing else on the page changes.
+- Why: the static public pages use the form "Page | Corporate Housie (Tambola)" for their titles; this game log page tab now follows the same form.
+- Release check: a new test reads the 45 static public HTML pages and fails if a title is missing or lacks the product name. Dynamic pages (for example join-link and certificate pages) are not covered by this check.
 - No prices, payments or settings change.
 
 ## 1.17.17 - 2026-12-22 - The e-mail and page stamps print lowercase am/pm, except on the payment pages

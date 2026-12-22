@@ -5,8 +5,8 @@
     "commit": "unverified",
     "title": "The game log page title carries the product name",
     "changes": [
-      "The browser tab of the game log page now reads \"Game log | Corporate Housie (Tambola)\" instead of just \"Game log\". Nothing else on the page changes.",
-      "Every public page title now carries the product name, and a new release check fails if one does not.",
+      "The browser tab of the game log page in the pack now reads \"Game log | Corporate Housie (Tambola)\" instead of just \"Game log\". Nothing else on the page changes.",
+      "A new release check reads the 45 static public pages and fails if one of their titles lacks the product name. Dynamic pages are not covered by this check.",
       "No prices, payments or settings change."
     ]
   },
