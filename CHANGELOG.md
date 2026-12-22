@@ -7,8 +7,8 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 Date: 22 Dec 2026.
 
 **What changed for you**
-- Times fixed to English print lowercase am and pm: the stamps in e-mails and pages, and the welcome line on the player page.
-- Other web-page times print lowercase am and pm when the browser shows English am and pm; a browser set to another language keeps its own time words, and 24-hour times show no am or pm.
+- Times fixed to English print lowercase am and pm: the stamps in e-mails and pages, the organizer console times, the report page times, the flow page times, the game log times, and the welcome line on the player page.
+- Other web-page times print AM and PM in lowercase; time words in other forms, such as Korean or Arabic, are left unchanged, and 24-hour times show no am or pm.
 - The payment page keeps capital AM and PM, including the restart time in the confirmation line.
 - Nothing else in any text changes. No prices, payments or settings change.
 
