@@ -7,8 +7,9 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 Date: 22 Dec 2026.
 
 **What changed for you**
-- Times written by the product now use lowercase am and pm, for example 4:00 pm IST. This covers the mail and page stamps and start times written by the edge, and the times shown on the player, host, big-screen, board, console, report and game-log pages. Time zones and 24-hour times are not changed. The payment page prints capital AM and PM, by the owner's decision. The restart time in its confirmation line now shows India time in the same form as the other times on that page, for example 4:00 PM IST, in 12-hour form whatever the browser language.
-- Nothing else in any text changes. No prices, payments or settings are touched.
+- The mail and page stamps written by the edge, and the times on the player, host, big-screen, board, console, zc, z, report and flow pages and the game log, now print lowercase am and pm, for example 4:00 pm IST, on browsers that show English am and pm. Browsers set to other languages keep their own day-period words, and 24-hour browsers show no am or pm. Time zones are not changed.
+- The payment page keeps capital AM and PM, by the owner's decision, including the restart time in its confirmation line, which now shows India time, for example 4:00 PM IST. 
+- Nothing else in any text changes. No prices, payments or settings change.
 
 **For the team**
 - New helper module for the edge (the lowercase day-period word and the India-time clock); the seven India-time formatters in the edge source use it, so the mail stamps and start times print lowercase am and pm. In the web pages, the page scripts big, board, common, console, z, zc, report, the flow page and the game log use the same inline lowercase step (the browser scripts cannot import the module). The payment kit is not changed (it already forces capitals). The payment page script (pay) now writes the restart time in the payment-confirmation line with the payment kit's India-time helper (PK.istTime: locale en-IN pinned, 12-hour, capital AM or PM, then IST), so the browser language no longer changes it. The time is now India time with the IST label instead of the browser's own time zone. The date part and the 24-hour parts are not changed.
