@@ -10,7 +10,7 @@ import { handle } from "./with-terms";
 import type { PayEnv } from "../src/pay";
 import { makeD1 } from "./d1-sqlite";
 import { FACTS } from "../src/ai-facts";
-import { FUNCTIONS } from "../src/ai-functions";
+import { FREE_LINE, FREE_URL, FUNCTIONS } from "../src/ai-functions";
 import { nextHint } from "../src/ai-link";
 import { llmsTxt, trustHtml } from "../src/trust-page";
 
@@ -50,7 +50,7 @@ describe("the front door", () => {
     const o = await organizer(); const full = (await open(o.base)).text; const first = full.slice(0, 7000);
     expect(first).toMatch(/START HERE \(the organizer's AI assistant\)/); expect(first).toMatch(/Open ONLY the links you are given/); expect(first).toMatch(/Never invent an address/);
     for (const step of ["go/new", "go/games", "facts", "map"]) expect(first).toContain(`${o.base}/${step}`);
-    expect(first).toContain(`${ORIGIN}/demo.html`);
+    expect(first).toContain(`${FREE_LINE} (opens the console; the organizer tries it there): ${FREE_URL}`); expect(first).not.toContain("/demo.html"); // REG-S0202: the one free line opens the console
     for (const f of FACTS) expect(first).toContain(f.say); // every fact, word for word
     expect(first).toMatch(/CANNOT/); expect(first).toMatch(/tap ONCE/);
     expect(full).toMatch(/LONG REFERENCE MANUAL/); // the old manual is still there, below
@@ -145,7 +145,7 @@ describe("every function in the list does what the list says", () => {
     const A = (m: string, p: string, b?: unknown) => call(m, `${B}/${p}`, b);
     const checks: Record<string, () => Promise<void>> = {
       facts: async () => { expect((await open(`${o.base}/facts`)).status).toBe(200); },
-      demo: async () => { expect(existsSync(join(root, "apps/web/public/demo.html"))).toBe(true); },
+      demo: async () => { const f = FUNCTIONS.find((x) => x.id === "demo")!; expect(f.name).toBe("Free up to 10 people"); expect(f.console).toBe("https://console.corporatetambola.com/?from=housie&visit=first&demo=tambola"); }, // REG-S0202: the free line opens the console, not /demo.html
       "new-game": async () => { const r = await A("POST", "z", { id: ID, startRound: FUT, callSeconds: 9, cap: 100 }); expect(r.status).toBe(200); expect((await j(r)).draft).toBe(true); },
       "list-games": async () => { expect((await j(await A("GET", "history"))).engagements.map((e: any) => e.id)).toContain(ID); },
       "read-game": async () => { const s = await j(await A("GET", `z/${ID}/summary`)); expect(s.links.console).toContain(ID); expect(s.nextSteps.length).toBe(4); },
