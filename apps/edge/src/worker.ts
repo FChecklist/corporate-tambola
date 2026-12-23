@@ -323,7 +323,7 @@ const GAP_MSG = "The gap between numbers can be 6, 9, 12 or 15 seconds.";
 export const ONLY_12S_MSG = "When the game calls the numbers itself, new games use one speed: a new number every 12 seconds.";
 export const only12 = (env: any): boolean => String(env?.ONLY_12S ?? "") === "1";
 /** A game that is not paid for yet can be set at most 30 days ahead; once it is paid, up to 365 days from the payment (the life of its credit; the server enforces both for the console, the API and an AI alike). */
-/** WO-10 (1.17.20, owner answer A, 23 Dec 2026): what a Co-host hears before taking the role (the two K5 gates in the router). It replaces "Please tick the box to continue." (there is no box: the Co-host link has a Continue button). Same status 400 and code consent-required. */
+/** WO-10 (1.17.20, owner answer A, 23 Dec 2026): what a Co-host hears before taking the role (the two K5 gates in the router). It replaces the old tick-box sentence (there is no box: the Co-host link has a Continue button). Same status 400 and code consent-required. */
 export const COHOST_ROLE_FIRST = "Please open your Co-host link and press Continue to take the role first.";
 const TOO_FAR = "A game that is not paid for yet can be set at most 30 days ahead. Please pick a day within the next 30 days. Once it is paid you can move it to any day within 365 days of the payment.";
 const AFTER_PAID_WINDOW = (endMs: number) => `Pick a date on or before ${creditLastDay(endMs)}: a paid game can be moved to any day within 365 days of the payment.`;
