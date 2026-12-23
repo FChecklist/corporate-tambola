@@ -4,18 +4,18 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 ## 1.17.20 - 2026-12-23 - Privacy and retention: ID only by default, ID-only winner record, the prize change reaches the report
 
-Date: 23 Dec 2026. Not deployed. Work order WO-11; decisions D-02, D-09, D-15, D-25 (owner answer A). Tracker rows: AUD-HSE-01, AUD-HSE-02, AUD-HSE-06, REG-S0291, REG-S0312, REG-S0315 (fixed in code); REG-S0442 (already true, pinned by customer-strings.test.ts); REG-S0318, REG-S1256 and the report-mail promise sentences wait for the owner's words (drafts in the pull request). Change CHG-CORP-20261223-WO11.
+Date: 23 Dec 2026. Not deployed. Work order WO-11; decisions D-02, D-09, D-15, D-25 (owner answer A). Tracker rows: AUD-HSE-01, AUD-HSE-06, REG-S0291, REG-S0312, REG-S0315 (fixed in code); AUD-HSE-02 (the code note is fixed; the report e-mail sentence "You cannot choose or change a winner" waits for the owner's words); REG-S0442 (already true, pinned by customer-strings.test.ts); REG-S0318, REG-S1256 and the report-mail promise sentences wait for the owner's words (drafts in the pull request). Change CHG-CORP-20261223-WO11.
 
 **What changed for you**
 - A new game made without saying how people get in is an ID game (packages/beacon/src/config.ts `NEW_GAME_VERIFY`, worker.ts create route). The console already did this; a game made through the API (an AI helper, a script) asked for a mobile number before. Older games keep their stored setting; an organizer can still choose another way explicitly.
-- In an ID game the winner's prize record keeps the ID only (no name or number copied from the people list), and the winner confirms with the Confirm button alone (winners.ts, z.js). The record stays 365 days.
-- When the organizer or a Host moves a prize to another ticket that claimed it (or to nobody), the winners record follows, so the report, the game log and the certificates name the right ticket (winners.ts `moveWinnerRow`, AUD-HSE-01). The prize keeps the number and time it was won at; the report shows "-" instead of "phones" for it.
+- In an ID game the winner's prize record keeps the ID only (no name or number copied from the people list), and the winner confirms with the Confirm button alone (winners.ts, z.js). The record stays 365 days. The organizer's report prints the winner's ID where it printed the name (no number), and the older console screen shows "Ticket N" and the ID instead of "Participant" (lifecycle.ts `baseData`, zc.js; audit MED-2). A winner of an ID game with no ID on record (joined by a personal link or a mobile number) is known by the ticket number only.
+- When the organizer or a Host moves a prize to another ticket that claimed it (or to nobody), the winners record, the prize lines of the saved game log and the live report follow, so the report, the game log page and the certificates name the right ticket (winners.ts `moveStatements`, gamelog.ts `prizeLinesOf`; AUD-HSE-01, audit of PR 88 MAJ-1). The prize keeps the number and time it was won at; the report shows "-" instead of "phones" for it. The whole change is one database batch: a failed write changes nothing and a retry keeps the number and time; two changes at once leave one winner (audit MED-1). The claim lines of a saved log ("prize taken") are not recomputed after the game.
 - Unchanged: every payment switch, price, claim hold, TEST_MODE and live setting; the report e-mail text; the consent sentences the server keeps as proof; legal pages.
 
 **For the team**
 - Code notes corrected: winners.ts header (the organizer or a Host can move a prize, AUD-HSE-02), consent.ts header and z.js join note (no tick boxes, AUD-HSE-06), lifecycle.ts header (a link is e-mailed, no PDF attached, REG-S0312; the D-15 retention table).
-- `apps/edge/test/privacy-wo11.test.ts` (new). The test wrapper `with-terms.ts` sends `verify: "mobile"` for older tests that create a game without saying, because they join with a number; three tests that call the real handler say it themselves.
-- The phone cache name is ct-game-v56.
+- `apps/edge/test/privacy-wo11.test.ts` (new). The test wrapper `with-terms.ts` sends `verify: "mobile"` for older tests that create a game without saying, because they join with a number; three tests that call the real handler say it themselves. The in-memory test database (`d1-sqlite.ts`) now runs a batch all or nothing, as D1 does; statements a test wraps itself keep the older one-by-one run.
+- The phone cache name is ct-game-v56 (z.js and zc.js changed).
 
 ## 1.17.19 - 2026-12-23 - No tick wording left: the help says what a guest does, and the server asks to reload an old page
 

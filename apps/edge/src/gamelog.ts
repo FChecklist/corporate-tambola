@@ -47,6 +47,21 @@ export interface GameLog {
 
 const key = (eid: string) => `glog/${eid}`;
 
+/**
+ * The prize and lucky-draw lines of the log, from the winners record. Shared by the full build and by the organizer's prize change (winners.ts), which refreshes ONLY these
+ * lines of a log that was already saved (WO-11, audit MAJ-1): after the 24-hour deletion the rest of the log cannot be built again.
+ */
+export function prizeLinesOf(cfg: EngagementCfg, wrows: any[]): { prizes: GameLog["prizes"]; lucky: GameLog["lucky"] } {
+  const lucky = cfg.breaks.filter((b) => b.kind === "lucky");
+  const prizes = wrows.map((w: any) => {
+    const text = (linesFor(cfg.rewards, w.pattern as PatternKey).find((l) => l.ordinal === w.ordinal)?.text ?? "") as string;
+    const name = w.pattern === "lucky" ? (lucky[w.ordinal - 1]?.title ?? "Lucky draw") : prizeName(cfg, w.pattern as PatternKey, w.ordinal);
+    return { prize: (cfg.rounds > 1 ? `Game ${w.round}: ` : "") + name, text, ticket: Number(w.seat), callNo: Number(w.idx ?? -1) + 1, atMs: w.at_ms ?? null };
+  });
+  const luckyList = lucky.map((b, i) => { const rows = wrows.filter((w: any) => w.pattern === "lucky" && w.ordinal === i + 1); return { title: b.title || "Lucky draw", winners: Number((b as any).winners ?? rows.length) || rows.length, drawn: rows.length > 0, tickets: rows.map((w: any) => Number(w.seat)).slice(0, 100) }; });
+  return { prizes, lucky: luckyList };
+}
+
 /** The log as it stands now. `end` (from the report builder) fills in how the game ended. */
 export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: EngagementCfg, now: number, end?: { endMs: number; endReason: string; numbersCalled: number; firstNumberMs: number | null }): Promise<GameLog> {
   const eid = e.id as string, db = env.DB;
@@ -77,13 +92,7 @@ export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: Engag
     ...bg.map((x: any) => ({ ticket: seatOfPid(x.pid), prize: pn(x.pattern), outcome: "wrong" as const, atMs: Number(x.at), afterNumber: null })),
     ...lateArr.map((x: any) => ({ ticket: Number(x.t), prize: pn(x.p), outcome: "too late" as const, atMs: Number(x.at), afterNumber: null })),
   ].filter((x) => Number.isFinite(x.atMs)).sort((a, b) => a.atMs - b.atMs);
-  const lucky = cfg.breaks.filter((b) => b.kind === "lucky");
-  const prizes = wrows.map((w: any) => {
-    const text = (linesFor(cfg.rewards, w.pattern as PatternKey).find((l) => l.ordinal === w.ordinal)?.text ?? "") as string;
-    const name = w.pattern === "lucky" ? (lucky[w.ordinal - 1]?.title ?? "Lucky draw") : prizeName(cfg, w.pattern as PatternKey, w.ordinal);
-    return { prize: (cfg.rounds > 1 ? `Game ${w.round}: ` : "") + name, text, ticket: Number(w.seat), callNo: Number(w.idx ?? -1) + 1, atMs: w.at_ms ?? null };
-  });
-  const luckyList = lucky.map((b, i) => { const rows = wrows.filter((w: any) => w.pattern === "lucky" && w.ordinal === i + 1); return { title: b.title || "Lucky draw", winners: Number((b as any).winners ?? rows.length) || rows.length, drawn: rows.length > 0, tickets: rows.map((w: any) => Number(w.seat)).slice(0, 100) }; });
+  const { prizes, lucky: luckyList } = prizeLinesOf(cfg, wrows);
   const pauses: GameLog["pauses"] = [];
   if (stOrg && f) for (const iv of stOrg.intervals) {
     const m = f.messages.find((x) => x.action === "pause" && x.atBeaconRound === iv.start);
