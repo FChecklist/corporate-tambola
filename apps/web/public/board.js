@@ -195,7 +195,7 @@
       <div class="bpbox bpwide" id="bp-claims"><h2>Claims as they come</h2><div class="bpscroll"><table><thead><tr><th>Time</th><th>Who</th><th>Prize</th><th>Result</th></tr></thead><tbody>${claimsRows}</tbody></table></div></div>
       <div class="bpbox bpwide" id="bp-log"><h2>The whole game, newest first</h2><p class="bpcheck" id="bp-check" data-ok="${checkLine().ok}"><b>${esc(checkLine().text)}</b></p><div class="bpscroll" id="bp-logbox">${events().map((e) => `<div class="bpev">${e.t} <span class="bptime">${esc(hm(e.ms))}</span>${e.tail || ""}</div>`).join("") || "Nothing yet."}</div></div></div></div>`;
   }
-  // 23 Dec 2026 (owner decision A, REG-S0299): no tick box in this question. A point the person must know is a plain
+  // 23 Dec 2026 (rule R99, tracker row REG-S0299): no tick box in this question. A point the person must know is a plain
   // line ("note"), and the Yes button is the one confirmation; what is sent to the server is unchanged.
   function askBoard(title, text, yes, no, note) {
     return new Promise((res) => {

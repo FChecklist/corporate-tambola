@@ -996,7 +996,7 @@
       const left = Math.max(0, Math.round((CK.opensMs - Date.now()) / 1000));
       return `${brandStrip()}${demoGameCard()}<div class="zcard zck"><div class="zeyebrow">Before the game</div><p class="zin" id="zin"><b>You are in!</b>${INFO.startMs ? ` Game starts in ${esc(clock((INFO.startMs - Date.now()) / 1000))}.` : ""}</p><h2>Check-in opens at ${esc(ckTime(CK.opensMs))}</h2>${ids}<p class="zsmall">Check-in opens 5 minutes before the game starts. Keep this page open: the check-in appears here by itself, and your ticket opens once you are marked present.</p><p class="zsmall zkeepon">${esc(KEEPON)}</p><div class="zckwait"><span>Opens in</span> <b>${esc(clock(left))}</b></div></div>`;
     }
-    // 23 Dec 2026 (owner decision A, REG-S0299): no tick boxes. One plain line asks the person to check the name and number;
+    // 23 Dec 2026 (rule R99, tracker row REG-S0299): no tick boxes. One plain line asks the person to check the name and number;
     // pressing Submit is the confirmation, so the request still says confirmName and confirmMobile (the server rule is unchanged).
     const x = CK.v, ready = String(x.code).length === 4;
     return `${brandStrip()}${demoGameCard()}<div class="zcard zck"><div class="zeyebrow">Before the game</div><h2>Mark yourself present</h2>${ids}

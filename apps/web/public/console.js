@@ -616,7 +616,7 @@
     const e = eng(), c = S.data.counts;
     if (!isOrg()) return [["start", `<div class="panel"><div class="phead"><div class="step">${ic("lock")}</div><div><h2>Starting</h2><p>Only the Organizer can start or end the game.</p></div></div></div>`]];
     const missing = BK.list.filter((b) => (b.kind === "file" || b.kind === "youtube") && !b.mediaUrl).length;
-    // 23 Dec 2026 (owner decision A, REG-S0299): no tick boxes. The two points are one plain line; pressing Continue
+    // 23 Dec 2026 (rule R99, tracker row REG-S0299): no tick boxes. The two points are one plain line; pressing Continue
     // once shows the Start button, so the Organizer still reads the line before starting. The server call is unchanged.
     const ready = S.ck1 && S.ck2;
     return [["start", `<div class="panel" style="border-color:var(--gold)"><div class="phead"><div class="step">8</div><div><h2>Start the game</h2><p>Every setting locks at once. People can still join for 60 seconds while their phones get ready, then entry closes and the first number is called.</p></div></div>
@@ -847,7 +847,7 @@
     sxTrigger: async (el) => { await run(api("POST", `${E()}/moments/trigger`, { kind: el.dataset.v })); await loadConsole(); },
     copyReport: () => { if (S.report && !S.report.error) copy(reportTSV(S.report), "Report copied. Paste it into Excel."); },
   };
-  // End-engagement confirm. 23 Dec 2026 (owner decision A, REG-S0299): no tick box; the sheet says in plain words that the
+  // End-engagement confirm. 23 Dec 2026 (rule R99, tracker row REG-S0299): no tick box; the sheet says in plain words that the
   // game ends for everyone, and the "End game" button of the sheet is the one confirmation (the server call is unchanged).
   A.askEnd = () => {
     const go = async () => { closeSheet(); await run(api("POST", `${E()}/end`, {})); await loadConsole(); };
@@ -1273,7 +1273,7 @@
       onYes: async () => { closeSheet(); const r = await run(api("POST", "/api/orgs/me/erase", { type: "person", e164 }), "Deleted"); if (r) await refreshDash(); } });
   }
   function eraseAll() {
-    // 23 Dec 2026 (owner decision A, REG-S0299): no tick box; "This cannot be undone." is said in the sheet, and the
+    // 23 Dec 2026 (rule R99, tracker row REG-S0299): no tick box; "This cannot be undone." is said in the sheet, and the
     // "Delete everyone" button is the one confirmation (the server call is unchanged).
     const go = async () => {
       closeSheet(); const r = await run(api("POST", "/api/orgs/me/erase", { type: "all" }), "Everyone deleted"); if (r) await refreshDash();
