@@ -166,7 +166,10 @@ export async function setupSendUi(page, email) {
 // ---------------------------------------------------------------- console helpers
 export async function openConsole(t, org, eid, { device = "laptop", token, w, h, label } = {}) {
   const x = await t.open({ device, token: token ?? org.token, w, h, label });
-  await x.page.goto(H.SIM + "/zc" + (eid ? "?e=" + eid : ""));
+  // ?flow=old: these scenarios are written for the previous console screens (.zc-sech steps, #mk). Since 1.8.2 (apps/web/public/zc-mode.js) /zc opens the NEW
+  // screens by default for a game that is not live soon and not host-called (a draft, for example), and then .zc-sech never comes. The previous screens are
+  // still a product page ("Use the previous screens"), so the kit asks for them by name instead of depending on the default. (Test drift fix 2026-12-23.)
+  await x.page.goto(H.SIM + "/zc?flow=old" + (eid ? "&e=" + eid : ""));
   await x.page.waitForSelector(eid ? ".zc-sech" : "#mk", { timeout: 15000 });
   return x;
 }
@@ -238,6 +241,20 @@ export async function joinFromLink(page, name = "Link Guest") {
 }
 export async function guestJoinUi(page, eid, phone, name) {
   await page.goto(`${H.SIM}/z?e=${eid}`); await joinForm(page, phone, name);
+}
+/**
+ * The present check-in (apps/edge/src/checkin.ts, games made since 23 Oct 2026): it opens 5 minutes before the start, and the ticket opens only after the person
+ * confirms name and number and types the 4-digit code shown on their own page. Does it as a person would. Call it once the simulated time is inside the
+ * check-in window. Returns true when it checked in, false when no check-in screen came within `timeout` (an older game, or already checked in).
+ * Same steps as the scenarios' own helper in s20-hostcalls.mjs / s25-release150.mjs. (Test drift fix 2026-12-23: S07, S18, S21 were written before the check-in.)
+ */
+export async function checkInUi(page, { timeout = 20000 } = {}) {
+  const shown = await page.waitForSelector("#ckshow", { timeout }).then(() => true).catch(() => false);
+  if (!shown) return false;
+  const code = (await page.innerText("#ckshow")).trim();
+  await page.check("#ckokn"); await page.check("#ckokm"); await page.fill("#ckcode", code); await page.click("#cksubmit");
+  await page.waitForFunction(() => !document.getElementById("ckshow"), null, { timeout: 15000 });
+  return true;
 }
 export const guestText = async (page) => (await page.innerText("body").catch(() => "")).replace(/\s+/g, " ");
 

@@ -1,6 +1,6 @@
 // Group 18: many winners for every prize (the organizer decides), the two tie rules, the live prizes list (open first, claimed crossed out),
 // what a player sees (only the number just called: no earlier numbers, no board) and the organizer-only board.
-import { H, openConsole, openStep, guestText, nextPhone, guestJoinUi, saveStep, chip } from "./kit.mjs";
+import { H, openConsole, openStep, guestText, nextPhone, guestJoinUi, saveStep, chip, checkInUi } from "./kit.mjs";
 
 const { invariants: inv } = H;
 const rw = (pattern, n, scope = "ticket") => Array.from({ length: n }, (_, i) => ({ pattern, scope, ordinal: i + 1, text: "" }));
@@ -10,6 +10,7 @@ async function phones(t, g, names, { device = "mobile", moveTo = 2 * H.MIN } = {
   for (const nm of names) { const x = await t.open({ device }); await guestJoinUi(x.page, g.id, nextPhone(), nm); out.push(x); }
   const now = await H.clock.now(); const wait = g.startMs - moveTo - now;
   if (wait > 0) { await H.clock.advance(wait); await t.shared.track.refresh(); await H.advanceBrowsers(out.map((o) => o.ctx), wait, { run: false }); }
+  for (const p of out) await checkInUi(p.page); // the present check-in (games since 23 Oct 2026): open 5 minutes before the start; the ticket opens only after it
   await Promise.all(out.map((p) => p.page.waitForFunction(() => window.__rt && window.__rt.phase === "play", null, { timeout: 25000 })));
   return out;
 }

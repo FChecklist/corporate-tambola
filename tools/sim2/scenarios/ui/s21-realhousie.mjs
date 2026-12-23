@@ -1,7 +1,7 @@
 // Group 21: real housie in Chrome phones (the owner's rule: the ticket never marks itself; the player taps each number as it is called and presses Claim before the next number;
 // a prize is won only by a claim; a wrong claim is a Bogey, two on the same prize put the ticket out of it). Phones that tap along use the runtime's own play-along (H.tapAlong);
 // the taps and presses under test are made on the page itself (the ticket's cells and the Claim button).
-import { H, openConsole, openStep, guestText, nextPhone, guestJoinUi } from "./kit.mjs";
+import { H, openConsole, openStep, guestText, nextPhone, guestJoinUi, checkInUi } from "./kit.mjs";
 
 const { invariants: inv } = H;
 const ALL_RW = ["early5", "top", "mid", "bot", "corners", "star", "full"].map((p) => ({ pattern: p, scope: "ticket", ordinal: 1, text: "" }));
@@ -14,6 +14,7 @@ async function phones(t, g, names, { moveTo = 2 * H.MIN } = {}) {
   for (const nm of names) { const x = await t.open({ device: "mobile" }); x.errors = []; x.page.on("pageerror", (e) => x.errors.push(String(e).slice(0, 160))); await guestJoinUi(x.page, g.id, nextPhone(), nm); out.push(x); }
   const now = await H.clock.now(); const wait = g.startMs - moveTo - now;
   if (wait > 0) { await H.clock.advance(wait); await t.shared.track.refresh(); await H.advanceBrowsers(out.map((o) => o.ctx), wait, { run: false }); }
+  for (const p of out) await checkInUi(p.page); // the present check-in (games since 23 Oct 2026): open 5 minutes before the start; the ticket opens only after it
   await Promise.all(out.map((p) => p.page.waitForFunction(() => window.__rt && window.__rt.phase === "play", null, { timeout: 25000 })));
   return out;
 }

@@ -100,11 +100,14 @@ export default [
       const c = await openConsole(t, org, g.id, { device: "laptop" }); await keyReady(t, g.id);
       const ps = await phones(t, g, ["Dev", "Esha"]); ps.forEach((p) => (p.isPhone = true));
       const all = [c, ...ps];
-      await goToStart(t, g, all, 30_000); await stepAll(t, all, 12);
+      await goToStart(t, g, all, 30_000); await stepAll(t, all, 12); for (const p of ps) await checkInUi(p.page); // the present check-in, as in S20-01
       await openStep(c.page, 9); await c.page.waitForSelector("#nextnum", { timeout: 10000 });
       const d1 = await pressAndMeasure(t, c.page, ps, all, 1); t.check("the first press reaches both phones", d1.simSec > 0, `${d1.simSec} s`);
       await readyAgain(t, c.page, all);
-      await c.page.click('[data-ctl="pause"]'); await c.page.waitForTimeout(800);
+      await c.page.click('[data-ctl="pause"]');
+      // the console now asks "Are you sure?" before a pause (apps/web/public/zc.js askSure, with an "I understand" line to tick): answer it as the Organizer would
+      if (await c.page.waitForSelector("#zcsure", { timeout: 3000 }).catch(() => null)) { if (await c.page.$("#zcsuretick")) await c.page.check("#zcsuretick"); await c.page.click("#zcsure [data-y]"); }
+      await c.page.waitForTimeout(800);
       const ctl = (await H.call("GET", `/api/z/${g.id}/control`)).body, pz = (ctl.messages || []).find((m) => m.action === "pause");
       t.check("the pause was signed and stored", !!pz, JSON.stringify(ctl.messages?.map((m) => m.action)));
       if (pz) { while (H.roundAt(await H.clock.now()) < pz.atBeaconRound + 1) await stepAll(t, all); } // the pause takes effect leadRounds after it was signed
@@ -139,7 +142,7 @@ export default [
       await t.until(async () => ((await H.call("GET", `/api/z/${g.id}/control`)).body.hostKeys || []).length === 1, { what: "the Host's key beside the Organizer's", timeout: 15000 });
       const ps = await phones(t, g, ["Faiz", "Gita"]); ps.forEach((p) => (p.isPhone = true));
       const all = [c, hc, ...ps];
-      await goToStart(t, g, all, 30_000); await stepAll(t, all, 12);
+      await goToStart(t, g, all, 30_000); await stepAll(t, all, 12); for (const p of ps) await checkInUi(p.page); // the present check-in, as in S20-01
       await openStep(hc.page, 9); await hc.page.waitForSelector("#nextnum", { timeout: 10000 });
       t.check("the Host sees the Next number button", !(await hc.page.locator("#nextnum").isDisabled()), await t.text(hc.page, "#hostcall"));
       const d = await pressAndMeasure(t, hc.page, ps, all, 1);
@@ -161,7 +164,7 @@ export default [
       const c = await openConsole(t, org, g.id, { device: "laptop" }); await keyReady(t, g.id);
       const ps = await phones(t, g, ["Hari"]); ps.forEach((p) => (p.isPhone = true));
       const all = [c, ...ps];
-      await goToStart(t, g, all, 30_000); await stepAll(t, all, 12);
+      await goToStart(t, g, all, 30_000); await stepAll(t, all, 12); for (const p of ps) await checkInUi(p.page); // the present check-in, as in S20-01
       await openStep(c.page, 9); await c.page.waitForSelector("#nextnum", { timeout: 10000 });
       await c.page.click("#nextnum"); await c.page.waitForFunction(() => /On its way/.test(document.getElementById("nextnum")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
       t.check("right after a press the button is disabled and says On its way", (await c.page.locator("#nextnum").isDisabled()) && /On its way/.test(await c.page.locator("#nextnum").innerText()), await t.text(c.page, "#hostcall"));
@@ -183,7 +186,7 @@ export default [
       const c = await openConsole(t, org, g.id, { device: "laptop" }); await keyReady(t, g.id);
       const ps = await phones(t, g, ["Isha", "Jai"]); ps.forEach((p) => (p.isPhone = true));
       const all = [c, ...ps];
-      await goToStart(t, g, all, 30_000); await stepAll(t, all, 12);
+      await goToStart(t, g, all, 30_000); await stepAll(t, all, 12); for (const p of ps) await checkInUi(p.page); // the present check-in, as in S20-01
       await openStep(c.page, 9); await c.page.waitForSelector("#nextnum", { timeout: 10000 });
       for (const k of [1, 2]) { const d = await pressAndMeasure(t, c.page, ps, all, k); t.check(`press ${k} reaches both phones`, d.simSec > 0, `${d.simSec} s`); await readyAgain(t, c.page, all); }
       await stepAll(t, all, 1);

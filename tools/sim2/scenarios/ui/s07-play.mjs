@@ -1,5 +1,5 @@
 // Group 7: real games in Chrome phones (2 to 4 phones, fake beacon, page clock): identical winners everywhere, big screen, late joiner, offline phone, brand moments, announcements, removal, after the game.
-import { H, openConsole, openStep, guestText, nextPhone, guestJoinUi, joinApi } from "./kit.mjs";
+import { H, openConsole, openStep, guestText, nextPhone, guestJoinUi, joinApi, checkInUi } from "./kit.mjs";
 
 const { invariants: inv } = H;
 const ALL_RW = ["early5", "top", "mid", "bot", "corners", "star", "full"].map((p) => ({ pattern: p, scope: "ticket", ordinal: 1, text: "" }));
@@ -18,6 +18,7 @@ async function phones(t, g, names, { device = "mobile", moveTo = 2 * H.MIN } = {
   // move the simulated time to `moveTo` before the start (clock, beacon and every page together)
   const now = await H.clock.now(); const wait = g.startMs - moveTo - now;
   if (wait > 0) { await H.clock.advance(wait); await t.shared.track.refresh(); await H.advanceBrowsers(out.map((o) => o.ctx), wait, { run: false }); }
+  for (const p of out) await checkInUi(p.page); // the present check-in (games since 23 Oct 2026): open 5 minutes before the start; the ticket opens only after it
   await Promise.all(out.map((p) => p.page.waitForFunction(() => window.__rt && window.__rt.phase === "play", null, { timeout: 25000 })));
   return out;
 }
@@ -54,6 +55,7 @@ export default [
       await stepAll(60, ps);
       await ps[1].ctx.setOffline(true); await stepAll(20, ps); await ps[1].ctx.setOffline(false); await stepAll(5, ps);
       await guestJoinUi(late.page, g.id, nextPhone(), "Late Lata"); await late.page.waitForFunction(() => window.__rt && window.__rt.phase, null, { timeout: 20000 });
+      await checkInUi(late.page); // a late joiner checks in at once (the check-in stays open)
       const all = [...ps, late];
       const r = await H.playBrowserGame(all, { track, maxSteps: 400 });
       t.check("all four phones ended", r.ended.every(Boolean), `${r.steps} steps, ended ${r.ended}`);
@@ -92,6 +94,7 @@ export default [
       const x = await t.open({ device: "mobile" });
       await guestJoinUi(x.page, g.id, nextPhone(), "Moment Mia");
       const now = await H.clock.now(); const wait = g.startMs - 100_000 - now; await H.clock.advance(wait); await t.shared.track.refresh(); await H.advanceBrowsers([x.ctx], wait, { run: false });
+      await checkInUi(x.page); // 100 s before the start the check-in is open; the opening message shows on the ticket page, after it
       let seen = false;
       for (let i = 0; i < 80 && !seen; i++) { await H.clock.advance(3000); t.shared.track.bump(3000); await x.ctx.clock.runFor(3000); await x.page.waitForTimeout(80); seen = /Welcome to the sim party/.test(await guestText(x.page)); }
       t.check("the opening message appeared before the first number (in the 2 minutes after the start time)", seen, (await guestText(x.page)).slice(0, 200));
