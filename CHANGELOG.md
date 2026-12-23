@@ -2,6 +2,25 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.18 - 2026-12-23 - No tick boxes to confirm: a plain line, and one Continue button where you must go on
+
+Date: 23 Dec 2026. Not deployed. Tracker rows: REG-S0299 (R99, no tick boxes or agree buttons; only a Terms link) and REG-S0482 (the pause boxes, 24 px, are gone). Change CHG-CORP-20261223-TICKBOX.
+
+**What changed for you**
+- Owner decision A of 23 Dec 2026: the rule "No tick boxes or agree buttons anywhere; only a Terms link" covers the confirmation boxes in the console and the join pages. Each one is now a plain line; where you must acknowledge before going on, there is ONE button labelled Continue.
+- Start the game (console): the two boxes ("Everyone I want has been admitted", "I understand that after the first 60 seconds ...") are one line that speaks to you. Press Continue, then Start game now.
+- End the game and Delete everyone you have saved (console): the tick box is gone; the question says it in words ("This ends the game for everyone", "This cannot be undone") and its own red button confirms.
+- Check-in on the phone: the boxes "This name is correct" and "This mobile number is correct" are one line; pressing Submit confirms both (the request still says so, as the server requires).
+- Pause the game (console and organizer board): the "Understood: ..." box is a plain bold line; Yes pauses.
+- Cancel a game: still three steps; step 2 has a plain "Cancelling cannot be undone" line and a Continue button instead of the "Understood" box and Submit.
+- Co-host: the role is taken with a Continue button instead of "Accept the Co-host role".
+- Join page: the first step says "Read the note" instead of "Tick the boxes"; the sign-in and sign-up notes no longer mention a box.
+- Unchanged: what the server accepts and records, the payment agreement sentence (K3), the consent sentences the server keeps as proof, prices, refunds, legal pages and switches. Choice boxes (pick people, pick prizes, Prize given) stay; that is an owner question.
+
+**For the team**
+- `apps/web/test/no-tickbox-confirmations.test.ts` scans every shipped page and script for tick-box controls (only listed choice boxes pass), agree wording (only the payment consent and the never-shown recorded sentences pass) and "tick the box" instructions. Tests that pinned the old boxes now pin the new lines and buttons.
+- The phone cache name is ct-game-v54, so returning phones fetch the new files.
+
 ## 1.17.17 - 2026-12-22 - The e-mail and page stamps print lowercase am/pm, except on the payment pages
 
 Date: 22 Dec 2026.
