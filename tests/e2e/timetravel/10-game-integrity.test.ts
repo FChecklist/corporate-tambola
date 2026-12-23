@@ -16,11 +16,16 @@ tt({ id: "TT-01", role: "participant (one phone)", title: "one phone cannot forg
   const now = g.startMs + 4 * 60_000; // after the 2-minute setup, the seat list is public
   const seats = await seatsOf(w, g.id, now); expect(seats.length).toBe(12);
   const attacker = seats[11]![1], voters = seats.slice(0, 3).map((s) => s[1]);
-  const out: any[] = [];
-  for (const p of voters) out.push(await j(await w.call("POST", `/api/z/${g.id}/vote`, { pid: p, results: [{ pattern: "full", ordinal: 1, round: 1, idx: 30, pids: [attacker] }] }, {}, now)));
+  const out: any[] = [], codes: number[] = [];
+  // 23 Dec 2026: the forger posts from its OWN phone, so each vote carries the attacker's device id (seat 12), not the device of the ticket it names.
+  // The shared test wrapper (apps/edge/test/with-terms.ts) gives a vote without a `device` the ticket's real device, which would turn the forgery into three genuine phones.
+  for (const p of voters) { const r = await w.call("POST", `/api/z/${g.id}/vote`, { pid: p, device: dev("p12"), results: [{ pattern: "full", ordinal: 1, round: 1, idx: 30, pids: [attacker] }] }, {}, now); codes.push(r.status); out.push(await j(r)); }
   const res = await j(await w.call("GET", `/api/z/${g.id}/results`, undefined, {}, now));
   const prizes = (w.raw.prepare("SELECT seat FROM prize WHERE eid=?").all(g.id) as any[]).length;
   expect(res.results, `votes answered ${J(out)}; results ${J(res.results)}; prize rows for the forger: ${prizes}`).toEqual([]);
+  expect(prizes, "prize rows after the forged votes").toBe(0);
+  expect(codes, `votes answered ${J(out)}`).toEqual([403, 403, 403]); // each forged vote is refused as "this ticket belongs to another phone"
+  expect(out.map((x) => x.code)).toEqual(["other-phone", "other-phone", "other-phone"]);
   return "forged result rejected";
 });
 tt({ id: "TT-02", role: "participant (one phone)", title: "a forged result cannot be corrected once it is accepted (first accepted result stands)", steps: "After TT-01's forgery, honest phones report the true winner", expected: "the honest result replaces or flags the forged one", known: "F-01", severityIfFails: "H" }, async () => {
@@ -28,7 +33,8 @@ tt({ id: "TT-02", role: "participant (one phone)", title: "a forged result canno
   for (let i = 1; i <= 12; i++) await join(w, g.id, i);
   currentRules(w, g.id);
   const now = g.startMs + 4 * 60_000, seats = await seatsOf(w, g.id, now), attacker = seats[11]![1];
-  for (const s of seats.slice(0, 3)) await w.call("POST", `/api/z/${g.id}/vote`, { pid: s[1], results: [{ pattern: "full", ordinal: 1, round: 1, idx: 30, pids: [attacker] }] }, {}, now);
+  // 23 Dec 2026: the forged votes come from the attacker's own phone (device of seat 12), as in TT-01; without an explicit `device` the test wrapper would send each ticket's real device.
+  for (const s of seats.slice(0, 3)) await w.call("POST", `/api/z/${g.id}/vote`, { pid: s[1], device: dev("p12"), results: [{ pattern: "full", ordinal: 1, round: 1, idx: 30, pids: [attacker] }] }, {}, now);
   const honest = seats[5]![1]; // the real winner
   for (const s of seats.slice(3, 10)) await w.call("POST", `/api/z/${g.id}/vote`, { pid: s[1], device: dev("p" + s[0]), results: [{ pattern: "full", ordinal: 1, round: 1, idx: 62, pids: [honest] }] }, {}, now + 60_000);
   const row = w.raw.prepare("SELECT pids FROM settled WHERE eid=? AND pattern='full'").get(g.id) as any;

@@ -24,7 +24,7 @@ describe("capacity", () => {
     const note = (isRead: boolean) => { const s = phase + ":" + Math.floor((simNow - phaseStart) / 1000); const a = perSec.get(s) ?? { r: 0, w: 0 }; perSec.set(s, a); if (isRead) { a.r++; ops[phase]!.r++; } else { a.w++; ops[phase]!.w++; } };
     const wrap = (sql: string, st: any): any => { const rd = /^\s*(select|with)/i.test(sql); return { bind: (...v: unknown[]) => wrap(sql, st.bind(...v)), run: async () => { note(rd); return st.run(); }, all: async () => { note(rd); return st.all(); }, first: async () => { note(rd); return st.first(); } }; };
     const db: any = { prepare: (sql: string) => wrap(sql, d.db.prepare(sql)), batch: async (xs: any[]) => Promise.all(xs.map((x) => x.run())) };
-    const env: any = { DB: db, ORGANIZER_SECRET: "plat", DAILY_WRITE_BUDGET: "1000000000", PUBLIC_ORIGIN: "http://localhost", PHONE_SALT: "salt" };
+    const env: any = { DB: db, DATA_KEY: "a-test-only-key", ORGANIZER_SECRET: "plat", DAILY_WRITE_BUDGET: "1000000000", PUBLIC_ORIGIN: "http://localhost", PHONE_SALT: "salt" };
     const lat: Record<string, number[]> = {}; let errors = 0, total = 0;
     const call = async (kind: string, method: string, path: string, body?: unknown, h: Record<string, string> = {}) => {
       const t0 = performance.now(); const r = await handle(new Request("http://x" + path, { method, headers: { "content-type": "application/json", ...h }, body: withDevice(method, path, body) }), env, simNow); const txt = await r.text(); (lat[kind] ??= []).push(performance.now() - t0); total++; if (r.status >= 500) errors++; return { r, txt };
@@ -54,8 +54,10 @@ describe("capacity", () => {
     const playWallMs = performance.now() - playWall0;
     // ---- phase 3: claim burst
     phase = "burst"; const e = d.raw.query("SELECT * FROM engagement WHERE id=?").get(id) as any; simNow = (await callTimeMs(env, e, 1, 0))! + 1000; phaseStart = simNow; const burst0 = performance.now(); // one second after the first number: claims for it are in time
+    // 23 Dec 2026: each claim is sent from the ticket's own phone (the test wrapper adds the device the ticket joined with), and a refused claim counts once:
+    // call() already counts a 5xx, so the loop counts only the other refusals. DATA_KEY above is the test-only counter key (claims answer 503 without one since 16 Dec).
     const HOUSES = ["early5", "top", "mid", "bot", "corners", "star", "full"]; let claimOk = 0, claimLate = 0;
-    for (let i = 0; i < Math.min(CLAIMS, pids.length); i++) { const { r } = await call("claim", "POST", `/api/z/${id}/claims`, { pid: pids[i], device: "0".repeat(32), claims: [{ pattern: HOUSES[i % HOUSES.length], idx: 0 }] }); if (r.status === 200) claimOk++; else if (r.status === 409) claimLate++; else errors++; }
+    for (let i = 0; i < Math.min(CLAIMS, pids.length); i++) { const { r } = await call("claim", "POST", `/api/z/${id}/claims`, { pid: pids[i], claims: [{ pattern: HOUSES[i % HOUSES.length], idx: 0 }] }); if (r.status === 200) claimOk++; else if (r.status === 409) claimLate++; else if (r.status < 500) errors++; }
     cv = Number((await call("cv", "GET", `/api/z/${id}/cv`)).txt); const readsBeforeFanout = ops.burst!.r;
     for (let i = 0; i < N; i++) await call("seats", "GET", `/api/z/${id}/seats?after=0&cafter=0&v=${cv}`); // every phone reads the new list at once
     const fanoutReads = ops.burst!.r - readsBeforeFanout; const burstWallMs = performance.now() - burst0;
