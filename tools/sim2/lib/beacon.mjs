@@ -36,11 +36,19 @@ export function patchBundle(text) {
  */
 export async function routeBeacon(ctx, { nowMs, seed = "sim", base }) {
   const patched = {};
-  await ctx.route(/^https:\/\/(api|api2|api3)\.drand\.sh\/|^https:\/\/drand\.cloudflare\.com\//, async (route) => {
-    const last = route.request().url().split("/").pop(); const nr = roundAt(nowMs());
-    const r = last === "latest" ? nr : Number(last);
+  const serveRound = (route, last) => {
+    const nr = roundAt(nowMs()); const r = last === "latest" ? nr : Number(last);
     if (!Number.isInteger(r) || r > nr || r < 1) return route.fulfill({ status: 404, body: "{}", headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
     return route.fulfill({ status: 200, body: JSON.stringify(fakeRound(r, seed)), headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+  };
+  await ctx.route(/^https:\/\/(api|api2|api3)\.drand\.sh\/|^https:\/\/drand\.cloudflare\.com\//, (route) => serveRound(route, route.request().url().split("/").pop()));
+  // The site's own beacon relay (GET /api/beacon/<chain>/public/<round|latest>, apps/edge/src/worker.ts beaconRelay) is asked too. In the sim the server cannot reach
+  // the real beacon (no outside network: it answered 502 in every scenario), and where it can, it would hand out REAL rounds that do not match the fake ones above.
+  // So the relay of the one quicknet chain gets the same fake rounds; any other chain goes on to the server unchanged. (Sim gap fix 2026-12-23, test tooling only.)
+  await ctx.route(/\/api\/beacon\/[0-9a-f]{64}\/public\/(latest|\d+)(\?.*)?$/, (route) => {
+    const u = new URL(route.request().url()), parts = u.pathname.split("/"); // ["", "api", "beacon", chain, "public", round]
+    if (parts[3] !== CHAIN) return route.continue();
+    return serveRound(route, parts[5]);
   });
   await ctx.route(/\/(zgame|control|z|big|zc|report|preview)\.js(\?.*)?$/, async (route) => {
     let resp, body;
