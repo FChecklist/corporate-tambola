@@ -60,20 +60,51 @@ export function makeT(sc, shared) {
   return t;
 }
 
-// ---------------------------------------------------------------- Terms boxes (server-enforced since 2026-10-13)
+// ---------------------------------------------------------------- Terms notice (consent 2026-11-01: one line, NO tick boxes)
+// Project CORP_TAMBOLA (corporate-tambola) | test kit only, product unchanged | change fix/ui-kit-no-tickbox-2026-12-23 | 2026-12-23
+// Why: since consent version 2026-11-01 (apps/web/public/consent.js) every screen shows one short notice ("By continuing, you agree to ...")
+// in a [data-cbc="Kn"] block and has NO tick box (owner rule). The helpers below used to wait for a box that no longer exists, so every
+// Chrome scenario timed out at the first join or publish. They now follow the real page: they check the notice is there, and they do
+// nothing else when there is no box. If a box ever comes back, they still tick it (so the flow goes on) AND record a FAILED check plus a
+// loud log line, so the return of a tick box breaks the run instead of being hidden.
 const CONSENT = JSON.parse(readFileSync(join(H.ROOT, "apps/edge/src/consent-text.json"), "utf8"));
 /** every box wording the server can show (kinds K1..K9, boxes A/B), to compare what a person reads on the page with the one source file */
 export const CONSENT_WORDS = new Set(Object.values(CONSENT).filter((v) => v && typeof v === "object").flatMap((k) => Object.values(k)));
+/** the one notice line every screen shows (same words as CBConsent.notice in apps/web/public/consent.js; the page's own copy is preferred when it is loaded) */
+export const NOTICE_LINE = "By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules.";
+/** CSS selector of the notice block(s) inside `scope` (the scope itself may be the notice block, e.g. "[data-cbc='K2']") */
+const noticeSel = (scope) => (scope === "body" ? "[data-cbc]" : `${scope}[data-cbc], ${scope} [data-cbc]`);
+/** the owner rule says no tick box anywhere: when a box is found anyway, say so loudly (console of the run) and in the scenario notes */
+function boxFound(t, what, n) {
+  const msg = `TICK BOX FOUND: ${what} shows ${n} tick box(es); the owner rule (consent 2026-11-01) says there must be none`;
+  console.log("        !! " + msg);
+  t?.note?.(msg);
+}
 /**
- * Ticks the Terms boxes on the screen like a person would. `scope` = CSS selector of the area that holds them (default: the whole page; give one when two sets are on the page),
- * `btn` = selector of the button that must stay disabled until every box is ticked.
- * Checks (recorded in t): the boxes are not ticked in advance, the button is disabled before and enabled after, the words are the server's own wording.
- * Returns { labels, count }.
+ * Goes through the Terms notice of a screen like a person would. `scope` = CSS selector of the area that holds it (default: the whole page; give one when two are on the page),
+ * `btn` = selector of the button the notice belongs to.
+ * Normal case (no tick box, the real page since 2026-11-01). Checks recorded in t: no tick box is on the screen, the notice is shown with the product's own words,
+ * and (when `btn` is given and `enabledAfter`) the button is not held back by a box. Nothing is clicked.
+ * If a tick box IS found: the check "no tick box" FAILS and a log line says so; the boxes are then ticked as before (with the old checks: not ticked in advance,
+ * the server's own wording, every box can be ticked, button enabled after) so the scenario can still go on and show what else happens.
+ * Returns { labels, count } (count = number of tick boxes found, 0 on the real page).
  */
 export async function tickTerms(t, page, { btn, scope = "body", what = "Terms boxes", only, enabledAfter = true } = {}) {
   const sel = `${scope} input[data-box]`;
-  await page.waitForSelector(sel, { state: "visible", timeout: 10000 });
+  // wait for the notice block (the real page) or a box (an old page); a screen with neither still fails here, as before
+  await page.waitForSelector(`${sel}, ${noticeSel(scope)}`, { state: "visible", timeout: 10000 });
   const boxes = page.locator(sel); const n = await boxes.count();
+  t.check(`${what}: no tick box on the screen (owner rule, consent 2026-11-01)`, n === 0, n ? `${n} box(es) found in ${scope}` : "");
+  if (n === 0) {
+    // the notice: visible, with the product's standard line; any other sentence in it (the K3 pay step shows its approved sentence above the line) must be the server's own wording
+    const line = (await page.evaluate(() => window.CBConsent?.notice).catch(() => null)) || NOTICE_LINE;
+    const texts = (await page.locator(noticeSel(scope)).allInnerTexts().catch(() => [])).map((s) => s.replace(/\s+/g, " ").trim());
+    const extra = texts.map((s) => s.replace(line, "").trim()).filter(Boolean);
+    t.check(`${what}: the agreement notice is shown with the product's own words`, texts.some((s) => s.includes(line)) && extra.every((s) => CONSENT_WORDS.has(s)), texts.join(" | ").slice(0, 200));
+    if (btn && enabledAfter) { await page.waitForTimeout(80); t.check(`${what}: the button is not held back by a tick box (enabled)`, !(await page.locator(btn).first().isDisabled()), btn); }
+    return { labels: [], count: 0 };
+  }
+  boxFound(t, what, n);
   const labels = [], pre = [];
   for (let i = 0; i < n; i++) {
     const b = boxes.nth(i); if (only && !only.includes(await b.getAttribute("data-box"))) continue;
@@ -96,23 +127,27 @@ export async function tickTerms(t, page, { btn, scope = "body", what = "Terms bo
   return { labels, count: n };
 }
 
-/** Quietly ticks every box of one point (K1..K6) on the screen, with no checks recorded (for the manual-screens scripts). */
+/** Quietly goes through the notice of one point (K1..K6), with no checks recorded (for the manual-screens scripts): waits for the notice, does nothing when
+ * there is no box (the real page); ticks a box if one is ever found, with a loud log line. */
 export async function tickKind(page, kind) {
-  await page.waitForSelector(`[data-cbc="${kind}"] input[data-box]`, { timeout: 8000 }).catch(() => {});
-  for (const b of await page.locator(`[data-cbc="${kind}"] input[data-box]`).all()) if (!(await b.isChecked())) await b.check({ force: true }).catch(() => {});
+  await page.waitForSelector(`[data-cbc="${kind}"]`, { timeout: 8000 }).catch(() => {});
+  const boxes = await page.locator(`[data-cbc="${kind}"] input[data-box]`).all();
+  if (boxes.length) boxFound(CUR, `the ${kind} notice`, boxes.length);
+  for (const b of boxes) if (!(await b.isChecked())) await b.check({ force: true }).catch(() => {});
 }
-/** Ticks the boxes when this screen shows any (some screens of this game ask nothing); returns whether it found boxes. */
+/** Ticks the boxes when this screen shows any; on the real page (no box) it does nothing and records nothing. A box that is found goes through tickTerms,
+ * which records a FAILED "no tick box" check. Returns whether it found boxes. */
 export async function tickIfAny(t, page, opts) {
   const found = await page.waitForSelector(`${opts.scope || "body"} input[data-box]`, { state: "visible", timeout: 1500 }).then(() => true).catch(() => false);
   if (found) await tickTerms(t, page, opts);
   return found;
 }
-/** The home-page sign-in sheet as a person: e-mail, the Terms box (K2), "Email me a code". Waits for the code box. */
+/** The home-page sign-in sheet as a person: e-mail, the Terms notice (K2; a box only on an old page), "Email me a code". Waits for the code box. */
 export async function askCodeUi(page, email) {
   await page.goto(H.SIM + "/#login"); await page.fill("#lMail", email);
   await tickIfAny(CUR, page, { scope: "[data-cbc='K2']", btn: "#lgGo", what: "Sign-in" }); await page.click("#lgGo"); await page.waitForSelector("#lCode");
 }
-/** A Host or Co-host who opened the console for the first time on this device meets ONE box (K5) before anything else: ticks it and carries on. No-op when the console opens straight away. */
+/** A Host or Co-host who opened the console for the first time on this device may meet the K5 notice before anything else: goes through it and carries on. No-op when the console opens straight away. */
 export async function passK5Gate(page, { timeout = 15000 } = {}) {
   await page.waitForSelector(".zc-sech, #roleaccept, #mk, #finishsetup", { timeout: Math.min(timeout, 9000) }).catch(() => {});
   if (await page.$("#roleaccept")) {
@@ -122,7 +157,7 @@ export async function passK5Gate(page, { timeout = 15000 } = {}) {
 }
 /** The API way of the same K5 acceptance for a Co-host key (what the one-time box does when ticked). */
 export const acceptRole = (key) => H.call("POST", "/api/org/role/accept", {}, { "x-organizer": key });
-/** Host first-open, e-mail step: the box (K5) first, then "Send me a code". */
+/** Host first-open, e-mail step: the K5 notice first, then "Send me a code". */
 export async function setupSendUi(page, email) {
   await page.fill("#setupemail", email);
   await tickTerms(CUR, page, { scope: "[data-cbc='K5']", btn: "#setupsend", what: "Host setup" }); await page.click("#setupsend"); await page.waitForSelector("#setupcode");
@@ -140,7 +175,7 @@ export async function openPeople(page) {
   await openStep(page, 6); await page.waitForSelector("#sec6 #gcount", { timeout: 10000 }); await page.waitForTimeout(300);
   await tickGuestList(page);
 }
-/** Step 6, "My people": ticks the guest-list box (K6: "I am allowed to use these names and numbers ... The people have been told"); until it is ticked the Add / Paste / Upload buttons stay disabled. */
+/** Step 6, "My people": the guest-list notice (K6: "I am allowed to use these names and numbers ... The people have been told"); since consent 2026-11-01 it is a notice, not a box, and the Add / Paste / Upload buttons are not held back by it. */
 export async function tickGuestList(page) {
   await tickTerms(CUR, page, { scope: "[data-cbc='K6']", btn: "#gadd, #rosterGo, #gcontacts, #gfile", what: "Guest list" });
 }
@@ -171,7 +206,7 @@ export async function uiPublish(page, email, phone = "9811122233") {
   await openStep(page, 7);
   await page.click("#publishopen"); if (await page.$("#pubanyway")) await page.click("#pubanyway"); /* WP-04 TA12: blank prizes ask once more */ await page.waitForSelector("#pubEmail");
   await page.fill("#pubEmail", email); await page.fill("#pubPhone", phone);
-  await tickTerms(CUR, page, { scope: "[data-cbc='K1']", btn: "#pubgo", what: "Publish" }); // K1: both boxes
+  await tickTerms(CUR, page, { scope: "[data-cbc='K1']", btn: "#pubgo", what: "Publish" }); // K1: the publish notice (no box since 2026-11-01)
   await page.click("#pubgo");
   await page.waitForSelector("#cancelopen", { timeout: 15000 });
 }
@@ -179,16 +214,17 @@ export async function uiPublish(page, email, phone = "9811122233") {
 export async function payOnPage(page, { name = "Sim Payer", email, org = "Sim Org Ltd", phone = "9811122233" } = {}) {
   await page.waitForSelector("#paygo", { timeout: 15000 });
   await page.fill("#nm", name); await page.fill("#em", email); if (await page.$("#org")) await page.fill("#org", org); if (await page.$("#ph")) await page.fill("#ph", phone);
-  await tickTerms(CUR, page, { scope: "[data-cbc='K3']", btn: "#paygo", what: "Pay" }); // K3
+  await tickTerms(CUR, page, { scope: "[data-cbc='K3']", btn: "#paygo", what: "Pay" }); // K3: the pay notice with its approved sentence (no box since 2026-11-01)
   await page.click("#paygo");
 }
 export async function payStatus(org, eid) { return (await org.summary(eid)).body.payment?.status ?? "?"; }
 
 // ---------------------------------------------------------------- guest helpers
-/** The join form as a person meets it: the Terms boxes (K4) first, the name field opens only after they are ticked, the Join button after a name is typed. The page must already be at /z?e=<game>. */
+/** The join form as a person meets it: the agreement notice (K4, one line, no tick box), the number and name fields, then Join. The page must already be at /z?e=<game>. */
 export async function joinForm(page, phone, name) {
-  await page.waitForSelector("[data-cbc='K4'] input[data-box]", { timeout: 15000 });
-  await tickTerms(CUR, page, { scope: "[data-cbc='K4']", btn: "#go", what: "Join" }); // K4: both boxes, Join stays off until they are ticked
+  // the join form is ready when its notice block or its Join button is on the screen (the page has no tick box since consent 2026-11-01)
+  await page.waitForSelector("[data-cbc='K4'], #go", { timeout: 15000 });
+  await tickTerms(CUR, page, { scope: "[data-cbc='K4']", btn: "#go", what: "Join" }); // K4: checks the notice is shown and Join is not held back; ticks (and flags) a box only if one ever returns
   if (await page.$("#ph")) await page.fill("#ph", phone);
   if (await page.$("#nm")) await page.fill("#nm", name);
   await page.click("#go");
