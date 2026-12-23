@@ -475,7 +475,8 @@
     if (ph) ph.oninput = () => { CF.phone = ph.value; CF.edited = true; };
     if (go) go.onclick = async () => {
       CF.busy = true; CF.note = ""; paint();
-      try { const r = await api("POST", `/api/z/${EID}/confirm`, (INFO.verify || "mobile") === "id" ? { pid: v.pid, device: myDevice() } : { pid: v.pid, device: myDevice(), name: CF.name, phone: CF.phone }); // an ID game sends the ID's ticket only (D-25) CF.confirmed = true; CF.editing = false; CF.edited = false; CF.note = ""; CF.last = 0; }
+      // an ID game sends the ticket only: no name, no number (D-25)
+      try { const r = await api("POST", `/api/z/${EID}/confirm`, (INFO.verify || "mobile") === "id" ? { pid: v.pid, device: myDevice() } : { pid: v.pid, device: myDevice(), name: CF.name, phone: CF.phone }); CF.confirmed = true; CF.editing = false; CF.edited = false; CF.note = ""; CF.last = 0; }
       catch (e) { const m = e && e.message; CF.note = m && !RAW.test(m) ? m : "No signal just now. Your details are not lost. Press Confirm again."; }
       CF.busy = false; paint();
     };
