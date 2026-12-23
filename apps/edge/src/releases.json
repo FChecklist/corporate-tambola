@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.19",
+    "date": "2026-12-23",
+    "commit": "unverified",
+    "title": "No tick wording left: the help says what a guest does, and the server asks to reload an old page",
+    "changes": [
+      "The console help for the game link no longer says a guest ticks two boxes: the guest reads the one-line note and presses the button.",
+      "A page that is out of date now hears: This page is out of date. Please reload it and try again. It no longer says Please tick the box to continue. The answer code and what is recorded are unchanged.",
+      "The help under a greyed-out button no longer asks for a tick (no box needs one).",
+      "For the team: the guard test checks each tick box on its own, catches more ways of making one, checks that no shown text asks for a tick, and runs Start, End game and Delete everyone in a simulated browser. Not deployed."
+    ]
+  },
+  {
     "version": "1.17.18",
     "date": "2026-12-23",
     "commit": "unverified",

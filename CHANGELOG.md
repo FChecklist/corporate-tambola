@@ -2,6 +2,21 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.19 - 2026-12-23 - No tick wording left: the help says what a guest does, and the server asks to reload an old page
+
+Date: 23 Dec 2026. Not deployed. Tracker rows: REG-S0299 (R99, no tick boxes or agree buttons; only a Terms link) and REG-S0482 (guard only). Change CHG-CORP-20261223-TICKBOX-2. Follows the independent audit of PR 85 (1.17.18): Medium 1 and Medium 3, and owner answer A to the third open question of 1.17.18.
+
+**What changed for you**
+- Console help "What does a person do with it?": a guest now "reads the one-line note and presses the button" (it said "tick the two boxes and press Join"; the join page has no boxes since 1.17.18).
+- The server's answer to a request from an out-of-date page says "This page is out of date. Please reload it and try again." instead of "Please tick the box to continue." Same answer code (consent-required), same status; what is recorded is unchanged. The join page already shows a Reload this page button for that answer.
+- The help under a greyed-out button no longer says "tick the agreement" (no box needs a tick, so it could not appear).
+- Unchanged: the payment agreement (K3), the consent sentences the server keeps as proof, the Help Desk "By tapping Allow you agree" line, choice boxes, prices, refunds, legal pages and switches. The Co-host role gate keeps its old server text for now (owner question in the pull request).
+
+**For the team**
+- `apps/web/test/no-tickbox-confirmations.test.ts`: the choice allow-list is per control (marker inside the control's own tag or object, one marker per control, one control per marker); unquoted `type=checkbox`, `role="checkbox"`/`role="switch"` and any other "checkbox" use that is not a read are caught; agree wording is case-insensitive and includes "you agree", "agree to", "I acknowledge" and Accept/Agree/Allow buttons; a new check fails on any tick wording in shown text outside the exact listed sentences about a listed choice box; console Start, End game and Delete everyone run in happy-dom and must send nothing before their own button.
+- `apps/edge/test/consent-reload-message.test.ts` (new) pins the server sentence, status, code and fields.
+- The phone cache name is ct-game-v55, so returning phones fetch the new files.
+
 ## 1.17.18 - 2026-12-23 - No tick boxes to confirm: a plain line, and one Continue button where you must go on
 
 Date: 23 Dec 2026. Not deployed. Tracker rows: REG-S0299 (R99, no tick boxes or agree buttons; only a Terms link) and REG-S0482 (the pause boxes, 24 px, are gone). Change CHG-CORP-20261223-TICKBOX.

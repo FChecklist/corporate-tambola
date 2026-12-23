@@ -367,7 +367,7 @@
     ],
     common: [
       ["What is the common link?", "One link for a whole group. You can send it in a WhatsApp group, by e-mail, on your intranet or on a screen. It is made so that nobody has to be invited one by one."],
-      ["What does a person do with it?", "They open it, type their own mobile number (or Employee, Associate, Vendor or Member ID, if you asked for that), tick the two boxes and press Join. Their ticket opens."],
+      ["What does a person do with it?", "They open it, type their own mobile number (or Employee, Associate, Vendor or Member ID, if you asked for that), read the one-line note and press the button. Their ticket opens."],
       ["What happens depends on \"Who is this game for?\".", "If the game is open for all, everybody gets a ticket. If the game is for people on a list, only listed people get a ticket and everybody else waits for you to admit them."],
       ["Is the common link the same for every person?", "Yes. That is the point: one link for everyone. A personal link is different: it is made for one person only (see the personal link)."],
       ["What if the common link is forwarded to the wrong person?", "In an open game that person can play. In a list game they must wait for you. If you do not want them, press Decline, or remove them later."],

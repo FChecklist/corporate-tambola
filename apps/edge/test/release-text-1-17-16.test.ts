@@ -14,7 +14,7 @@ const pay = readFileSync(join(ROOT, "apps/edge/src/pay.ts"), "utf8");
 
 describe("1.17.16 owner-facing release text matches the code", () => {
   test("the release entry exists and is the top release", () => {
-    expect(releases[0]?.version).toBe("1.17.18"); // 23 Dec 2026: 1.17.18 (no confirmation tick boxes) is now on top; 1.17.16 stays in the list
+    expect(releases[0]?.version).toBe("1.17.19"); // 23 Dec 2026: 1.17.19 (no tick wording left, stronger guard) is now on top; 1.17.16 stays in the list
     expect(top).toBeDefined();
   });
   test("the free cap is stated as up to 10 people, and the code says FREE_CAP = 10", () => {

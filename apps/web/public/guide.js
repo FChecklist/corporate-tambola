@@ -516,14 +516,16 @@
   if (window.MutationObserver) { new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(later); if (m.type === "characterData" && m.target.parentNode) later(m.target.parentNode); }); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true }); }
 
   // ---------- a greyed-out button says why ----------
-  // A primary button that cannot be pressed yet explains what is still needed (empty boxes, unticked agreements) right under it, and updates as the person fills things in.
+  // A primary button that cannot be pressed yet explains what is still needed (empty boxes) right under it, and updates as the person fills things in.
   var BTN = "button.zc-btn, button.btn, button.zbtn, #pubgo, #go, #paygo, #lgGo, #cdGo";
   function label(el) { var id = el.id, l = id && document.querySelector('label[for="' + id + '"]'); var t = (l && l.textContent) || el.getAttribute("aria-label") || el.getAttribute("placeholder") || ""; return t.replace(/\s+/g, " ").trim().replace(/[:*].*$/, "").slice(0, 40); }
   function needs(btn) {
     var box = btn.closest("form,.zcard,.zc-card,.sheet,section,.zc-secb") || btn.parentNode, out = [], seen = {};
     box.querySelectorAll("input,select,textarea").forEach(function (i) {
       if (i.offsetParent === null || i.disabled || i.type === "hidden") return;
-      if (i.type === "checkbox") { if (!i.checked && (i.hasAttribute("data-box") || i.required)) { var l = (i.closest("label") && i.closest("label").textContent || "").replace(/\s+/g, " ").trim(); var k = "tick:" + (i.getAttribute("data-box") || l.slice(0, 20)); if (!seen[k]) { seen[k] = 1; out.push({ tick: l.slice(0, 80) || "the agreement" }); } } }
+      // 1.17.19 (REG-S0299): no page has a tick box that must be ticked before a button works (only CHOICE boxes stay, and none of them
+      // is required), so a tick box is never "still needed" and the old hint that asked for one is gone.
+      if (i.type === "checkbox") return;
       else if (i.required || i.hasAttribute("data-need")) {
         var v = String(i.value || "").trim(), lb = label(i) || "a box above";
         if (!v) { if (!seen[lb]) { seen[lb] = 1; out.push({ fill: lb }); } }
@@ -538,7 +540,7 @@
       var off = b.disabled || b.getAttribute("aria-disabled") === "true"; var hint = b.nextElementSibling && b.nextElementSibling.classList && b.nextElementSibling.classList.contains("ctg-needs") ? b.nextElementSibling : null;
       if (!off || b.offsetParent === null) { if (hint) hint.remove(); return; }
       var n = needs(b); if (!n.length) { if (hint) hint.remove(); return; }
-      var txt = "Still needed before this button works: " + n.map(function (x) { return x.tick ? "tick the agreement" + (n.filter(function (y) { return y.tick; }).length > 1 ? "s" : "") : x.fix ? "check \u201c" + x.fix + "\u201d (it " + x.what + ")" : "fill in " + x.fill; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join("; ") + ".";
+      var txt = "Still needed before this button works: " + n.map(function (x) { return x.fix ? "check \u201c" + x.fix + "\u201d (it " + x.what + ")" : "fill in " + x.fill; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join("; ") + ".";
       if (!hint) { ensureStyle(); hint = document.createElement("p"); hint.className = "ctg-needs"; hint.setAttribute("role", "status"); b.insertAdjacentElement("afterend", hint); }
       if (hint.textContent !== txt) hint.textContent = txt;
     });

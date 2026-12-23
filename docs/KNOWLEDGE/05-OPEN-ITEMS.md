@@ -53,3 +53,8 @@ Owner decision A of 23 Dec 2026: the confirmation boxes became a plain line and,
 1. Choice boxes (pick people, pick prizes, Prize given, guests for a rehearsal, bring the people list, hide names from an AI helper, link shared): A keep them as they are (they choose data, they do not confirm anything); B replace each with a toggle button.
 2. The consent sentences the server keeps as proof (K1, K2, K4, K5, K6; never shown on screen) still say "I agree" / "I confirm": A keep them until a legal review, because changing them changes what is recorded; B reword them to "you" with a new consent version, and keep the old version accepted for open pages.
 3. The server's answer to an out-of-date consent note still says "Please tick the box to continue.": A change it to "This page is out of date. Please reload it and try again." in a server change with its own tests; B keep it (it shows only on an old page).
+
+## Release 1.17.19 (23 Dec 2026): tick wording follow-up; what is open
+Owner answer A of 23 Dec 2026 on question 3 above: done in 1.17.19 (consent.ts). Choice boxes (question 1) and the recorded sentences (question 2) stay, as does the Help Desk "By tapping Allow you agree" line. Not deployed. Open for the owner:
+1. The Co-host role gate in apps/edge/src/worker.ts (a Co-host who has not taken the role yet) still answers "Please tick the box to continue.": A replace it with owner-approved words (draft in the pull request); B keep it.
+2. Texts about the old "Only your employees" box in zc.js (never drawn: the setting comes from "Who is this game for?") still say "Tick this" / "leave it unticked": A remove those unused texts in a later clean-up; B reword them.

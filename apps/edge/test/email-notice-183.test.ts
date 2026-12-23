@@ -30,12 +30,12 @@ describe("1.8.3 email notice", () => {
 });
 
 describe("1.8.3 old page", () => {
-  test("the server's answer to the old consent version says the page is out of date (code consent-required, stale), the answer to a missing tick stays the old sentence", async () => {
+  test("the server's answer to the old consent version says the page is out of date (code consent-required, stale), the answer to a missing consent payload says the same thing without the apology (1.17.19: never a tick)", async () => {
     const { consentMissing, STALE_PAGE_MESSAGE } = await import("../src/consent");
     const old = consentMissing({ consent: { v: "2026-10-15", boxes: ["A", "B"] } }, "K4"); expect(old!.status).toBe(400);
     expect(await old!.json()).toEqual({ error: STALE_PAGE_MESSAGE, code: "consent-required", stale: true, kind: "K4", version: TERMS_VERSION });
     expect(STALE_PAGE_MESSAGE).toBe("This page is out of date. Please reload it and try again. Sorry for the trouble.");
-    const none = consentMissing({}, "K4"); expect(await none!.json()).toEqual({ error: "Please tick the box to continue.", code: "consent-required", kind: "K4", version: TERMS_VERSION });
+    const none = consentMissing({}, "K4"); expect(await none!.json()).toEqual({ error: "This page is out of date. Please reload it and try again.", code: "consent-required", kind: "K4", version: TERMS_VERSION });
     expect(consentMissing({ consent: { v: TERMS_VERSION, boxes: ["A", "B"] } }, "K4")).toBeNull();
   });
 });
