@@ -26,7 +26,7 @@ let seed = 987654321; const rng = () => ((seed = (seed * 1664525 + 1013904223) >
 
 CFG.keepCalling = true; // the game keeps calling to number 90 after the last prize (the default "end" stops it, so the phones' logs would be shorter than 90)
 const d = makeD1();
-const env: Env = { DB: d.db, ORGANIZER_SECRET: SECRET, DAILY_WRITE_BUDGET: "100000" };
+const env: Env = { DB: d.db, DATA_KEY: "a-test-only-key", ORGANIZER_SECRET: SECRET, DAILY_WRITE_BUDGET: "100000" }; // 23 Dec 2026: a test-only counter key, as in the other tests: since 16 Dec claims, votes and "game over" answer 503 when no counter key is set
 let t = 0; const T0 = roundTimeMs(START - 3); const utc = () => T0 + t;
 // the store runs on the same virtual clock as the phones (a fixed wall time years after START made every join "late" and hid every number)
 const H = (h: Record<string, string> = {}) => ({ "content-type": "application/json", ...h });
