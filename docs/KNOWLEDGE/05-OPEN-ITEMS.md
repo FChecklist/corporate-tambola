@@ -58,3 +58,10 @@ Owner decision A of 23 Dec 2026: the confirmation boxes became a plain line and,
 Owner answer A of 23 Dec 2026 on question 3 above: done in 1.17.19 (consent.ts). Choice boxes (question 1) and the recorded sentences (question 2) stay, as does the Help Desk "By tapping Allow you agree" line. Not deployed. Open for the owner:
 1. The Co-host role gate in apps/edge/src/worker.ts (a Co-host who has not taken the role yet) still answers "Please tick the box to continue.": A replace it with owner-approved words (draft in the pull request); B keep it.
 2. Texts about the old "Only your employees" box in zc.js (never drawn: the setting comes from "Who is this game for?") still say "Tick this" / "leave it unticked": A remove those unused texts in a later clean-up; B reword them.
+
+## Release 1.17.20 (23 Dec 2026): privacy and retention (WO-11); what is open
+Owner answers A on D-02, D-09, D-15 and D-25: ID only for new games, an ID-only prize record in ID games, and the organizer's prize change in the winners record are done in 1.17.20. Not deployed. Open for the owner (drafts in the pull request):
+1. The report e-mail (lifecycle.ts `bodyFor`, report-email.ts) still promises "the name and mobile number each winner confirmed" and says "You cannot choose or change a winner": A approve the drafted sentences; B keep them.
+2. The V2 notes (v2-certs.ts, v2-export.ts, v2.js) still say names are "deleted within 24 hours" in a way that can be read as covering winners (REG-S0318): A approve the drafted sentences; B keep them.
+3. The report timing promise "about 3 minutes" / "A few minutes after the game" (ai-functions.ts, zc.js) against the real timing (REG-S1256): A approve the drafted sentence; B keep it.
+4. The mobile, either and both join modes stay as organizer choices: A remove them in a later release so no game can ask for a mobile number (D-25); B keep them as explicit choices.
