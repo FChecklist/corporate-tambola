@@ -100,9 +100,9 @@ describe("the guided path, followed like an outside AI", () => {
     expect(sm.rewards.map((r: any) => r.pattern)).toEqual(["early5", "top", "mid", "bot", "full"]);
     expect(sm.breaks).toMatchObject([{ kind: "lucky", winners: 1, after: 45 }]); // placed by the software
     expect(sm.links.publishHandover).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(sm.links.console).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`);
-    expect(sm.links.pay).toBe(`${ORIGIN}/pay.html?e=OFFICE-PARTY-1002`); expect(sm.links.guest).toBeUndefined(); expect(sm.links.bigScreen).toBeUndefined(); // pay already for a draft; guest link and number screen only once published
+    expect(sm.links.pay).toBe(`${ORIGIN}/pay.html?e=OFFICE-PARTY-1002`); expect(sm.links.guest).toBeUndefined(); expect(sm.links.bigScreen).toBeUndefined(); // pay already for a draft; game link and number screen only once published
     expect(sm.ties).toBe("next"); expect(sm.callMode).toBe("auto");
-    expect(sm.nextSteps.map((s: any) => s.step)).toEqual(["Name the prizes", expect.stringMatching(/^Publish/), "Pay (the game does not begin until it is paid)", "Share the guest link and load the guest list"]);
+    expect(sm.nextSteps.map((s: any) => s.step)).toEqual(["Name the prizes", expect.stringMatching(/^Publish/), "Pay (the game does not begin until it is paid)", "Share the game link and load the guest list"]);
     expect(sm.nextSteps.every((s: any) => s.done === false)).toBe(true);
   });
   test("a second game on the same day gets its own code, never overwriting the first", async () => {
@@ -119,7 +119,7 @@ describe("the guided path, followed like an outside AI", () => {
     const menu = g; expect(menu).not.toMatch(/Send a message to every guest/); // nobody can see a draft
     expect(choicesOf(menu).find((c) => /Delete all guest data/.test(c.label))!.url).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=erase`);
     expect(choicesOf(menu).find((c) => /Pause or stop/.test(c.label))!.url).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=pause`);
-    const links = await pick(menu, /Show the links/); expect(links).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`); expect(links).toMatch(/After you publish, two more links appear here: the guest link .* and the number screen/);
+    const links = await pick(menu, /Show the links/); expect(links).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`); expect(links).toMatch(/After you publish, two more links appear here: the game link .* and the number screen/);
     expect(links).toContain(`${ORIGIN}/pay.html?e=OFFICE-PARTY-1002`); expect(links).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(links).toMatch(/Your board: open it from your console, step 6, 'Open my board' \(it carries your personal key, so I cannot give it\)/);
     expect(links).not.toMatch(/z\.html\?e=|big\.html\?e=/); // nothing is invented before publishing
     expect(links).toMatch(/308 and moves to the same name without \.html/); // the AI is told the 308 to /zc or /pay is normal

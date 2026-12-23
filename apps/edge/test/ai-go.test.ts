@@ -161,19 +161,19 @@ describe("4. brand moments come as presets", () => {
 });
 
 describe("5 to 8. the rule, the links, the next steps, the 308", () => {
-  test("the links page before and after publishing: console, pay (already for a draft), publish hand-over, the board note, and the guest link and number screen only once published", async () => {
+  test("the links page before and after publishing: console, pay (already for a draft), publish hand-over, the board note, and the game link and number screen only once published", async () => {
     const o = await organizer(); const FUT = Math.floor((T / 1000 - 1692803367) / 3) + 1 + 4000;
     await call("POST", `/ai/${o.key}/z`, { id: "LINKS-1", startRound: FUT, callSeconds: 9, cap: 100 });
     let sm = await j(await call("GET", `/ai/${o.key}/z/LINKS-1/summary`)); expect(sm.links).toMatchObject({ console: `${ORIGIN}/zc.html?e=LINKS-1`, publishHandover: `${ORIGIN}/zc.html?e=LINKS-1&do=publish`, pay: `${ORIGIN}/pay.html?e=LINKS-1` }); expect(sm.links.guest).toBeUndefined();
     let t = (await open(`${o.base}/go/links?id=LINKS-1`)).text;
-    expect(t).toMatch(/- Console \(your own page\): https:\/\/tambola.test\/zc.html\?e=LINKS-1\n/); expect(t).toMatch(/- After you publish, two more links appear here: the guest link \(to send to guests\) and the number screen/);
+    expect(t).toMatch(/- Console \(your own page\): https:\/\/tambola.test\/zc.html\?e=LINKS-1\n/); expect(t).toMatch(/- After you publish, two more links appear here: the game link \(to send to guests\) and the number screen/);
     expect(t).toMatch(/- Your board: open it from your console, step 6, 'Open my board' \(it carries your personal key, so I cannot give it\)\./); expect(t).not.toMatch(/board\.html/);
     expect(t).toMatch(/- Publish \(one tap by you\): https:\/\/tambola.test\/zc.html\?e=LINKS-1&do=publish/); expect(t).toMatch(/- Pay \(you pay; I never do\): https:\/\/tambola.test\/pay.html\?e=LINKS-1/);
     expect(t).not.toMatch(/z\.html\?e=LINKS-1|big\.html\?e=LINKS-1/);
     await call("POST", `/api/z/LINKS-1/publish`, contact, { "x-organizer": o.token });
     sm = await j(await call("GET", `/ai/${o.key}/z/LINKS-1/summary`)); expect(sm.links).toMatchObject({ guest: `${ORIGIN}/z.html?e=LINKS-1`, bigScreen: `${ORIGIN}/big.html?e=LINKS-1`, pay: `${ORIGIN}/pay.html?e=LINKS-1` }); expect(sm.links.publishHandover).toBeUndefined();
     t = (await open(`${o.base}/go/links?id=LINKS-1`)).text;
-    expect(t).toMatch(/- Guest link \(send to guests\): https:\/\/tambola.test\/z.html\?e=LINKS-1\n/); expect(t).toMatch(/- Number screen \(for a TV, projector or a video call\): https:\/\/tambola.test\/big.html\?e=LINKS-1\n/);
+    expect(t).toMatch(/- Game link \(send to guests\): https:\/\/tambola.test\/z.html\?e=LINKS-1\n/); expect(t).toMatch(/- Number screen \(for a TV, projector or a video call\): https:\/\/tambola.test\/big.html\?e=LINKS-1\n/);
     expect(t).toMatch(/- Pay \(you pay; I never do\): https:\/\/tambola.test\/pay.html\?e=LINKS-1, before /); expect(t).not.toMatch(/appear here/); expect(t).not.toMatch(/do=publish/);
     expect(t).toMatch(/IF SOMETHING GOES WRONG: .*308 and moves to the same name without \.html \(for example \/zc or \/pay\) is normal: follow it/);
     const menu = (await open(`${o.base}/go/game?id=LINKS-1`)).text; expect(choicesOf(menu).find((c) => /^Pay: the organizer pays/.test(c.label))!.url).toBe(`${ORIGIN}/pay.html?e=LINKS-1`);

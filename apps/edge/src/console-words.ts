@@ -3,8 +3,11 @@
 // The static AI texts are true in both states: they name the switch the AI can read (GET /api/payments/status answers viaConsole) and say what
 // changes when it is on. FALSIFIED BY: a fact, function or manual line that promises a pay link or "Use my credit" with no console condition.
 
-/** the owner's sentence (5 Dec 2026), exact */
-export const MONEYPENNY_CREDIT_LINE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+/** THE refund sentence (owner answer A to D-06, 23 Dec 2026), exact: the one sentence every page, mail, help text and AI text uses. CHG WO-10, 1.17.20. */
+export const REFUND_LINE = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+
+/** With console payments the credit words are the same owner sentence (D-06 replaced the 5 Dec "Moneypenny Credits" sentence, so there is one refund sentence everywhere). */
+export const MONEYPENNY_CREDIT_LINE = REFUND_LINE;
 
 /** the condition the AI can check itself */
 export const WHEN_CONSOLE = "If GET /api/payments/status says viaConsole: true";

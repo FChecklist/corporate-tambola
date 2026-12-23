@@ -9,7 +9,7 @@ import { Window } from "happy-dom";
 
 const src = ["zc-flow-game.js", "pack/zc-flow.js"].map((f) => readFileSync(join(import.meta.dir, "../public", f), "utf8")).join("\n");
 const START = Date.UTC(2099, 10, 1, 12, 30);
-const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+const SENTENCE = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."; // 1.17.20 (WO-10): the owner's one refund sentence (D-06 A) replaced the 5 Dec Moneypenny Credits sentence
 const TRY = "The system is still checking how this game is paid. Please try again in a moment.";
 let info: any = { unpaid: true, startMs: START };
 /** what /api/payments/status does: an answer, "fail" (the network throws) or "500" (a server error page) */
