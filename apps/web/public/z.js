@@ -219,7 +219,7 @@
     return `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div>${chips}
     <div class="zcard zform zjoin"><h2>Join the game</h2>
     ${welcomeLine(personal)}
-    <ol class="zsteps" aria-label="How to join"><li><b>1</b><span>Tick the boxes</span></li><li><b>2</b><span>${personal ? "Press the button" : (INFO.verify || "mobile") === "id" ? "Type your ID" : "Type your number"}</span></li><li><b>3</b><span>Get your ticket</span></li></ol><p class="zsmall zdnd" id="dndtip">Tip: turn on Do Not Disturb so other apps do not interrupt your game.</p>
+    <ol class="zsteps" aria-label="How to join"><li><b>1</b><span>Read the note</span></li><li><b>2</b><span>${personal ? "Press the button" : (INFO.verify || "mobile") === "id" ? "Type your ID" : "Type your number"}</span></li><li><b>3</b><span>Get your ticket</span></li></ol><p class="zsmall zdnd" id="dndtip">Tip: turn on Do Not Disturb so other apps do not interrupt your game.</p>
     ${lateTip()}<p class="zsmall" id="soundtip" style="margin:0 0 6px">Sound is off, so your phone stays quiet in the office. To hear the numbers read out, press Sound on your ticket page.</p><p class="zgoalline" style="margin:0 0 6px">Numbers are called one by one. Tap each one on your ticket as it is called. When a row or the whole ticket is complete, press Claim ${claimBy()}: the software checks it, no need to shout.</p>${INVITE_FROM ? `<div class="zbanner ok" style="margin:0 0 8px">You were invited by a colleague or family member. Join with your own mobile number to get your own ticket.</div>` : ""}
     ${INAPP ? `<p class="zsmall" style="margin:0 0 8px">Tip: if this link opened inside another app, open it in Chrome or Safari and always use that same one for this game.</p>` : ""}${J.mode === "needPhone" && !msg ? `<div class="zbanner info" role="status" style="margin:0 0 8px">${J.note ? esc(J.note) : "This link was already opened on another phone. Please type your mobile number to get your ticket."}</div>` : ""}
     ${DEMO ? "" : CBConsent.html("K4")}
@@ -708,10 +708,10 @@
       try { await fn(); MI.note = okNote || ""; } catch (e) { MI.bad = true; MI.note = (e && e.status !== 0 && e.message && !/^http \d+$|^offline$/.test(e.message) ? e.message : "Could not do that. Please try again."); }
       MI.busy = false; await loadMine(v, true); paint();
     };
-    if (add) CBConsent.wire(document, "K6", MI.k6); // the person who adds a name and number ticks that they may use them
+    if (add) CBConsent.wire(document, "K6", MI.k6); // the person who adds a name and number reads the K6 note; adding is going ahead
     if (add) add.onclick = () => {
       const name = (nm.value || "").trim(), phone = (ph.value || "").trim();
-      if (!CBConsent.all(document, "K6")) { MI.bad = true; MI.note = "Please tick the box to continue."; return paint(); }
+      if (!CBConsent.all(document, "K6")) { MI.bad = true; MI.note = "Please press the button again."; return paint(); }
       const consent = CBConsent.payload(document, "K6");
       if (name.length < 2) { MI.bad = true; MI.note = "Please type their name."; return paint(); }
       if (phone.replace(/\D/g, "").length < 10) { MI.bad = true; MI.note = "Please type their mobile number."; return paint(); }
@@ -996,36 +996,36 @@
       const left = Math.max(0, Math.round((CK.opensMs - Date.now()) / 1000));
       return `${brandStrip()}${demoGameCard()}<div class="zcard zck"><div class="zeyebrow">Before the game</div><p class="zin" id="zin"><b>You are in!</b>${INFO.startMs ? ` Game starts in ${esc(clock((INFO.startMs - Date.now()) / 1000))}.` : ""}</p><h2>Check-in opens at ${esc(ckTime(CK.opensMs))}</h2>${ids}<p class="zsmall">Check-in opens 5 minutes before the game starts. Keep this page open: the check-in appears here by itself, and your ticket opens once you are marked present.</p><p class="zsmall zkeepon">${esc(KEEPON)}</p><div class="zckwait"><span>Opens in</span> <b>${esc(clock(left))}</b></div></div>`;
     }
-    const x = CK.v, ready = x.okN && x.okM && String(x.code).length === 4;
+    // 23 Dec 2026 (owner decision A, REG-S0299): no tick boxes. One plain line asks the person to check the name and number;
+    // pressing Submit is the confirmation, so the request still says confirmName and confirmMobile (the server rule is unchanged).
+    const x = CK.v, ready = String(x.code).length === 4;
     return `${brandStrip()}${demoGameCard()}<div class="zcard zck"><div class="zeyebrow">Before the game</div><h2>Mark yourself present</h2>${ids}
       <p class="zsmall">Check your name and mobile number, type the code shown below, and press Submit. Your ticket opens when you are marked present.</p>
       <p class="zsmall zkeepon">${esc(KEEPON)}</p>
       <p class="zsmall zckkeep">The time you check in (and a corrected name or number) is kept with your other game data and deleted within 24 hours after the game ends. If you win, the time of your check-in is kept for 365 days with the winners record.</p>
       <div class="zckrow"><label for="ckname">Your name</label><input id="ckname" class="zin" autocomplete="off" maxlength="60" value="${esc(x.name)}"${x.editN ? "" : " disabled"}><button type="button" class="zmini" id="ckeditn">${x.editN ? "Done" : "Edit"}</button></div>
-      <label class="zchk"><input type="checkbox" id="ckokn"${x.okN ? " checked" : ""}> This name is correct</label>
       <div class="zckrow"><label for="ckmob">Your mobile number</label><input id="ckmob" class="zin" inputmode="tel" autocomplete="off" maxlength="14" value="${esc(x.mobile)}"${x.editM ? "" : " disabled"}><button type="button" class="zmini" id="ckeditm">${x.editM ? "Done" : "Edit"}</button></div>
-      <label class="zchk"><input type="checkbox" id="ckokm"${x.okM ? " checked" : ""}> This mobile number is correct</label>
+      <p class="zsmall zckok" id="ckok">Check that your name and mobile number above are correct. If one is wrong, press Edit and correct it. Pressing Submit confirms both.</p>
       ${CK.invitedBy ? `<div class="zckinv">You came in through <b>${esc(CK.invitedBy)}</b>. You cannot edit this line.</div>` : ""}
       <div class="zckcode"><span>Your code</span><b id="ckshow" aria-label="Your code">${esc(CK.code)}</b></div>
       <label for="ckcode">Type your code here</label><input id="ckcode" class="zin zckin" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="4" placeholder="4 digits" value="${esc(x.code)}">
       <div id="ckerr" class="zckerr" role="alert">${CK.err ? esc(CK.err) : ""}</div>
-      <p id="ckhint" class="zsmall zckhint"${ready ? " hidden" : ""}>To press Submit: tick both boxes and type your 4-digit code.</p>
+      <p id="ckhint" class="zsmall zckhint"${ready ? " hidden" : ""}>To press Submit: type your 4-digit code.</p>
       <button type="button" class="zbtn" id="cksubmit"${CK.busy ? " disabled" : ""}>Submit</button></div>`;
   }
   function bindCheckin() {
-    const $ = (id) => document.getElementById(id), x = CK.v, keep = () => { try { store.set("ctz:" + EID + ":ck", JSON.stringify(x)); } catch { /* not kept */ } }, sync = () => { keep(); const h = $("ckhint"); if (h) h.hidden = !!(x.okN && x.okM && String(x.code).length === 4); };
-    const clearErr = () => { CK.err = ""; const e = $("ckerr"); if (e) e.textContent = ""; }, hook = (id, fn) => { const el = $(id); if (el) el.oninput = () => { fn(el); clearErr(); sync(); }; }; // A15: ticking a box clears the red line too (it said "tick the box" and kept saying it)
+    const $ = (id) => document.getElementById(id), x = CK.v, keep = () => { try { store.set("ctz:" + EID + ":ck", JSON.stringify(x)); } catch { /* not kept */ } }, sync = () => { keep(); const h = $("ckhint"); if (h) h.hidden = String(x.code).length === 4; };
+    const clearErr = () => { CK.err = ""; const e = $("ckerr"); if (e) e.textContent = ""; }, hook = (id, fn) => { const el = $(id); if (el) el.oninput = () => { fn(el); clearErr(); sync(); }; }; // A15: typing clears the red line
     hook("ckname", (el) => { x.name = el.value; }); hook("ckmob", (el) => { x.mobile = el.value; });
     hook("ckcode", (el) => { el.value = el.value.replace(/\D/g, "").slice(0, 4); x.code = el.value; });
-    const chk = (id, key) => { const el = $(id); if (el) el.onchange = () => { x[key] = el.checked; clearErr(); sync(); }; }; chk("ckokn", "okN"); chk("ckokm", "okM");
     const ed = (id, key, field) => { const el = $(id); if (el) el.onclick = () => { x[key] = !x[key]; if (key === "editM" && x.editM && String(x.mobile).includes("*")) x.mobile = ""; CK.html = ""; CK.force = true; paint(); const f = $(field); if (f && x[key]) f.focus(); }; }; ed("ckeditn", "editN", "ckname"); ed("ckeditm", "editM", "ckmob");
     const go = $("cksubmit"); if (go) go.onclick = async () => {
       if (CK.busy) return;
-      const miss = []; if (!x.okN) miss.push('tick "This name is correct"'); if (!x.okM) miss.push('tick "This mobile number is correct"'); if (String(x.code).length !== 4) miss.push("type your 4-digit code");
+      const miss = []; if (String(x.code).length !== 4) miss.push("type your 4-digit code");
       if (miss.length) { CK.err = "Before you press Submit: " + miss.join(", ") + "."; const e0 = $("ckerr"); if (e0) e0.textContent = CK.err; return; } // the button is always there: when something is missing, it says what
       CK.busy = true; CK.err = ""; go.disabled = true;
       try {
-        const body = { pid: rt.view().pid, device: myDevice(), code: x.code, confirmName: !!x.okN, confirmMobile: !!x.okM };
+        const body = { pid: rt.view().pid, device: myDevice(), code: x.code, confirmName: true, confirmMobile: true }; // pressing Submit under the "check your name and number" line is the confirmation
         if (x.editN && x.name) body.name = x.name; if (x.editM && x.mobile) body.mobile = x.mobile;
         const r = await api("POST", `/api/z/${EID}/checkin`, body);
         if (r && r.present) { CK.present = true; CK.err = ""; try { store.set("ctz:" + EID + ":ck", ""); } catch { /* ignore */ } }

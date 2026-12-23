@@ -195,12 +195,13 @@
       <div class="bpbox bpwide" id="bp-claims"><h2>Claims as they come</h2><div class="bpscroll"><table><thead><tr><th>Time</th><th>Who</th><th>Prize</th><th>Result</th></tr></thead><tbody>${claimsRows}</tbody></table></div></div>
       <div class="bpbox bpwide" id="bp-log"><h2>The whole game, newest first</h2><p class="bpcheck" id="bp-check" data-ok="${checkLine().ok}"><b>${esc(checkLine().text)}</b></p><div class="bpscroll" id="bp-logbox">${events().map((e) => `<div class="bpev">${e.t} <span class="bptime">${esc(hm(e.ms))}</span>${e.tail || ""}</div>`).join("") || "Nothing yet."}</div></div></div></div>`;
   }
-  function askBoard(title, text, yes, no, tick) {
+  // 23 Dec 2026 (owner decision A, REG-S0299): no tick box in this question. A point the person must know is a plain
+  // line ("note"), and the Yes button is the one confirmation; what is sent to the server is unchanged.
+  function askBoard(title, text, yes, no, note) {
     return new Promise((res) => {
       const m = document.createElement("div"); m.id = "bp-sure"; m.className = "bpmodal"; m.setAttribute("role", "alertdialog"); m.setAttribute("aria-modal", "true");
-      m.innerHTML = `<div class="bpmbox"><h3>${esc(title)}</h3><p>${esc(text)}</p>${tick ? `<label class="bptick"><input type="checkbox" id="bp-tick"> ${esc(tick)}</label>` : ""}<div class="bpbtns"><button type="button" id="bp-yes"${tick ? " disabled" : ""}>${esc(yes)}</button><button type="button" id="bp-no">${esc(no)}</button></div></div>`;
+      m.innerHTML = `<div class="bpmbox"><h3>${esc(title)}</h3><p>${esc(text)}</p>${note ? `<p class="bpnote"><b>${esc(note)}</b></p>` : ""}<div class="bpbtns"><button type="button" id="bp-yes">${esc(yes)}</button><button type="button" id="bp-no">${esc(no)}</button></div></div>`;
       document.body.appendChild(m); const done = (v) => { m.remove(); res(v); };
-      if (tick) m.querySelector("#bp-tick").onchange = (e) => { m.querySelector("#bp-yes").disabled = !e.target.checked; };
       m.querySelector("#bp-yes").onclick = () => done(true); m.querySelector("#bp-no").onclick = () => done(false); m.querySelector("#bp-no").focus();
     });
   }
@@ -223,7 +224,7 @@
     on("bp-resume", async () => { if (await sure("Resume the game?", "The numbers start again for everybody.", "Yes, resume")) press("resume"); });
     on("bp-extend", async () => { if (await sure("Add 30 more minutes to the pause?", "The game stays paused for 30 more minutes.", "Yes, add 30 minutes")) press("extend", { addRounds: 600 }); });
     on("bp-next", async () => { if (await sure("Announce the next number now?", "Every participant sees it at once. It cannot be taken back.", "Yes, announce it")) press("next"); });
-    on("bp-pause", async () => { if (await askBoard("Are you sure? Numbers stop for everybody.", "The game pauses on every phone and on the big screen until you press Resume. It ends by itself after 30 minutes.", "Yes, pause the game", "No, keep playing", "Understood: the numbers stop for every participant until you press Resume.")) press("pause", { pauseForRounds: 600 }); });
+    on("bp-pause", async () => { if (await askBoard("Are you sure? Numbers stop for everybody.", "The game pauses on every phone and on the big screen until you press Resume. It ends by itself after 30 minutes.", "Yes, pause the game", "No, keep playing", "The numbers stop for every participant until you press Resume.")) press("pause", { pauseForRounds: 600 }); });
   }
 
   if (!EID) { $app.innerHTML = `<p class="msg">No game was chosen.</p>`; return; }

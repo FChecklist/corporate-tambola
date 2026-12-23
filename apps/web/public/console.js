@@ -616,6 +616,8 @@
     const e = eng(), c = S.data.counts;
     if (!isOrg()) return [["start", `<div class="panel"><div class="phead"><div class="step">${ic("lock")}</div><div><h2>Starting</h2><p>Only the Organizer can start or end the game.</p></div></div></div>`]];
     const missing = BK.list.filter((b) => (b.kind === "file" || b.kind === "youtube") && !b.mediaUrl).length;
+    // 23 Dec 2026 (owner decision A, REG-S0299): no tick boxes. The two points are one plain line; pressing Continue
+    // once shows the Start button, so the Organizer still reads the line before starting. The server call is unchanged.
     const ready = S.ck1 && S.ck2;
     return [["start", `<div class="panel" style="border-color:var(--gold)"><div class="phead"><div class="step">8</div><div><h2>Start the game</h2><p>Every setting locks at once. People can still join for 60 seconds while their phones get ready, then entry closes and the first number is called.</p></div></div>
       <div class="sum"><div class="kv"><span>Game</span><b>${esc(e.name)}</b></div>
@@ -629,9 +631,8 @@
       <div class="kv"><span>Numbers called by</span><b>${{ ai: "Automatic", manual: "Host voice", both: "AI voice + host speaks" }[e.callMode]}</b></div></div>
       ${c.joined === 0 ? `<div class="note warn">${ic("alert")}<span>Nobody has joined yet.</span></div>` : ""}
       ${missing ? `<div class="note warn">${ic("alert")}<span>A brand break has no video link. Add it in step 4 or remove the break.</span></div>` : ""}
-      <label class="cb"><input type="checkbox" ${S.ck1 ? "checked" : ""} data-c="ck1"> <span>Everyone I want has been admitted.${c.waiting ? ` <span class="pill warn">${c.waiting} still waiting</span>` : ""}</span></label>
-      <label class="cb"><input type="checkbox" ${S.ck2 ? "checked" : ""} data-c="ck2"> I understand that after the first 60 seconds nobody can join, and nothing can be changed.</label>
-      <button class="btn gold" ${ready ? "" : "disabled"} data-a="start">${ic("play")} Start game now</button> <span class="tiny muted">${c.joined} of ${c.used} have joined so far.</span></div>`]];
+      <p class="small" id="startNote">Check that everyone you want has been admitted.${c.waiting ? ` <span class="pill warn">${c.waiting} still waiting</span>` : ""} After the first 60 seconds nobody can join, and nothing can be changed.</p>
+      ${ready ? `<button class="btn gold" data-a="start">${ic("play")} Start game now</button>` : `<button class="btn line" data-a="startOk">Continue</button>`} <span class="tiny muted">${c.joined} of ${c.used} have joined so far.</span></div>`]];
   }
 
   // ---------------------------------------------------------------- 8. live
@@ -833,6 +834,7 @@
       if (r) S.wsel.clear(); await loadConsole();
     },
     decline: async () => { const n = S.wsel.size; const r = await run(api("POST", `${E()}/waiting/decline`, { ids: [...S.wsel] }), `Declined ${TB.plural(n, "request")}`); if (r) S.wsel.clear(); await loadConsole(); },
+    startOk: () => { S.ck1 = S.ck2 = true; paintStage(); }, // Continue: the start line was read; the Start button shows next
     start: async () => { const r = await run(api("POST", `${E()}/start`, {}), "The game has started. Entry is closed."); if (r) { S.ck1 = S.ck2 = false; S.step = "live"; await loadConsole(); gotoStep("live"); } },
     draw: async () => { await run(api("POST", `${E()}/draw`, {})); await loadConsole(); },
     talk: () => { S.talk = !S.talk; if (S.ws) S.ws.send({ type: "talk", on: S.talk }); paintStage(); },
@@ -845,16 +847,13 @@
     sxTrigger: async (el) => { await run(api("POST", `${E()}/moments/trigger`, { kind: el.dataset.v })); await loadConsole(); },
     copyReport: () => { if (S.report && !S.report.error) copy(reportTSV(S.report), "Report copied. Paste it into Excel."); },
   };
-  // End-engagement confirm needs to stay open until the tick-box is ticked; re-implemented without arguments.callee.
+  // End-engagement confirm. 23 Dec 2026 (owner decision A, REG-S0299): no tick box; the sheet says in plain words that the
+  // game ends for everyone, and the "End game" button of the sheet is the one confirmation (the server call is unchanged).
   A.askEnd = () => {
-    const go = async () => {
-      if (!$("endOk").checked) { sheetYes = go; return toast("Tick the box to confirm."); }
-      closeSheet(); await run(api("POST", `${E()}/end`, {})); await loadConsole();
-    };
-    confirmSheet({ title: "End the game now?", body: "Rewards that are still open will not be awarded. The report becomes available. Tickets, phones, claims and the activity log are deleted 24 hours from now; names, numbers and departments are kept for up to 365 days so you can reuse them.", danger: true, yes: "End game", no: "Keep going",
-      extra: `<label class="cb"><input type="checkbox" id="endOk"> I want to end the game for everyone.</label>`, onYes: go });
+    const go = async () => { closeSheet(); await run(api("POST", `${E()}/end`, {})); await loadConsole(); };
+    confirmSheet({ title: "End the game now?", body: "This ends the game for everyone. Rewards that are still open will not be awarded. The report becomes available. Tickets, phones, claims and the activity log are deleted 24 hours from now; names, numbers and departments are kept for up to 365 days so you can reuse them.", danger: true, yes: "End game", no: "Keep going", onYes: go });
   };
-  // the sheet button calls sheetYes then clears it; keep it set for the tick-box retry
+  // the sheet button calls sheetYes then clears it
   A.sheetYes = () => { const f = sheetYes; if (f) f(); };
 
   const C = {
@@ -880,8 +879,6 @@
     sel: (el) => { el.checked ? S.sel.add(el.dataset.id) : S.sel.delete(el.dataset.id); paintStage(); },
     wsel: (el) => { el.checked ? S.wsel.add(el.dataset.id) : S.wsel.delete(el.dataset.id); paintStage(); },
     wselAll: (el) => { S.wsel = el.checked ? new Set(S.data.waiting.map((w) => w.id)) : new Set(); paintStage(); },
-    ck1: (el) => { S.ck1 = el.checked; paintStage(); },
-    ck2: (el) => { S.ck2 = el.checked; paintStage(); },
   };
   const I = {
     name: (el) => { clearTimeout(nameT); nameT = setTimeout(() => saveName(el), 900); },
@@ -1276,11 +1273,12 @@
       onYes: async () => { closeSheet(); const r = await run(api("POST", "/api/orgs/me/erase", { type: "person", e164 }), "Deleted"); if (r) await refreshDash(); } });
   }
   function eraseAll() {
+    // 23 Dec 2026 (owner decision A, REG-S0299): no tick box; "This cannot be undone." is said in the sheet, and the
+    // "Delete everyone" button is the one confirmation (the server call is unchanged).
     const go = async () => {
-      if (!$("eaOk").checked) { sheetYes = go; return toast("Tick the box to confirm."); }
       closeSheet(); const r = await run(api("POST", "/api/orgs/me/erase", { type: "all" }), "Everyone deleted"); if (r) await refreshDash();
     };
-    confirmSheet({ title: "Delete everyone you have saved?", body: "Every name, number and department kept from all your games is deleted. You will have to upload people again for your next game.", danger: true, yes: "Delete everyone", extra: `<label class="cb"><input type="checkbox" id="eaOk"> I understand this cannot be undone.</label>`, onYes: go });
+    confirmSheet({ title: "Delete everyone you have saved?", body: "Every name, number and department kept from all your games is deleted. You will have to upload people again for your next game. This cannot be undone.", danger: true, yes: "Delete everyone", onYes: go });
   }
 
   A.openEng = (el, e) => { e.preventDefault(); history.replaceState(null, "", "/console#" + el.dataset.v); startOrg(); };
