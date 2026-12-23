@@ -17,5 +17,6 @@ export function makeD1(opts: { strictHosts?: boolean } = {}): { db: D1; raw: Dat
     all: async () => ({ results: raw.query(sql).all(...(vals as any[])) as any[] }),
     first: async () => (raw.query(sql).get(...(vals as any[])) as any) ?? null,
   });
-  return { db: { prepare: (s) => stmt(s), batch: async (xs) => (xs.every((x: any) => typeof x.runSync === "function") ? raw.transaction(() => xs.map((x: any) => x.runSync()))() : Promise.all(xs.map((x) => x.run()))) } // WO-11: all or nothing, like D1 (one failed statement rolls the whole batch back); a test that wraps statements without runSync keeps the older one-by-one run, raw };
+  // WO-11: a batch is all or nothing, like D1 (one failed statement rolls the whole batch back); a test that wraps statements without runSync keeps the older one-by-one run
+  return { db: { prepare: (s) => stmt(s), batch: async (xs) => (xs.every((x: any) => typeof x.runSync === "function") ? raw.transaction(() => xs.map((x: any) => x.runSync()))() : Promise.all(xs.map((x) => x.run()))) }, raw };
 }
