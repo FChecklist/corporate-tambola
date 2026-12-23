@@ -155,7 +155,7 @@ describe("console (organizer page)", () => {
     const t = await p.waitFor((x) => /LAST STEP: PAY BEFORE THE START/i.test(x));
     expect(t).toMatch(/will not begin/);
     expect((p.$('a[href^="/pay.html"]') as any).getAttribute("href")).toBe("/pay.html?e=UI-DRAFT");
-    openStep(p, 6); expect(await p.waitFor((x) => /Guest link/.test(x))).toMatch(/localhost\/z\.html\?e=UI-DRAFT/);
+    openStep(p, 6); expect(await p.waitFor((x) => /Game link/.test(x))).toMatch(/localhost\/z\.html\?e=UI-DRAFT/);
     expect(p.errors).toEqual([]);
   });
   test("UC-54 published but invalid details: the console shows the server's message and stays on the form", async () => {
@@ -408,11 +408,11 @@ describe("console (organizer page)", () => {
     openStep(p, 1); p.click('[data-ck="day"][data-v="other"]'); setField(p, "#f-dayo", "2020-01-01"); // (re-choose "Pick another date": the form is rebuilt from the saved game a moment after Save, so the date box may or may not be there yet) p.click('[data-save="1"]'); await p.waitFor((x) => /start time in the future/.test(x));
     expect((await o.json(await o.api("GET", "/api/z/UI-WHEN/summary", undefined, o.aiKey))).startMs).toBe(Date.parse("2026-10-05T18:30:00+05:30")); // nothing changed
   });
-  test("Invite and share: three boxed blocks (Guest link, Big screen, My people) with copy, WhatsApp only (no e-mail), the big-screen link, the ways to add people and the privacy line", async () => {
+  test("Invite and share: three boxed blocks (Game link, Big screen, My people) with copy, WhatsApp only (no e-mail), the big-screen link, the ways to add people and the privacy line", async () => {
     const o = await organizer(); await make(o, "UI-SHARE"); await publish(o, "UI-SHARE"); const pw = spy();
     const p = await consolePage(o, "UI-SHARE", o.token, {}, { afterLoad: pw.hook }); await p.waitFor((x) => /Last step|Your game/i.test(x)); openStep(p, 6);
-    await p.waitFor((x) => /Guest link/.test(x) && /0 people are on your list/.test(x)); const doc = p.win.document;
-    expect(Array.from(doc.querySelectorAll("#sec6 .zc-block > h3")).map((e: any) => String(e.textContent).replace(/ i$/, "")).filter((t: string) => !/^Play the game yourself/.test(t)).slice(0, 3)).toEqual(["Guest link (the common link)", "Number screen for the room or a meeting", "Your board (only for you)"]);
+    await p.waitFor((x) => /Game link/.test(x) && /0 people are on your list/.test(x)); const doc = p.win.document;
+    expect(Array.from(doc.querySelectorAll("#sec6 .zc-block > h3")).map((e: any) => String(e.textContent).replace(/ i$/, "")).filter((t: string) => !/^Play the game yourself/.test(t)).slice(0, 3)).toEqual(["Game link (the common link)", "Number screen for the room or a meeting", "Your board (only for you)"]);
     expect(Array.from(doc.querySelectorAll("#sec6 .zc-block > h3")).some((e: any) => /^Play the game yourself/.test(e.textContent))).toBe(true); // the Organizer and Hosts can play too: one clear block
     const guest = "http://localhost/z.html?e=UI-SHARE";
     expect((p.$('a[href^="https://wa.me/?text="]') as any).getAttribute("href")).toContain(encodeURIComponent(guest)); expect(p.$('a[href^="mailto:"]')).toBeNull();
@@ -1273,7 +1273,7 @@ describe("console phase 2: wording fixes, My people, waiting room, remove, play 
     expect(p.errors).toEqual([]);
   });
 
-  test("a guest is never offered e-mail: not on the guest link, not in My people, not on the Co-host page; the plain sentence stays", async () => {
+  test("a guest is never offered e-mail: not on the game link, not in My people, not on the Co-host page; the plain sentence stays", async () => {
     const o = await organizer(); await make(o, "UI-NOMAIL"); await publish(o, "UI-NOMAIL");
     const p = await ready(o, "UI-NOMAIL"); await myPeople(p);
     expect(p.win.document.querySelectorAll('a[href^="mailto:"]').length).toBe(0); expect(p.text()).not.toMatch(/e-mail \(|By e-mail|Send by e-mail|Send invites/); expect(p.$("#emailrule2")).toBeTruthy();
@@ -1721,7 +1721,7 @@ describe("console: no refunds (credit), games that wait or did not start, 'Creat
     });
     const p = await consolePage(o, "UI-CRD", o.token, {}, { afterLoad: w.hook }); await p.waitFor((x) => /Last step|Your game|Hello/i.test(x)); openStep(p, 7);
     p.click("#cancelopen"); await p.waitFor((x) => /1st confirmation/.test(x));
-    expect(p.$("#norefund")!.textContent).toBe("Your payment stays as credit for your next game, valid for 365 days."); expect(p.$("#cancelresched")!.textContent).toBe("Change the date instead");
+    expect(p.$("#norefund")!.textContent).toBe("A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."); expect(p.$("#cancelresched")!.textContent).toBe("Change the date instead");
     p.click("#cancelresched"); await p.waitFor(() => /open/.test(p.$("#sec1")!.className)); expect(p.$("#cancelpanel")).toBeNull(); expect(posts.length).toBe(0); // it goes to step 1 and sends nothing
     openStep(p, 7); p.click("#cancelopen"); await p.waitFor((x) => /1st confirmation/.test(x)); p.click("#cancel1"); await p.waitFor((x) => /2nd confirmation/.test(x));
     expect(p.$("#cancelwhat")!.textContent).toBe("Your credit: ₹2,399.00, valid until 14 Jun 2027. Guests will be told. Their names and numbers will be auto-deleted. You cannot undo this.");
@@ -1761,7 +1761,7 @@ describe("console: no refunds (credit), games that wait or did not start, 'Creat
       { id: "c3", amountInr: 500, remainingInr: 500, createdMs: Date.parse("2025-01-10T12:00:00+05:30"), expiresMs: Date.parse("2026-01-10T12:00:00+05:30"), status: "expired", sourceGame: "OLD-3", uses: [] }] }) });
     const p = await page(o, "/zc", "zc.html", ZC_SCRIPTS, { "ctz-org": o.token, "ctz-aimsg": o.aiMessage, "ctz-qauto": "1" }, { afterLoad: w.hook }); await p.waitFor((x) => /Your credit/.test(x)); // the dashboard, not the first game that a new organizer gets made for them
     const t = p.$("#creditsblock")!.textContent as string; expect(t).toMatch(/₹1,000\.00 of ₹2,399\.00/); expect(t).toMatch(/valid until 14 Jun 2027/); expect(t).toMatch(/Active/); expect(t).toMatch(/used 1 Mar 2026 for NEW-1/); expect(t).toMatch(/Used/); expect(t).toMatch(/lapsed on 10 Jan 2026/); expect(t).toMatch(/Lapsed/);
-    expect(t).toMatch(/If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days\. Unused credit lapses at the end of day 365\./);
+    expect(t).toContain("A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.");
   });
 
   test("a game that waits: the Organizer sees when guest data will be auto-deleted; the Co-host sees 'Waiting for the Organizer or Host to start the game.'; a game that did not start says so with the new-game button (and no way to pay)", async () => {
@@ -1880,8 +1880,8 @@ describe("console: no refunds (credit), games that wait or did not start, 'Creat
   test("words: no 'refund' or 'money back' anywhere in the console; the About lines and Help say credit for 365 days", async () => {
     const js = readFileSync(join(import.meta.dir, "../public/zc.js"), "utf8"); expect(js.match(/money back|money comes back|get back|payment charge kept|Payment charge/g)).toBeNull(); // the words of the old refund screens are gone
     const o = await organizer(); await make(o, "UI-WORDS2"); await publish(o, "UI-WORDS2"); const p = await consolePage(o, "UI-WORDS2"); await p.waitFor((x) => /Last step|Your game|Hello/i.test(x));
-    openStep(p, 7); expect(p.$("#sec7 .zc-about")!.textContent).toMatch(/a paid game stays as credit for your next game, valid for 365 days/); openStep(p, 8); expect(p.$("#sec8 .zc-about")!.textContent).toMatch(/your payment stays as credit for 365 days/);
+    openStep(p, 7); expect(p.$("#sec7 .zc-about")!.textContent).toContain("You can cancel before the start time, or change the date instead. A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."); openStep(p, 8); expect(p.$("#sec8 .zc-about")!.textContent).toContain("A paid game cannot be cancelled after the start time. A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.");
     p.click('[data-act="help"]'); const q = Array.from(p.win.document.querySelectorAll(".zc-qh")).findIndex((e: any) => /Is there a refund\?/.test(e.textContent)); expect(q).toBeGreaterThanOrEqual(0); p.click(`[data-q="${q}"]`);
-    expect(p.$(".zc-qa")!.textContent).toBe("If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days. Unused credit lapses at the end of day 365.");
+    expect(p.$(".zc-qa")!.textContent).toBe("A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.");
   });
 });

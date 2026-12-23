@@ -12,7 +12,7 @@ import { makeCtx, buildAssertion } from "./console-contract/kit.mjs";
 const T = Date.UTC(2026, 9, 1, 10, 0, 0), GEN = 1692803367;
 const roundOf = (ms: number) => Math.floor((ms / 1000 - GEN) / 3) + 1;
 const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, "0")).join("");
-const SENTENCE = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day.";
+const SENTENCE = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."; // 1.17.20 (WO-10): the owner's one refund sentence (D-06 A) replaced the 5 Dec Moneypenny Credits sentence
 const NO_MOVE = "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.";
 let env: Env, ctx: any, n = 0, raw: any;
 const origin = "https://tambola.test";

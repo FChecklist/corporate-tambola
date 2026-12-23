@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.17.20",
+    "date": "2026-12-23",
+    "commit": "unverified",
+    "title": "One refund sentence everywhere, the game link, and two small wording follow-ups",
+    "changes": [
+      "Every refund line (console help, cancel and credit boxes, Terms 2.3, home page, organizer guide, brochure page, pay page, invoice page 2, credit and cancel e-mails, AI texts, Trust page) now says the owner's sentence: A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.",
+      "The link people open to play is called the game link everywhere (it was the guest link).",
+      "A Co-host who has not taken the role yet now hears: Please open your Co-host link and press Continue to take the role first. Same answer code as before.",
+      "Three texts about an old staff-only tick box that were never shown are removed from the console.",
+      "For the team: a new test pins the sentence, the prices, the seat text and the game link. Not deployed."
+    ]
+  },
+  {
     "version": "1.17.19",
     "date": "2026-12-23",
     "commit": "unverified",
