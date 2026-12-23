@@ -457,11 +457,14 @@
   function confirmCard(v) {
     if (DEMO || v.phase !== "ended" || !PRIZES.length) return "";
     if (!CF.loaded) return `<div class="zcard"><h2>Confirm where your prize goes</h2><p class="zsmall">Waiting for your result to be confirmed by the other phones. This takes a moment.</p></div>`;
-    if (CF.confirmed && !CF.editing) return `<div class="zcard"><h2>Details confirmed</h2><p style="margin:4px 0"><b>${esc(CF.name)}</b>${(INFO.verify || "mobile") === "id" ? "" : " &middot; " + esc(CF.phone)}</p><p class="zsmall">Your organizer has these details. <button class="zsnd" id="cfedit">Change</button></p></div>`;
+    // D-25 (owner answer A, WO-11, Housie 1.17.20): in a game joined by ID the winner is never asked for a name, mobile number or e-mail; the prize record keeps the ID only (winners.ts).
+    const idOnly = (INFO.verify || "mobile") === "id";
+    if (CF.confirmed && !CF.editing) return idOnly ? `<div class="zcard"><h2>Details confirmed</h2><p class="zsmall">Your organizer has these details.</p></div>`
+      : `<div class="zcard"><h2>Details confirmed</h2><p style="margin:4px 0"><b>${esc(CF.name)}</b> &middot; ${esc(CF.phone)}</p><p class="zsmall">Your organizer has these details. <button class="zsnd" id="cfedit">Change</button></p></div>`;
     return `<div class="zcard zform"><h2>Confirm your prize details</h2>
-      <p class="zsmall" style="margin:0 0 6px">Your organizer will use this name to hand over your prize. Please check them and correct anything that is wrong. If you change them, your organizer and co-host will see both what you joined with and what you changed it to.</p>
+      ${idOnly ? "" : `<p class="zsmall" style="margin:0 0 6px">Your organizer will use this name to hand over your prize. Please check them and correct anything that is wrong. If you change them, your organizer and co-host will see both what you joined with and what you changed it to.</p>
       <label for="cfnm">Your name</label><input id="cfnm" autocomplete="name" maxlength="60" value="${esc(CF.name)}">
-      ${(INFO.verify || "mobile") === "id" ? "" : `<label for="cfph">Your mobile number</label><input id="cfph" inputmode="tel" autocomplete="tel" value="${esc(CF.phone)}">`}
+      <label for="cfph">Your mobile number</label><input id="cfph" inputmode="tel" autocomplete="tel" value="${esc(CF.phone)}">`}
       ${CF.note ? `<div class="zbanner ${CF.note.startsWith("Thank") ? "ok" : "bad"}" role="alert">${esc(CF.note)}</div>` : ""}
       <button class="zbtn" id="cfgo"${CF.busy ? " disabled" : ""}>Confirm</button></div>`;
   }
@@ -472,7 +475,7 @@
     if (ph) ph.oninput = () => { CF.phone = ph.value; CF.edited = true; };
     if (go) go.onclick = async () => {
       CF.busy = true; CF.note = ""; paint();
-      try { const r = await api("POST", `/api/z/${EID}/confirm`, { pid: v.pid, device: myDevice(), name: CF.name, phone: CF.phone }); CF.confirmed = true; CF.editing = false; CF.edited = false; CF.note = ""; CF.last = 0; }
+      try { const r = await api("POST", `/api/z/${EID}/confirm`, (INFO.verify || "mobile") === "id" ? { pid: v.pid, device: myDevice() } : { pid: v.pid, device: myDevice(), name: CF.name, phone: CF.phone }); // an ID game sends the ID's ticket only (D-25) CF.confirmed = true; CF.editing = false; CF.edited = false; CF.note = ""; CF.last = 0; }
       catch (e) { const m = e && e.message; CF.note = m && !RAW.test(m) ? m : "No signal just now. Your details are not lost. Press Confirm again."; }
       CF.busy = false; paint();
     };
@@ -1121,7 +1124,7 @@
   function bindJoin() {
     const again = document.getElementById("again"); if (again) again.onclick = () => { clearInterval(J.timer); clearTimeout(J.retry); J.busyTries = 0; Object.assign(J, againState(!!TOKEN)); J.wid = ""; clearWait(); paint(); };
     const go = document.getElementById("go"); if (!go) return;
-    if (!DEMO) CBConsent.wire(document, "K4", J.k4); // never ticked in advance; the button stays off until both boxes are ticked
+    if (!DEMO) CBConsent.wire(document, "K4", J.k4); // AUD-HSE-06: no tick box; the notice line is shown and pressing the button is the agreement (consent.js); the button is held back only for another reason (data-hold)
     const phEl = document.getElementById("ph"), ccEl = document.getElementById("cc");
     if (phEl && ccEl) phEl.addEventListener("change", () => { const p = CTPhone.parse(ccEl.value, phEl.value); if (p.ok && /^\s*(\+|00)/.test(phEl.value)) { ccEl.value = p.iso; phEl.value = p.national; } }); // +44 7911 123456 pasted: the list shows the United Kingdom and the box keeps the rest
     { const ei = document.getElementById("emp"), er = document.getElementById("empread"); if (ei && er) { const show = () => { const rd = readAs(ei.value); er.textContent = ei.value.trim() && rd && !(idKind() !== "email" && ei.value.normalize("NFKC").includes("@")) && (idKind() === "email" ? /@.+\..+/.test(rd) : INFO.idClean) ? (idKind() !== "email" && rd.length > 30 ? "This Employee, Associate, Vendor or Member ID is too long. It may be up to 30 characters once cleaned." : (idKind() !== "email" ? "Your Employee, Associate, Vendor or Member ID: " : "The system will read this as ") + rd) : ""; if (idKind() !== "email" && INFO.idClean && ei.value.trim() && FOREIGN.test(ei.value.normalize("NFKC").replace(/[A-Za-z0-9]/g, ""))) er.textContent = "Please use English letters and numbers only."; }; ei.addEventListener("input", show); show(); } }

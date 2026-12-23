@@ -1,8 +1,11 @@
 // The life of an engagement's personal data. When a game ends (as seen from the public schedule, or sooner when enough phones say so):
-//   1. the organizer's report is built from the sealed records and e-mailed as PDF(s), in small steps because a free Worker has ~10 ms of CPU per call;
+//   1. the organizer's report is prepared from the sealed records in small steps (a free Worker has ~10 ms of CPU per call), then a LINK to it is e-mailed to the organizer and the
+//      Hosts; no file is attached, and the PDF is laid out on the organizer's own device from that link (REG-S0312, decision D-09 owner answer A, WO-11, Housie 1.17.20);
 //   2. the report link stops working 19 hours after the end; 20 hours after the end (we promise 24; a tick up to 3 hours late still stays inside it) every participant's name, number, seat, invite record and ticket link is deleted, the report's working copies too,
 //      and the participants' personal part of the audit log is crypto-shredded (audit.ts `shredParticipantAudit`: its per-engagement key is destroyed, the hash chain still verifies);
-//   3. only the organizer / host / co-host details and the winners record (seat, prize, round, time) remain, until 00:00 IST at the end of the 365th day, then everything goes.
+//   3. only the organizer / host / co-host details, the winners record (seat, prize, round, time), the prize hand-over record (in an ID game: the ID only, D-25) and the game
+//      log by ticket number remain, until 00:00 IST at the end of the 365th day, then everything goes. Payer and invoice records are kept as the law requires (legal.ts).
+//      This is the D-15 table (owner answer A, 23 Dec 2026): participants 24 hours; winners and who-played record 365 days; payer and invoices as the law requires.
 // Called by the scheduled job (and, as a fallback, by any outside timer with the platform key). Every call does a bounded amount of work and can be repeated safely.
 import { calledLine } from "../../../packages/beacon/src/gaps";
 import { checkinRequired, ticketDeviceOk, keepWinnerEvidence, prefixEnd } from "./checkin";
@@ -158,7 +161,7 @@ export async function deleteClockEndMs(env: Env, e: any, storedEndMs: number, no
   return real === null ? storedEndMs : Math.min(storedEndMs, real);
 }
 
-/** When this game's guest data will be (or was) erased: 20 hours after it ended, after it was cancelled, or, for a game nobody paid for, after it was meant to end. Follows the newest schedule. */
+/** When this game's guest data will be (or was) auto-deleted: 20 hours after it ended, after it was cancelled, or, for a game nobody paid for, after it was meant to end. Follows the newest schedule. */
 export async function erasureOf(env: Env, e: any, now = Date.now()): Promise<number> {
   if (e.cancelled_ms) return personalDeleteAt(e.cancelled_ms);
   if (e.pack !== 0) { const l = await env.DB.prepare("SELECT end_ms, end_src FROM life WHERE eid=?").bind(e.id).first<{ end_ms: number; end_src: string }>(); if (l && l.end_src === "phones") return personalDeleteAt(l.end_ms); }
