@@ -37,6 +37,8 @@ export const wordingHash = async (kind: ConsentKind): Promise<string> => hex(awa
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 export const STALE_PAGE_MESSAGE = "This page is out of date. Please reload it and try again. Sorry for the trouble.";
+/** The answer to a request with no consent payload (or a missing box): the exact sentence the owner chose on 23 Dec 2026 (it used to ask for a tick). */
+export const MISSING_CONSENT_MESSAGE = "This page is out of date. Please reload it and try again.";
 /** null when the request carries the current Terms version and every box of this point; otherwise the answer to send (HTTP 400, code consent-required). */
 export function consentMissing(b: any, kind: ConsentKind): Response | null {
   const c = b?.consent, need = boxesOf(kind);
@@ -44,7 +46,10 @@ export function consentMissing(b: any, kind: ConsentKind): Response | null {
   if (c && typeof c === "object" && c.v === CONSENT_VERSION && need.length > 0 && need.every((id) => given.includes(id))) return null;
   // a page that was opened before a new Terms version (its cached script sends the old one): the person DID tick, so tell them to reload instead of asking for a tick again
   if (c && typeof c === "object" && typeof c.v === "string" && c.v !== CONSENT_VERSION) return json({ error: STALE_PAGE_MESSAGE, code: "consent-required", stale: true, kind, version: CONSENT_VERSION }, 400);
-  return json({ error: "Please tick the box to continue.", code: "consent-required", kind, version: CONSENT_VERSION }, 400);
+  // 23 Dec 2026 (Housie 1.17.19, tracker row REG-S0299, owner answer A): no page asks for a tick any more; every page sends the
+  // notice payload by itself, so a request without it comes from a page that is out of date. The answer says so in plain words.
+  // Same HTTP status (400), same code (consent-required), same fields; nothing about what is recorded changes.
+  return json({ error: MISSING_CONSENT_MESSAGE, code: "consent-required", kind, version: CONSENT_VERSION }, 400);
 }
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
