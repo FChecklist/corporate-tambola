@@ -59,8 +59,8 @@ describe("1.17.11 wording and sizes", () => {
     expect(l).toContain("/ US$ ${price(n, \"USD\").total}");
     expect(l).not.toMatch(/\/ USD[ )]/);
   });
-  test("(d) the 'More about how it works' link is at least 24px tall", () => {
-    expect(read("apps/web/public/landing.css")).toMatch(/\.lp-more\{[^}]*min-height:24px/);
+  test("(d) the 'More about how it works' link is at least 44px tall (24px until the 23 Dec 2026 audit, REG-S0482)", () => {
+    expect(read("apps/web/public/landing.css")).toMatch(/\.lp-more\{[^}]*min-height:44px/);
   });
   test("(f) the owner-visits id box is never wider than the screen", () => {
     expect(read("apps/web/public/owner-visits.html")).toMatch(/#jid\{max-width:100%;box-sizing:border-box\}/);
