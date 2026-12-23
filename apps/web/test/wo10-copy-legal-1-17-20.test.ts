@@ -21,7 +21,9 @@ import { INVOICE_TERMS } from "../../../packages/billing/src/index";
 import { PACKS } from "../../../packages/shared/src/pricing";
 
 const ROOT = join(import.meta.dir, "../../..");
-const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+const cache = new Map<string, string>(); // every file is read once: the scans below walk the whole site
+const read = (p: string) => { let s = cache.get(p); if (s === undefined) { s = readFileSync(join(ROOT, p), "utf8"); cache.set(p, s); } return s; };
+const SLOW = 60_000; // the site-wide scans read a few hundred files: room for a slow test machine
 const PUB = "apps/web/public";
 // the owner's sentence (D-06 answer A), exact
 const R = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
@@ -65,7 +67,7 @@ describe("D-06: one refund sentence everywhere", () => {
     const hits: string[] = [];
     for (const f of servedFiles()) { const s = read(f); for (const o of OLD) if (s.includes(o)) hits.push(`${f}: ${o}`); }
     expect(hits).toEqual([]);
-  });
+  }, SLOW);
 });
 
 describe("D-05: Free up to 10 people, rehearsals only after payment", () => {
@@ -75,7 +77,7 @@ describe("D-05: Free up to 10 people, rehearsals only after payment", () => {
     expect(hits).toEqual([]);
     expect(read(`${PUB}/terms.html`)).toContain("<p>Free up to 10 people: a demo game is for up to 10 people");
     expect(read(`${PUB}/index.html`)).toContain(">Free up to 10 people</a>");
-  });
+  }, SLOW);
   test("a rehearsal of a game that is not paid is refused (402, not-paid)", () => {
     expect(read("apps/edge/src/rehearsal.ts")).toContain('if (!list.paid) return json({ error: NOT_PAID_MSG, code: "not-paid" }, 402);');
   });
@@ -97,7 +99,7 @@ describe("D-12 words: game link, softer lines", () => {
     const hits = servedFiles().filter((f) => /\bguest link/i.test(read(f)));
     expect(hits).toEqual([]);
     expect(read(`${PUB}/zc.js`)).toContain("Game link (the common link");
-  });
+  }, SLOW);
   test("the two blunt lines are rewritten", () => {
     const z = read(`${PUB}/zc.js`);
     expect(z).toContain("Your browser did not open the new tab."); expect(z).not.toContain("blocked the new tab");
@@ -111,7 +113,7 @@ describe("D-19: the court seat only in the legal document; the betting line kept
     expect(t).toContain("a sole arbitrator seated in New Delhi, India,"); expect(t).toContain("The courts in New Delhi, India have exclusive jurisdiction.");
     expect(servedFiles().filter((f) => f !== `${PUB}/terms.html` && /Delhi/.test(read(f)))).toEqual([]);
     expect(t).toContain("links no game to betting, pooling of money or side bets");
-  });
+  }, SLOW);
 });
 
 describe("follow-ups of 1.17.19 (owner answers A)", () => {
