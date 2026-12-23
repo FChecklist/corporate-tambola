@@ -14,6 +14,7 @@
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { roundAt, roundTimeMs } from "../../../packages/beacon/src/index";
 import { MANUAL_MAX_PARTICIPANTS } from "../../../packages/beacon/src/control";
+import { FREE_LINE, FREE_URL } from "./ai-functions"; // REG-S0202: the one free offer line and its console address
 
 export interface Choice { n: number; label: string; url: string; recommended?: boolean }
 export interface Screen { say: string; choices: Choice[]; ifWrong?: string; done?: boolean }
@@ -128,7 +129,7 @@ export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Pr
   const L = (s: string, set: Record<string, string> = {}) => link(ctx, s, q, set);
   const st = settingsOf(q);
   switch (step) {
-    case "": case "start": return { say: "Hello! I can set up or manage your Corporate Housie (Tambola) game with you. What would you like to do?", choices: choices([["Start a new game", `${ctx.base}/go/new`, true], ["Change a game that has not started yet", `${ctx.base}/go/games`], ["Show the links of a game", `${ctx.base}/go/games?then=links`], ["Tell me about the software (is it safe, confidential, legal?)", `${ctx.base}/facts`], ["Free up to 10 people: try a demo first", `${ctx.origin}/demo.html`]]), ifWrong: WRONG };
+    case "": case "start": return { say: "Hello! I can set up or manage your Corporate Housie (Tambola) game with you. What would you like to do?", choices: choices([["Start a new game", `${ctx.base}/go/new`, true], ["Change a game that has not started yet", `${ctx.base}/go/games`], ["Show the links of a game", `${ctx.base}/go/games?then=links`], ["Tell me about the software (is it safe, confidential, legal?)", `${ctx.base}/facts`], [FREE_LINE, FREE_URL]]), ifWrong: WRONG };
     case "new": return { say: `Which day is the game? (India time; any day within the next ${DAYS_AHEAD.unpaid} days. Once it is paid you can move it to any day within ${DAYS_AHEAD.paid} days of the payment.)`, choices: choices(dayRows(ctx, q, "time", DAYS_AHEAD.unpaid)), ifWrong: WRONG };
     case "time": if (!validDay(q.get("d"))) return goScreen(ctx, "new", q);
       return { say: `${dayLabel(q.get("d")!, true)}. At what time should it start? (Guests can join before; the first number is called 2 minutes after the start time.)`, choices: choices(timeRows(ctx, q, "occ")), ifWrong: WRONG };
