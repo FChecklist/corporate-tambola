@@ -57,10 +57,10 @@
     try { const saved = localStorage.getItem("ctz-lang"); if (saved) ZG.setLang(saved); } catch { /* the browser may block storage */ }
     if (document.getElementById("langsel")) return;
     const btn = document.createElement("button"); btn.type = "button"; btn.id = "langsel"; btn.setAttribute("aria-label", "Language"); btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false");
-    btn.style.cssText = "position:fixed;top:6px;right:6px;z-index:45;font-size:.9rem;min-height:40px;min-width:44px;padding:2px 12px;border-radius:8px;border:1px solid #c9cdd6;background:#fff;color:#1a2233;cursor:pointer";
+    btn.style.cssText = "position:fixed;top:6px;right:6px;z-index:45;font-size:.9rem;min-height:44px;min-width:44px;padding:2px 12px;border-radius:8px;border:1px solid #c9cdd6;background:#fff;color:#1a2233;cursor:pointer";
     const menu = document.createElement("div"); menu.id = "langmenu"; menu.setAttribute("role", "listbox"); menu.hidden = true; menu.style.cssText = "position:fixed;top:50px;right:6px;z-index:46;background:#fff;color:#1a2233;border:1px solid #c9cdd6;border-radius:8px;padding:4px;box-shadow:0 6px 16px rgba(0,0,0,.2)";
     const label = () => { btn.textContent = String(ZG.getLang()).toUpperCase() + " ▾"; };
-    for (const [c, n] of Object.entries(ZG.LANGS)) { const o = document.createElement("button"); o.type = "button"; o.setAttribute("role", "option"); o.dataset.lang = c; o.textContent = n; o.style.cssText = "display:block;width:100%;text-align:left;min-height:40px;padding:8px 12px;border:0;background:none;font-size:.9rem;cursor:pointer"; o.onclick = () => { ZG.setLang(c); try { localStorage.setItem("ctz-lang", ZG.getLang()); } catch { /* not remembered */ } label(); menu.hidden = true; btn.setAttribute("aria-expanded", "false"); }; menu.appendChild(o); }
+    for (const [c, n] of Object.entries(ZG.LANGS)) { const o = document.createElement("button"); o.type = "button"; o.setAttribute("role", "option"); o.dataset.lang = c; o.textContent = n; o.style.cssText = "display:block;width:100%;text-align:left;min-height:44px;padding:8px 12px;border:0;background:none;font-size:.9rem;cursor:pointer"; o.onclick = () => { ZG.setLang(c); try { localStorage.setItem("ctz-lang", ZG.getLang()); } catch { /* not remembered */ } label(); menu.hidden = true; btn.setAttribute("aria-expanded", "false"); }; menu.appendChild(o); }
     btn.onclick = () => { menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); };
     label(); document.body.appendChild(btn); document.body.appendChild(menu);
   })();
@@ -223,7 +223,7 @@
     on("bp-resume", async () => { if (await sure("Resume the game?", "The numbers start again for everybody.", "Yes, resume")) press("resume"); });
     on("bp-extend", async () => { if (await sure("Add 30 more minutes to the pause?", "The game stays paused for 30 more minutes.", "Yes, add 30 minutes")) press("extend", { addRounds: 600 }); });
     on("bp-next", async () => { if (await sure("Announce the next number now?", "Every participant sees it at once. It cannot be taken back.", "Yes, announce it")) press("next"); });
-    on("bp-pause", async () => { if (await askBoard("Are you sure? Numbers stop for everybody.", "The game pauses on every phone and on the big screen until you press Resume. It ends by itself after 30 minutes.", "Yes, pause the game", "No, keep playing", "I understand: the numbers stop for every participant until I press Resume.")) press("pause", { pauseForRounds: 600 }); });
+    on("bp-pause", async () => { if (await askBoard("Are you sure? Numbers stop for everybody.", "The game pauses on every phone and on the big screen until you press Resume. It ends by itself after 30 minutes.", "Yes, pause the game", "No, keep playing", "Understood: the numbers stop for every participant until you press Resume.")) press("pause", { pauseForRounds: 600 }); });
   }
 
   if (!EID) { $app.innerHTML = `<p class="msg">No game was chosen.</p>`; return; }
@@ -231,7 +231,7 @@
   let KEY = ""; try { const m = /(?:^|[#&])k=([^&]+)/.exec(location.hash || ""); if (m) { KEY = decodeURIComponent(m[1]); sessionStorage.setItem("ctz-board-" + EID, KEY); history.replaceState(null, "", location.pathname + location.search); } else KEY = sessionStorage.getItem("ctz-board-" + EID) || ""; } catch {}
   const checkKey = () => (KEY ? fetch(`/api/z/${EID}/cohost`, { headers: { "x-organizer": KEY }, cache: "no-store" }).then((r) => r.ok).catch(() => false) : Promise.resolve(false));
   checkKey().then((allowed) => {
-    if (!allowed) { $app.innerHTML = `<main class="big"><h1>This board is for the Organizer</h1><p>The board with all the numbers is only for the Organizer, a Host or a Co-host. Participants see only the number just called.</p><p>Please open it from your console: Game day, then Open my board.</p></main>`; return; }
+    if (!allowed) { $app.innerHTML = `<main class="big"><h1>This board is for the Organizer</h1><p>The board with all the numbers is only for the Organizer, a Host or a Co-host. Participants see only the number just called.</p><p>Please open it from your console: Game day, then Open your board.</p></main>`; return; }
     const loop = async () => { await tick(); draw(); drawPanels(); };
     loop(); setInterval(loop, 3000);
     pollPanels().then(() => drawPanels()); setInterval(async () => { await pollPanels(); drawPanels(); }, 5000);

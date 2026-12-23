@@ -142,7 +142,7 @@ describe("refund words with the flag on (decided 5 Dec 2026): Moneypenny Credits
     const o = await organizer(flag); await make(o, "VC-RF" + flag); await publish(o, "VC-RF" + flag);
     const p = await zc(o, "VC-RF" + flag, o.token); await p.waitFor((x) => /Last step|Your game|Hello/i.test(x)); openStep(p, 7);
     await p.waitFor(() => !!p.$("#about7"));
-    const q = (Array.from(p.win.document.querySelectorAll(".zc-qh")) as any[]).find((b) => /Can I get a refund\?/.test(b.textContent)); q.click();
+    const q = (Array.from(p.win.document.querySelectorAll(".zc-qh")) as any[]).find((b) => /Is there a refund\?/.test(b.textContent)); q.click();
     await p.waitFor(() => !!p.$(".zc-qa")); const html = txt(p, ".zc-qa");
     if (flag === "1") {
       expect(html).toBe(MP_CREDIT);

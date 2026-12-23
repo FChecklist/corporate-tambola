@@ -35,7 +35,7 @@ const chooseFile = (p: Page, sel: string, name: string, text: string) => {
   inp.dispatchEvent(new p.win.Event("change", { bubbles: true }));
 };
 const until = async (pred: () => boolean, ms = 6000) => { const t0 = Date.now(); while (!pred()) { if (Date.now() - t0 > ms) throw new Error("timed out"); await new Promise((r) => setTimeout(r, 30)); } };
-const peopleReady = (p: Page) => p.waitFor((x) => /My people/.test(x) && /people are on your list|person is on your list/.test(x));
+const peopleReady = (p: Page) => p.waitFor((x) => /Your people/.test(x) && /people are on your list|person is on your list/.test(x));
 
 describe("console steps 5 and 6: idiot-proof", () => {
   test("Send a new link: the page opens no pop-up by itself; the row gets a real Send on WhatsApp button with the new link and says the old one has stopped", async () => {
@@ -81,7 +81,7 @@ describe("console steps 5 and 6: idiot-proof", () => {
     await o.api("PATCH", "/api/z/IP-COL2/settings", { whoCanJoin: "list", employeesOnly: true, verify: "id" }, o.aiKey);
     const p = await consolePage(o, "IP-COL"); openStep(p, 6); await peopleReady(p);
     expect(p.win.document.querySelectorAll("[data-cols]").length).toBe(0); expect(p.$("#colsnote")).toBeTruthy(); expect(p.$('#colsnote [data-open="2"]')).toBeTruthy();
-    expect(p.text()).toMatch(/choose Only my employees in step 2/);
+    expect(p.text()).toMatch(/choose Only your employees in step 2/);
     const q = await consolePage(o, "IP-COL2"); openStep(q, 6); await peopleReady(q);
     expect(q.win.document.querySelectorAll("[data-cols]").length).toBe(3); expect((q.$('[data-cols="id"]') as any).getAttribute("aria-pressed")).toBe("true");
   });
@@ -141,7 +141,7 @@ describe("console steps 5 and 6: idiot-proof", () => {
     p.click('[data-mode="file"]');
     chooseFile(p, "#gfile", "people.csv", "Name,Employee ID\nAsha Rao,E101\n");
     await p.waitFor((x) => /These need a mobile number\. Type it and press Fix and add\./.test(x));
-    expect(p.$("#wronglist")!.textContent).toMatch(/employee ID E101/); // the ID from the file is shown, so the person can see it is kept
+    expect(p.$("#wronglist")!.textContent).toMatch(/Employee, Associate, Vendor or Member ID E101/); // the ID from the file is shown, so the person can see it is kept
     setField(p, "#fixin0", "98765 43210"); p.click("[data-fix='0']");
     await p.waitFor((x) => /1 good, 0 duplicates removed, 0 look wrong/.test(x));
     expect(!!p.$("#wronglist")).toBe(false);
@@ -160,7 +160,7 @@ describe("console steps 5 and 6: idiot-proof", () => {
     const p = await consolePage(o, "IP-SRV", hook); openStep(p, 6); await peopleReady(p);
     p.click('[data-mode="file"]'); chooseFile(p, "#gfile", "people.csv", "Name,Mobile,Employee ID\nAsha Rao,9876543210,E101\n");
     await p.waitFor((x) => /1 looks wrong/.test(x));
-    expect(p.$("#wronglist")!.textContent).toMatch(/Asha Rao[\s\S]*employee ID E101[\s\S]*That number cannot be used\./);
+    expect(p.$("#wronglist")!.textContent).toMatch(/Asha Rao[\s\S]*Employee, Associate, Vendor or Member ID E101[\s\S]*That number cannot be used\./);
   });
 
   test("a second add while one is running says so: the typed number stays in the Fix box and the second file is not taken for added", async () => {

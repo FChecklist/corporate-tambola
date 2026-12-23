@@ -16,7 +16,7 @@ describe("player look 1.7.1", () => {
   test("the first screen says who invites you and what to type (exact words)", () => {
     expect(z).toContain("You are invited to join the Corporate Housie (Tambola) organized by ");
     expect(z).toContain('"To join, type " + what + "."');
-    expect(z).toContain("your employee ID or your mobile number");
+    expect(z).toContain("your Employee, Associate, Vendor or Member ID or your mobile number");
     expect(z).toContain("Press the button to get your ticket.");
     expect(z).toContain("${welcomeLine(personal)}");
   });

@@ -44,7 +44,7 @@ describe("1.17.9 simpler create page: hide only, defaults unchanged", () => {
   });
   test("step 3: two cards; Classic gives the seven prizes with share ties; Super Bumper hidden", async () => {
     const o = await organizer(); await make(o, "S9-B"); const p = await consoleOf(o, "S9-B"); openStep(p, 3);
-    expect(visible(p, '[data-ck="bundle"]')).toEqual(["Classic", "Choose myself"]);
+    expect(visible(p, '[data-ck="bundle"]')).toEqual(["Classic", "Choose your own"]);
     p.click('[data-ck="bundle"][data-v="Classic"]');
     const f = (p.win as any).__zc.f;
     expect(f.ties).toBe("share");

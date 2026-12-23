@@ -40,8 +40,29 @@ describe("console voice: you, never I", () => {
       for (const t of ["The game starts by itself", "The game begins at the time you set. You do nothing.", "You start the game", "The game waits for you. Press Start when you are ready.", "Numbers come by themselves", "A new random number appears every 12 seconds.", "You call the numbers", "Press Next whenever you want a new random number."]) expect([f, s.includes(t)]).toEqual([f, true]);
     }
   });
+  // 23 Dec 2026 audit (REG-S0209, REG-S0469): the people list, the private board and the move/cancel buttons spoke as "my"; they now say "your".
+  test("audit 23 Dec: the people list, the board and the move and cancel buttons say 'your', never 'my'", () => {
+    const s = pub("zc.js");
+    for (const bad of [">My people<", "My board (only for you)", ">Move my game", ">No, keep my game", 'Open \\"My people\\"', "My people list is not"]) expect(s.includes(bad), bad).toBe(false);
+    for (const good of ["<h3>Your people</h3>", "<h3>Your board (only for you)</h3>", ">Move your game", ">No, keep your game"]) expect(s.includes(good), good).toBe(true);
+  });
+  // 23 Dec 2026 audit, round 2 (REG-S0209): every organizer, Host and guide text of the console speaks as "you". Two kinds of text stay, and are named here:
+  // "Use my credit" (the payment pages and the server's payment and credit messages name this button: payment code is off limits) and the guide's m: keys (the server's own error texts, matched word for word, never shown).
+  const KEPT = /Use my credit/g;
+  const guideShown = (src: string) => src.split("\n").map((l) => { const k = l.indexOf("], k:"); return /\{ m: \[/.test(l) && k > 0 ? l.slice(k) : l; }).join("\n");
+  test("audit 23 Dec: no I, my or me left in the console, the guide, the Host board, the Help Desk and the AI-link pages", () => {
+    const left: string[] = [];
+    for (const f of ["zc.js", "guide.js", "board.js", "helpdesk-accept.js", "ai-link.js", "zc-flow-game.js", "zc-flow-prizes.js", "zc-flow-roles.js", "zc-flow-tambola.js", "pack/zc-flow.js"]) {
+      const src = f === "guide.js" ? guideShown(pub(f)) : pub(f);
+      for (const h of strings(src).filter((x) => !/^[a-z_.\-/#:[\]=\s]*$/.test(x.text) && FIRST.test(html(x.text).replace(KEPT, " ")))) left.push(`${f}:${h.line} ${h.text.slice(0, 70)}`);
+    }
+    expect(left).toEqual([]);
+    const z = pub("zc.js");
+    for (const good of ["Your crowd is a different size", ">Open your board</a>", "Publish your game", "Close your account", "What if someone is let in by mistake?"]) expect(z.includes(good), good).toBe(true);
+    expect(pub("guide.js")).toContain('g: { step: 6, label: "Your people" }');
+  });
   test("the voice test itself can fail: a string with ' I ' or 'my ' is caught", () => {
     expect(FIRST.test("Pick from my contacts")).toBe(true); expect(FIRST.test("What if I choose Host?")).toBe(true); expect(FIRST.test("You choose each prize")).toBe(false); expect(FIRST.test("Invite people with just an ID")).toBe(false);
   });
 });
-const BASELINE_ZC = 89; // 20 Nov 2026: the count when the rule was written; lower it whenever strings are rewritten (docs/CONSOLE_VOICE.md lists them)
+const BASELINE_ZC = 1; // 20 Nov 2026: 89 when the rule was written; 23 Dec 2026 audit: 82, then 1 ("Use my credit", kept because the payment pages and the server name that button). Lower it whenever strings are rewritten (docs/CONSOLE_VOICE.md lists them)

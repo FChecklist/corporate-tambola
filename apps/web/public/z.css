@@ -3,7 +3,7 @@
 .zhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .zhead b{font:700 15px var(--sans,inherit);color:var(--wine);display:inline-flex;align-items:center;gap:8px}
 .zhead b::before{content:"";flex:0 0 24px;width:24px;height:24px;border-radius:6px;background:url(/icon-192.png?v=4) center/cover}
-.zsnd{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;min-height:36px}
+.zsnd{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;min-height:44px}
 .zcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
 .zcard h2{margin:0 0 8px;font:700 13px var(--sans,inherit);letter-spacing:.08em;text-transform:uppercase;color:var(--golddt)}
 .zbanner{border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:600}
@@ -96,7 +96,7 @@ a.zbtn#addcal{margin-left:6px}
 .zmia{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .gwrap{margin:12px 0 4px;display:flex;justify-content:center;min-height:44px}.gwrap[hidden],.gor[hidden]{display:none}
 .gor{margin:6px 0;text-align:center;font-size:13px;color:var(--muted,#6b7385)}.ggnote{margin:0;text-align:center}
-.zmia .zbtn{width:auto;flex:1 1 auto;min-height:40px;margin-top:0;padding:8px 12px;font-size:14px}
+.zmia .zbtn{width:auto;flex:1 1 auto;min-height:44px;margin-top:0;padding:8px 12px;font-size:14px}
 #mine .zform .zbtn{margin-top:10px}
 /* a phone held sideways: the number on the left, the ticket and the rest on the right, so the ticket is visible without scrolling (the player page only; the consoles have their own layout) */
 @media (orientation:landscape) and (max-height:520px){
@@ -260,8 +260,8 @@ body:has(#go) #ct-notify{display:none}
 /* Logo: a tiny mark before the name in the default brand strip; same line height, nothing moves. */
 .zbrand.zdef b::before{content:"";display:inline-block;width:18px;height:18px;margin-right:8px;vertical-align:-4px;border-radius:5px;background:url(/icon-192.png?v=4) center/cover}
 .zbrand.zdef b{white-space:nowrap}
-/* Help Desk pages (helpdesk.html, helpdesk-accept.html, helpdesk-approve.html): a text link is a 40 px tap target, and the small brand line at the top is the page's one main heading. */
-.hdl{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;margin-left:-6px}
+/* Help Desk pages (helpdesk.html, helpdesk-accept.html, helpdesk-approve.html): a text link is a 44 px tap target, and the small brand line at the top is the page's one main heading. */
+.hdl{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;margin-left:-6px}
 .hdh{margin:0;font:inherit}
 
 /* the live prizes list: open prizes first, claimed ones crossed out with a small "claimed" */
@@ -311,7 +311,7 @@ body:has(#go) #ct-notify{display:none}
 /* The player's choice of look. Retro (the default) is the coloured ticket above. Modern: a plain white card, thin black lines, bold black numbers, a red cross. */
 .zlook{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 8px;font-size:14px}
 .zlooklbl{font-weight:700}
-.zlookopt{display:inline-flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}
+.zlookopt{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
 .zlookopt input{width:20px;height:20px;accent-color:#1C2B3A}
 .zticket.modern{background:#fff;border:1px solid #1C2B3A;border-radius:6px;box-shadow:none;padding:0;gap:0}
 .zticket.modern div{border:1px solid #1C2B3A;border-radius:0;background:#fff;color:#000;font-weight:800;margin:-0.5px}
@@ -396,7 +396,7 @@ body:has(#claimbar) .ctg-back{display:none}
 .zgold b,.zbigclaim b{font-size:1.15rem;letter-spacing:.08em;font-weight:900}
 .zgold small,.zbigclaim small,.zclaimt{display:block;font-size:.8rem;font-weight:700}
 #claimtop{margin:8px 0 2px;padding:10px 22px;min-height:44px}
-.zside{margin-left:auto;padding:6px 12px;min-height:40px;min-width:76px;border-radius:10px;font-weight:800;flex:none}
+.zside{margin-left:auto;padding:6px 12px;min-height:44px;min-width:76px;border-radius:10px;font-weight:800;flex:none}
 .zside.zgrey{background:#d9d9d9;color:#5b5b5b;border:2px solid #b5b5b5;cursor:pointer}
 .zpl li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .zmodal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px}
