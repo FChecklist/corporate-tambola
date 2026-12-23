@@ -25,7 +25,7 @@ import { brandedReportMail } from "./report-email";
 import { layoutReport, layoutPeoplePart, istDate, istFull, emptyAgg, type Agg, type ReportData, type ReportPerson, type ReportPrize, type ReportWinner } from "./report-layout";
 import { purgeOutbox, retryOutbox, sendReportMail, type PayEnv } from "./pay";
 import { eraseCohostsSql, mailDataDeleted, mailErasureHeadsUp } from "./cancel";
-import { creditTick } from "./credit";
+import { creditTick, teamEmails } from "./credit";
 import type { D1, Env } from "./worker";
 import { payViaConsoleOn } from "./pay-flag";
 
@@ -317,10 +317,31 @@ async function reportStep(env: LifeEnv, e: any, life: { end_ms: number }, now: n
     const bm = brandedReportMail({ log, gameName: cfg.name || eid, brand: cfg.brand ?? null, origin: (env as any).PUBLIC_ORIGIN ?? BRAND.defaultOrigin, link, keptUntilMs: reportLinkUntil(endMs), deleteAtMs: base.personalDeleteAtMs, organizerEmail: email, rehearsal: e.rehearsal_of ? e.run_no : null, dataNotes: dataNotesOf(bodyFor(eid, base, link)) });
     const ok = await sendReportMail(env, email, bm.subject, bm.text, [], bm.html);
     if (!ok) return false; // try again at the next call
+    await mailReportToHosts(env, e, email, bm); // REG-S1347: the Hosts get the same report in the same step (never a Co-host)
     await noteReportSent(env, eid, now);
     st.stage = "done"; await save(); return true;
   }
   return st.stage === "done";
+}
+
+/**
+ * REG-S1347 (audit 2026-12-23): the end-of-game report goes to the Organizer AND the Hosts, all at once, never to a Co-host.
+ * Why: the Hosts run the game with the Organizer and need the same report before the participants' details are deleted. Only the Organizer and Hosts have an
+ * e-mail address on file (ai-facts.ts fact 10); Co-hosts have none, so they can never be sent it. Each address gets it once (the Organizer's address is skipped if a Host has the same one).
+ * A Host's copy is a courtesy: if one fails, the Organizer's report still counts as sent (the Organizer's mail is what the retry waits for).
+ */
+async function mailReportToHosts(env: Env, e: any, organizerEmail: string, bm: { subject: string; text: string; html: string }): Promise<number> {
+  let sent = 0;
+  try {
+    const seen = new Set<string>([String(organizerEmail ?? "").trim().toLowerCase()]);
+    for (const h of (await teamEmails(env as unknown as PayEnv, e.org ?? null, e.id)).hosts) {
+      const to = String(h ?? "").trim().toLowerCase();
+      if (!to || seen.has(to)) continue;
+      seen.add(to);
+      try { if (await sendReportMail(env, to, bm.subject, bm.text, [], bm.html)) sent++; } catch { /* one Host's copy failing does not stop the others */ }
+    }
+  } catch { /* no Host address could be read: the Organizer's report has gone out */ }
+  return sent;
 }
 
 /** The "what happens to the data" and law paragraphs of the report e-mail (kept word for word from the plain e-mail: they are part of what we promise). */

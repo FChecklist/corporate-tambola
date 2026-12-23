@@ -34,7 +34,7 @@
   document.addEventListener("click", function (e) { var b = e.target && e.target.closest ? e.target.closest(".tbcur-b") : null; if (b) { e.preventDefault(); T.set(b.getAttribute("data-cur")); } });
   // the pricing tables keep both columns in the page (no script = both shown); the chosen currency hides the other column
   var st = document.createElement("style");
-  st.textContent = ".cur-USD table.price tr>:nth-last-child(2){display:none}.cur-INR table.price tr>:last-child{display:none}.tbcur{display:inline-flex;gap:6px;margin:4px 0 10px}.tbcur-b{font:600 14px/1 Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:2px solid #0B3D91;background:#fff;color:#0B3D91;cursor:pointer;min-height:36px}.tbcur-b[aria-pressed=true]{background:#0B3D91;color:#fff}";
+  st.textContent = ".cur-USD table.price tr>:nth-last-child(2){display:none}.cur-INR table.price tr>:last-child{display:none}.tbcur{display:inline-flex;gap:6px;margin:4px 0 10px}.tbcur-b{font:600 14px/1 Inter,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:2px solid #0B3D91;background:#fff;color:#0B3D91;cursor:pointer;min-height:44px}.tbcur-b[aria-pressed=true]{background:#0B3D91;color:#fff}";
   (document.head || document.documentElement).appendChild(st);
   var place = function () { var s = document.getElementById("cur-switch"); if (s && !s.firstChild) s.innerHTML = '<span class="tbcur-l">Show prices in: </span>' + T.switchHtml(); T.apply(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", place); else place();

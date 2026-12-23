@@ -55,7 +55,7 @@ describe("D1: an ID game's waiting screen never asks for a mobile number", () =>
     const w = await waitingCard(p);
     expect(w.card).toContain(SOFT);
     expect(w.card).not.toMatch(/mobile|by invitation/i);
-    expect(w.again).toBe("Wrong ID? Type it again");
+    expect(w.again).toBe("Wrong Employee, Associate, Vendor or Member ID? Type it again");
     expect(w.guided).toBe(false);
     expect(p.text()).not.toMatch(/add your mobile number/i);
     expect(p.errors).toEqual([]);

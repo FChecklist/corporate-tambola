@@ -85,7 +85,7 @@ describe('console steps 1 and 2: told what is wrong, and how to put it right', (
     expect(CTG.focus('#f-timeo')).toBe(true);
     expect(p.$(`[aria-labelledby='gl-time']`).classList.contains('ctg-flag')).toBe(true);
     openStep(p, 2);
-    const cap = p.$('#f-cap'); expect(cap.closest('[hidden]')).toBeTruthy(); // the typed number is behind the My crowd is a different size button
+    const cap = p.$('#f-cap'); expect(cap.closest('[hidden]')).toBeTruthy(); // the typed number is behind the Your crowd is a different size button
     Object.defineProperty(cap, 'offsetParent', { value: null, configurable: true }); // what a real browser says about a hidden box
     expect(CTG.focus('#f-cap')).toBe(true);
     expect(p.$(`[aria-labelledby='gl-cap']`).classList.contains('ctg-flag')).toBe(true);
@@ -151,7 +151,7 @@ describe('console steps 1 and 2: told what is wrong, and how to put it right', (
     expect(await modeOnServer()).toBe('host'); // pressing Save keeps what was tapped
   });
 
-  test('a tap that changes nothing is not "not saved yet" (the chosen chip again, "My crowd is a different size"), and a real change still is', async () => {
+  test('a tap that changes nothing is not "not saved yet" (the chosen chip again, "Your crowd is a different size"), and a real change still is', async () => {
     const o = await organizer(); await make(o, 'IP-NOOP');
     const p = await consolePage(o, 'IP-NOOP'); await p.waitFor((x) => /Hello/.test(x)); openStep(p, 2);
     const dirty = () => (p.win as any).__ctDirty();

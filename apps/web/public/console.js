@@ -1023,14 +1023,14 @@
     roleScreen(`<div class="pcard"><div class="eyebrow">${esc(rn)} link</div><h2>Hi ${esc(firstName(r.name))}, you are a <em>${esc(rn)}</em> for ${esc(en)}</h2>
       <p class="lead">${r.role === "host" ? "As a Host you help admit participants and run the game." : "As a Team Lead you bring in your own team with personal passes."} This link works on this phone only.</p>
       ${r.engagement.startsAt ? `<div class="sum"><div class="kv"><span>When</span><b>${esc(TB.fmtDT(r.engagement.startsAt))}</b></div></div>` : ""}
-      <label class="cb"><input type="checkbox" id="roleOk"> <span>I agree that my name and mobile number are used for this game. The Organizer may keep them for up to 365 days to reuse them, then they are deleted.</span></label>
-      <button class="btn gold block" id="roleGo" disabled>Continue</button></div>`);
-    const ok = $("roleOk"), go = $("roleGo");
-    ok.onchange = () => (go.disabled = !ok.checked);
+      <p class="small muted" id="roleNote">Your name and mobile number are used for this game. The Organizer may keep them for up to 365 days to reuse them, then they are deleted. By continuing, you agree to the <a href="/terms.html">Terms</a>.</p>
+      <button class="btn gold block" id="roleGo">Continue</button></div>`);
+    // 23 Dec 2026 audit (REG-S0299, REG-S0642): no tick box and no "I agree" line; one gentle note with a Terms link, and pressing Continue is going ahead.
+    const go = $("roleGo");
     go.onclick = async () => {
       go.disabled = true;
       try { const x = await TB.api("POST", `/api/r/${encodeURIComponent(linkCode)}/confirm`, { consent: true }); enterRole(x.code, x.role, r.name); }
-      catch (e) { errT(e); go.disabled = !ok.checked; }
+      catch (e) { errT(e); go.disabled = false; }
     };
   }
   function enterRole(code, role, name) {
