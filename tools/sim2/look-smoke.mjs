@@ -36,8 +36,8 @@ for (const w of [360, 768, 1280]) for (const scheme of ["light", "dark"]) for (c
     const bx = p.locator("[data-cbc='K4'] input[data-box]"); for (let i = 0; i < await bx.count(); i++) await bx.nth(i).check({ force: true }).catch(() => {});
     await p.fill("#ph", "98" + String(10000000 + n * 7919).slice(0, 8)); await p.click("#go");
     await p.waitForFunction(() => window.__rt && window.__rt.pid, null, { timeout: 20000 }).catch(() => {}); await sleep(1500);
-    await p.waitForSelector("#ckokn", { timeout: 15000 }).catch(() => {});
-    if (await p.$("#ckokn")) { await p.check("#ckokn", { force: true }); await p.check("#ckokm", { force: true }); await p.fill("#ckcode", (await p.textContent("#ckshow")).trim()); await p.click("#cksubmit"); await sleep(3000); }
+    await p.waitForSelector("#cksubmit", { timeout: 15000 }).catch(() => {});
+    if (await p.$("#cksubmit")) { await p.fill("#ckcode", (await p.textContent("#ckshow")).trim()); await p.click("#cksubmit"); await sleep(3000); }
     await p.waitForSelector("[data-tpbtn]", { timeout: 170000 }).catch(() => {}); // the ticket opens when the game starts
     const t2 = await p.locator("body").innerText();
     check(`${tag}: ticket page shows Ticket A and B with the Playing switch`, /Playing:/.test(t2) && /Ticket A/.test(t2) && /Ticket B/.test(t2), t2.slice(0, 200));

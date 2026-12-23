@@ -147,8 +147,11 @@ describe("the organizer's board screen: live panels", () => {
     const b = await boardPage(x, "BD-3", x.token);
     await until(() => !!b.$("#bp-pause") && !(b.$("#bp-pause") as any).disabled);
     b.click("#bp-pause"); for (let i = 0; i < 50 && !b.win.document.getElementById("bp-sure"); i++) await wait(100);
-    const yes = b.$("#bp-sure #bp-yes") as any, tick = b.$("#bp-tick") as any; expect(b.$("#bp-sure")!.textContent).toContain("Are you sure? Numbers stop for everybody."); expect(yes.disabled).toBe(true);
-    tick.checked = true; tick.dispatchEvent(new (b.win as any).Event("change")); expect(yes.disabled).toBe(false); b.click("#bp-sure #bp-yes");
+    // 23 Dec 2026 (owner decision A): no tick box; the point is a plain line and "Yes, pause the game" is the one confirmation. Nothing is sent before Yes.
+    const yes = b.$("#bp-sure #bp-yes") as any; expect(b.$("#bp-sure")!.textContent).toContain("Are you sure? Numbers stop for everybody.");
+    expect(b.$("#bp-sure input")).toBeNull(); expect(b.$("#bp-sure .bpnote")!.textContent).toBe("The numbers stop for every participant until you press Resume.");
+    expect(yes.disabled).toBe(false); expect(yes.textContent).toBe("Yes, pause the game"); await wait(300); expect((await file(x, "BD-3"))?.messages.length ?? 0).toBe(0);
+    b.click("#bp-sure #bp-yes");
     for (let i = 0; i < 50 && (await file(x, "BD-3"))!.messages.length < 1; i++) await wait(100);
     expect((await file(x, "BD-3"))!.messages.map((m) => m.action)).toEqual(["pause"]);
     expect((b.$("#bp-pause") as any).disabled).toBe(true); // busy: no double press

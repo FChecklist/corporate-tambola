@@ -40,15 +40,16 @@ describe("A15: 'Type it again' is never a dead end, and the check-in red line go
     expect(f(true).mode).toBe("needPhone"); expect(f(true).note).toMatch(/Type your mobile number again/); expect(f(false)).toEqual({ mode: "" });
     expect(pub("z.js")).toContain("Object.assign(J, againState(!!TOKEN))"); expect(pub("z.js")).not.toMatch(/J\.busyTries = 0; J\.mode = ""; J\.wid = ""; clearWait\(\); paint\(\); \};/);
   });
-  test("ticking 'This name is correct' / 'This mobile number is correct' empties the red check-in line, like typing does", () => {
-    const z = pub("z.js"), chk = grab(z, /const chk = \(id, key\) => \{[^\n]*\};/);
-    expect(chk).toContain("clearErr()");
+  // 23 Dec 2026 (owner decision A): the check-in has no tick boxes any more, so the "ticking clears the red line" case is gone; the same promise now holds for typing the code.
+  test("typing the 4-digit code empties the red check-in line (there are no tick boxes on the check-in)", () => {
+    const z = pub("z.js"), hook = grab(z, /hook = \(id, fn\) => \{ const el = \$\(id\); if \(el\) el\.oninput = \(\) => \{ fn\(el\); clearErr\(\); sync\(\); \}; \};/);
+    expect(z).not.toContain("const chk = (id, key)"); expect(z).not.toMatch(/id="ckok[nm]"/);
     expect(grab(z, /const clearErr = \(\) => \{ CK\.err = ""; const e = \$\("ckerr"\); if \(e\) e\.textContent = ""; \}/)).toBeTruthy();
-    // run the real handler against a tiny page: an early Submit left the red line, ticking the box must clear it
-    const doc = { ckerr: { textContent: "Before you press Submit: tick \"This name is correct\"." }, ckokn: { checked: true, onchange: null as any } };
+    // run the real handler against a tiny page: an early Submit left the red line, typing the code must clear it
+    const doc = { ckerr: { textContent: "Before you press Submit: type your 4-digit code." }, ckcode: { value: "12", oninput: null as any } };
     const CK = { err: "Before you press Submit: ..." }, x: any = {}; let synced = 0;
-    new Function("$", "x", "CK", "sync", `const clearErr = () => { CK.err = ""; const e = $("ckerr"); if (e) e.textContent = ""; }; ${chk}; chk("ckokn", "okN");`)((id: string) => (doc as any)[id], x, CK, () => synced++);
-    doc.ckokn.onchange(); expect(doc.ckerr.textContent).toBe(""); expect(CK.err).toBe(""); expect(x.okN).toBe(true); expect(synced).toBe(1);
+    new Function("$", "x", "CK", "sync", `const clearErr = () => { CK.err = ""; const e = $("ckerr"); if (e) e.textContent = ""; }; const ${hook} hook("ckcode", (el) => { x.code = el.value; });`)((id: string) => (doc as any)[id], x, CK, () => synced++);
+    doc.ckcode.oninput(); expect(doc.ckerr.textContent).toBe(""); expect(CK.err).toBe(""); expect(x.code).toBe("12"); expect(synced).toBe(1);
   });
 });
 

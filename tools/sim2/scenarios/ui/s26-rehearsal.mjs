@@ -4,7 +4,7 @@ import { H, guestJoinUi, nextPhone } from "./kit.mjs";
 
 async function checkInUi(page) {
   await page.waitForSelector("#ckshow", { timeout: 20000 }); const code = (await page.innerText("#ckshow")).trim();
-  await page.check("#ckokn"); await page.check("#ckokm"); await page.fill("#ckcode", code); await page.click("#cksubmit");
+  await page.fill("#ckcode", code); await page.click("#cksubmit");
   await page.waitForFunction(() => !document.getElementById("ckshow"), null, { timeout: 15000 });
 }
 const BLOCK = (id, n) => [`Game ID: ${id}`, `REHEARSAL GAME ${n}`, "This link and this game are for rehearsal only. The real game has a different link and a different game."];

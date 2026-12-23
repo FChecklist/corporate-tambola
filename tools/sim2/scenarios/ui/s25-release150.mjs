@@ -5,7 +5,7 @@ import { H, openConsole, guestText, nextPhone, guestJoinUi } from "./kit.mjs";
 const ALL_RW = ["early5", "top", "mid", "bot", "corners", "star", "full"].map((p) => ({ pattern: p, scope: "ticket", ordinal: 1, text: "A prize" }));
 async function checkInUi(page) {
   await page.waitForSelector("#ckshow", { timeout: 20000 }); const code = (await page.innerText("#ckshow")).trim();
-  await page.check("#ckokn"); await page.check("#ckokm"); await page.fill("#ckcode", code); await page.click("#cksubmit");
+  await page.fill("#ckcode", code); await page.click("#cksubmit");
   await page.waitForFunction(() => !document.getElementById("ckshow"), null, { timeout: 15000 });
 }
 const SIZES = [[320, 640], [360, 740], [390, 844], [430, 932], [1280, 800]];
@@ -74,7 +74,7 @@ export default [
       // ---- pause and resume from the board
       await board.page.waitForSelector("#bp-pause:not([disabled])", { timeout: 20000 });
       await board.page.click("#bp-pause"); await board.page.waitForSelector("#bp-sure", { timeout: 5000 });
-      await board.page.check("#bp-tick"); await board.page.click("#bp-yes");
+      await board.page.click("#bp-yes");
       for (let i = 0; i < 30; i++) await step();
       t.check("every phone shows the pause", (await Promise.all(ps.map(async (p) => /PAUSED|Paused/.test(await p.page.innerText("body"))))).every(Boolean));
       t.check("while paused no phone shows a claim timer or the countdown", (await Promise.all(ps.map(async (p) => !/Claim in the next|Next number in/.test(await p.page.innerText("body"))))).every(Boolean));

@@ -45,7 +45,7 @@ async function keyReady(t, eid) { return t.until(async () => (await H.call("GET"
 /** the games of these scenarios need the present check-in: the person ticks the two boxes and types the code shown on their own page (the ticket opens after it) */
 async function checkInUi(page) {
   await page.waitForSelector("#ckshow", { timeout: 20000 }); const code = (await page.innerText("#ckshow")).trim();
-  await page.check("#ckokn"); await page.check("#ckokm"); await page.fill("#ckcode", code); await page.click("#cksubmit");
+  await page.fill("#ckcode", code); await page.click("#cksubmit");
   await page.waitForFunction(() => !document.getElementById("ckshow"), null, { timeout: 15000 });
 }
 
