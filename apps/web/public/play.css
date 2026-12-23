@@ -17,8 +17,8 @@ body{background:var(--bg)}
 .strip2>div:nth-child(2){flex:1;min-width:0}
 .strip2 .sln{overflow-wrap:anywhere}
 .strip2 .tools{flex-direction:column;justify-content:center}
-.spill{min-height:40px;min-width:40px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.spill.icon{padding:0;width:40px;border-radius:50%}
+.spill{min-height:44px;min-width:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.spill.icon{padding:0;width:44px;border-radius:50%}
 .spill.talk{border-color:#7CF0B5;color:#7CF0B5}
 .strip2 .talkchip{display:inline-flex;gap:5px;align-items:center;margin-bottom:3px;border:1px solid #7CF0B5;color:#7CF0B5;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
 .ball{font-variant-numeric:tabular-nums}
@@ -33,7 +33,7 @@ button.cell.cut{color:var(--gold2)}
 .cell.cut.hl{box-shadow:0 0 0 2px var(--gold) inset}
 .sg .cell{height:34px;font-size:13px}
 .tabs2{display:flex;gap:6px;padding:10px 12px 0}
-.tabs2 .chip{min-height:40px;flex:1}
+.tabs2 .chip{min-height:44px;flex:1}
 .tcap{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);padding:6px 14px 0}
 
 /* rewards */
@@ -43,11 +43,11 @@ button.cell.cut{color:var(--gold2)}
 .pzr .nm small{display:block}
 .pzr em{overflow-wrap:anywhere;font-family:var(--mono);font-size:12px}
 .pzr .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.cl{min-height:40px;min-width:72px;font-size:13px}
+.cl{min-height:44px;min-width:72px;font-size:13px}
 .pzr.later{opacity:.6}
 .pzr.won .nm b,.pzr.won .nm small{text-decoration:line-through;color:var(--muted)}
 .mine{color:var(--ok);font-weight:700}
-.plinks a{font:700 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;min-height:40px;display:inline-flex;align-items:center}
+.plinks a{font:700 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
 .mrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:0 14px 10px}
 .tid{font:500 12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
 
@@ -97,7 +97,7 @@ div.cell.num.auto.cut{color:var(--gold2)}
 .pop{animation:stpop .7s ease-out}
 @keyframes stpop{0%{transform:scale(1)}35%{transform:scale(1.6);color:var(--ok)}100%{transform:scale(1)}}
 .boost{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0}
-.bchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px dashed var(--goldd);background:#FFF8EC;color:var(--ink2);font:600 12.5px var(--sans)}
+.bchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px dashed var(--goldd);background:#FFF8EC;color:var(--ink2);font:600 12.5px var(--sans)}
 button.bchip.joker{border:0;background:linear-gradient(180deg,#E6C58A,#C9A45F);color:var(--deep);font-size:13.5px}
 
 /* lucky draw (focused card) and scratch card (sheet) overlays */
@@ -117,7 +117,7 @@ button.bchip.joker{border:0;background:linear-gradient(180deg,#E6C58A,#C9A45F);c
 .movp{font-size:15px;line-height:1.45;margin:6px 0}
 .movs{font-size:12.5px;color:var(--gold2);margin:8px 0}
 .mov.scratch .movs{color:var(--muted)}
-.movhide{color:var(--gold2);min-height:40px;padding:6px 14px}
+.movhide{color:var(--gold2);min-height:44px;padding:6px 14px}
 .spin{font:600 36px var(--mono);letter-spacing:.08em;color:var(--gold2);margin:16px 0 8px;min-height:50px;display:grid;place-items:center}
 .movl{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px;text-align:left}
 .movl li{background:rgba(255,255,255,.12);border-radius:10px;padding:9px 12px;font:500 13px var(--mono);overflow-wrap:anywhere}

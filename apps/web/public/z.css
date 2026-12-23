@@ -3,7 +3,7 @@
 .zhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .zhead b{font:700 15px var(--sans,inherit);color:var(--wine);display:inline-flex;align-items:center;gap:8px}
 .zhead b::before{content:"";flex:0 0 24px;width:24px;height:24px;border-radius:6px;background:url(/icon-192.png?v=4) center/cover}
-.zsnd{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;min-height:36px}
+.zsnd{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;min-height:44px}
 .zcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
 .zcard h2{margin:0 0 8px;font:700 13px var(--sans,inherit);letter-spacing:.08em;text-transform:uppercase;color:var(--golddt)}
 .zbanner{border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:600}
@@ -96,7 +96,7 @@ a.zbtn#addcal{margin-left:6px}
 .zmia{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .gwrap{margin:12px 0 4px;display:flex;justify-content:center;min-height:44px}.gwrap[hidden],.gor[hidden]{display:none}
 .gor{margin:6px 0;text-align:center;font-size:13px;color:var(--muted,#6b7385)}.ggnote{margin:0;text-align:center}
-.zmia .zbtn{width:auto;flex:1 1 auto;min-height:40px;margin-top:0;padding:8px 12px;font-size:14px}
+.zmia .zbtn{width:auto;flex:1 1 auto;min-height:44px;margin-top:0;padding:8px 12px;font-size:14px}
 #mine .zform .zbtn{margin-top:10px}
 /* a phone held sideways: the number on the left, the ticket and the rest on the right, so the ticket is visible without scrolling (the player page only; the consoles have their own layout) */
 @media (orientation:landscape) and (max-height:520px){
@@ -237,7 +237,7 @@ body{background:linear-gradient(180deg,#FFF1D6 0,#FFE3EA 34%,#E6ECFF 70%,#FFF6DC
 }
 .zmedal{font-size:64px;line-height:1.1;margin:2px 0}
 .zdo{background:#E4F6EA;color:#0B4F2C;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px;font-weight:600}
-@media (max-width:359px){.zbig{width:132px;height:132px}.zbig span{width:80px;height:80px;font-size:46px}.zlast span{min-width:42px;height:42px}}
+@media (max-width:359px){.zbig{width:132px;height:132px}.zbig span{width:80px;height:80px;font-size:46px}.zlast span{min-width:44px;height:42px}}
 
 body:has(.zticket) #ct-notify,body:has(.zcall) #ct-notify{display:none}
 
@@ -261,7 +261,7 @@ body:has(#go) #ct-notify{display:none}
 .zbrand.zdef b::before{content:"";display:inline-block;width:18px;height:18px;margin-right:8px;vertical-align:-4px;border-radius:5px;background:url(/icon-192.png?v=4) center/cover}
 .zbrand.zdef b{white-space:nowrap}
 /* Help Desk pages (helpdesk.html, helpdesk-accept.html, helpdesk-approve.html): a text link is a 40 px tap target, and the small brand line at the top is the page's one main heading. */
-.hdl{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;margin-left:-6px}
+.hdl{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;margin-left:-6px}
 .hdh{margin:0;font:inherit}
 
 /* the live prizes list: open prizes first, claimed ones crossed out with a small "claimed" */
@@ -311,7 +311,7 @@ body:has(#go) #ct-notify{display:none}
 /* The player's choice of look. Retro (the default) is the coloured ticket above. Modern: a plain white card, thin black lines, bold black numbers, a red cross. */
 .zlook{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 8px;font-size:14px}
 .zlooklbl{font-weight:700}
-.zlookopt{display:inline-flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}
+.zlookopt{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
 .zlookopt input{width:20px;height:20px;accent-color:#1C2B3A}
 .zticket.modern{background:#fff;border:1px solid #1C2B3A;border-radius:6px;box-shadow:none;padding:0;gap:0}
 .zticket.modern div{border:1px solid #1C2B3A;border-radius:0;background:#fff;color:#000;font-weight:800;margin:-0.5px}
@@ -327,7 +327,7 @@ body:has(#go) #ct-notify{display:none}
 .zstory{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin:0 0 10px;border-left:6px solid #0b3d91;background:#eef3fb;color:#14233f;border-radius:8px;font-size:1.05rem}
 .zstory[data-state="paused"]{border-color:#b45309;background:#fff4d6}.zstory[data-state^="ended"]{border-color:#1b6b3a;background:#e8f6ec}
 .zlast{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:6px 0}.zlast span{font-size:.9rem;color:#555}
-.zlastn{font-style:normal;font-weight:600;min-width:34px;height:34px;border-radius:17px;display:inline-flex;align-items:center;justify-content:center;background:#e9eef7;border:1px solid #9aa7bd}
+.zlastn{font-style:normal;font-weight:600;min-width:44px;height:34px;border-radius:17px;display:inline-flex;align-items:center;justify-content:center;background:#e9eef7;border:1px solid #9aa7bd}
 
 /* ===== 1.4.3: the compact counter, the ticket as the star, the claim alert, the prizes panel ===== */
 .zplay{display:block}
@@ -337,7 +337,7 @@ body:has(#go) #ct-notify{display:none}
 .ztxt{min-width:0}.zlab{font-size:12px;color:#6f6166;text-transform:uppercase;letter-spacing:.7px;font-weight:700}
 .ztally{font-size:13.5px;line-height:1.4;color:#6f6166;margin-top:2px}.ztally b{font-size:14.5px;color:#2e0812}
 .zprog{height:6px;background:#e9dfcb;border-radius:3px;overflow:hidden;margin:10px 0}.zprog i{display:block;height:100%;background:linear-gradient(90deg,#7a1c33,#e0b872);transition:width .3s}
-.zlastrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.zballs{display:flex;gap:6px}.zlastrow .zlastn{width:34px;height:34px;min-width:34px;font-size:14px}
+.zlastrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.zballs{display:flex;gap:6px}.zlastrow .zlastn{width:34px;height:34px;min-width:44px;font-size:14px}
 .ztk{margin:10px 8px;padding:12px 10px 14px;border-radius:20px}
 .ztk .zticket div,.ztk .zt div{font-size:clamp(19px,6.2vw,27px)}
 .zrules{margin:12px 4px 0;padding:10px 0 0 18px;border-top:1px dashed #e8ddcc;font-size:11.5px;line-height:1.55;color:#6f6166}
@@ -396,7 +396,7 @@ body:has(#claimbar) .ctg-back{display:none}
 .zgold b,.zbigclaim b{font-size:1.15rem;letter-spacing:.08em;font-weight:900}
 .zgold small,.zbigclaim small,.zclaimt{display:block;font-size:.8rem;font-weight:700}
 #claimtop{margin:8px 0 2px;padding:10px 22px;min-height:44px}
-.zside{margin-left:auto;padding:6px 12px;min-height:40px;min-width:76px;border-radius:10px;font-weight:800;flex:none}
+.zside{margin-left:auto;padding:6px 12px;min-height:44px;min-width:76px;border-radius:10px;font-weight:800;flex:none}
 .zside.zgrey{background:#d9d9d9;color:#5b5b5b;border:2px solid #b5b5b5;cursor:pointer}
 .zpl li{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .zmodal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px}
