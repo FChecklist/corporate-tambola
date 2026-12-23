@@ -24,7 +24,7 @@
 .zc-track{height:6px;border-radius:3px;background:#e7e2d6;overflow:hidden;margin-top:5px}
 .zc-fill{height:6px;background:var(--zc-ok);transition:width .4s}
 .zc-jump{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--zc-mut)}
-.zc-dot{width:30px;height:30px;border-radius:50%;border:0;font-size:12px;font-weight:700;cursor:pointer}
+.zc-dot{width:44px;height:44px;border-radius:50%;border:0;font-size:12px;font-weight:700;cursor:pointer}
 .zc-pillbtn{padding:4px 12px;border-radius:999px;border:1px solid var(--zc-line);background:transparent;font-size:12px;cursor:pointer;color:var(--zc-ink);min-height:44px}
 .zc-body{display:grid;grid-template-columns:230px minmax(0,1fr)}
 .zc-side{border-right:1px solid var(--zc-line);padding:12px;background:var(--zc-soft)}
@@ -190,7 +190,7 @@ a.zc-chip::before,.zc-chips .zc-chip[data-mode]::before{display:none}
 /* (i) pop-ups */
 .zc-lblrow{display:flex;align-items:center;gap:8px;margin:10px 0 6px}
 .zc-lblrow .zc-lbl{margin:0}
-.zc-i{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid #2B3358;background:#fff;color:#2B3358;font:700 13px/1 Georgia,serif;cursor:pointer;padding:0;display:inline-grid;place-items:center}
+.zc-i{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid #2B3358;background:#fff;color:#2B3358;font:700 13px/1 Georgia,serif;cursor:pointer;padding:0;display:inline-grid;place-items:center}
 .zc-i:hover,.zc-i:focus-visible{background:#2B3358;color:#fff}
 .zc-modal{position:fixed;inset:0;background:rgba(11,16,38,.55);display:grid;place-items:center;z-index:200;padding:16px}
 .zc-mbox{position:relative;background:#fff;color:#111;border-radius:16px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:22px 24px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
@@ -213,7 +213,7 @@ a.zc-chip::before,.zc-chips .zc-chip[data-mode]::before{display:none}
 @media (max-width:520px){.zc-who{max-width:130px;font-size:12px}}
 
 /* the assistant strip is not shown in the console */
-#aistrip,.zc-ai{display:none !important}@media (max-width:640px){.zc-i{width:32px;height:32px}.zc-dot{width:36px;height:36px}.zc-mini{min-height:44px}.zc-tab.on{background:#fff;font-weight:700;box-shadow:inset 0 3px 0 var(--zc-accent)}}
+#aistrip,.zc-ai{display:none !important}@media (max-width:640px){.zc-i{width:44px;height:44px}.zc-dot{width:44px;height:44px}.zc-mini{min-height:44px}.zc-tab.on{background:#fff;font-weight:700;box-shadow:inset 0 3px 0 var(--zc-accent)}}
 .zc-hide{display:none !important}
 
 /* the two mode questions: radio buttons with one plain sentence each */
@@ -232,8 +232,8 @@ a.zc-chip::before,.zc-chips .zc-chip[data-mode]::before{display:none}
 .zc-boardrow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:6px 0}
 .zc-boardbtn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 28px;font-size:1.2rem;text-decoration:none}
 .zc-numstrip{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.zc-ball{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:34px;border-radius:17px;background:#eef2f8;border:1px solid #9aa7bd;font-weight:600}
-.zc-ball.last{background:#0b3d91;color:#fff;border-color:#0b3d91;min-width:44px;height:42px;border-radius:21px;font-size:1.15rem}
+.zc-ball{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;border-radius:17px;background:#eef2f8;border:1px solid #9aa7bd;font-weight:600}
+.zc-ball.last{background:#0b3d91;color:#fff;border-color:#0b3d91;min-width:42px;height:42px;border-radius:21px;font-size:1.15rem}
 .zc-pausebanner{display:flex;flex-direction:column;gap:6px;padding:14px 16px;margin:6px 0;border:3px solid #b45309;background:#fff4d6;color:#4a2a00;border-radius:12px;font-size:1.05rem}
 .zc-pausebanner b{font-size:1.6rem;letter-spacing:.06em}
 .zc-endbanner{padding:12px 16px;margin:6px 0;border:2px solid #1b6b3a;background:#e8f6ec;color:#0d3b1f;border-radius:12px;font-size:1.1rem}
@@ -252,8 +252,8 @@ a.zc-chip::before,.zc-chips .zc-chip[data-mode]::before{display:none}
 .zcmodetop{margin:0;padding:4px 16px 0;text-align:right;font-size:12px}
 .zcmodetop a{color:inherit;opacity:.8}
 
-/* 1.8.5 polish: step buttons 40px */
-.zc-dot{width:40px;height:40px}
+/* 1.8.5 polish: step buttons 40px; 23 Dec 2026 audit (REG-S0482): 44px tap target, the row wraps on a 360px phone */
+.zc-dot{width:44px;height:44px}
 
 /* 1.8.5 browser check 3: radio rows 44px high */
 html .zf-opt{min-height:44px;display:flex;align-items:center;gap:8px}

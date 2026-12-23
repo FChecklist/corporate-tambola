@@ -237,7 +237,7 @@ body{background:linear-gradient(180deg,#FFF1D6 0,#FFE3EA 34%,#E6ECFF 70%,#FFF6DC
 }
 .zmedal{font-size:64px;line-height:1.1;margin:2px 0}
 .zdo{background:#E4F6EA;color:#0B4F2C;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px;font-weight:600}
-@media (max-width:359px){.zbig{width:132px;height:132px}.zbig span{width:80px;height:80px;font-size:46px}.zlast span{min-width:44px;height:42px}}
+@media (max-width:359px){.zbig{width:132px;height:132px}.zbig span{width:80px;height:80px;font-size:46px}.zlast span{min-width:42px;height:42px}}
 
 body:has(.zticket) #ct-notify,body:has(.zcall) #ct-notify{display:none}
 
@@ -260,7 +260,7 @@ body:has(#go) #ct-notify{display:none}
 /* Logo: a tiny mark before the name in the default brand strip; same line height, nothing moves. */
 .zbrand.zdef b::before{content:"";display:inline-block;width:18px;height:18px;margin-right:8px;vertical-align:-4px;border-radius:5px;background:url(/icon-192.png?v=4) center/cover}
 .zbrand.zdef b{white-space:nowrap}
-/* Help Desk pages (helpdesk.html, helpdesk-accept.html, helpdesk-approve.html): a text link is a 40 px tap target, and the small brand line at the top is the page's one main heading. */
+/* Help Desk pages (helpdesk.html, helpdesk-accept.html, helpdesk-approve.html): a text link is a 44 px tap target, and the small brand line at the top is the page's one main heading. */
 .hdl{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;margin-left:-6px}
 .hdh{margin:0;font:inherit}
 
@@ -327,7 +327,7 @@ body:has(#go) #ct-notify{display:none}
 .zstory{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin:0 0 10px;border-left:6px solid #0b3d91;background:#eef3fb;color:#14233f;border-radius:8px;font-size:1.05rem}
 .zstory[data-state="paused"]{border-color:#b45309;background:#fff4d6}.zstory[data-state^="ended"]{border-color:#1b6b3a;background:#e8f6ec}
 .zlast{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:6px 0}.zlast span{font-size:.9rem;color:#555}
-.zlastn{font-style:normal;font-weight:600;min-width:44px;height:34px;border-radius:17px;display:inline-flex;align-items:center;justify-content:center;background:#e9eef7;border:1px solid #9aa7bd}
+.zlastn{font-style:normal;font-weight:600;min-width:34px;height:34px;border-radius:17px;display:inline-flex;align-items:center;justify-content:center;background:#e9eef7;border:1px solid #9aa7bd}
 
 /* ===== 1.4.3: the compact counter, the ticket as the star, the claim alert, the prizes panel ===== */
 .zplay{display:block}
@@ -337,7 +337,7 @@ body:has(#go) #ct-notify{display:none}
 .ztxt{min-width:0}.zlab{font-size:12px;color:#6f6166;text-transform:uppercase;letter-spacing:.7px;font-weight:700}
 .ztally{font-size:13.5px;line-height:1.4;color:#6f6166;margin-top:2px}.ztally b{font-size:14.5px;color:#2e0812}
 .zprog{height:6px;background:#e9dfcb;border-radius:3px;overflow:hidden;margin:10px 0}.zprog i{display:block;height:100%;background:linear-gradient(90deg,#7a1c33,#e0b872);transition:width .3s}
-.zlastrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.zballs{display:flex;gap:6px}.zlastrow .zlastn{width:34px;height:34px;min-width:44px;font-size:14px}
+.zlastrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.zballs{display:flex;gap:6px}.zlastrow .zlastn{width:34px;height:34px;min-width:34px;font-size:14px}
 .ztk{margin:10px 8px;padding:12px 10px 14px;border-radius:20px}
 .ztk .zticket div,.ztk .zt div{font-size:clamp(19px,6.2vw,27px)}
 .zrules{margin:12px 4px 0;padding:10px 0 0 18px;border-top:1px dashed #e8ddcc;font-size:11.5px;line-height:1.55;color:#6f6166}

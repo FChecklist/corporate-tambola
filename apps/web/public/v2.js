@@ -24,8 +24,8 @@
   }
   function save(resp, name) { return resp.blob().then(function (b) { var a = el("a", { href: URL.createObjectURL(b), download: name }); D.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }); }
   var box, body, tabs, current = "receipts";
-  var BTN = "min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid #0b3d91;background:#0b3d91;color:#fff;font-size:.95rem;cursor:pointer;margin:4px 6px 4px 0";
-  var BTN2 = "min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid #c9cdd6;background:#fff;color:#1a2233;font-size:.95rem;cursor:pointer;margin:4px 6px 4px 0";
+  var BTN = "min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid #0b3d91;background:#0b3d91;color:#fff;font-size:.95rem;cursor:pointer;margin:4px 6px 4px 0";
+  var BTN2 = "min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid #c9cdd6;background:#fff;color:#1a2233;font-size:.95rem;cursor:pointer;margin:4px 6px 4px 0";
   function btn(text, fn, ghost) { return el("button", { type: "button", style: ghost ? BTN2 : BTN, onclick: fn, text: T(text) }); }
   function msg(text, bad) { return el("p", { style: "margin:8px 0;color:" + (bad ? "#9b1c1c" : "#1a2233"), role: bad ? "alert" : "status", text: text }); }
   function put(nodes) { body.textContent = ""; nodes.forEach(function (n) { body.appendChild(n); }); }
@@ -67,8 +67,8 @@
     },
     data: function () {
       var id = eid(); if (!id) return put([msg(T("Open a game first."), true)]);
-      var part = el("select", { style: "min-height:40px;margin:4px 6px 4px 0" }, ["all", "results", "winners", "tickets", "payments"].map(function (p) { return el("option", { value: p, text: p }); }));
-      var fmt = el("select", { style: "min-height:40px;margin:4px 6px 4px 0" }, ["json", "csv"].map(function (p) { return el("option", { value: p, text: p }); }));
+      var part = el("select", { style: "min-height:44px;margin:4px 6px 4px 0" }, ["all", "results", "winners", "tickets", "payments"].map(function (p) { return el("option", { value: p, text: p }); }));
+      var fmt = el("select", { style: "min-height:44px;margin:4px 6px 4px 0" }, ["json", "csv"].map(function (p) { return el("option", { value: p, text: p }); }));
       put([msg(T("Download this game's results, winners, tickets and payments. Participants' names are included only while the game still holds them (they are deleted within 24 hours after the game).")), part, fmt,
         btn("Download", function () { var p = part.value, f = fmt.value; if (f === "csv" && p === "all") return put([msg(T("A spreadsheet holds one part at a time: choose results, winners, tickets or payments."), true), part, fmt]); api("GET", "/api/z/" + encodeURIComponent(id) + "/v2/export?part=" + p + "&format=" + f, undefined, true).then(function (resp) { return save(resp, "tambola-" + id + "-" + p + "." + f); }, fail); })]);
     },

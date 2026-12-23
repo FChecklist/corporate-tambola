@@ -308,7 +308,7 @@ html[data-theme] .chip.on{background:#fff}
 
 @media (min-width:1100px){.benef{grid-template-columns:repeat(4,1fr)}}
 /* sign-in pop-up: brand top right beside the close button, clear hierarchy, big tap targets (mobile first) */
-.sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-right:52px;min-height:44px;margin-bottom:6px}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-right:52px;min-height:40px;margin-bottom:6px}
 .sheethead .eyebrow{flex:1 1 auto;min-width:0;white-space:nowrap}
 .sbrand{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;color:var(--wine);white-space:nowrap}
 .sbrand .mark{width:26px;height:26px;flex:0 0 26px;border-radius:7px}.sbrand .mark .ic{width:15px;height:15px}

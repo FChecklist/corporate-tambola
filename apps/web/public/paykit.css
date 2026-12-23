@@ -14,7 +14,7 @@
 .pk-brand img{width:36px;height:36px;border-radius:9px;display:block;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .pk-brand span{display:block;font:700 19px/1.1 var(--serif,Georgia,serif)}
 .pk-brand small{display:block;font:600 12.5px/1.2 var(--sans,system-ui,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--on-bar-muted,#E3ECFF)}
-.pk-secure{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border:1px solid rgba(255,255,255,.6);border-radius:999px;font:600 13px/1.2 var(--sans,system-ui,sans-serif);color:var(--on-bar,#fff)!important;text-decoration:none;white-space:nowrap}
+.pk-secure{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid rgba(255,255,255,.6);border-radius:999px;font:600 13px/1.2 var(--sans,system-ui,sans-serif);color:var(--on-bar,#fff)!important;text-decoration:none;white-space:nowrap}
 .pk-secure svg{width:16px;height:16px;flex:0 0 16px}
 
 .pk-main{width:100%;max-width:1080px;margin:0 auto;padding:20px var(--gutter,16px) 36px;flex:1 0 auto}
