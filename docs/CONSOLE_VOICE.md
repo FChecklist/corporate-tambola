@@ -35,7 +35,7 @@ Full rules: marketing-ledger `plans/ID-INVITE-AND-ARCHITECTURE-RULES-2026-11-20.
 | Auto start / The game starts by itself at the time I set. | The game starts by itself / The game begins at the time you set. You do nothing. |
 | A new number comes every 12 seconds, by itself. | A new random number appears every 12 seconds. |
 
-## Old screens (zc.js): first-person strings still to rewrite (89, a test keeps this number from growing)
+## Old screens (zc.js): first-person strings still to rewrite (82 since 23 Dec 2026, was 89; a test keeps this number from growing)
 
 | Where | Text |
 |---|---|
@@ -58,7 +58,6 @@ Full rules: marketing-ledger `plans/ID-INVITE-AND-ARCHITECTURE-RULES-2026-11-20.
 | zc.js:303 | What if I do not want the common link to work any more? |
 | zc.js:303 | a list choice such as \"A list of people I choose\" (until the game starts). People who are not list |
 | zc.js:312 | What if I admit someone by mistake? |
-| zc.js:312 | Open \"My people\" and remove them. They lose their ticket. |
 | zc.js:316 | What does \"Only my employees\" do exactly? |
 | zc.js:318 | What if I want families or vendors to play too? |
 | zc.js:319 | Is this checked against my company's HR records? |
@@ -85,7 +84,6 @@ Full rules: marketing-ledger `plans/ID-INVITE-AND-ARCHITECTURE-RULES-2026-11-20.
 | zc.js:352 | What if I press Pause by mistake? |
 | zc.js:352 | What if my internet goes down? |
 | zc.js:353 | What if I need the report later? |
-| zc.js:357 | You can send it from My people by WhatsApp. |
 | zc.js:376 | Only my employees (the list I upload) |
 | zc.js:376 | My employees, plus their friends and family |
 | zc.js:376 | A list of people I choose (customers, vendors, members) |
@@ -93,15 +91,10 @@ Full rules: marketing-ledger `plans/ID-INVITE-AND-ARCHITECTURE-RULES-2026-11-20.
 | zc.js:443 | My crowd is a different size |
 | zc.js:491 | Choose myself |
 | zc.js:676 | ID. Type the number here, or choose Only my employees in step 2. |
-| zc.js:700 | My people list is not switched on yet. Please try again a li |
 | zc.js:793 | From my contacts |
 | zc.js:806 | Pick from my contacts |
 | zc.js:807 | ople by employee ID instead, choose Only my employees in step 2. Open step 2 |
-| zc.js:829 | My people ${P.stale ? |
-| zc.js:903 | is game can no longer be moved. Move my game to this date ${M.err ? |
-| zc.js:919 | : ""} No, keep my game Change the date instead Yes, go to the 2nd confir |
 | zc.js:920 | e auto-deleted. You cannot undo this. I understand that cancelling cannot be undone Go back Su |
-| zc.js:921 | This will cancel for good. No, keep my game Yes, is cancelled |
 | zc.js:948 | Same guests as my game |
 | zc.js:948 | No guests yet (I will add them) |
 | zc.js:948 | Pick guests from my game |

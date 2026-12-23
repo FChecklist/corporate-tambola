@@ -40,8 +40,14 @@ describe("console voice: you, never I", () => {
       for (const t of ["The game starts by itself", "The game begins at the time you set. You do nothing.", "You start the game", "The game waits for you. Press Start when you are ready.", "Numbers come by themselves", "A new random number appears every 12 seconds.", "You call the numbers", "Press Next whenever you want a new random number."]) expect([f, s.includes(t)]).toEqual([f, true]);
     }
   });
+  // 23 Dec 2026 audit (REG-S0209, REG-S0469): the people list, the private board and the move/cancel buttons spoke as "my"; they now say "your".
+  test("audit 23 Dec: the people list, the board and the move and cancel buttons say 'your', never 'my'", () => {
+    const s = pub("zc.js");
+    for (const bad of [">My people<", "My board (only for you)", ">Move my game", ">No, keep my game", 'Open \\"My people\\"', "My people list is not"]) expect(s.includes(bad), bad).toBe(false);
+    for (const good of ["<h3>Your people</h3>", "<h3>Your board (only for you)</h3>", ">Move your game", ">No, keep your game"]) expect(s.includes(good), good).toBe(true);
+  });
   test("the voice test itself can fail: a string with ' I ' or 'my ' is caught", () => {
     expect(FIRST.test("Pick from my contacts")).toBe(true); expect(FIRST.test("What if I choose Host?")).toBe(true); expect(FIRST.test("You choose each prize")).toBe(false); expect(FIRST.test("Invite people with just an ID")).toBe(false);
   });
 });
-const BASELINE_ZC = 89; // 20 Nov 2026: the count when the rule was written; lower it whenever strings are rewritten (docs/CONSOLE_VOICE.md lists them)
+const BASELINE_ZC = 82; // 20 Nov 2026: 89 when the rule was written; 23 Dec 2026: 82 after the audit rewrite of the people, board, move and cancel labels. Lower it whenever strings are rewritten (docs/CONSOLE_VOICE.md lists them)

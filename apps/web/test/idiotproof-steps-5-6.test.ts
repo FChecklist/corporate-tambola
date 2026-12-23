@@ -35,7 +35,7 @@ const chooseFile = (p: Page, sel: string, name: string, text: string) => {
   inp.dispatchEvent(new p.win.Event("change", { bubbles: true }));
 };
 const until = async (pred: () => boolean, ms = 6000) => { const t0 = Date.now(); while (!pred()) { if (Date.now() - t0 > ms) throw new Error("timed out"); await new Promise((r) => setTimeout(r, 30)); } };
-const peopleReady = (p: Page) => p.waitFor((x) => /My people/.test(x) && /people are on your list|person is on your list/.test(x));
+const peopleReady = (p: Page) => p.waitFor((x) => /Your people/.test(x) && /people are on your list|person is on your list/.test(x));
 
 describe("console steps 5 and 6: idiot-proof", () => {
   test("Send a new link: the page opens no pop-up by itself; the row gets a real Send on WhatsApp button with the new link and says the old one has stopped", async () => {

@@ -381,7 +381,7 @@
     ],
     waiting: [
       ["What is \"Waiting to come in\"?", "The list of people who opened your link but are not on your list. You decide for each one: Admit lets them in, Decline refuses them."],
-      ["What if I admit someone by mistake?", "Open \"My people\" and remove them. They lose their ticket."],
+      ["What if I admit someone by mistake?", "Open \"Your people\" and remove them. They lose their ticket."],
       ["Who can admit people?", "The Organizer and the Hosts. A Co-host sees and decides only for the people who came through their own link."],
     ],
     emp: [
@@ -426,7 +426,7 @@
   };
 
   INFOTXT.common = { t: "The common link", does: ["One link for a whole group. Send it in a WhatsApp group, by e-mail or on your intranet.", "Each person types their own mobile number (or employee ID) and plays."], not: ["It is not made for one person: that is the personal link.", "It does not let people in by itself when the game is for people on a list: unlisted people wait for you."] };
-  INFOTXT.personal = { t: "The personal link", does: ["A link made for one listed person. They do not type anything.", "You can send it from My people by WhatsApp."], not: ["It is not for forwarding: a ticket plays on one phone only."] };
+  INFOTXT.personal = { t: "The personal link", does: ["A link made for one listed person. They do not type anything.", "You can send it from Your people by WhatsApp."], not: ["It is not for forwarding: a ticket plays on one phone only."] };
   INFOTXT.waiting = { t: "Waiting to come in", does: ["Shows the people who opened your link but are not on your list. You press Admit or Decline for each."], not: ["Nobody in this list can play until you admit them."] };
   const iBtn = (key) => (INFOTXT[key] ? `<button type="button" class="zc-i" data-info="${key}" aria-label="More about: ${esc(INFOTXT[key].t)}">i</button>` : "");
   function openInfo(key) {
@@ -791,7 +791,7 @@
       const r = await call("GET", `/api/z/${eid}/people`), all = (r.people || []).slice();
       let last = (r.people || []).length; while (last >= 200) { const more = await call("GET", `/api/z/${eid}/people?offset=${all.length}`), rows = more.people || []; last = rows.length; all.push(...rows); } // a long list arrives in pages of 200, removed rows included: stop on a short page
       P.list = all; P.limit = role() === "cohost" ? Number(r.limit) || 100 : 0; P.used = typeof r.used === "number" ? r.used : null; P.common = r.commonLink || ""; P.canExport = !!r.canExport; P.err = ""; P.stale = "";
-    } catch (e) { const m = e.status === 404 || e.status === 405 ? "My people list is not switched on yet. Please try again a little later." : friendly(e); if (P.list) P.stale = m; else { P.list = null; P.err = m; } }
+    } catch (e) { const m = e.status === 404 || e.status === 405 ? "The people list is not switched on yet. Please try again a little later." : friendly(e); if (P.list) P.stale = m; else { P.list = null; P.err = m; } }
     try { const w = await call("GET", `/api/z/${eid}/waiting`); P.waiting = w.waiting || []; P.approved = w.approved || []; } catch { /* the last waiting list stays until the next answer */ }
   }
   /** The caller's own play seat (POST /people/me), made only when they ask for it. */
@@ -920,13 +920,13 @@
   function peopleBlock() {
     if (S.shield) return `<div class="zc-block" id="shieldnote"><h3>Guest names and numbers are hidden</h3>${small("This browser tab hides guest names and mobile numbers, so this page does not show or take them: the people list, looking up a guest, moving a ticket to a new phone and the report. Open the console in a new browser tab to use them yourself.")}</div>`;
     const P = S.pp, list = P.list;
-    let h = `<div class="zc-block" id="mypeople"><h3>My people</h3>${P.stale ? `<p class="zc-small zc-warnt" id="ppstale" role="status">${esc(P.stale)} Showing the last list. It refreshes by itself.</p>` : ""}`;
+    let h = `<div class="zc-block" id="mypeople"><h3>Your people</h3>${P.stale ? `<p class="zc-small zc-warnt" id="ppstale" role="status">${esc(P.stale)} Showing the last list. It refreshes by itself.</p>` : ""}`;
     if (list === null) return h + (P.err ? `<p class="zc-small zc-warnt" id="ppnote" role="status">${esc(P.err)}</p>` : small("Loading…")) + `<p class="zc-small" id="emailrule2">${EMAIL_RULE}</p>${guestTools()}</div>`;
     const live = list.filter((p) => stLabel(p.status) !== "Removed"), full = !!P.limit && live.length >= P.limit;
     const nj = notJoined(list);
     h += `<p class="zc-small"><b id="gcount">${live.length}</b> ${live.length === 1 ? "person is" : "people are"} on your list${P.limit ? ` (up to ${P.limit})` : ""}.</p>`;
     if (canRun()) h += small(`Who can play: <b>${whoNow() === "anyone" ? "Anyone with the link" : "Only people on a list"}</b>. You can change this in step 2 (Who is this game for?) until the game starts.`);
-    if (idGame()) h = h.replace(/(<h3>My people<\/h3>)/, "$1" + ID_INVITE());
+    if (idGame()) h = h.replace(/(<h3>Your people<\/h3>)/, "$1" + ID_INVITE());
     h += notJoinedBox(nj);
     h += waitingPanel();
     h += logBox();
@@ -965,7 +965,7 @@
         <div hidden data-hidden="1" data-note="Hidden by owner order. Do not unhide until the owner approves."><div class="zc-chips zc-gap"><a class="zc-chip" href="${esc(waUrl(""))}" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a></div></div>${S.draft ? small("Do not send this link yet. Guests can join only after you publish in step 7.") : ""}<div hidden data-hidden="1" data-note="Hidden by owner order. Do not unhide until the owner approves.">${commonNote()}</div></div>
       <div hidden data-hidden="1" data-note="Hidden by owner order. Do not unhide until the owner approves."><div class="zc-block"><h3>Number screen for the room or a meeting</h3><div class="zc-linkrow"><span class="zlink" id="biglink">${esc(bigLink())}</span><button type="button" class="zc-mini" id="copybig">Copy the link</button></div>
         <a class="zc-chip zc-gap" href="${esc(bigLink())}" target="_blank" rel="noopener">Open the number screen</a>${small("Show it on a big screen, or share it in Google Meet, Zoom or Teams. It shows only the number just called and the prizes: participants never see the earlier numbers.")}<details class="zc-small" id="meetinghow"><summary>Optional: how to play it over Google Meet, Zoom or Teams</summary><ol style="margin:6px 0 0 18px;padding:0"><li>Start your Google Meet, Zoom or Teams call as usual. Everyone talks there, as always.</li><li>Paste the guest link in the meeting chat (or send it on WhatsApp). Each person opens it on their own phone and gets their ticket. The phone shows only the number just called.</li><li>Share your screen in the meeting and show the <b>number screen</b> (console, step 6: &ldquo;Open the number screen&rdquo;). It shows the number just called and the prizes, never names or numbers.</li><li>Choose who calls the numbers before the start (step 2): the software at a steady speed, or you press <b>Next number</b> yourself while you talk. You cannot change this once the game has started.</li><li>Brand breaks and your speech play on every phone. The software finds the winners and shows them on the number screen, so you can announce them in the call.</li></ol><p>Nothing is installed in the meeting app; the game runs alongside the call.</p></details></div>
-      <div class="zc-block"><h3>My board (only for you)</h3>${small("The housie board with every number already called, like the real game. Only you, a Host or a Co-host can open it. Do not share this window.")}<a class="zc-chip zc-gap" id="myboard" href="${esc(location.origin + "/board.html?e=" + encodeURIComponent(eid) + "#k=" + encodeURIComponent(secret || ""))}" target="_blank" rel="noopener">Open my board</a></div></div>
+      <div class="zc-block"><h3>Your board (only for you)</h3>${small("The housie board with every number already called, like the real game. Only you, a Host or a Co-host can open it. Do not share this window.")}<a class="zc-chip zc-gap" id="myboard" href="${esc(location.origin + "/board.html?e=" + encodeURIComponent(eid) + "#k=" + encodeURIComponent(secret || ""))}" target="_blank" rel="noopener">Open my board</a></div></div>
       <div hidden data-hidden="1" data-note="Hidden by owner order. Do not unhide until the owner approves.">${peopleBlock()}</div>
       ${cont(6)}`;
   }
@@ -997,7 +997,7 @@
     const until = esc(dayIst(I.rescheduleUntilMs));
     if (I.canReschedule === false && I.consoleCredit) return `<p class="zc-small" id="movecant">${esc(I.rescheduleReason || "This game's payment came back as Moneypenny Credits. Please create a new game and use the credits.")}</p>`; // paid through the console: its credit went back to Moneypenny, so no date box and no Move button
     if (I.canReschedule === false) return `<p class="zc-small" id="movecant">This game can no longer be moved. ${esc(creditWords("move", "Your payment stays as credit for a new game."))}</p>`;
-    return `<div id="moveblock"><p class="zc-small"><b>You can move this game to a new date until ${until}.</b> Your payment then stays with this game and nothing more is due. If you use the credit for another game first, this game can no longer be moved.</p><div class="zc-chips"><input type="datetime-local" id="movedt" aria-label="New date and time"> <button type="button" class="zc-btn zc-btn-s" id="movego"${M.busy ? " disabled" : ""}>Move my game to this date</button></div>${M.err ? `<p class="zc-small zc-warnt" role="status" id="moveerr">${esc(M.err)}</p>` : ""}</div>`;
+    return `<div id="moveblock"><p class="zc-small"><b>You can move this game to a new date until ${until}.</b> Your payment then stays with this game and nothing more is due. If you use the credit for another game first, this game can no longer be moved.</p><div class="zc-chips"><input type="datetime-local" id="movedt" aria-label="New date and time"> <button type="button" class="zc-btn zc-btn-s" id="movego"${M.busy ? " disabled" : ""}>Move your game to this date</button></div>${M.err ? `<p class="zc-small zc-warnt" role="status" id="moveerr">${esc(M.err)}</p>` : ""}</div>`;
   }
   function cancelBlock() {
     if (!canRun() || !S.info || S.draft) return "";
@@ -1013,9 +1013,9 @@
       const n = C.stage, head = ["", "1st confirmation", "2nd confirmation", "Final confirmation"][n];
       const warn = `<p class="zc-cw-warn"><b>You are cancelling the game.</b> You need to confirm 3 times before the game is cancelled.</p>`;
       let inner;
-      if (n === 1) inner = `<p><b>Do you want to cancel ${esc(name)}?</b></p>${C.preview && C.preview.paid ? `<p class="zc-small" id="norefund">${esc(creditWords("cancel", "Your payment stays as credit for your next game, valid for 365 days."))}</p>` : ""}<div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">No, keep my game</button><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelresched">Change the date instead</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel1">Yes, go to the 2nd confirmation</button></div>`;
+      if (n === 1) inner = `<p><b>Do you want to cancel ${esc(name)}?</b></p>${C.preview && C.preview.paid ? `<p class="zc-small" id="norefund">${esc(creditWords("cancel", "Your payment stays as credit for your next game, valid for 365 days."))}</p>` : ""}<div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">No, keep your game</button><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelresched">Change the date instead</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel1">Yes, go to the 2nd confirmation</button></div>`;
       else if (n === 2) inner = `<p><b>This is what happens.</b></p><p class="zc-small" id="cancelwhat">${C.preview && C.preview.credit ? esc(creditText(C.preview.credit)) + " " : ""}Guests will be told. Their names and numbers will be auto-deleted. You cannot undo this.</p><label class="zc-check" for="cancelagree"><input type="checkbox" id="cancelagree"${C.agree ? " checked" : ""}> I understand that cancelling cannot be undone</label><div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelprev">Go back</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel2"${C.agree ? "" : " disabled"}>Submit</button></div>`;
-      else inner = `<p><b>This will cancel ${esc(name)} for good.</b></p><div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">No, keep my game</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel3"${C.busy ? " disabled" : ""}>Yes, ${esc(name)} is cancelled</button></div>`;
+      else inner = `<p><b>This will cancel ${esc(name)} for good.</b></p><div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">No, keep your game</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel3"${C.busy ? " disabled" : ""}>Yes, ${esc(name)} is cancelled</button></div>`;
       b = `<div class="zc-cwarn" id="cancelpanel" role="alertdialog" aria-labelledby="cancelhead" aria-describedby="cancelwarn"><div class="zc-small zc-nomargin" id="cancelprog">Step ${n} of 3</div><h4 id="cancelhead">${head}</h4><div id="cancelwarn">${warn}</div>${inner}</div>`;
     }
     return `<div class="zc-block" id="cancelblock"><h3>Cancel this game</h3>${b}</div>`;
