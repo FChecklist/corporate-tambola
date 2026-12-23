@@ -43,7 +43,8 @@
     show(`${ptop()}<div class="pcard center"><div class="res no">${ic(i)}</div><h2>${t}</h2><p class="lead">${x}</p></div>`);
   }
   function fatal(msg) { show(`${ptop()}<div class="pcard center"><div class="res no">${ic("alert")}</div><h2>Something went wrong</h2><p class="lead">${esc(msg)}</p><button class="btn line block" data-act="reload">Try again</button></div>`); }
-  const consentBox = (id, html) => `<label class="cb" style="border:1px solid var(--line);border-radius:12px;padding:12px"><input type="checkbox" id="${id}"><span>${html}</span></label>`;
+  // 23 Dec 2026 audit (REG-S0299, REG-S0642): no tick boxes anywhere. The data note is shown as plain text; pressing the button is going ahead.
+  const consentBox = (id, html) => `<p class="cb-note small muted" id="${id}" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px">${html}</p>`;
   const REVEAL_CLAUSE = ` If I win a lucky draw, my first name, department and last 4 digits of my number may be shown to everyone in this game.`;
   const revealOn = () => !!(J.info && J.info.revealNames === true);
   const CONSENT_BASE = `I agree to join. My name, mobile number and department are used to run this game. My ticket and phone details are <b>deleted within 24 hours</b> after it ends. My name and number are <b>kept for up to 365 days</b> so my organizer can invite me to future games, and I can ask them not to be kept at any time. <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy notice</a>`;
@@ -117,7 +118,6 @@
       <p class="tiny muted">This phone becomes your ticket. If you open the game on another phone, it will be blocked.</p></div>`);
     $("cBack").onclick = joinScreen;
     $("cGo").onclick = async () => {
-      if (!$("cOk").checked) return inlineErr("cErr", "Please tick the box to join.");
       busy("cGo", true);
       try { await api("POST", `/api/e/${enc(code)}/confirm`, { raw: J.raw, country: J.cc, consent: true }); await loadMe(); startPlay(); }
       catch (e) { busy("cGo", false); inlineErr("cErr", e.message); }
@@ -136,7 +136,6 @@
     $("aGo").onclick = async () => {
       J.name = $("aName").value.trim(); J.info2 = $("aInfo").value.trim();
       if (J.name.length < 2) return inlineErr("aErr", "Please enter your name.");
-      if (!$("aOk").checked) return inlineErr("aErr", "Please tick the box to send your request.");
       busy("aGo", true);
       try { await api("POST", `/api/e/${enc(code)}/request`, { raw: J.raw, country: J.cc, name: J.name, info: J.info2, consent: true }); waitScreen(); }
       catch (e) { busy("aGo", false); inlineErr("aErr", e.message); }
@@ -179,7 +178,6 @@
       ${consentBox("pOk", consentText())}<div id="pErr" role="alert"></div>
       <button class="btn block" id="pGo">Join game ${ic("arrow")}</button></div>`);
     $("pGo").onclick = async () => {
-      if (!$("pOk").checked) return inlineErr("pErr", "Please tick the box to join.");
       busy("pGo", true);
       try { const c = await api("POST", `/api/p/${enc(LINK)}/confirm`, { consent: true }); code = c.code || r.engagement.code; await loadMe(); startPlay(); }
       catch (e) { busy("pGo", false); inlineErr("pErr", e.message); }
