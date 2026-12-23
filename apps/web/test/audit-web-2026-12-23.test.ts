@@ -39,6 +39,13 @@ describe("REG-S0299, REG-S0642: no agree tick boxes", () => {
     const p = pub("play.js");
     expect(p).not.toMatch(/type="checkbox" id="\$\{id\}"/);
     expect(p).not.toContain("Please tick the box");
+    expect(p).not.toMatch(/I agree|If I win|My name|my organizer/); // the note speaks to the person as "you"
+    expect(p).toContain("By joining, your name, mobile number and department are used to run this game.");
+  });
+  test("the confirmation ticks that stay (cancel a game, pause the game: owner question) speak as 'you', never 'I understand'", () => {
+    for (const f of ["zc.js", "board.js"]) expect([f, /I understand/.test(pub(f))]).toEqual([f, false]);
+    expect(pub("zc.js")).toContain("Understood: cancelling cannot be undone");
+    expect(pub("board.js")).toContain("Understood: the numbers stop for every participant until you press Resume.");
   });
 });
 
@@ -72,6 +79,16 @@ describe("REG-S1316, REG-S0449: the ID is always 'Employee, Associate, Vendor or
     expect(code).not.toContain('"Employee ID"');
     expect(code).not.toContain("Which Employee or Email ID?");
   });
+  test("the console, the ID list reader, the prize sheet and the help guide use the full label (owner-approved and server texts excepted)", () => {
+    const left = (f: string, skip: (l: string) => boolean) => codeLines(pub(f)).filter((x) => /[Ee]mployee ID/.test(x.text) && !skip(x.text)).map((x) => `${f}:${x.line}`);
+    // zc.js keeps two: the owner's 20 Nov ID-invite sentence word for word, and the CSV template's header cell (a comma there would split the column)
+    expect(left("zc.js", (l) => l.includes("employee ID, associate ID, vendor ID or customer ID") || l.includes('head = idGame() ? "Employee ID"'))).toEqual([]);
+    expect(left("idlist.js", () => false)).toEqual([]);
+    expect(left("zc-flow-prizes.js", () => false)).toEqual([]);
+    // guide.js: the m: keys are the server's own error texts (apps/edge, matched word for word); only what the guide shows is checked
+    expect(codeLines(pub("guide.js")).filter((x) => { const k = x.text.indexOf("], k:"); return /\{ m: \[/.test(x.text) && k > 0 && /[Ee]mployee ID/.test(x.text.slice(k)); }).map((x) => x.line)).toEqual([]);
+    expect(pub("zc.js")).toContain(`[["id", "${ID_LONG}"], ["both", "${ID_LONG} and mobile number"]]`);
+  });
 });
 
 describe("REG-S1409: the game code message matches the server's rule", () => {
@@ -95,14 +112,48 @@ describe("REG-S0457: 'Create a new game' leads to the console", () => {
 });
 
 describe("REG-S0482: tap targets are at least 44 px", () => {
-  test("no stylesheet sets a min-height or min-width between 34 and 43 px (the old 40 and 42 px buttons and links are 44 px)", () => {
-    const css = readdirSync(PUB).filter((f) => f.endsWith(".css")).concat(readdirSync(join(PUB, "pack")).filter((f) => f.endsWith(".css")).map((f) => "pack/" + f));
+  // Every file the build uploads (pages/build.mjs FILES, plus the console pack): stylesheets, the inline <style> of each page, and sizes set from scripts.
+  const ROOT = join(import.meta.dir, "../../..");
+  const FILES: string[] = JSON.parse(/const FILES = (\[[^\]]*\])/.exec(readFileSync(join(ROOT, "pages/build.mjs"), "utf8"))![1]!);
+  const shipped = FILES.filter((f) => /\.(css|html|js)$/.test(f)).concat(readdirSync(join(PUB, "pack")).filter((f) => /\.(css|js)$/.test(f)).map((f) => "pack/" + f));
+  // Not tap targets (display only: number balls, headings, error text, a badge, a list row, a preview ticket cell); each keeps its own size.
+  const DISPLAY = new Set([".zlast span", ".zlastn", ".zlastrow .zlastn", ".zc-ball", ".zc-ball.last", ".zsub", ".zckerr", ".lp-facts li", ".sheethead", ".rolepill", ".pk-secure", ".pk-sum-top", ".zf-pvticket div"]);
+  const selectorAt = (t: string, i: number) => { const pre = t.slice(0, i); return pre.slice(pre.lastIndexOf("}") + 1, pre.lastIndexOf("{")).replace(/\/\*[\s\S]*?\*\//g, "").trim(); };
+  test("no shipped stylesheet, page style or script sets a tap target's min-height or min-width under 44 px", () => {
+    expect(shipped.length).toBeGreaterThan(80);
     const bad: string[] = [];
-    for (const f of css) for (const m of pub(f).matchAll(/min-(height|width):\s*(3[4-9]|4[0-3])px/g)) bad.push(`${f}: ${m[0]}`);
+    for (const f of shipped) {
+      const t = pub(f);
+      for (const m of t.matchAll(/min-(height|width)\s*:\s*(\d+)px/g)) {
+        if (Number(m[2]) >= 44) continue;
+        if (f.endsWith(".js")) { bad.push(`${f}: ${m[0]}`); continue; } // a size set from a script is always on a button, link or menu here
+        const sel = selectorAt(t, m.index!);
+        if (DISPLAY.has(sel)) continue;
+        const later = new RegExp("(^|[}\\s])" + sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{[^}]*min-" + m[1] + ":\\s*4[4-9]px").test(t.slice(m.index!)); // a later rule for the same selector lifts it
+        if (!later) bad.push(`${f}: ${sel} ${m[0]}`);
+      }
+    }
     expect(bad).toEqual([]);
+  });
+  test("the footer links of every page with the site footer, and the language menus set from scripts, are 44 px", () => {
+    const pages = shipped.filter((f) => f.endsWith(".html") && pub(f).includes('<footer class="uf"'));
+    expect(pages.length).toBeGreaterThanOrEqual(14);
+    for (const f of pages) { const h = pub(f); expect([f, /\.uf a\{[^}]*min-height:44px/.test(h)]).toEqual([f, true]); if (h.includes(".ufpay a{")) expect([f, /\.ufpay a\{[^}]*min-height:44px/.test(h)]).toEqual([f, true]); }
+    for (const f of ["z.js", "zc.js", "big.js", "board.js"]) expect([f, /o\.style\.cssText = "display:block;width:100%;text-align:left;[^"]*min-height:44px/.test(pub(f))]).toEqual([f, true]);
+  });
+  test("the round step and help buttons of the console are 44 x 44 at every width", () => {
+    const zc = pub("zc.css");
+    for (const m of zc.matchAll(/\.zc-(dot|i)\{([^}]*)\}/g)) { const w = /width:(\d+)px/.exec(m[2]!), h = /height:(\d+)px/.exec(m[2]!); if (w) expect([m[0], Number(w[1]) >= 44]).toEqual([m[0], true]); if (h) expect([m[0], Number(h[1]) >= 44]).toEqual([m[0], true]); }
     expect(pub("console.css")).toMatch(/\.ctin a,\.ctin button\.tl\{[^}]*min-height:44px/);
-    expect(pub("app.css")).toMatch(/\.sheethead\{[^}]*min-height:44px/);
     expect(pub("app.css")).toMatch(/\.rfoot a\{[^}]*min-height:44px/);
+  });
+  test("display-only number balls stay round (only real tap targets grow to 44 px)", () => {
+    const z = pub("z.css"), zc = pub("zc.css");
+    expect(z).toMatch(/\.zlastn\{[^}]*min-width:34px;height:34px;border-radius:17px/);
+    expect(z).toMatch(/\.zlastrow \.zlastn\{width:34px;height:34px;min-width:34px/);
+    expect(z).toMatch(/\.zlast span\{min-width:42px;height:42px\}/);
+    expect(zc).toMatch(/\.zc-ball\{[^}]*min-width:34px;height:34px;border-radius:17px/);
+    expect(zc).toMatch(/\.zc-ball\.last\{[^}]*min-width:42px;height:42px;border-radius:21px/);
   });
 });
 

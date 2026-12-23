@@ -124,7 +124,7 @@ export default [
       await openStep(x.page, 3);
       const ticked = async () => x.page.$$eval("#sec3 [data-hc]", (els) => els.filter((e) => e.checked).map((e) => e.dataset.hc));
       const seen = {};
-      for (const b of ["Classic", "Simple", "Rich", "Choose myself"]) { await chip(x.page, "bundle", b); await x.page.waitForTimeout(300); seen[b] = await ticked(); }
+      for (const b of ["Classic", "Simple", "Rich", "Choose your own"]) { await chip(x.page, "bundle", b); await x.page.waitForTimeout(300); seen[b] = await ticked(); }
       t.check("bundles tick different sets", new Set(Object.values(seen).map((a) => a.join())).size >= 3, JSON.stringify(seen));
       t.check("Rich has at least as many prizes as Simple", seen.Rich.length >= seen.Simple.length, `${seen.Rich.length} vs ${seen.Simple.length}`);
       await chip(x.page, "bundle", "Rich"); await saveStep(x.page, 3);

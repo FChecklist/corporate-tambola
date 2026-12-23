@@ -45,9 +45,9 @@
   function fatal(msg) { show(`${ptop()}<div class="pcard center"><div class="res no">${ic("alert")}</div><h2>Something went wrong</h2><p class="lead">${esc(msg)}</p><button class="btn line block" data-act="reload">Try again</button></div>`); }
   // 23 Dec 2026 audit (REG-S0299, REG-S0642): no tick boxes anywhere. The data note is shown as plain text; pressing the button is going ahead.
   const consentBox = (id, html) => `<p class="cb-note small muted" id="${id}" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px">${html}</p>`;
-  const REVEAL_CLAUSE = ` If I win a lucky draw, my first name, department and last 4 digits of my number may be shown to everyone in this game.`;
+  const REVEAL_CLAUSE = ` If you win a lucky draw, your first name, department and last 4 digits of your number may be shown to everyone in this game.`;
   const revealOn = () => !!(J.info && J.info.revealNames === true);
-  const CONSENT_BASE = `I agree to join. My name, mobile number and department are used to run this game. My ticket and phone details are <b>deleted within 24 hours</b> after it ends. My name and number are <b>kept for up to 365 days</b> so my organizer can invite me to future games, and I can ask them not to be kept at any time. <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy notice</a>`;
+  const CONSENT_BASE = `By joining, your name, mobile number and department are used to run this game. Your ticket and phone details are <b>deleted within 24 hours</b> after it ends. Your name and number are <b>kept for up to 365 days</b> so your organizer can invite you to future games, and you can ask for them not to be kept at any time. <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy notice</a>`;
   const consentText = () => CONSENT_BASE.replace(' <a href="/legal.html#privacy"', (revealOn() ? REVEAL_CLAUSE : "") + ' <a href="/legal.html#privacy"');
 
   // ---------- state ----------
@@ -129,7 +129,7 @@
       <p class="lead"><span class="mono">${esc(display || "")}</span> is not on the organizer's list. Send a request and the organizer can let you in.</p>
       <label class="lb" for="aName">Your name</label><input class="inp" id="aName" maxlength="30" autocomplete="name" placeholder="So the organizer knows you" value="${esc(J.name)}">
       <label class="lb" for="aInfo">Department or flat (optional)</label><input class="inp" id="aInfo" maxlength="30" placeholder="e.g. Finance, or B-402" value="${esc(J.info2)}">
-      ${consentBox("aOk", "I agree that my name and number are shared with the organizer for this game. My ticket and phone details are <b>deleted within 24 hours</b> after it ends. My name and number are <b>kept for up to 365 days</b> so the organizer can invite me again, unless I ask them not to be kept." + (revealOn() ? REVEAL_CLAUSE : ""))}<div id="aErr" role="alert"></div>
+      ${consentBox("aOk", "By asking, your name and number are shared with the organizer for this game. Your ticket and phone details are <b>deleted within 24 hours</b> after it ends. Your name and number are <b>kept for up to 365 days</b> so the organizer can invite you again, unless you ask for them not to be kept." + (revealOn() ? REVEAL_CLAUSE : ""))}<div id="aErr" role="alert"></div>
       <button class="btn block" id="aGo">Ask to join ${ic("arrow")}</button>
       <p class="center"><button class="linkbtn" id="aBack">Use a different number</button></p></div>`);
     $("aBack").onclick = joinScreen;

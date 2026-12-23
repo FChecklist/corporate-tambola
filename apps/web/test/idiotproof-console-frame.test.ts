@@ -218,7 +218,7 @@ describe("console frame: nothing happens out of sight", () => {
     expect(!!p.$("#clonepanel")).toBe(false); expect((p.win as any).__zc.clone).toBeNull();
   });
 
-  test("a Host who met one 403 is not stuck on the dead-link page: All my games shows the list of games again", async () => {
+  test("a Host who met one 403 is not stuck on the dead-link page: All your games shows the list of games again", async () => {
     const o = await organizer(); await make(o, "HD-A", { name: "Game A" }); o.world.now += 60_000; await make(o, "HD-B", { name: "Game B" });
     const hk = (await o.json(await o.api("POST", "/api/org/host", { label: "Anita", mobile: "9822200011", email: "host@acme.com" }, o.token))).hostKey as string;
     o.world.raw.prepare("UPDATE host_state SET verified_ms=?, mobile_ok=1").run(Date.now()); // as if the Host had finished the first-open setup
