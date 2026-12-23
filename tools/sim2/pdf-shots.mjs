@@ -49,7 +49,7 @@ try {
     await p.waitForSelector("[data-cbc='K4'] input[data-box]", { timeout: 20000 }); const bx = p.locator("[data-cbc='K4'] input[data-box]"); for (let i = 0; i < await bx.count(); i++) await bx.nth(i).check({ force: true }).catch(() => {});
     await p.fill("#ph", tag === "phone" ? "9811100301" : "9811100302"); await p.fill("#nm", "Meera"); await p.click("#go"); await p.waitForFunction(() => window.__rt && window.__rt.pid, null, { timeout: 20000 }); await sleep(1500);
     await shot(p, `play-${tag}-waiting`); players[tag] = p;
-    if (await p.$("#ckokn")) { await p.check("#ckokn", { force: true }); await p.check("#ckokm", { force: true }); await p.fill("#ckcode", (await p.textContent("#ckshow")).trim()); await shot(p, `play-${tag}-checkin`); await p.click("#cksubmit"); await sleep(2500); }
+    if (await p.$("#cksubmit")) { await p.fill("#ckcode", (await p.textContent("#ckshow")).trim()); await shot(p, `play-${tag}-checkin`); await p.click("#cksubmit"); await sleep(2500); }
   }
   while (Date.now() < first + 9000 * 6) await sleep(1000);
   for (const [tag, p] of Object.entries(players)) { // tap the numbers called so far, then the ticket shows the live bar and the Claim buttons

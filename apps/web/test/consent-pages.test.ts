@@ -82,6 +82,7 @@ describe("K5 a Co-host takes the role", () => {
     await p.waitFor((x) => /Before you start/.test(x));
     expect(p.win.document.querySelectorAll('[data-cbc="K5"] input').length).toBe(0);
     expect((p.$("#roleacceptgo") as any).disabled).toBe(false);
+    expect(p.$("#roleacceptgo")!.textContent).toBe("Continue"); expect(p.$("#roleaccept")!.textContent).not.toMatch(/Accept|[Tt]ick the box/); // 23 Dec 2026: one Continue button, never "Accept"
     p.click("#roleacceptgo"); await p.waitFor((x) => /Today's game|Invite people/.test(x));
     expect(rows(o, "K5")).toHaveLength(1);
   });

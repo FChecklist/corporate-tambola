@@ -47,3 +47,9 @@ See `10-RELEASE-1.11.1.md`, section Open: two audits on the exact head commit, t
 
 ## Release 1.11.2 (21 Nov 2026): what is open
 See `11-RELEASE-1.11.2.md`, section Open: two audits on the exact head commit, then a deploy. The caps are a ceiling, not a lock: with many networks and many helper accounts the site-wide caps (30 data-request mails to the owner a day, 30 Help Desk invitations an hour) can still be filled, and then real helpers wait. The owner's old address is still in the history of git (a pull request cannot remove it). Still open by choice: Turnstile, `List-Unsubscribe`, owner e-mail for the 80 % and 100 % alerts, a site-wide cap on the sign-in code.
+
+## Release 1.17.18 (23 Dec 2026): no confirmation tick boxes; what is open (owner questions)
+Owner decision A of 23 Dec 2026: the confirmation boxes became a plain line and, where needed, one Continue button (see CHANGELOG 1.17.18). Not deployed. Open for the owner, each with option A (recommended) and B:
+1. Choice boxes (pick people, pick prizes, Prize given, guests for a rehearsal, bring the people list, hide names from an AI helper, link shared): A keep them as they are (they choose data, they do not confirm anything); B replace each with a toggle button.
+2. The consent sentences the server keeps as proof (K1, K2, K4, K5, K6; never shown on screen) still say "I agree" / "I confirm": A keep them until a legal review, because changing them changes what is recorded; B reword them to "you" with a new consent version, and keep the old version accepted for open pages.
+3. The server's answer to an out-of-date consent note still says "Please tick the box to continue.": A change it to "This page is out of date. Please reload it and try again." in a server change with its own tests; B keep it (it shows only on an old page).

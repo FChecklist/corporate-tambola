@@ -23,7 +23,7 @@ try {
     await adv(2 * 60_000);
     try {
       await p.waitForSelector("#ckshow", { timeout: 15000 });
-      const code = (await p.innerText("#ckshow")).trim(); await p.check("#ckokn"); await p.check("#ckokm"); await p.fill("#ckcode", code);
+      const code = (await p.innerText("#ckshow")).trim(); await p.fill("#ckcode", code);
       const btn = await p.$("#cksubmit"); if (btn) await btn.click(); else console.log("no check-in submit button found");
       await adv(3000); console.log("after check-in, body:", (await p.innerText("body")).replace(/\s+/g, " ").slice(0, 200));
     } catch (e) { console.log("check-in step failed:", String(e).slice(0, 200)); }

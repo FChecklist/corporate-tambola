@@ -84,7 +84,7 @@ describe("steps 7 and 8: publish, pay", () => {
     const o = await organizer(); await make(o, "IP-CA"); await publish(o, "IP-CA"); await make(o, "IP-CB"); await publish(o, "IP-CB");
     const p = await consolePage(o, "IP-CA"); await p.waitFor((x) => /Last step|Your game|Hello/i.test(x)); openStep(p, 7);
     p.click("#cancelopen"); await p.waitFor((x) => /1st confirmation/.test(x)); p.click("#cancel1"); await p.waitFor((x) => /2nd confirmation/.test(x));
-    const agree = p.$("#cancelagree") as any; agree.checked = true; agree.dispatchEvent(new p.win.Event("change", { bubbles: true }));
+    expect(p.$("#cancelagree")).toBeNull(); expect(p.$("#cancel2")!.textContent).toBe("Continue"); // 23 Dec 2026: no tick box; one Continue button
     p.click("#cancel2"); await p.waitFor((x) => /Final confirmation/.test(x)); p.click("#cancel3"); await p.waitFor((x) => /This game was cancelled/.test(x));
     p.click("#back"); await p.waitFor(() => !!p.$("#yourgames")); p.click('[data-open-game="IP-CB"]');
     await p.waitFor((x) => /Last step: pay before the start/i.test(x)); // game B is published and unpaid: its pay card is there
@@ -107,7 +107,7 @@ describe("step 9: the buttons that run the game", () => {
     const o = await organizer(); await make(o, "IP-CTL", { cap: 600 }); await regKey(o, "IP-CTL"); await publish(o, "IP-CTL"); // 251 to 1000 people: a press takes 85 seconds to reach the phones (the old fixed sentence said 40)
     const asked: string[] = []; const c = await controlPage(o, "IP-CTL", asked); const kv = kvOf(o);
     await c.waitFor((x) => /Last step|Your game|Hello/i.test(x)); openStep(c, 9); await c.waitFor((x) => /Controls/.test(x));
-    c.click('[data-ctl="pause"]'); await c.waitFor(() => !!c.$("#zcsure")); expect(c.$("#zcsure")!.textContent).toMatch(/Are you sure\? Numbers stop for everybody/); { const yes = c.$("#zcsure [data-y]") as any, tick = c.$("#zcsuretick") as any; expect(yes.disabled).toBe(true); tick.checked = true; tick.dispatchEvent(new (c.win as any).Event("change")); c.click("#zcsure [data-y]"); } await c.waitFor((x) => /It ends by itself after 30 minutes/.test(x)); // Pause asks first, and wants a tick
+    c.click('[data-ctl="pause"]'); await c.waitFor(() => !!c.$("#zcsure")); expect(c.$("#zcsure")!.textContent).toMatch(/Are you sure\? Numbers stop for everybody/); { const yes = c.$("#zcsure [data-y]") as any; expect(c.$("#zcsure input")).toBeNull(); expect(c.$("#zcsurenote")!.textContent).toBe("The numbers stop for every participant until you press Resume."); expect(yes.disabled).toBe(false); c.click("#zcsure [data-y]"); } await c.waitFor((x) => /It ends by itself after 30 minutes/.test(x)); // Pause asks first; no tick box (owner decision A, 23 Dec 2026), the point is a plain line and Yes confirms
     expect(c.$("#ctlstate")!.textContent).toMatch(/Pause on its way/); expect((c.$('[data-ctl="pause"]') as any).disabled).toBe(true); // no second Pause while the first is on its way
     expect(c.$("#ctlnote")!.textContent).toMatch(/reaches the phones in about 85 seconds/); expect(c.text()).not.toMatch(/about 40 seconds/);
     c.click('[data-ctl="stop"]'); await c.waitFor(() => !!c.$("#zcsure")); expect(c.$("#zcsure")!.textContent).toMatch(/This cannot be undone/);

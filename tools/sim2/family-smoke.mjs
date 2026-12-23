@@ -31,8 +31,8 @@ for (const w of [360, 768, 1280]) for (const scheme of ["light", "dark"]) for (c
       const bx = p.locator("[data-cbc='K4'] input[data-box]"); for (let i = 0; i < await bx.count(); i++) await bx.nth(i).check({ force: true }).catch(() => {});
       await p.fill("#ph", "98" + String(10000000 + n * 7919).slice(0, 8)); await p.fill("#mail", `p${n}@sample-co.in`); await p.click("#go");
       await p.waitForFunction(() => window.__rt && window.__rt.pid, null, { timeout: 20000 }).catch(() => {});
-      await p.waitForSelector("#ckokn", { timeout: 15000 }).catch(() => {});
-      if (await p.$("#ckokn")) { await p.check("#ckokn", { force: true }); await p.check("#ckokm", { force: true }); await p.fill("#ckcode", (await p.textContent("#ckshow")).trim()); await p.click("#cksubmit"); await sleep(3000); }
+      await p.waitForSelector("#cksubmit", { timeout: 15000 }).catch(() => {});
+      if (await p.$("#cksubmit")) { await p.fill("#ckcode", (await p.textContent("#ckshow")).trim()); await p.click("#cksubmit"); await sleep(3000); }
       await p.waitForFunction(() => /family passes/i.test(document.body.innerText), null, { timeout: 170000 }).catch(() => {});
       const t = await p.locator("body").innerText();
       check(`${tag}: Family Passes card with the agreed words`, /family passes/i.test(t) && /You have 5 passes: 1 for you and 4 for your family and friends/.test(t) && /up to 15 minutes before the game begins/.test(t), t.slice(0, 160));

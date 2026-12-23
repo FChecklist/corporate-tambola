@@ -81,7 +81,7 @@ try {
     await sleep(500); await pg.click("#go"); await pg.waitForFunction(() => window.__rt && window.__rt.pid, null, { timeout: 60000 });
     return { ctx, p: pg, name, phone, tapped: new Set(), claims: [], errors: [], present: false };
   };
-  const checkIn = async (ph) => { try { await ph.p.waitForSelector("#ckshow", { timeout: 20 * 60000 }); await sleep(2000 + Math.random() * 15000); await ph.p.click("#ckokn"); await sleep(300); await ph.p.click("#ckokm"); await sleep(300); const code = (await ph.p.innerText("#ckshow")).trim(); await ph.p.click("#ckcode"); await ph.p.type("#ckcode", code, { delay: 120 }); await ph.p.click("#cksubmit"); await ph.p.waitForSelector(".zticket", { timeout: 60000 }); ph.present = true; } catch (e) { ph.errors.push("checkin " + String(e).slice(0, 100)); } };
+  const checkIn = async (ph) => { try { await ph.p.waitForSelector("#ckshow", { timeout: 20 * 60000 }); await sleep(2000 + Math.random() * 15000); const code = (await ph.p.innerText("#ckshow")).trim(); await ph.p.click("#ckcode"); await ph.p.type("#ckcode", code, { delay: 120 }); await ph.p.click("#cksubmit"); await ph.p.waitForSelector(".zticket", { timeout: 60000 }); ph.present = true; } catch (e) { ph.errors.push("checkin " + String(e).slice(0, 100)); } };
   const view = (pg) => pg.evaluate(() => { const v = window.__rt.view(); return { phase: v.phase, n: v.log.filter((x) => x > 0).length, last: v.log[v.log.length - 1], paused: !!v.paused }; }).catch(() => null);
   const human = async (ph, react) => {
     const v = await view(ph.p); if (!v) return v;

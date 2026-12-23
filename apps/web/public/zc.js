@@ -439,7 +439,8 @@
   }
   function closeInfo() { const m = document.getElementById("zcmodal"); if (m) m.remove(); }
   /** A question that always shows (the browser's own confirm box can be blocked, and then the red button looks dead): true on Yes, false on No/Escape/outside tap; onYes runs inside the Yes tap (the only moment a new tab may open on a phone). */
-  function askSure(title, text, yes, no, onYes, tick) { return new Promise((res) => { const old = document.getElementById("zcsure"); if (old) old.remove(); const m = document.createElement("div"); m.className = "zc-modal"; m.id = "zcsure"; m.setAttribute("role", "alertdialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "zcsuret"); m.innerHTML = `<div class="zc-mbox"><h3 id="zcsuret">${esc(title)}</h3>${String(text).split("\n\n").map((p) => `<p>${esc(p)}</p>`).join("")}${tick ? `<label class="zc-tick"><input type="checkbox" id="zcsuretick"> ${esc(tick)}</label>` : ""}<div class="zc-foot"><button type="button" class="zc-btn zc-btn-bad" data-y${tick ? " disabled" : ""}>${esc(yes)}</button> <button type="button" class="zc-btn zc-btn-alt" data-n>${esc(no)}</button></div></div>`; const key = (e) => { if (e.key === "Escape") done(false); }; const done = (v) => { document.removeEventListener("keydown", key); m.remove(); res(v); }; m.addEventListener("click", (e) => { if (e.target.closest("[data-y]")) { try { if (onYes) onYes(); } catch { /* the answer still counts */ } done(true); } else if (e.target === m || e.target.closest("[data-n]")) done(false); }); document.addEventListener("keydown", key); document.body.appendChild(m); if (tick) { const cb = m.querySelector("#zcsuretick"), yb = m.querySelector("[data-y]"); cb.onchange = () => { yb.disabled = !cb.checked; }; } const nb = m.querySelector("[data-n]"); if (nb) nb.focus(); }); }
+  // 23 Dec 2026 (rule R99, tracker row REG-S0299): no tick box in this question; a point the person must know is a plain bold line ("note"), and Yes is the one confirmation.
+  function askSure(title, text, yes, no, onYes, note) { return new Promise((res) => { const old = document.getElementById("zcsure"); if (old) old.remove(); const m = document.createElement("div"); m.className = "zc-modal"; m.id = "zcsure"; m.setAttribute("role", "alertdialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "zcsuret"); m.innerHTML = `<div class="zc-mbox"><h3 id="zcsuret">${esc(title)}</h3>${String(text).split("\n\n").map((p) => `<p>${esc(p)}</p>`).join("")}${note ? `<p class="zc-small" id="zcsurenote"><b>${esc(note)}</b></p>` : ""}<div class="zc-foot"><button type="button" class="zc-btn zc-btn-bad" data-y>${esc(yes)}</button> <button type="button" class="zc-btn zc-btn-alt" data-n>${esc(no)}</button></div></div>`; const key = (e) => { if (e.key === "Escape") done(false); }; const done = (v) => { document.removeEventListener("keydown", key); m.remove(); res(v); }; m.addEventListener("click", (e) => { if (e.target.closest("[data-y]")) { try { if (onYes) onYes(); } catch { /* the answer still counts */ } done(true); } else if (e.target === m || e.target.closest("[data-n]")) done(false); }); document.addEventListener("keydown", key); document.body.appendChild(m); const nb = m.querySelector("[data-n]"); if (nb) nb.focus(); }); }
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-info]"); if (b) { e.preventDefault(); e.stopPropagation(); openInfo(b.getAttribute("data-info")); } }, true);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeInfo(); });
   const hintOf = (path) => (HINTS[path] ? `<span class="zc-hint2">${HINTS[path]}</span>` : "");
@@ -1014,7 +1015,7 @@
       const warn = `<p class="zc-cw-warn"><b>You are cancelling the game.</b> You need to confirm 3 times before the game is cancelled.</p>`;
       let inner;
       if (n === 1) inner = `<p><b>Do you want to cancel ${esc(name)}?</b></p>${C.preview && C.preview.paid ? `<p class="zc-small" id="norefund">${esc(creditWords("cancel", "Your payment stays as credit for your next game, valid for 365 days."))}</p>` : ""}<div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">No, keep your game</button><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelresched">Change the date instead</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel1">Yes, go to the 2nd confirmation</button></div>`;
-      else if (n === 2) inner = `<p><b>This is what happens.</b></p><p class="zc-small" id="cancelwhat">${C.preview && C.preview.credit ? esc(creditText(C.preview.credit)) + " " : ""}Guests will be told. Their names and numbers will be auto-deleted. You cannot undo this.</p><label class="zc-check" for="cancelagree"><input type="checkbox" id="cancelagree"${C.agree ? " checked" : ""}> Understood: cancelling cannot be undone</label><div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelprev">Go back</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel2"${C.agree ? "" : " disabled"}>Submit</button></div>`;
+      else if (n === 2) inner = `<p><b>This is what happens.</b></p><p class="zc-small" id="cancelwhat">${C.preview && C.preview.credit ? esc(creditText(C.preview.credit)) + " " : ""}Guests will be told. Their names and numbers will be auto-deleted. You cannot undo this.</p><p class="zc-small" id="cancelsure"><b>Cancelling cannot be undone.</b> Press Continue to go to the last confirmation.</p><div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelprev">Go back</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel2">Continue</button></div>`; // 23 Dec 2026 (rule R99, tracker row REG-S0299): no tick box; one Continue button, then the 3rd confirmation as before
       else inner = `<p><b>This will cancel ${esc(name)} for good.</b></p><div class="zc-chips"><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="cancelback">No, keep your game</button><button type="button" class="zc-btn zc-btn-s zc-btn-bad" id="cancel3"${C.busy ? " disabled" : ""}>Yes, ${esc(name)} is cancelled</button></div>`;
       b = `<div class="zc-cwarn" id="cancelpanel" role="alertdialog" aria-labelledby="cancelhead" aria-describedby="cancelwarn"><div class="zc-small zc-nomargin" id="cancelprog">Step ${n} of 3</div><h4 id="cancelhead">${head}</h4><div id="cancelwarn">${warn}</div>${inner}</div>`;
     }
@@ -1627,7 +1628,7 @@
     const side = `<aside class="zc-side"><div class="zc-me"><span class="zc-num zc-num-dark">${esc(ROLE_LABEL[r].charAt(0))}</span><span><span class="zc-muted">Signed in as</span><br><b>${esc(rolePill().replace(/^Signed in as /, ""))}</b></span></div><div class="zc-small zc-nomargin">Your game at a glance</div>${synHtml()}<div class="zc-small">Payment: <b>${payState().paid ? (isFree10() ? "Free up to 10 people" : "Paid") : payState().confirming ? "Confirming..." : "Pending"}</b></div></aside>`;
     return frame(`<div class="zc-body">${side}<div class="zc-main">${mainHtml()}</div></div>`, true);
   }
-  const roleAcceptView = () => frame(`<div class="zc-body"><div class="zc-main"><div class="zc-block" id="roleaccept"><h3>Before you start</h3>${small(viaCon() ? "Tick the box to take the Co-host role. You can then invite people." : "Tick the box to take the Co-host role. You can then invite people and pay.")}${CBConsent.html("K5")}${S.roleErr ? `<p class="zc-small zc-warnt" role="alert">${esc(S.roleErr)}</p>` : ""}<div class="zc-foot"><button class="zc-btn" type="button" id="roleacceptgo" data-needs="K5" disabled aria-disabled="true">Accept the Co-host role</button></div></div></div></div>`, false);
+  const roleAcceptView = () => frame(`<div class="zc-body"><div class="zc-main"><div class="zc-block" id="roleaccept"><h3>Before you start</h3>${small(viaCon() ? "Press Continue to take the Co-host role. You can then invite people." : "Press Continue to take the Co-host role. You can then invite people and pay.")}${CBConsent.html("K5")}${S.roleErr ? `<p class="zc-small zc-warnt" role="alert">${esc(S.roleErr)}</p>` : ""}<div class="zc-foot"><button class="zc-btn" type="button" id="roleacceptgo" data-needs="K5" disabled aria-disabled="true">Continue</button></div></div></div></div>`, false);
   /** The Co-host knows less: when the game starts, whether it is paid, and how it ended. The words are the same ones everybody reads. */
   function cohostStory() {
     const c = S.coh || {}, base = { role: "cohost" };
@@ -1720,7 +1721,7 @@
   async function googleDone(resp, intent) {
     try {
       let consent = null; // a Host accepting the role ticks the K5 box first
-      if (intent === "host") { if (!CBConsent.all($app, "K5")) { S.setupMsg = "Please tick the box to continue."; return redraw(); } consent = CBConsent.payload($app, "K5"); }
+      if (intent === "host") { if (!CBConsent.all($app, "K5")) { S.setupMsg = "Please press the button again."; return redraw(); } consent = CBConsent.payload($app, "K5"); }
       const r = await call("POST", "/api/auth/google", { credential: resp && resp.credential, intent, ...(intent === "host" ? { hostKey: secret, consent } : {}) });
       const k = r.token || r.key || r.organizerKey || r.hostKey; if (k) { secret = k; ss.set("ctz-org", k); }
       S.loginMsg = ""; S.setupMsg = ""; S.setup = null; bootstrap();
@@ -2141,7 +2142,7 @@
     if ($("hostall")) $("hostall").onclick = () => { leaveGame(); bootstrap(); };
     if ($("hostswitchorg")) $("hostswitchorg").onclick = () => { const a = altRole(); if (a) takeKey(a.token, "You are now in your Organizer view."); };
     if ($("hostbecome")) $("hostbecome").onclick = async () => {
-      if (!CBConsent.all($app, "K2")) { S.becomeErr = "Please tick the box to continue."; return redraw(); }
+      if (!CBConsent.all($app, "K2")) { S.becomeErr = "Please press the button again."; return redraw(); }
       try { const r = await call("POST", "/api/host/become-organizer", { consent: CBConsent.payload($app, "K2") }); S.becomeErr = ""; takeKey(r.token, "Your Organizer account is ready. Start your new game below."); }
       catch (e) { S.becomeErr = friendly(e); redraw(); }
     };
@@ -2186,7 +2187,7 @@
     if ($("pubPhone")) $("pubPhone").oninput = (e) => { S.contact.phone = e.target.value; };
     if ($("pubgo")) $("pubgo").onclick = async () => {
       if (!blankOk()) { S.pubOpen = false; S.blankAsk = true; return redraw(); } // never publish silently with a blank prize
-      if (!CBConsent.all($app, "K1")) { S.pubNote = "Please tick the box to continue."; return redraw(); }
+      if (!CBConsent.all($app, "K1")) { S.pubNote = "Please press the button again."; return redraw(); }
       const consent = CBConsent.payload($app, "K1");
       $("pubgo").disabled = true;
       try { const pr = await call("POST", `/api/z/${eid}/publish`, { email: S.contact.email.trim(), phone: S.contact.phone, consent }); ss.set("ctz-email", S.contact.email.trim()); ss.set("ctz-phone", S.contact.phone); S.pubOpen = false; S.note = pr && pr.needsOrganizer ? "Not published. Only the Organizer publishes, with one tap. If you are a Help Desk helper, ask the Organizer from the Help Desk page." : pr && pr.paid ? "Published. Your game is live and nothing is due. Send the link in step 6 to your participants." : "Published. Send the link in step 6 to your participants. Then pay in step 8 before the start time, or the game will not begin."; }
@@ -2209,10 +2210,9 @@
     };
     if ($("cancelback")) $("cancelback").onclick = () => { S.cancel = { stage: 0 }; redraw(); };
     if ($("cancel1")) $("cancel1").onclick = () => { S.cancel.stage = 2; redraw(); };
-    if ($("cancelagree")) $("cancelagree").onchange = () => { S.cancel.agree = $("cancelagree").checked; redraw(); };
     if ($("cancelresched")) $("cancelresched").onclick = () => { S.cancel = { stage: 0 }; openStep(1); };
     if ($("cancelprev")) $("cancelprev").onclick = () => { S.cancel.stage = 1; S.cancel.agree = false; redraw(); };
-    if ($("cancel2")) $("cancel2").onclick = () => { if (!S.cancel.agree) return; S.cancel.stage = 3; redraw(); };
+    if ($("cancel2")) $("cancel2").onclick = () => { S.cancel.agree = true; S.cancel.stage = 3; redraw(); }; // Continue: the "cannot be undone" line was shown; the 3rd step still asks once more
     if ($("cancel3")) $("cancel3").onclick = async () => {
       S.cancel.busy = true; $("cancel3").disabled = true;
       try { const r = await call("POST", `/api/z/${eid}/cancel`, { confirmations: 3 }); S.cancelDone = true; S.cancel = { stage: 0, credit: r.credit || (S.cancel.preview && S.cancel.preview.credit) || null }; S.note = "The game was cancelled."; }
@@ -2379,7 +2379,7 @@
     };
     all("[data-ctl]", (b) => (b.onclick = async () => {
       const action = b.dataset.ctl;
-      if (S.ctlBusy) return; if (action === "pause" && !(await askSure("Are you sure? Numbers stop for everybody.", "The game pauses on every phone and on the big screen until you press Resume. It ends by itself after 30 minutes.", "Yes, pause the game", "No, keep playing", null, "Understood: the numbers stop for every participant until you press Resume."))) return; if (action === "stop" && !(await askSure("End the game for everyone?", "Every guest's phone stops at the same number. This cannot be undone.", "Yes, end the game for everyone", "No, keep playing"))) return; S.ctlBusy = true; S.ctlNote = ""; redraw();
+      if (S.ctlBusy) return; if (action === "pause" && !(await askSure("Are you sure? Numbers stop for everybody.", "The game pauses on every phone and on the big screen until you press Resume. It ends by itself after 30 minutes.", "Yes, pause the game", "No, keep playing", null, "The numbers stop for every participant until you press Resume."))) return; if (action === "stop" && !(await askSure("End the game for everyone?", "Every guest's phone stops at the same number. This cannot be undone.", "Yes, end the game for everyone", "No, keep playing"))) return; S.ctlBusy = true; S.ctlNote = ""; redraw();
       try { const r = await Promise.race([TBControl.publish(eid, { token: secret, base: BASE, prefix: "/api/z" }, action, action === "pause" ? { pauseForRounds: 600 } : action === "extend" ? { addRounds: 600 } : {}), new Promise((_, no) => setTimeout(() => no(new Error("Failed to fetch")), 30000))]); S.ctlNote = r.status === 200 ? CTL_SENT[action](leadSec()) : ctlWords({ message: (r.data && r.data.error) || "Not accepted" }); } catch (e) { S.ctlNote = ctlWords(e); } S.ctlBusy = false; /* frees the buttons after 30 s */
       refreshEng();
     }));
@@ -2480,9 +2480,9 @@
     if ($("aistripcopy")) $("aistripcopy").onclick = async () => { if (await copyText(S.aiMsg)) $("aistripcopy").textContent = "Copied. Paste it into your AI chat"; };
     if ($("airevoke")) $("airevoke").onclick = async () => { try { await call("POST", "/api/org/ai/revoke", {}); S.aiMsg = ""; ss.set("ctz-aimsg", ""); S.note = "Your AI work link has been stopped."; } catch (e) { S.note = e.message; } redraw(); };
     if ($("qk-save")) { $("qk-save").onclick = quickSave; quickSummary(); }
-    if ($("setupsend")) $("setupsend").onclick = () => { const v = $("setupemail").value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { S.setupMsg = "Please type your e-mail."; return redraw(); } if (!CBConsent.all($app, "K5")) { S.setupMsg = "Please tick the box to continue."; return redraw(); } setupStep("/api/host/setup/email", { email: v, consent: CBConsent.payload($app, "K5") }, true); };
+    if ($("setupsend")) $("setupsend").onclick = () => { const v = $("setupemail").value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { S.setupMsg = "Please type your e-mail."; return redraw(); } if (!CBConsent.all($app, "K5")) { S.setupMsg = "Please press the button again."; return redraw(); } setupStep("/api/host/setup/email", { email: v, consent: CBConsent.payload($app, "K5") }, true); };
     if ($("roleacceptgo")) $("roleacceptgo").onclick = async () => {
-      if (!CBConsent.all($app, "K5")) { S.roleErr = "Please tick the box to continue."; return redraw(); }
+      if (!CBConsent.all($app, "K5")) { S.roleErr = "Please press the button again."; return redraw(); }
       try { await call("POST", "/api/org/role/accept", { consent: CBConsent.payload($app, "K5") }); S.roleErr = ""; await refreshCohost(); } catch (e) { S.roleErr = friendly(e); redraw(); }
     };
     for (const fid of ["setupemail", "setupcode", "setupmobile"]) { const el = $(fid); if (el) el.oninput = () => { (S.sv = S.sv || {})[fid] = el.value; }; } // what a Host has typed survives any redraw of the page (a tap on the button could land just after one)

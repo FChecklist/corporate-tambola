@@ -42,10 +42,13 @@ describe("REG-S0299, REG-S0642: no agree tick boxes", () => {
     expect(p).not.toMatch(/I agree|If I win|My name|my organizer/); // the note speaks to the person as "you"
     expect(p).toContain("By joining, your name, mobile number and department are used to run this game.");
   });
-  test("the confirmation ticks that stay (cancel a game, pause the game: owner question) speak as 'you', never 'I understand'", () => {
-    for (const f of ["zc.js", "board.js"]) expect([f, /I understand/.test(pub(f))]).toEqual([f, false]);
-    expect(pub("zc.js")).toContain("Understood: cancelling cannot be undone");
-    expect(pub("board.js")).toContain("Understood: the numbers stop for every participant until you press Resume.");
+  test("the cancel and pause questions (owner decision A, 23 Dec 2026) have no tick box: a plain line, and Continue or Yes is the one confirmation", () => {
+    // Was: "Understood: ..." tick boxes that held the button back. Now the same point is a plain line (see no-tickbox-confirmations.test.ts).
+    for (const f of ["zc.js", "board.js"]) expect([f, /I understand|Understood/.test(pub(f))]).toEqual([f, false]);
+    expect(pub("zc.js")).toContain('<p class="zc-small" id="cancelsure"><b>Cancelling cannot be undone.</b> Press Continue to go to the last confirmation.</p>');
+    expect(pub("zc.js")).toContain('id="cancel2">Continue</button>');
+    expect(pub("zc.js")).toContain('"No, keep playing", null, "The numbers stop for every participant until you press Resume."');
+    expect(pub("board.js")).toContain('"No, keep playing", "The numbers stop for every participant until you press Resume."');
   });
 });
 

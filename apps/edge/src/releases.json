@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.17.18",
+    "date": "2026-12-23",
+    "commit": "unverified",
+    "title": "No tick boxes to confirm: a plain line, and one Continue button where you must go on",
+    "changes": [
+      "Owner decision of 23 Dec 2026 (rule: no tick boxes or agree buttons anywhere; only a Terms link). The confirmation tick boxes are gone from the console and the join pages.",
+      "Starting a game: the two boxes are one plain line. Press Continue, then Start game now. Ending a game and deleting everyone you saved: the question says it in words, and its own button confirms.",
+      "Check-in: the name and number boxes are one plain line. Pressing Submit confirms both, as the boxes did.",
+      "Pausing a game (console and board) and cancelling a game: no box. The point is a plain line; cancelling still asks three times, with Continue at the second step.",
+      "A Co-host takes the role with a Continue button instead of Accept the Co-host role.",
+      "What the server accepts and records is unchanged. The payment agreement text, prices, refunds and switches are unchanged. Not deployed."
+    ]
+  },
+  {
     "version": "1.17.17",
     "date": "2026-12-22",
     "commit": "unverified",

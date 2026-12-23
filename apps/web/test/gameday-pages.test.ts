@@ -73,8 +73,8 @@ const file = (x: X, eid: string) => readPublished(x.kv, eid);
 };
 
 
-/** the Pause question asks for a tick before "Yes" works */
-const tickAndYes = async (c: Page) => { const yes = c.$("#zcsure [data-y]") as any, tick = c.$("#zcsuretick") as any; expect(yes.disabled).toBe(true); tick.checked = true; tick.dispatchEvent(new (c.win as any).Event("change")); expect(yes.disabled).toBe(false); c.click("#zcsure [data-y]"); };
+/** the Pause question (23 Dec 2026, owner decision A): no tick box; the point is a plain bold line, and "Yes" is the one confirmation */
+const tickAndYes = async (c: Page) => { const yes = c.$("#zcsure [data-y]") as any; expect(c.$("#zcsure input")).toBeNull(); expect(c.$("#zcsurenote")!.textContent).toBe("The numbers stop for every participant until you press Resume."); expect(yes.disabled).toBe(false); c.click("#zcsure [data-y]"); };
 
 describe("game-day clarity on the console", () => {
   test("the Number board button and the numbers called so far sit at the very top; the latest is highlighted; N of 90 follows the game", async () => {

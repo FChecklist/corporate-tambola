@@ -102,11 +102,12 @@ describe("check-in", () => {
     const { o, pre } = await checkinGame("IP-CK1"); const p = await phoneAt(o, "/z?e=IP-CK1", pre);
     await p.waitFor((x) => /Mark yourself present/.test(x));
     expect((p.$("#cksubmit") as any).hasAttribute("hidden")).toBe(false);
-    p.click("#cksubmit"); expect(String(p.$("#ckerr").textContent)).toMatch(/Before you press Submit: tick .*type your 4-digit code/); // pressed too early: it says what is missing
+    p.click("#cksubmit"); expect(String(p.$("#ckerr").textContent)).toBe("Before you press Submit: type your 4-digit code."); // pressed too early: it says what is missing
+    // 23 Dec 2026 (owner decision A): no tick boxes on the check-in; one plain line, and Submit confirms the name and number (the server still requires both confirmations)
+    expect(p.win.document.querySelectorAll('.zck input[type="checkbox"]').length).toBe(0); expect(String(p.$("#ckok").textContent)).toContain("Pressing Submit confirms both.");
     (p.$("#ckeditn") as any).focus(); p.click("#ckeditn"); // on Android Chrome a tapped button keeps the focus: the redraw must still happen
     await p.waitFor(() => !(p.$("#ckname") as any)?.disabled); expect(String(p.$("#ckeditn").textContent)).toBe("Done");
     const code = String(p.$("#ckshow").textContent).trim(); const wrong = code === "0000" ? "1111" : "0000";
-    for (const id of ["#ckokn", "#ckokm"]) { const el = p.$(id) as any; el.checked = true; el.dispatchEvent(new p.win.Event("change", { bubbles: true })); }
     setVal(p, "#ckcode", wrong); (p.$("#cksubmit") as any).focus(); p.click("#cksubmit");
     await p.waitFor((x) => /That code is not the one on your ticket/.test(x));
     expect((p.$("#cksubmit") as any).disabled).toBe(false); // the button is usable again at once

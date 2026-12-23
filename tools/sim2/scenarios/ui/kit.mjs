@@ -252,7 +252,7 @@ export async function checkInUi(page, { timeout = 20000 } = {}) {
   const shown = await page.waitForSelector("#ckshow", { timeout }).then(() => true).catch(() => false);
   if (!shown) return false;
   const code = (await page.innerText("#ckshow")).trim();
-  await page.check("#ckokn"); await page.check("#ckokm"); await page.fill("#ckcode", code); await page.click("#cksubmit");
+  await page.fill("#ckcode", code); await page.click("#cksubmit");
   await page.waitForFunction(() => !document.getElementById("ckshow"), null, { timeout: 15000 });
   return true;
 }
