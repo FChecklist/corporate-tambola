@@ -87,11 +87,14 @@ test("3: with PAY_VIA_CONSOLE=0 nothing is payable and a signed paid notice is r
   const w = await setup();
   const key = await w.session();
   await game(w, key, "MONEY-1", { cap: 50 });
-  const info = await w.json(await w.api("POST", "/api/console/payable", { assertion: await w.assertion("payable", "MONEY-1"), eid: "MONEY-1" }));
-  expect(info).toMatchObject({ ok: true, owner: true, item: null, paid: false });
+  // Housie 1.17.22 (WO-29, console bridge build 3, D-23 (c)): with the switch at "0" the bridge closes both routes before the game is asked: the ordinary 404.
+  // Before 1.17.22 payable answered item null and paid answered 409 game_refused; either way nothing is payable and nothing below is written.
+  const info = await w.api("POST", "/api/console/payable", { assertion: await w.assertion("payable", "MONEY-1"), eid: "MONEY-1" });
+  expect(info.status).toBe(404);
+  expect((await w.json(info)).error).toBe("not_found");
   const r = await w.api("POST", "/api/console/paid", { assertion: await w.assertion("paid", "MONEY-1"), eid: "MONEY-1", item: "100", orderRef: "GAME-tambola-MONEY1" });
-  expect(r.status).toBe(409);
-  expect((await w.json(r)).error).toBe("game_refused");
+  expect(r.status).toBe(404);
+  expect((await w.json(r)).error).toBe("not_found");
   expect((w.world.raw.prepare("SELECT pack FROM engagement WHERE id='MONEY-1'").get() as any).pack).toBe(0);
   expect(count(w, "SELECT 1 FROM payment")).toBe(0);
   expect(count(w, "SELECT 1 FROM entitlement")).toBe(0);
