@@ -33,7 +33,7 @@ beforeEach(() => {
   WRITE_PER_IP_DAY.claims = 2000;
 });
 
-test("junk rows: a person with one ticket stores one claim per house and round; the other numbers are refused and not stored", async () => {
+test("junk rows: a person with one ticket stores one claim per house and round, plus one extra call (D-22); the other numbers are refused and not stored", async () => {
   await published("PTB-1");
   const dev = deviceOf("9811111111");
   const pid = (await j(await call("POST", "/api/z/PTB-1/join", { phone: "9811111111", name: "Asha", device: dev }, { "cf-connecting-ip": "11.1.1.1" }))).pid as string;
@@ -41,7 +41,7 @@ test("junk rows: a person with one ticket stores one claim per house and round; 
   // three numbers of the same house in the same round: the game allows one claim per ticket (one ticket here)
   await call("POST", "/api/z/PTB-1/claims", { pid, device: dev, claims: [{ pattern: "top", idx: 3 }, { pattern: "top", idx: 4 }, { pattern: "top", idx: 5 }] }, { "cf-connecting-ip": "11.1.1.1" });
   const n = Number((raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid='PTB-1'").get() as any).c);
-  expect(n).toBe(1);
+  expect(n).toBe(2); // the first claim and CLAIM_EXTRAS = 1, never one row per number
 });
 
 test("house, house@1 and house@2 are one house for the bound: a 1-ticket person stores one of the three", async () => {

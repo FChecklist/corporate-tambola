@@ -78,4 +78,4 @@ Owner answer A on D-23: the console's bridge build 3 (console commit 756266133e)
 
 - Open: the harness tie check (p100/run.ts) must assert the "next" rule and fail the job when red.
 - Open: the console prize planner and the Classic set still save "share"; the owner decides whether they change.
-- Open: a claim that is right, followed by a wrong one from the same phone for the same house, is replaced by the wrong one.
+- Extra claims are rows "<house>~<call>" in the claim table; strip from "~" when reading a house. A third different call for one slot is not kept, so two wrong claims first still block the right one (only the ticket's own phone can send them).

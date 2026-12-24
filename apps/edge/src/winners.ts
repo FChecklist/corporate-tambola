@@ -207,7 +207,7 @@ async function moveStatements(env: Env & PiiEnv, e: any, eid: string, b: { round
   const was = await env.DB.prepare("SELECT idx, at_ms FROM winner WHERE eid=? AND round=? AND pattern=? AND ordinal=? ORDER BY at_ms LIMIT 1").bind(eid, round, pattern, ordinal).first<{ idx: number | null; at_ms: number | null }>();
   let idx: number | null = was?.idx ?? null, atMs: number | null = was?.at_ms ?? null;
   if (pid && idx === null) { // no winners row to copy from (a row lost before 1.17.21): the number the new ticket claimed at, and its call time
-    const c = await env.DB.prepare("SELECT idx FROM claim WHERE eid=? AND pid=? AND round=? AND pattern=? ORDER BY at_ms LIMIT 1").bind(eid, pid, round, pattern).first<{ idx: number | null }>();
+    const c = await env.DB.prepare("SELECT idx FROM claim WHERE eid=? AND pid=? AND round=? AND (pattern=? OR pattern LIKE ?) ORDER BY at_ms DESC LIMIT 1").bind(eid, pid, round, pattern, `${pattern}~%`).first<{ idx: number | null }>();
     idx = c?.idx ?? null;
     if (idx !== null && atMs === null) { try { atMs = await callTimeMs(env, e, round, idx); } catch { atMs = null; } }
   }

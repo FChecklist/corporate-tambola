@@ -8,7 +8,7 @@ Date: 24 Dec 2026. Not deployed. Work order WO-25; decision D-22 (owner answer A
 
 **What changed for you**
 - "share" only, Super Bumper only: two or more claims on the 90th number now take the open Super Bumper positions one after the other (the public tie-break of "next"); the last open position is shared by everyone left. One claim on the 90th number still wins only the 1st.
-- A ticket's claim for a house is replaced by a later claim for another call number, so a false claim sent first cannot block the honest one. A repeat changes nothing; a late claim is still refused.
+- A stored claim is never changed. A later claim of the same ticket and house for another call is kept beside it (at most one more), and the one that names the real call counts, in either order. A repeat changes nothing; a late claim is still refused; an extra claim opens no new claim hold.
 - "next" stays the default for new games and "share" stays the organizer's choice; no change there. No switch, price or payment change.
 
 ## 1.17.22 - 2026-12-24 - Console bridge build 3 copied in (WO-29): invitation limits, roles deleted with the game

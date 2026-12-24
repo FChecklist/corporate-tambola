@@ -88,7 +88,7 @@ export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: Engag
   /** A claim that came in time but after every position of the prize was already awarded on an earlier number (and this ticket is not among the winners): the log says so in the owner's words. */
   const takenAt = (x: any): number | null => { const mine = seatOfPid(x.pid); const wins = wrows.filter((w: any) => w.pattern === x.pattern && Number(w.round) === Number(x.round ?? 1)); if (!wins.length || wins.some((w: any) => Number(w.seat) === mine)) return null; const earlier = wins.filter((w: any) => Number(w.idx) < Number(x.idx)); return earlier.length ? Math.min(...earlier.map((w: any) => Number(w.idx))) + 1 : null; };
   const claims: GameLog["claims"] = [
-    ...cl.map((x: any) => { const m = takenAt(x); return { ticket: seatOfPid(x.pid), prize: pn(x.pattern), outcome: (m !== null ? "prize taken" : "accepted") as "accepted" | "prize taken", atMs: Number(x.at), afterNumber: Number(x.idx) + 1, ...(m !== null ? { takenAtNumber: m } : {}) }; }),
+    ...cl.map((x: any) => ({ ...x, pattern: String(x.pattern).split("~")[0] })).map((x: any) => { const m = takenAt(x); return { ticket: seatOfPid(x.pid), prize: pn(x.pattern), outcome: (m !== null ? "prize taken" : "accepted") as "accepted" | "prize taken", atMs: Number(x.at), afterNumber: Number(x.idx) + 1, ...(m !== null ? { takenAtNumber: m } : {}) }; }),
     ...bg.map((x: any) => ({ ticket: seatOfPid(x.pid), prize: pn(x.pattern), outcome: "wrong" as const, atMs: Number(x.at), afterNumber: null })),
     ...lateArr.map((x: any) => ({ ticket: Number(x.t), prize: pn(x.p), outcome: "too late" as const, atMs: Number(x.at), afterNumber: null })),
   ].filter((x) => Number.isFinite(x.atMs)).sort((a, b) => a.atMs - b.atMs);

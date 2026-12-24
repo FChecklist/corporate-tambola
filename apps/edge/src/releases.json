@@ -6,7 +6,7 @@
     "title": "Tied winners on the last number, and a claim that could be blocked",
     "changes": [
       "When prizes on the same number are shared and two or more people finish both tickets on the 90th number, the 1st and the 2nd Super Bumper are now both given.",
-      "A wrong claim sent first for a ticket no longer blocks the claim for the right number that follows it.",
+      "A wrong claim for a ticket no longer blocks or replaces the claim for the right number, in either order.",
       "For the team: work order WO-25, decision D-22, tracker rows REG-S0322, REG-S1205, REG-S1713. Not deployed."
     ]
   },

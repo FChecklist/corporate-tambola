@@ -617,15 +617,10 @@ export class PhoneRuntime {
     for (const c of list) {
       if (!c || typeof c.pid !== "string" || typeof c.pattern !== "string" || !Number.isInteger(c.idx) || !(Number(c.atMs) > 0)) continue;
       if (fromStore && c.atMs > this.claimUpto) this.claimUpto = c.atMs;
-      const id = `${c.round ?? 1}:${c.pattern}:${c.pid}${c.bogey ? ":b" + c.atMs : ""}`; // a ticket may have two Bogeys on a house: each is its own record
-      if (this.claimIds.has(id)) {
-        // D-22 (REG-S1205): the store replaces a ticket's claim when a claim for another call arrives, so the newer one replaces ours too
-        const at = c.bogey ? -1 : this.claimList.findIndex((x) => !x.bogey && x.pid === c.pid && x.pattern === c.pattern && x.round === (c.round ?? 1));
-        const old = this.claimList[at];
-        if (old && c.idx !== old.idx && Number(c.atMs) > old.atMs) { this.claimList[at] = { ...old, idx: c.idx, atMs: Number(c.atMs) }; changed = true; }
-        continue;
-      }
-      this.claimIds.add(id); this.claimList.push({ pid: c.pid, pattern: c.pattern, round: c.round ?? 1, idx: c.idx, atMs: Number(c.atMs), ...(c.bogey ? { bogey: true as const } : {}) }); changed = true;
+      const slot = `${c.round ?? 1}:${c.pattern}:${c.pid}`;
+      const id = `${slot}${c.bogey ? ":b" + c.atMs : ":i" + c.idx}`; // a ticket may have two Bogeys, and more than one claim (D-22), on a house: each is its own record
+      if (this.claimIds.has(id)) continue;
+      this.claimIds.add(id); if (!c.bogey) this.claimIds.add(slot); this.claimList.push({ pid: c.pid, pattern: c.pattern, round: c.round ?? 1, idx: c.idx, atMs: Number(c.atMs), ...(c.bogey ? { bogey: true as const } : {}) }); changed = true;
     }
     if (changed) this.claimVer++;
   }

@@ -3,7 +3,7 @@
 // FALSIFIED BY: the store still holding the first call number after a claim for another call; a second row for one slot.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { deviceOf } from "./device";
-import { type Env, WRITE_PER_IP_DAY } from "../src/worker";
+import { type Env, WRITE_PER_IP_DAY, publicClaims } from "../src/worker";
 const ORIG_CAPS = { ...WRITE_PER_IP_DAY };
 afterEach(() => Object.assign(WRITE_PER_IP_DAY, ORIG_CAPS)); // restore the real figures after each test (13 Dec 2026)
 import { handle } from "./with-terms";
@@ -33,13 +33,16 @@ beforeEach(() => {
   WRITE_PER_IP_DAY.claims = 2000;
 });
 
-test("a false claim followed by the honest one: the store holds the honest call, once", async () => {
-  await published("FTH-1");
-  const dev = deviceOf("9811111113");
-  const pid = (await j(await call("POST", "/api/z/FTH-1/join", { phone: "9811111113", name: "Asha", device: dev }, { "cf-connecting-ip": "11.1.1.3" }))).pid as string;
-  const post = async (idx: number) => j(await call("POST", "/api/z/FTH-1/claims", { pid, device: dev, claims: [{ pattern: "top", idx }] }, { "cf-connecting-ip": "11.1.1.3" }));
-  expect((await post(3)).stored).toBe(1); // the false claim
-  expect((await post(40)).stored).toBe(1); // the honest claim takes its place
-  expect((await post(40)).stored).toBe(0); // a repeat changes nothing
-  expect(raw.query("SELECT idx FROM claim WHERE eid='FTH-1'").all()).toEqual([{ idx: 40 }]);
-});
+for (const [name, first, second] of [["false then honest", 3, 40], ["honest then false", 40, 3]] as const)
+  test(`${name}: the first claim is not changed, the second is kept beside it, and both reach the phones as the same house`, async () => {
+    await published("FTH-1");
+    const dev = deviceOf("9811111113");
+    const pid = (await j(await call("POST", "/api/z/FTH-1/join", { phone: "9811111113", name: "Asha", device: dev }, { "cf-connecting-ip": "11.1.1.3" }))).pid as string;
+    const post = async (idx: number) => j(await call("POST", "/api/z/FTH-1/claims", { pid, device: dev, claims: [{ pattern: "top", idx }] }, { "cf-connecting-ip": "11.1.1.3" }));
+    expect((await post(first)).stored).toBe(1);
+    expect((await post(second)).stored).toBe(1);
+    expect((await post(second)).stored).toBe(0); // a repeat changes nothing
+    expect((await post(first)).stored).toBe(0);
+    expect(raw.query("SELECT pattern, idx FROM claim WHERE eid='FTH-1' ORDER BY pattern").all()).toEqual([{ pattern: "top", idx: first }, { pattern: `top~${second}`, idx: second }]);
+    expect((await publicClaims(env.DB as any, "FTH-1", 0)).map((c) => c.pattern)).toEqual(["top", "top"]);
+  });

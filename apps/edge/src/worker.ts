@@ -277,12 +277,15 @@ const cfgOf = (e: { tickets?: number; config?: string | null }): EngagementCfg =
 };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 /** The claims and Bogeys of an engagement from time `after` on (inclusive: a phone asks again from the newest time it has and drops what it already knows), oldest first, one page. Opaque ticket ids only. */
+export const CLAIM_EXTRAS = 1; // D-22: one extra claim is kept beside a slot's first one, so a slot never holds more than two rows
+/** The house of a stored claim row: extra claims are stored as "<house>~<call>". */
+export const houseOfRow = (pattern: string): string => String(pattern).split("~")[0]!;
 export async function publicClaims(db: D1, eid: string, after: number): Promise<{ pid: string; pattern: string; round: number; idx: number; atMs: number; bogey?: true }[]> {
   const c = (await db.prepare("SELECT pid, pattern, round, idx, at_ms FROM claim WHERE eid=? AND at_ms>=? ORDER BY at_ms, pid LIMIT ?").bind(eid, after, CLAIMS_PAGE).all<{ pid: string; pattern: string; round: number; idx: number; at_ms: number }>()).results ?? [];
   const b = (await db.prepare("SELECT pid, pattern, round, at_ms FROM bogey WHERE eid=? AND at_ms>=? ORDER BY at_ms, id LIMIT ?").bind(eid, after, CLAIMS_PAGE).all<{ pid: string; pattern: string; round: number; at_ms: number }>()).results ?? [];
   // each list is a time-ordered prefix of its own: the merged page is complete only up to the earlier "last row" of a list that hit the page limit. Anything later is left for the next page, or a phone's cursor would jump over claims it never received.
   let upto = Infinity; if (c.length >= CLAIMS_PAGE) upto = Math.min(upto, c[c.length - 1]!.at_ms); if (b.length >= CLAIMS_PAGE) upto = Math.min(upto, b[b.length - 1]!.at_ms);
-  return [...c.map((x) => ({ pid: x.pid, pattern: x.pattern, round: x.round, idx: x.idx, atMs: x.at_ms })), ...b.map((x) => ({ pid: x.pid, pattern: x.pattern, round: x.round, idx: -1, atMs: x.at_ms, bogey: true as const }))].filter((x) => x.atMs <= upto).sort((x, y) => x.atMs - y.atMs);
+  return [...c.map((x) => ({ pid: x.pid, pattern: houseOfRow(x.pattern), round: x.round, idx: x.idx, atMs: x.at_ms })), ...b.map((x) => ({ pid: x.pid, pattern: x.pattern, round: x.round, idx: -1, atMs: x.at_ms, bogey: true as const }))].filter((x) => x.atMs <= upto).sort((x, y) => x.atMs - y.atMs);
 }
 /** The public beacon, relayed (GET /api/beacon/<chain>/public/<round|latest>): a company network that blocks the beacon's own servers can still reach this site, so the numbers still come. Only the beacon's one chain and plain round numbers are passed on (never an open proxy); the phone checks every answer against the beacon's public key, so this is only a postman. A finished round never changes, so it is cached for good. */
 async function beaconRelay(req: Request, chain: string, round: string): Promise<Response> {
@@ -2200,13 +2203,13 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (checkinRequired(e)) { const st = seatOfPidText(b.pid); if (!st || (await presentMsOf(env.DB, eid!, st)) === null) return json({ error: "Mark yourself present first: the check-in is on your ticket page.", code: "not-present" }, 403); } if (!(await ticketDeviceOk(env, e, eid!, b.pid, b.device))) return json({ error: "This ticket belongs to another phone.", code: "other-phone" }, 403); // the participant id is public: only the ticket's own phone may act for it
     // D2: charged only now, after the ticket's own checks, so junk posts never use an office's allowance (a paid game raises the cap to pack x 300)
     // only a person who checked in can win
-    let stored = 0, late = 0, fresh = 0; // fresh: new rows only; a replaced claim opens no new hold
+    let stored = 0, late = 0, fresh = 0; // fresh: first claims of a slot only; they alone open a claim hold
     const maxRound = cfgOf(e).rounds;
     for (const c of list) {
       const round = c?.round === undefined ? 1 : c.round;
       if (!patOk(c?.pattern) || !Number.isInteger(c?.idx) || c.idx < 0 || c.idx > 89 || !Number.isInteger(round) || round < 1 || round > maxRound) continue;
       // M1 (15 Dec 2026): a repeat of a stored claim is never charged. A late repeat is still answered 409 claim-late (the player-visible contract, claim-window.test.ts), and it is answered before the full-network 429.
-      const already = await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=? AND idx=?").bind(eid, b.pid, c.pattern, round, c.idx).first();
+      const already = await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern IN (?,?) AND round=? AND idx=?").bind(eid, b.pid, c.pattern, `${c.pattern}~${c.idx}`, round, c.idx).first();
       {
         const cw = claimWindowOf(cfgOf(e)); const nextAt = c.idx + cw <= 89 ? await callTimeMs(env as any, e, round, c.idx + cw) : await (async () => { const last = await callTimeMs(env as any, e, round, 89); return last === null ? null : last + (cfgOf(e).callMode === "host" ? 12 : Number(e.call_seconds)) * 1000; })(); // the last number of a round closes one gap (12.000 s) after it is announced; null: a Host who has not pressed yet, a game that was ended
         if (nextAt !== null && now >= nextAt) { // a late claim: refused with the friendly 409; it stores no row, so it is not charged
@@ -2215,17 +2218,20 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
           late++; await noteLateClaim(env.DB, eid!, b.pid, String(c.pattern), now); continue; } // a late claim stores no row, so it is not charged (M1: charge only rows actually stored)
       }
       if (already) continue; // a repeat of a stored claim: stored once, never charged
-      // D-22 (REG-S1205): a ticket has one row per house. A claim for ANOTHER call replaces it, so a false claim sent first can no longer block the honest one.
+      // D-22 (REG-S1205): the per-ticket bound is for first claims; extra claims of a taken slot have their own bound below.
       const slotTaken = await env.DB.prepare("SELECT 1 AS x FROM claim WHERE eid=? AND pid=? AND pattern=? AND round=?").bind(eid, b.pid, c.pattern, round).first();
       if (!slotTaken) { const base = String(c.pattern).split("@")[0]; /* AZ2 M1 (14 Dec 2026): house, house@1 and house@2 are one house for the bound */ const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND (pattern=? OR pattern=? OR pattern=?) AND round=?").bind(eid, b.pid, base, base + "@1", base + "@2", round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
       // 13 Dec 2026 (N4): the full-network check comes AFTER the repeat and late-claim answers, so a repeat is still answered as already stored
       if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { // the rows stored so far get the same hold and clock bump as the normal path (13 Dec 2026, AZ1)
-        if (stored > 0) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
+        if (fresh > 0) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
         return dayLimit429(now, claimLimitText(stored), stored); } // read only: charged once a claim is really stored
       if (!(await spend(env, now))) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); // rows already stored were charged one by one // a refusal from the shared budget still charges the rows stored before it
-      const r = await env.DB.prepare("INSERT INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?) ON CONFLICT(eid,pid,pattern,round) DO UPDATE SET idx=excluded.idx, at_ms=excluded.at_ms WHERE claim.idx<>excluded.idx").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
+      // D-22 (REG-S1205): a stored claim is NEVER changed: the server holds no numbers, so it cannot show either one false. A different claim for a taken slot is kept beside it
+      // under "<house>~<call>" (at most CLAIM_EXTRAS of them), and settlement counts whichever names the call at which the ticket really completed. Each insert is one statement.
+      let r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
+      if (!(r.meta?.changes ?? 0)) r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM claim WHERE eid=? AND pid=? AND round=? AND pattern LIKE ?) < ?").bind(eid, b.pid, `${c.pattern}~${c.idx}`, round, c.idx, now, eid, b.pid, round, `${c.pattern}~%`, CLAIM_EXTRAS).run();
       const got = r.meta?.changes ?? 0; stored += got; // a claim sent twice is stored once
-      if (!slotTaken) fresh += got;
+      if (!slotTaken) fresh += got; // an extra claim opens no new hold: the hold of the first claim is the slot's hold
       if (got > 0) await writeCharge(env, req, now, "claims", got); // 17 Dec 2026 (audit P05-A2 m1): charged per row, inside the loop, so the allowance is checked against the real count for every row of this POST
     }
     if (fresh) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* the hold is a convenience: a database error while writing it must never fail a claim that is already stored, or skip the claim signal below (1.17.3) */ } } /* the game waits for everyone while the claim is checked (flag CLAIM_HOLD) */
@@ -2356,7 +2362,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const r = await env.DB.prepare("SELECT pid,pattern,round,idx,at_ms AS atMs FROM claim WHERE eid=? ORDER BY round,idx,pid").bind(eid).all<any>();
     const b = await env.DB.prepare("SELECT pid,pattern,round,at_ms AS atMs FROM bogey WHERE eid=? ORDER BY at_ms").bind(eid).all<any>();
     const lateRow = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`claimlate/${eid}`).first<{ v: string }>(); let tooLate: any[] = []; try { tooLate = lateRow ? JSON.parse(lateRow.v) : []; } catch { tooLate = []; }
-    return json({ tooLate: tooLate.map((x) => ({ ticket: x.t, pattern: x.p, atMs: x.at })), claims: [...(r.results ?? []), ...(b.results ?? []).map((x: any) => ({ ...x, idx: -1, bogey: true }))] }); // the Bogeys ride along, flagged: the console settles exactly as the phones do
+    return json({ tooLate: tooLate.map((x) => ({ ticket: x.t, pattern: x.p, atMs: x.at })), claims: [...(r.results ?? []).map((x: any) => ({ ...x, pattern: houseOfRow(x.pattern) })), ...(b.results ?? []).map((x: any) => ({ ...x, idx: -1, bogey: true }))] }); // the Bogeys ride along, flagged: the console settles exactly as the phones do
   }
   if (action === "participants" && req.method === "GET") {
     if (!can(a, e)) return deny(a);

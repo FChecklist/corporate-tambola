@@ -115,22 +115,22 @@ export const BOGEYS_OUT = 2;
 /** Is a claim at call `idx`, received at `atMs`, in time? `nextCallRound` = the beacon round of the call that closes the window (undefined / null / Infinity: it has not been called yet, so still in time). */
 export const claimInTime = (atMs: number, nextCallRound: number | null | undefined): boolean => nextCallRound === undefined || nextCallRound === null || !Number.isFinite(nextCallRound) || atMs < roundTimeMs(nextCallRound);
 /** The claims and Bogeys of one round, per house: pattern -> pid -> { the claim (the earliest, if a list ever holds two), the Bogeys' times }. */
-export type HouseClaims = Map<string, Map<string, { claim: PublicClaim | null; bogeys: number[] }>>;
+export type HouseClaims = Map<string, Map<string, { claim: PublicClaim | null; bogeys: number[]; /** D-22: every claim of the slot */ all: PublicClaim[] }>>;
 export function claimsByHouse(cl: readonly PublicClaim[], round: number): HouseClaims {
   const out: HouseClaims = new Map();
   for (const c of cl) {
     if ((c.round ?? 1) !== round) continue;
     let m = out.get(c.pattern); if (!m) { m = new Map(); out.set(c.pattern, m); }
-    let e = m.get(c.pid); if (!e) { e = { claim: null, bogeys: [] }; m.set(c.pid, e); }
-    if (c.bogey) e.bogeys.push(c.atMs); else if (!e.claim || c.atMs < e.claim.atMs) e.claim = c;
+    let e = m.get(c.pid); if (!e) { e = { claim: null, bogeys: [], all: [] }; m.set(c.pid, e); }
+    if (c.bogey) e.bogeys.push(c.atMs); else { e.all.push(c); if (!e.claim || c.atMs < e.claim.atMs) e.claim = c; }
   }
   return out;
 }
 /** Does this ticket's claim of house `k` at call `i` count? The real completion call, in time, and not out of the house by Bogeys. */
 export function claimCounts(h: HouseClaims, k: string, pid: string, i: number, nextCallRound: number | null | undefined): boolean {
   const e = h.get(k)?.get(pid);
-  if (!e || !e.claim || e.claim.idx !== i || !claimInTime(e.claim.atMs, nextCallRound)) return false;
-  return e.bogeys.filter((t) => t < e.claim!.atMs).length < BOGEYS_OUT;
+  // D-22: any claim of the slot that names this call, in time and before the second Bogey, counts
+  return !!e && e.all.some((c) => c.idx === i && claimInTime(c.atMs, nextCallRound) && e.bogeys.filter((t) => t < c.atMs).length < BOGEYS_OUT);
 }
 
 /**
