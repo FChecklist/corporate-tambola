@@ -53,7 +53,7 @@ ${addr}
 </ul>
 <h3>How long data stays</h3>
 <ul>
-<li>${p(`Guests' names and mobile numbers are auto-deleted ${n.purgeHours} hours after the game ends. This is done within 24 hours. Details of winners are the exception: they are kept 365 days.`)}</li>
+<li>${p(`Guests' names and mobile numbers are auto-deleted ${n.purgeHours} hours after the game ends. This is done within 24 hours. Details of winners are the exception: they are kept ${n.keepDays} days.`)}</li>
 <li>${p(`The organizer's report link stops working ${n.reportHours} hours after the end, an hour before the auto-deletion.`)}</li>
 <li>${p(`A game that did not start: its guests' data is auto-deleted ${n.purgeHours} hours after the time it was meant to end. Its settings stay ${n.settingsDays} days so the organizer can reuse them.`)}</li>
 <li>${p(`A game that is not paid for yet can be set at most ${n.aheadDays} days ahead.`)}</li>
