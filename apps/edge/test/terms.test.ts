@@ -20,8 +20,8 @@ beforeEach(() => { const d = makeD1(); raw = d.raw; env = { DB: d.db, ORGANIZER_
 const LINKS = ["/terms.html", "/legal-position.html", "/dpa.html", "/subprocessors.html", "/organizer-guide.html"]; // the uniform footer (games-ops/footer/ufooter.py) links these documents; the partner terms are linked from the Refer and earn page
 const LEGAL_PAGES = ["terms.html", "legal.html", "refund-policy.html", "about.html", "contact.html", "pricing.html", "partner-terms.html", "subprocessors.html", "dpa.html", "legal-position.html"];
 
-// 1.17.9 (CHANGELOG): the Terms page date moved to 2026-12-06; the consent version stored at sign-up (TERMS_VERSION) did not.
-const PAGE_VERSION = "2026-12-06";
+// WO-24 (CHANGELOG): the Terms page date moved to 2026-12-24; the consent version stored at sign-up (TERMS_VERSION) did not.
+const PAGE_VERSION = "2026-12-24";
 describe("the document pages", () => {
   const DOCS: Record<string, string[]> = {
     "terms.html": ["Terms, Policies and Game Rules", "IT Services by Rajat Agarwal", `Version ${PAGE_VERSION}`, "Participants pay nothing", "deleted within 24 hours after the game", "Credit instead of a refund", "Grievance Officer", "Digital Personal Data Protection Act, 2023"],

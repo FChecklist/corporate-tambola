@@ -2,6 +2,11 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## WO-24 audit - 2026-12-24 - Held credit is no longer offered for spending
+
+- Mails, pages, help and AI texts say: This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com. The Pay step shows the credit without a button to spend it. Credit records are unchanged; no refund is promised.
+- Terms 2.3 says the same. The Terms page date moves to 2026-12-24; the consent version (`TERMS_VERSION`) stays `2026-11-01`, as in 1.17.9, so existing users are not blocked.
+
 ## 1.17.24 - 2026-12-24 - A claim hold waits for every claim (REG-S1203 audit findings 2 and 3)
 
 Date: 24 Dec 2026. Not deployed. No switch (`CLAIM_HOLD`, `PAY_VIA_CONSOLE`), price or payment change.

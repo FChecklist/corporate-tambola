@@ -62,7 +62,7 @@ import { MODE_SCHEMA, modeRoute, orgIsTest, testFlag } from "./mode";
 import { purgeTestData } from "./test-data";
 import { frontDoorText, nextHint, GET_BODY_MAX, LINK_KEY, CONVERSATION, aiPaste, manualJson, manualText, type LinkRole } from "./ai-link";
 import { factsText } from "./ai-facts";
-import { CONSOLE_NO_PAYLINK, CONSOLE_PAY_NOTE, REFUND_LINE } from "./console-words"; // REFUND_LINE: the owner's one refund sentence (D-06 A)
+import { HELD_CREDIT_LINE, CONSOLE_NO_PAYLINK, CONSOLE_PAY_NOTE, REFUND_LINE } from "./console-words"; // REFUND_LINE: the owner's one refund sentence (D-06 A)
 import { mapJson, mapText } from "./ai-functions";
 import { goScreen, screenJson, screenText } from "./ai-go";
 import { AUDIT_SCHEMA, auditRequest, analyzeChain, loadRows, logAccess, setHold, toCsv, verifyChain, closeAuditFor, sweepAudit, type AuditEnv } from "./audit";
@@ -1069,7 +1069,7 @@ export const AI_MANIFEST = {
   payment_faq: [
     "You can build and publish before paying. Only the organizer publishes (they confirm their email and mobile number), and only the organizer pays; you never do either.",
     "Price is per game, by size: the smallest pack that covers the limit (see `packs`, the price in rupees is the whole amount: no GST is added). The limit does not have to match a pack size; people beyond the limit cannot join.",
-    "The organizer pays on the payment page, online through Razorpay (the page shows the methods available). It takes about 2 minutes, and an invoice is emailed. The payment page names the seller, IT Services by Rajat Agarwal. Credit from an earlier cancelled game can pay for it (the Pay step offers it first).",
+    "The organizer pays in the console, and an invoice is emailed. The seller is IT Services by Rajat Agarwal. " + HELD_CREDIT_LINE,
     "No payment, no game. There is no separate payment cut-off: the game can be paid at any time until the guests' data is auto-deleted (20 hours after the game was meant to end). Until it is paid the Organizer and Hosts see \"Payment pending for this game\" and everyone else sees \"Waiting for the Organizer or Host to start the game.\" Nothing is charged and there is no penalty.",
     "If the organizer pays late, even hours later, the first number comes 2 minutes after the payment is confirmed, for everyone already waiting, and they can also choose a new start time first (at most 30 days ahead while it is not paid for). After the guest data is auto-deleted the game is closed (\"This game did not start. Your details have been auto-deleted.\"): nobody can join or pay, and the Organizer can create a new game like it.",
     "If they never pay, nothing is owed. They can create a new game whenever they like. The settings of a game that did not start stay for 30 days, then they are forgotten (as unpublished drafts are).",
@@ -1078,7 +1078,7 @@ export const AI_MANIFEST = {
   ],
   suggestions_rules: "Describe the need and the benefit, not code. Never include names, phone numbers, e-mail addresses or anything about specific people. Suggestions are visible to all organizers' AI assistants without saying who wrote them. Each one is reviewed and marked new, under_review, planned, shipped or declined.",
   you_cannot: [
-    "Pay. Payment is always the organizer's own act on the payment page (payUrl in the summary). " + CONSOLE_NO_PAYLINK,
+    "Pay. Payment is always the organizer's own act in the console (payUrl in the summary). " + CONSOLE_NO_PAYLINK,
     "Publish: the organizer confirms their own e-mail and mobile number and presses Publish. You prepare everything and hand over consoleUrl.",
     "Choose, publish, change or remove winners, numbers, tickets or anyone's reward (nobody can, not even the organizer: the software decides, and a result stands only when several different phones report exactly the same winners)",
     "Delete participant data (you may ASK; the organizer confirms)",

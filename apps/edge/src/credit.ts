@@ -1,5 +1,5 @@
 // Credit instead of refunds (docs/ROLES_AND_CONSOLE_SPEC_6.md, owner order 2026-10-08). THERE ARE NO REFUNDS.
-//   - If the Organizer or a Host cancels a PAID game before its start time, what was paid stays with us as CREDIT for that Organizer's account. It can pay for a next game for 365 days
+//   - If the Organizer or a Host cancels a PAID game before its start time, what was paid stays with us as CREDIT for that Organizer's account. It is kept on record for 365 days (it cannot be spent here)
 //     counted from the date of the original payment, until the end of day 365 in India time. Unused credit lapses then (no refund, no credit note). Cancelling an UNPAID game moves no money.
 //   - A cancelled PAID game can be moved to any date within 365 days of the payment (cancel.ts reopenGame): its unused credit is then marked 'revived' (never listed, never spendable) and the game keeps its payment.
 //   - A payment that arrives after a game was cancelled (or after it closed as "did not start") is kept the same way: it becomes credit, never a refund.

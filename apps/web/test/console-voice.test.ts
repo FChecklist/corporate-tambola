@@ -65,4 +65,4 @@ describe("console voice: you, never I", () => {
     expect(FIRST.test("Pick from my contacts")).toBe(true); expect(FIRST.test("What if I choose Host?")).toBe(true); expect(FIRST.test("You choose each prize")).toBe(false); expect(FIRST.test("Invite people with just an ID")).toBe(false);
   });
 });
-const BASELINE_ZC = 1; // 20 Nov 2026: 89 when the rule was written; 23 Dec 2026 audit: 82, then 1 ("Use my credit", kept because the payment pages and the server name that button). Lower it whenever strings are rewritten (docs/CONSOLE_VOICE.md lists them)
+const BASELINE_ZC = 0; // 20 Nov 2026: 89 when the rule was written; 0 since 24 Dec 2026 (the credit button was removed)

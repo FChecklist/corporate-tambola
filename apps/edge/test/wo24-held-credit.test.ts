@@ -1,7 +1,7 @@
 // WO-24 audit: credit this game holds cannot be spent here, so no mail, page or help text may promise it. An old "authorized" payment leaves a note.
 import { describe, expect, spyOn, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as worker from "./with-terms";
 import { creditFromPayment, creditTick, mailCreditCreated } from "../src/credit";
@@ -14,8 +14,12 @@ const T = Date.UTC(2026, 9, 1, 10, 0, 0), DAY = 86_400_000;
 
 describe("held credit is never promised as spendable", () => {
   test("the sources carry no promise to spend it", () => {
-    for (const f of ["edge/src/credit.ts", "edge/src/cancel.ts", "edge/src/payments.ts", "edge/src/ai-functions.ts", "edge/src/ai-link.ts", "web/public/zc.js", "web/public/organizer-guide.html", "web/public/partner.html"])
-      expect([f, /Use it for your next game|for the organizer's next game|choose "Use my credit"|taps Use my credit|credit for the next game|credit is offered first/.test(read("apps/" + f))]).toEqual([f, false]);
+    const skip = /(releases\.json|MANIFEST\.json|reportgen\.js)$/;
+    const files = ["apps/edge/src", "apps/web/public", "packages/billing/src", "tools/legal", "tools/make-legal-pages.mjs"].flatMap((d) =>
+      d.endsWith(".mjs") ? [d] : (readdirSync(join(ROOT, d), { recursive: true }) as string[]).map((n) => d + "/" + n.replace(/\\/g, "/")).filter((n) => /\.(ts|js|mjs|json|html|txt|md)$/.test(n) && !skip.test(n)));
+    expect(files).toContain("apps/edge/src/worker.ts");
+    const promise = /Use it for your next game|Use it for this game|Use my credit<|choose "Use my credit"|taps Use my credit|credit for the next game|credit for the organizer's next game|credit for your next game for|credit is offered first|Pay step offers it first|cancelled game (can pay|pays) for/;
+    expect(files.filter((f) => promise.test(read(f)))).toEqual([]);
     expect(read("apps/web/public/terms.html")).toContain("cannot be used to pay for another game here");
     expect(read("apps/web/public/zc.js")).toContain(HELD_CREDIT_LINE);
   });

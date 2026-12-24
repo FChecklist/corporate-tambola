@@ -1100,14 +1100,13 @@
     // Rehearsal cards, See what guests see and Create a new game like this one: Hidden by owner order. Do not unhide until the owner approves.
     return h + hiddenWrap(rehCards()) + (S.cloneNew === eid && S.draft ? `<div class="zc-box" id="newgamenote2">This is a new game. Nothing is paid or published yet.${unnamedPrizes().length ? " The prizes copied from the first game that have no name are listed above." : ""}</div>` : "") + hiddenWrap(previewButton()) + cancelBlock() + hiddenWrap(S.draft || isCancelled() ? "" : cloneButton()) + (S.draft ? "" : cont(7)); // a draft has one obvious button, Publish
   }
-  // ---------- credit (no refunds): the account's active credit can pay for a game ----------
+  // ---------- credit (no refunds): the account's active credit is shown, and cannot be spent here ----------
   const creditTotal = () => Number((S.sum && S.sum.credit) || 0) || 0;
   const creditExpiry = () => (S.creditInfo && S.creditInfo.nextExpiryMs) || 0;
   function creditOffer() {
     const st = payState(); if (viaCon() || st.paid || st.confirming || S.draft || isCancelled()) return ""; // through the console, credit is used there
-    if (S.creditMsg) return `<div class="zc-box" id="creditoffer"><p id="creditmsg" role="status"><b>${esc(S.creditMsg)}</b></p></div>`;
     const t = creditTotal(); if (!(t > 0)) return "";
-    return `<div class="zc-box" id="creditoffer"><p>You have credit of <b>${esc(money(t))}</b>${creditExpiry() ? ` (valid until ${esc(dayIst(creditExpiry()))})` : ""}. Use it for this game.</p><div class="zc-chips"><button type="button" class="zc-btn zc-btn-s" id="usecredit">Use my credit</button></div>${S.creditErr ? `<p class="zc-small zc-warnt" role="status">${esc(S.creditErr)}</p>` : ""}</div>`;
+    return `<div class="zc-box" id="creditoffer"><p>You have credit of <b>${esc(money(t))}</b>${creditExpiry() ? ` (valid until ${esc(dayIst(creditExpiry()))})` : ""}. ${esc(HELD)}</p></div>`;
   }
   function creditsBlock() {
     const C = S.credits; if (!C || !Array.isArray(C.credits)) return "";
@@ -2426,12 +2425,6 @@
         S.clone = null; S.cloneNew = r.id; S.cloneDated = ""; S.note = "Your new game is ready to check. Pick the date and time, then publish.";
         refreshTeam(); refreshEng();
       } catch (e) { K.busy = false; K.err = e.status === 404 ? "This is not switched on yet. Please try again a little later." : friendly(e); redraw(); }
-    };
-    if ($("usecredit")) $("usecredit").onclick = async () => {
-      S.creditErr = ""; $("usecredit").disabled = true;
-      try { const r = await call("POST", `/api/z/${eid}/pay-with-credit`, {}); S.creditMsg = r.paid ? `Paid with your credit: ${money(r.usedInr)}. The game is on.` : `${money(r.usedInr)} of your credit is used for this game. Pay the rest: ${money(r.toPayInr)}`; }
-      catch (e) { S.creditErr = friendly(e); lastHtml = ""; }
-      refreshEng();
     };
     all("[data-del-draft]", (b) => (b.onclick = async () => { // a draft nobody published: two taps, then it is gone and its place is free again
       const id = b.dataset.delDraft; if (S.delArm !== id) { S.delArm = id; return redraw(); }
