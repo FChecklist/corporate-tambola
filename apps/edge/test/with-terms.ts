@@ -2,7 +2,8 @@
 // The server refuses every one of these actions without the ticks (consent.test.ts uses the REAL handle and proves it), so the older tests use this wrapper
 // instead of repeating `consent: {...}` in hundreds of requests. A request that already carries `consent` is passed on untouched.
 // A Co-host key also has to have accepted the role before it can do anything; the wrapper records that tick the first time such a key is used.
-import { handle as realHandle, type Env } from "../src/worker";
+import { handle as realHandle } from "./old-order";
+import { type Env } from "../src/worker";
 import { CONSENT_VERSION, boxesOf, recordConsent, type ConsentKind } from "../src/consent";
 
 export const consentFor = (kind: ConsentKind) => ({ v: CONSENT_VERSION, boxes: boxesOf(kind) });

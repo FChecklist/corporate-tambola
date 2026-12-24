@@ -1,7 +1,7 @@
 // The Organizer's e-mail address is returned by whoami (shown at the top right of the console), also for an older account that never stored it: the next sign-in stores it.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { lazyTickReset } from "../src/worker";
-import { sentReports } from "../src/pay";
+import { sentReports } from "../src/mail";
 import { W, call, j, organizer, reset, restore } from "./param-harness";
 
 beforeEach(() => { reset(); lazyTickReset(); sentReports.length = 0; });

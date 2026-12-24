@@ -7,7 +7,8 @@
 //   - Attribution lasts ATTRIBUTION_DAYS from the click (kept in the buyer's own browser); the server only checks the code is a real, active partner.
 //   - Payouts are made by us, outside this Worker (KYC, TDS and the payout channel are decided separately); here we only record that a payout was made.
 import type { D1, Env } from "./worker";
-import { sendMail, type PayEnv } from "./pay";
+import { sendMail } from "./mail";
+import { type PayEnv } from "./payments";
 import { testFlag } from "./mode";
 import { normAccountEmail } from "./empid";
 import { syncCommissions } from "./ledgerc";

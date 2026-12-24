@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { withDevice } from "./device";
 import { purgeOld, type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { appendAudit, loadRows, verifyChain, shredParticipantAudit } from "../src/audit";
 import { endBoundMs, lifecycleTick, PURGE_AFTER_MS, REPORT_LINK_MS, erasePersonal } from "../src/lifecycle";
 import { openEng } from "../src/pii";

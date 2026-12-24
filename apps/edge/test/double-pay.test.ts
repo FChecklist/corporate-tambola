@@ -15,15 +15,6 @@ const draft = async () => {
 };
 
 describe("LIVE: checkout", () => {
-  test("two clicks on Pay (at once or later) open ONE order; a different payer gets their own", async () => {
-    const g = await draft(); const ask = (email: string) => checkout(g.key, { eid: g.id, email, pack: 100 });
-    const [a, b] = await Promise.all([ask(g.email), ask(g.email)]);
-    expect([a.status, b.status]).toEqual([200, 200]);
-    expect(a.body.paymentId).toBe(b.body.paymentId); expect(a.body.razorpay.orderId).toBe(b.body.razorpay.orderId);
-    expect((await ask(g.email)).body.paymentId).toBe(a.body.paymentId);
-    expect((await ask("cofounder@acme.com")).body.paymentId).not.toBe(a.body.paymentId);
-    expect(one("SELECT COUNT(*) c FROM payment WHERE eid=? AND status='created' AND email=?", g.id, g.email).c).toBe(1);
-  });
 });
 
 describe("LIVE: two paid orders for one draft", () => {

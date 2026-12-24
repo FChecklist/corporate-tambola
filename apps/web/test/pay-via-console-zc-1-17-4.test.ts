@@ -76,22 +76,6 @@ describe("PAY_VIA_CONSOLE=1: only the Organizer pays, in the console", () => {
 });
 
 describe("PAY_VIA_CONSOLE=0: the old screens are unchanged", () => {
-  test("the Organizer still has Copy payment link, Use my credit and the Pay button", async () => {
-    const o = await organizer("0"); await make(o, "VC-ORG0"); await publish(o, "VC-ORG0");
-    const p = await zc(o, "VC-ORG0", o.token); await p.waitFor((x) => /Last step|Your game|Hello/i.test(x)); openStep(p, 8);
-    await p.waitFor(() => !!p.$("#copypaylink") && !!p.$("#usecredit"));
-    expect(payButtons(p) > 0).toBe(true);
-    expect(!!p.$("#payconsole")).toBe(false); expect(p.text()).not.toMatch(/pays in the console|pays for this game in the console/);
-    expect(txt(p, "#about8")).toMatch(/The Organizer, a Host or a Co-host can pay/);
-  });
-
-  test("a Host and a Co-host still see a Pay button", async () => {
-    const o = await organizer("0"); await make(o, "VC-T0"); await publish(o, "VC-T0");
-    const h = await zc(o, "VC-T0", await hostKey(o)); await h.waitFor((x) => /Last step|Your game/i.test(x)); openStep(h, 8);
-    await h.waitFor(() => payButtons(h) > 0); expect(h.text()).not.toMatch(/pays for this game in the console/);
-    const c = await zc(o, "VC-T0", await cohostKey(o, "VC-T0")); await c.waitFor((x) => /Hi\. Here is the game/.test(x)); openStep(c, 3);
-    await c.waitFor((x) => /Pay once, from any one of you/.test(x)); expect(payButtons(c) > 0).toBe(true);
-  });
 });
 
 // fix round 3 (audit housie-1174-C, C2): a free game for up to 10 people, step 8 "Need more than 10 people?". With the flag on there is no
@@ -119,13 +103,6 @@ describe("C2: free game, more than 10 people", () => {
     expect(!!p.$("#makerealgo")).toBe(false); expect(payButtons(p)).toBe(0); expect(!!p.$("#payconsole")).toBe(false);
     expect(txt(p, "#makereal")).toMatch(/The Organizer chooses a bigger size and pays for this game in the console\./);
     expect(p.errors).toEqual([]);
-  });
-  test("flag off: Choose N people and pay, as before", async () => {
-    const o = await organizer("0"); await makeFree(o, "VC-FREE0");
-    const p = await zc(o, "VC-FREE0", o.token); await p.waitFor((x) => /Hello|Your game/i.test(x)); openStep(p, 8);
-    await p.waitFor(() => !!p.$("#makerealgo"));
-    expect(String((p.$("#makerealgo") as any).getAttribute("href"))).toMatch(/^\/pay\.html\?e=VC-FREE0&pack=\d+$/);
-    expect(!!p.$("#payconsole")).toBe(false); expect(txt(p, "#makereal")).toContain(CREDIT);
   });
 });
 

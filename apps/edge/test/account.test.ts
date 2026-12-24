@@ -5,7 +5,7 @@ import { withDevice } from "./device";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { reportLink } from "../src/lifecycle";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);
@@ -92,7 +92,7 @@ describe("the notification question", () => {
 
 describe("wording: third parties, fairness, version", () => {
   test("the one document names the public source of random values and YouTube in one line, with a version date; the sub-processor page points to it", () => {
-    const l = rd("terms.html"); expect(l).toContain("A public source of random values is used for draws, and YouTube in privacy mode only if an Organizer adds a video."); expect(l).toContain("Version 2026-12-06");
+    const l = rd("terms.html"); expect(l).toContain("A public source of random values is used for draws, and YouTube in privacy mode only if an Organizer adds a video."); expect(l).toContain("Version 2026-12-24");
     const s = rd("subprocessors.html"); expect(s).toContain('href="/terms.html#processors"');
   });
   test("fairness wording does not overclaim anywhere a customer reads it", () => {

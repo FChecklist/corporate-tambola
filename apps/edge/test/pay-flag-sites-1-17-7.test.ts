@@ -20,7 +20,7 @@ describe("PAY_VIA_CONSOLE: one reader at every site (1.17.7 fix)", () => {
     expect(payViaConsoleBlock({ PAY_VIA_CONSOLE: " 1" }, "POST", "/api/proforma")?.status).toBe(410);
   });
   test("no inline PAY_VIA_CONSOLE comparison left in console-adapter.ts or pay.ts", () => {
-    for (const f of ["console-adapter.ts", "pay.ts"]) {
+    for (const f of ["console-adapter.ts", "payments.ts"]) {
       const s = readFileSync(join(import.meta.dir, "..", "src", f), "utf8");
       expect({ f, inline: /PAY_VIA_CONSOLE\s*[!=]==/.test(s) }).toEqual({ f, inline: false });
     }

@@ -7,7 +7,8 @@ import { housekeeping, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import * as Mails from "../src/mails";
 import { BRAND, footerText, hasFooter, headerHtml, plainToHtml } from "../src/brand";
-import { sendMail, sendReportMail, sentReports, type PayEnv } from "../src/pay";
+import { sendMail, sendReportMail, sentReports } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { readPng, isBadgeRed } from "../../web/test/png-pixels";
 
@@ -89,15 +90,15 @@ describe("mail that is not built by mails.ts gets the same brand when it is sent
     for (const r of rows) { expect([r.subject, hasFooter(r.body)]).toEqual([r.subject, true]); expect(r.body + r.subject).not.toMatch(/CORPORATE TAMBOLA|Corporate Housie \(Tambola\) Tambola/); }
     expect(rows.some((r) => /Someone new used/.test(r.subject))).toBe(true); expect(rows.some((r) => /could not begin/.test(r.subject))).toBe(true); expect(rows.some((r) => /^\[Tambola\] Payment pending for your game/.test(r.subject))).toBe(true);
   });
-  test("pay.ts and nothing else talks to the mail service, and both senders add the brand", () => {
-    const pay = read("apps/edge/src/pay.ts");
+  test("mail.ts and nothing else talks to the mail service, and both senders add the brand", () => {
+    const pay = read("apps/edge/src/mail.ts");
     expect(pay).toMatch(/async function sendMail[\s\S]*?withFooter[\s\S]*?async function sendReportMail/); expect(pay).toMatch(/async function sendReportMail[\s\S]*?withFooter/); expect(pay).toMatch(/plainToHtml/);
-    for (const f of ["worker.ts", "lifecycle.ts", "partners.ts", "winners.ts", "mails.ts"]) { let t = ""; try { t = read("apps/edge/src", f); } catch { continue; } expect(t).not.toContain("api.resend.com"); }
+    for (const f of ["worker.ts", "lifecycle.ts", "partners.ts", "winners.ts", "mails.ts", "payments.ts"]) { let t = ""; try { t = read("apps/edge/src", f); } catch { continue; } expect(t).not.toContain("api.resend.com"); }
   });
 });
 
 describe("pages: one title pattern, icons, manifest, theme colour", () => {
-  const PAGES = ["index.html", "report.html", "legal.html", "terms.html", "dpa.html", "subprocessors.html", "partner-terms.html", "organizer-guide.html", "partner.html", "pay.html", "big.html", "zc.html", "z.html", "ai-link.html", "signin.html", "404.html"];
+  const PAGES = ["index.html", "report.html", "legal.html", "terms.html", "dpa.html", "subprocessors.html", "partner-terms.html", "organizer-guide.html", "partner.html", "big.html", "zc.html", "z.html", "ai-link.html", "signin.html", "404.html"];
   for (const f of PAGES) {
     test(`${f}: title names Corporate Housie (Tambola) exactly; favicon, touch icon, manifest and theme colour`, () => {
       const s = read("apps/web/public", f); const title = (s.match(/<title>([^<]*)<\/title>/) ?? [])[1]!;
@@ -110,7 +111,7 @@ describe("pages: one title pattern, icons, manifest, theme colour", () => {
     expect(read("pages/build.mjs")).toContain('"404.html"');
   });
   test("every page header uses the Corporate Housie (Tambola) name; the report PDF names it and carries the support address and legal link", () => {
-    for (const f of ["zc.js", "pay.js", "ai-link.js", "signin.js", "z.js", "partner.js"]) for (const m of read("apps/web/public", f).matchAll(/<div class="zhead"><b>([^<]*)<\/b>/g)) expect(m[1]).toMatch(/^Corporate Housie \(Tambola\)/);
+    for (const f of ["zc.js", "ai-link.js", "signin.js", "z.js", "partner.js"]) for (const m of read("apps/web/public", f).matchAll(/<div class="zhead"><b>([^<]*)<\/b>/g)) expect(m[1]).toMatch(/^Corporate Housie \(Tambola\)/);
     const lay = read("apps/edge/src/report-layout.ts"); expect(lay).toContain("BRAND.support"); expect(lay).toContain("BRAND.legalPath"); expect(lay).toMatch(/pdf\.footer = `Corporate Housie \(Tambola\)/);
   });
 });
@@ -120,7 +121,7 @@ describe("the one legal document (terms.html) carries the approved text, the old
   const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   test("nine sections in one document with one version, and the older legal pages point into it", () => {
     for (const id of ["terms", "payments", "privacy", "retention", "cookies", "processors", "grievance", "acceptable-use", "game-rules"]) expect(html).toContain(`<section id="${id}">`);
-    expect(html).toContain('<article class="legal-doc" data-version="2026-12-06">');
+    expect(html).toContain('<article class="legal-doc" data-version="2026-12-24">');
     for (const [f, sec] of [["legal.html", "terms"], ["privacy.html", "privacy"], ["refund-policy.html", "payments"], ["legal-position.html", "acceptable-use"], ["dpa.html", "processors"], ["subprocessors.html", "processors"]] as const) expect([f, read("apps/web/public/" + f).includes(`href="/terms.html#${sec}"`)]).toEqual([f, true]);
     expect(html).toContain('hello@corporatetambola.com');
   });
@@ -134,7 +135,7 @@ describe("the one legal document (terms.html) carries the approved text, the old
 });
 
 describe("claims register: customer-facing text never says what the build does not do", () => {
-  const FILES = ["apps/web/public/trust.html", "apps/web/public/llms.txt", "apps/web/public/demo.js", "apps/web/public/preview.js", "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-go.ts", "apps/web/public/index.html", "apps/web/public/legal.html", "apps/web/public/partner.html", "apps/web/public/z.js", "apps/web/public/zc.js", "apps/web/public/pay.js", "apps/web/public/site.js", "apps/web/public/partner.js", "apps/web/public/ai-link.js", "apps/edge/src/worker.ts", "apps/edge/src/lifecycle.ts", "apps/edge/src/report-layout.ts", "apps/edge/src/mails.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/pay.ts"];
+  const FILES = ["apps/web/public/trust.html", "apps/web/public/llms.txt", "apps/web/public/demo.js", "apps/web/public/preview.js", "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-go.ts", "apps/web/public/index.html", "apps/web/public/legal.html", "apps/web/public/partner.html", "apps/web/public/z.js", "apps/web/public/zc.js", "apps/web/public/site.js", "apps/web/public/partner.js", "apps/web/public/ai-link.js", "apps/edge/src/worker.ts", "apps/edge/src/lifecycle.ts", "apps/edge/src/report-layout.ts", "apps/edge/src/mails.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/payments.ts"];
   test("every mention of 365 days sits next to winners, prize, organizer, retention or AI-log wording", () => {
     for (const f of FILES) {
       const t = read(f);

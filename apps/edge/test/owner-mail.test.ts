@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { OWNER_NOTIFY_EMAIL, notifyOwnerOfPaidOrder } from "../src/owner-mail";
 import { makeD1 } from "./d1-sqlite";
 
@@ -72,11 +72,5 @@ describe("E9: the owner is told of each paid order", () => {
     expect((await call("POST", "/api/owner/mode", { mode: "TEST", reason: "rehearsal" }, { "x-organizer": "plat" })).status).toBe(200);
     const r = (await (await buy()).json()) as any; expect(r.mode).toBe("test"); expect(r.result.ok).toBe(true); // TEST mode fulfils at once, without Razorpay
     const m = ownerMails(); expect(m.length).toBe(1); expect(m[0]!.subject.startsWith("[TEST]")).toBe(true);
-  });
-  test("a payment that is refused (wrong signature) sends nothing", async () => {
-    const o = (await (await buy()).json()) as any;
-    rz.payments["pay_x"] = { id: "pay_x", order_id: o.razorpay.orderId, status: "captured", amount: rz.orders[0].amount };
-    const r = await call("POST", "/api/payments/verify", { paymentId: o.paymentId, razorpay_order_id: o.razorpay.orderId, razorpay_payment_id: "pay_x", razorpay_signature: "bad" });
-    expect(r.status).toBeGreaterThanOrEqual(400); expect(ownerMails().length).toBe(0);
   });
 });

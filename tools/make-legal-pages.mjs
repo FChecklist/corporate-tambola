@@ -60,7 +60,7 @@ const PAGES = {
     ["payment", "Payment and credit", [
       "You can build and publish before paying. A game does not begin until it is paid for.",
       "You can pay at any time until the guest data is auto-deleted. A late payment starts the game 2 minutes after it is confirmed.",
-      "IT Services does not give refunds. If you cancel a paid game before it starts, your payment stays as credit for your next game for 365 days. Unused credit lapses at the end of day 365.",
+      "IT Services does not give refunds. If you cancel a paid game before it starts, your payment stays as credit for 365 days. This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com. Unused credit lapses at the end of day 365.",
       "The credit belongs to your organizer account. IT Services shows the exact amount and date before you confirm.",
       "IT Services e-mails you before it lapses. No credit note is raised for credit that lapses.",
       "Instead of cancelling, you can change the date of the game. A paid game can be moved to any date within 365 days of the payment.",
@@ -160,7 +160,7 @@ const PAGES = {
       "Names and numbers are deleted within 24 hours after the game. Open your report before then.",
       "To delete earlier, use your console.",
     ]],
-    ["pay", "Payment", ["Build and publish before paying. The game does not begin until it is paid for.", "You can pay at any time until the guest data is auto-deleted. A late payment starts the game 2 minutes after it is confirmed.", "To cancel, tap Cancel this game in your console.", "IT Services does not give refunds. If you cancel a paid game before it starts, your payment stays as credit for your next game for 365 days. Unused credit lapses at the end of day 365.", "Once the start time has passed, a paid game cannot be cancelled.", "Want another game like this one? Tap Create a new game like this one. Your credit is offered first on the Pay step."]],
+    ["pay", "Payment", ["Build and publish before paying. The game does not begin until it is paid for.", "You can pay at any time until the guest data is auto-deleted. A late payment starts the game 2 minutes after it is confirmed.", "To cancel, tap Cancel this game in your console.", "IT Services does not give refunds. If you cancel a paid game before it starts, your payment stays as credit for 365 days. This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com. Unused credit lapses at the end of day 365.", "Once the start time has passed, a paid game cannot be cancelled.", "Want another game like this one? Tap Create a new game like this one. This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com."]],
   ] },
 };
 

@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { fullDeleteAt, endBoundMs, lifecycleTick, PURGE_AFTER_MS } from "../src/lifecycle";
 import { lazyTickReset, purgeOld } from "../src/worker";
-import { sentReports } from "../src/pay";
+import { sentReports } from "../src/mail";
 import { settleByPhones } from "./settle";
 import { HOUR, MIN, T, W, call, callRaw, capture, checkout, j, join, keyH, mails, one, q, reset, restore, roundMs, startIn, verify } from "./param-harness";
 

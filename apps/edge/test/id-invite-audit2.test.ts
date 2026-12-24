@@ -4,7 +4,7 @@
 //   idinvite2-declined-comes-back, idinvite2-forged-input-gets-seat, idinvite2-other-org-key-works
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { EMP_LEGACY_BEFORE_MS } from "../src/empid";
 import { consentFor } from "./with-terms";

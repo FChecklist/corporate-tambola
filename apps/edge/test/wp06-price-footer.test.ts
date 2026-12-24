@@ -46,6 +46,5 @@ describe("B24: no test-payment link and no sales login on public pages", () => {
   });
   test("the payment test page is not linked from any public page (it stays hidden from search)", () => {
     for (const f of pages) if (f !== "paytest.html") expect([f, /href="\/?paytest\.html"/.test(rd(f))]).toEqual([f, false]);
-    expect(rd("robots.txt")).toContain("Disallow: /paytest.html");
   });
 });

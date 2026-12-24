@@ -35,29 +35,6 @@ const expectFigures = (p: Page, cur: "INR" | "USD") => expect(figures(p)).toEqua
 const href = (p: Page) => new URL(String(p.$("#payBtn").getAttribute("href")));
 
 describe("/pay (payment in the console)", () => {
-  test("US visitor (meta USD): 8 sizes in US$ from TB.PACKS, no 'USD' shown, no GST, console link ?currency=USD", async () => {
-    const p = await payPage("USD");
-    expectFigures(p, "USD");
-    expect(/\bUSD\b/.test(p.text())).toBe(false); expect(/GST/i.test(p.text())).toBe(false);
-    expect(href(p).origin).toBe("https://console.corporatetambola.com"); expect(href(p).searchParams.get("currency")).toBe("USD");
-    expect(p.$("#tbcur-usd").getAttribute("aria-pressed")).toBe("true");
-  });
-  test("India (meta INR): rupees, console link ?currency=INR", async () => {
-    const p = await payPage("INR"); expectFigures(p, "INR"); expect(href(p).searchParams.get("currency")).toBe("INR");
-  });
-  test("unknown (no meta): rupees", async () => {
-    const p = await payPage(null); expectFigures(p, "INR"); expect(href(p).searchParams.get("currency")).toBe("INR");
-  });
-  test("the switch changes the figures and the link, and is remembered in this browser", async () => {
-    const p = await payPage("INR");
-    p.click("#tbcur-usd"); await p.waitFor(() => /US\$/.test(String(p.$("#curprices")?.textContent || "")));
-    expectFigures(p, "USD"); expect(href(p).searchParams.get("currency")).toBe("USD");
-    expect(p.win.localStorage.getItem("tb-cur")).toBe("USD");
-    const again = await payPage("INR", "USD"); // the next visit from India: the saved choice wins over the IP
-    expectFigures(again, "USD"); expect(href(again).searchParams.get("currency")).toBe("USD");
-    again.click("#tbcur-inr"); await again.waitFor(() => /₹/.test(String(again.$("#curprices")?.textContent || "")));
-    expect(again.win.localStorage.getItem("tb-cur")).toBe("INR"); expect(href(again).searchParams.get("currency")).toBe("INR");
-  });
 });
 
 describe("/pricing", () => {
@@ -77,6 +54,6 @@ describe("/pricing", () => {
     const h = readFileSync(join(PUB, "pricing.html"), "utf8"), vis = h.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
     expect(/\bUSD\b/.test(vis)).toBe(false); expect(/\+\s?18%|plus GST|GST extra/i.test(vis)).toBe(false);
     for (const [n, inr, usd] of PACKS) { expect(vis).toContain("₹" + inr!.toLocaleString("en-IN")); expect(vis).toContain("US$ " + usd); void n; }
-    expect(h).toContain('<script src="/cur.js" defer></script>'); expect(readFileSync(join(PUB, "pay.html"), "utf8")).toContain('<script src="/cur.js"></script>');
+    expect(h).toContain('<script src="/cur.js" defer></script>');
   });
 });

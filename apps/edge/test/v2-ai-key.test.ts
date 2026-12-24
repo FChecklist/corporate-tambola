@@ -27,17 +27,13 @@ describe("a game key for an AI acts as an AI key, not a master", () => {
     expect(q("SELECT v FROM kv WHERE k=?", `rptsalt/${g.id}`).length).toBe(salt0);
     expect((await hit("POST", g.id, "reportlink", mk, {})).status).toBe(200); // the person's key still can
   });
-  test("it cannot register a signing key, publish, or make a pay link", async () => {
+  test("it cannot register a signing key, or publish", async () => {
     const { g, ai } = await setup();
     expect((await hit("PUT", g.id, "control/key", ai, { pub: "x" })).status).toBe(403);
     const before = JSON.stringify(q("SELECT * FROM engagement WHERE id=?", g.id));
     const pub = await hit("POST", g.id, "publish", ai, {}); // answered like the organizer's own AI key: a message, and nothing changes
     expect(pub.status === 403 || pub.status === 200).toBe(true);
     expect(JSON.stringify(q("SELECT * FROM engagement WHERE id=?", g.id))).toBe(before);
-    const pl = await hit("POST", g.id, "paylink", ai, {});
-    expect(pl.status).toBe(403);
-    expect((await j(pl)).error).toContain("A game key (ctg_) cannot make a pay link"); // the game-key guard in worker.ts, not the general refusal
-    expect(q("SELECT COUNT(*) AS c FROM paylink WHERE eid=?", g.id)).toEqual([{ c: 0 }]);
   });
   test("it may not switch claim review on, nor approve or reject a claim", async () => {
     const { g, seats, ai, mk } = await setup();

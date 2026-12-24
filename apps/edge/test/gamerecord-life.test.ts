@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { endBoundMs, lifecycleTick } from "../src/lifecycle";
 import { lazyTickReset } from "../src/worker";
-import { sentReports } from "../src/pay";
+import { sentReports } from "../src/mail";
 import { HOUR, MIN, T, W, create, join, mob, one, reset, restore, startIn, uid } from "./param-harness";
 
 beforeEach(() => { reset(); lazyTickReset(); sentReports.length = 0; });

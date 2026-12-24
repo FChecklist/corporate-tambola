@@ -43,7 +43,7 @@ describe("every message the server can send has a guide", () => {
     const p = await page(); const CTG = p.win.CTG;
     const hidden = serverMessages().filter((m) => CTG.apiOnly(m.msg));
     expect(hidden.length).toBeGreaterThan(20);
-    for (const m of hidden) expect(["admin.ts", "partners.ts", "mode.ts", "ledgerc.ts", "pay.ts", "worker.ts", "lifecycle.ts", "people.ts", "credit.ts", "helpdesk.ts", "winners.ts", "hostsetup.ts", "rights.ts", "clone.ts", "consent.ts", "owner-stats.ts", "prospect-links.ts", "v2.ts", "v2-certs.ts", "v2-claims.ts", "v2-export.ts", "v2-host.ts", "v2-keys.ts", "v2-receipts.ts", "v2-support.ts"]).toContain(m.file);
+    for (const m of hidden) expect(["admin.ts", "partners.ts", "mode.ts", "ledgerc.ts", "payments.ts", "worker.ts", "lifecycle.ts", "people.ts", "credit.ts", "helpdesk.ts", "winners.ts", "hostsetup.ts", "rights.ts", "clone.ts", "consent.ts", "owner-stats.ts", "prospect-links.ts", "v2.ts", "v2-certs.ts", "v2-claims.ts", "v2-export.ts", "v2-host.ts", "v2-keys.ts", "v2-receipts.ts", "v2-support.ts"]).toContain(m.file);
   });
 });
 
@@ -121,9 +121,9 @@ describe("showing it: pop-up, in place, take me there, back to where you were", 
 });
 
 describe("the screens use it", () => {
-  test("the console, the pay page, the pay link, the player screen and the shared helper all give their errors a guide", () => {
+  test("the console, the player screen and the shared helper all give their errors a guide", () => {
     const PUB = join(import.meta.dir, "../public");
-    for (const f of ["zc.js", "pay.js", "paylink.js", "z.js", "common.js"]) expect(readFileSync(join(PUB, f), "utf8")).toContain("CTG.wrap");
+    for (const f of ["zc.js", "z.js", "common.js"]) expect(readFileSync(join(PUB, f), "utf8")).toContain("CTG.wrap");
     expect(readFileSync(join(PUB, "zc.js"), "utf8")).toContain("window.ctzFocus");
     for (const f of readdirSync(PUB).filter((x) => x.endsWith(".html"))) { const h = readFileSync(join(PUB, f), "utf8"); if (h.includes('src="/blackbox.js"')) { expect(h).toContain('src="/guide.js"'); expect(h.indexOf('src="/guide.js"')).toBeLessThan(h.indexOf('src="/blackbox.js"')); } }
   });

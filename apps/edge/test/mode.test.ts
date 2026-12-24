@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import { retryOutbox, sendReportMail, sentReports, type PayEnv } from "../src/pay";
+import { retryOutbox, sendReportMail, sentReports } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { normMail, setMode, getMode } from "../src/mode";
 import { resetRate } from "../src/visits";
 import { makeD1 } from "./d1-sqlite";
@@ -138,7 +139,7 @@ describe("test payment path", () => {
   test("LIVE refuses the labelled test path, and the normal checkout is unchanged (not switched on here)", async () => {
     const o = await organizer("boss@acme.com"); await call("POST", "/api/z", eng("PPP-1"), o.h);
     const r = await call("POST", "/api/payments/test", body("PPP-1"), o.h); expect(r.status).toBe(403); expect((await j(r)).error).toMatch(/only available while the service is in test mode/);
-    expect((await call("POST", "/api/checkout", body("PPP-1"), o.h)).status).toBe(503);
+    expect((await call("POST", "/api/checkout", body("PPP-1"), o.h)).status).toBe(410);
     expect(q("SELECT * FROM payment").length).toBe(0); expect(one("SELECT pack FROM engagement WHERE id='PPP-1'").pack).toBe(0);
   });
   test("TEST: the test path marks the draft paid and published without Razorpay, flagged is_test, with a TEST invoice outside the real number series", async () => {

@@ -8,7 +8,7 @@ import { purgeOld, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { makeD1 } from "./d1-sqlite";
 import { endBoundMs, fullDeleteAt, lifecycleTick, personalDeleteAt, PURGE_AFTER_MS } from "../src/lifecycle";
-import { sentReports } from "../src/pay";
+import { sentReports } from "../src/mail";
 import { sealPii } from "../src/pii";
 
 const SECRET = "org-secret";

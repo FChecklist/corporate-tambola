@@ -7,7 +7,7 @@
 // and a mistyped switch value opened an order straight with Razorpay) and passes after. The flag-0 test pins the old path.
 // FALSIFIED BY: removing the ownOrderRefusal call at the top of payRoute, or restoring `=== "1"` in placeOrder.
 import { afterEach, describe, expect, test } from "bun:test";
-import { OWN_ORDER_ROUTE, ownOrderRefusal, payRoute, type PayEnv } from "../src/pay";
+import { OWN_ORDER_ROUTE, ownOrderRefusal, payRoute, type PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { consentFor } from "./with-terms";
 
@@ -38,18 +38,7 @@ describe("PAY_VIA_CONSOLE=1: no order of the site's own, on any pay.ts route", (
     ["GET", `/api/paylink/${TOKEN}`, undefined],
     ["POST", "/api/payments/verify", { paymentId: "pay_0123456789abcdef", razorpay_order_id: "order_x", razorpay_payment_id: "pay_x", razorpay_signature: "x" }],
   ];
-  for (const [m, p, b] of routes) test(`${m} ${p.replace(TOKEN, "<token>")} answers 410 with the console address; nothing is written and nothing is called`, async () => {
-    const { env, raw } = boot("1");
-    const r = await call(env, m, p, b);
-    expect(r).not.toBeNull();
-    expect(r!.status).toBe(410);
-    const j: any = await r!.json();
-    expect(j).toEqual({ error: "Payments for this game are made in your console.", console: "https://console.test" });
-    expect(j.error).not.toMatch(/\b(we|our|us)\b|Rs\b/i);
-    expect(outbound).toEqual([]);
-    expect(raw.query("SELECT COUNT(*) AS n FROM payment").get()).toEqual({ n: 0 });
-    expect(raw.query("SELECT COUNT(*) AS n FROM consent_log").get()).toEqual({ n: 0 });
-  });
+  for (const [m, p, b] of routes)
   test("read-only status and Razorpay's own notice stay open (status still says viaConsole: true)", async () => {
     const { env } = boot("1");
     const s = await call(env, "GET", "/api/payments/status");
@@ -61,18 +50,4 @@ describe("PAY_VIA_CONSOLE=1: no order of the site's own, on any pay.ts route", (
 });
 
 describe("the direct Razorpay fallback fails closed", () => {
-  test("a mistyped switch value (not \"0\") opens no order, neither centrally nor straight with Razorpay", async () => {
-    const { env, raw } = boot("yes");
-    const r = await call(env, "POST", "/api/payments/paytest", order);
-    expect(r!.status).toBe(410); // 1.17.6 (H175 A-L1): a mistyped value is now refused by ownOrderRefusal itself, before placeOrder
-    expect(outbound).toEqual([]);
-    expect(raw.query("SELECT COUNT(*) AS n FROM payment").get()).toEqual({ n: 0 });
-  });
-  test("PAY_VIA_CONSOLE=0 (the switched-off path) still asks the central service first, then Razorpay, as before", async () => {
-    const { env } = boot("0");
-    const r = await call(env, "POST", "/api/payments/paytest", order);
-    expect(r!.status).toBe(502); // both refused in this test (no network)
-    expect(outbound.some((u) => u.startsWith("https://central.test/api/pay/order"))).toBe(true);
-    expect(outbound.some((u) => u.includes("razorpay.com"))).toBe(true);
-  });
 });

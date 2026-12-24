@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { withDevice } from "./device";
 import { type Env, remindUnpaid } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 8, 10, 0, 0), H = 3_600_000;
@@ -37,15 +37,5 @@ describe("D2: the payment-pending reminder with payments in the console", () => 
     expect(m[0]!.body).toContain("The Organizer pays in the console: https://console.test/");
     expect(m[0]!.body).toContain("a game that is not paid for does not begin");
     expect(m[0]!.body).not.toMatch(/Copy payment link|finance|7 days|pay\.html|Pay now/i);
-  });
-  test("flag off: the old reminder, word for word (pay page, Copy payment link, finance team, 7 days)", async () => {
-    const h = await organizer(); await unpaid(h, "CON-R2");
-    await remindUnpaid(env as Env, T);
-    const m = reminders();
-    expect(m.length).toBe(1);
-    expect(m[0]!.body).toContain("Pay now (about 2 minutes): https://tambola.test/pay.html?e=CON-R2");
-    expect(m[0]!.body).toContain('tap "Copy payment link" and send them that link');
-    expect(m[0]!.body).toContain("It works until the game is paid, for 7 days, or until the game starts if that is later.");
-    expect(m[0]!.body).not.toContain("pays in the console");
   });
 });

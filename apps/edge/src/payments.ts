@@ -1,13 +1,10 @@
-// Payments on the Worker (Razorpay), mirroring the original server's flow so nothing needs a server per organizer:
-//   checkout  -> our payment row + a Razorpay Order (server side, amount in paise); the browser opens Razorpay Checkout
-//   verify    -> checks Razorpay's signature AND asks Razorpay what really happened, then fulfils
-//   webhook   -> same fulfilment when the buyer closed the tab (signature checked)
-//   fulfil    -> idempotent: organizer (new or existing by e-mail) gets one ENTITLEMENT for the pack, an invoice is issued, mail is sent
-// An entitlement is what lets an organizer create one engagement of up to `pack` participants; without one, creating is refused.
-// Needs the `nodejs_compat` flag (billing uses node:crypto HMAC). Test mode (env.TEST_MODE = "1", never in production) fulfils without Razorpay.
+// Payment records on the Worker (WO-24). Money is taken in the console (console-adapter.ts); this site opens NO payment order of its own.
+//   webhook   -> Razorpay's signed notice for an order opened before WO-24 (signature checked), so money already paid is still recorded
+//   fulfil    -> idempotent: one ENTITLEMENT for the pack, an invoice is issued, mail is sent
+//   checkout  -> a labelled TEST payment only (TEST mode, or env TEST_MODE = "1"); nothing is charged
+//   invoices and credit notes already issued stay readable.
+// Needs the `nodejs_compat` flag (billing uses node:crypto HMAC).
 import { recordFunnelForOrg } from "./visits";
-import { plainToHtml, tagSubject, withFooter } from "./brand";
-import { withMailMark, withTextMark } from "./mark139";
 import {
   BRANDS, DEFAULT_COMPANY, companyGaps, createOrder, fetchPayment, capturePayment, paymentInfo, financialYear, formatInvoiceNumber, renderInvoiceHtml, renderInvoiceText, splitGst, toMinor,
   verifyPaymentSignature, verifyWebhookSignature, type Company, type CreatedOrder, type InvoiceData, type RazorpayConfig,
@@ -15,24 +12,22 @@ import {
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { GRACE_ROUNDS } from "../../../packages/beacon/src/config";
 import type { D1, Env } from "./worker";
+import { sendMail } from "./mail";
 import { keepLegalParty } from "./legal";
+import { HELD_CREDIT_LINE } from "./console-words";
 import { notifyOwnerOfPaidOrder, ownerAddress } from "./owner-mail";
 import { PdfDoc, NAVY } from "./pdf";
 import { BADGE_PX } from "./badge-px";
 import { ledgerFields, logWebhook, siteOf, type HookRecord } from "./ledger";
 import { partnerCode, phoneHashFor, recordCommission, refCode } from "./partners";
 import { helperRefFor } from "./helpdesk";
-import { attemptStatusOf, centralOf, derivedEventKey, eventSeen, markEventSeen, recordAttempt, recordRefund, storePaymentDetails, txnIdOf } from "./ledgerc";
-import { getMode, logMail, mailGate, testFlag, type ModeEnv } from "./mode";
-import { bulkAllowed, checkQuotaAlert, noteProviderQuota, countSend, drainBulkQueue, hashMail, isSuppressed, queueBulk, recordSent, type LaneEnv, type MailLane } from "./mail-lanes";
+import { attemptStatusOf, derivedEventKey, eventSeen, markEventSeen, recordAttempt, recordRefund, storePaymentDetails, txnIdOf } from "./ledgerc";
+import { getMode, testFlag, type ModeEnv } from "./mode";
+import { type LaneEnv } from "./mail-lanes";
 import { strictAccountEmail, normAccountEmail } from "./empid";
-import { isTestLogin } from "./testlogins";
-import { lookupPayLink, packFor, payLinkPublic } from "./paylink";
-import { payLinkGame } from "./paysummary";
-import { INVOICE_AFTER_MS, chosenCountry, cleanInvoiceDetails, currencyForCountry, isPayFirst, isPendingEmail, orderCurrency, paytestAllowed, PENDING_LIKE, pendingEmail, visitorCountry } from "./payfirst";
-import { rehearsalMailWrap } from "./rehearsal-mail";
+import { INVOICE_AFTER_MS, chosenCountry, isPayFirst, isPendingEmail, orderCurrency, pendingEmail } from "./payfirst";
 import { consentMissing, recordConsent } from "./consent";
-import { PRICE_LINE, adjustFor, adjustMeta, adjustNotes } from "./price-adjust";
+import { PRICE_LINE, adjustFor, adjustMeta } from "./price-adjust";
 import { creditAppliedFor, creditFromPayment, creditUsesFor, mailCreditCreated, restoreCreditUses, rs, teamEmails } from "./credit";
 
 export interface PayEnv extends Env, Pick<ModeEnv, "OWNER_EMAIL" | "TEST_MAIL_ALLOW">, LaneEnv {
@@ -53,40 +48,12 @@ const sha = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.d
 const randHex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("");
 const brand = BRANDS.corporate_tambola;
 /** Payment attempts one network address may start through pay links in a day. */
-const PAYLINK_PER_IP_DAY = 30;
-const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 /** A DEMO GAME (worker.ts): config.demo is true. Free, up to 10 people; a paid order made for it (meta.convert) turns it into a real game of the paid size. */
 const isDemoCfg = (config: string | null | undefined): boolean => { try { return !!(config && JSON.parse(config).demo === true); } catch { return false; } };
 
 export const company = (env: PayEnv): Company => { try { return { ...DEFAULT_COMPANY, ...(env.COMPANY_JSON ? JSON.parse(env.COMPANY_JSON) : {}) }; } catch { return DEFAULT_COMPANY; } };
-/** Indian payers see UPI first (on a phone this opens their UPI app); cards and net banking stay one tap away. USD payers get Razorpay's normal international card screen. */
-const UPI_FIRST = { display: { blocks: { upi: { name: "Pay with UPI", instruments: [{ method: "upi" }] }, other: { name: "Cards, net banking, wallets", instruments: [{ method: "card" }, { method: "netbanking" }, { method: "wallet" }] } }, sequence: ["block.upi", "block.other"], preferences: { show_default_blocks: false } } };
-/** Option 1 (2026-10-11): the Razorpay window runs inside a page of the website that is registered with Razorpay (IT Services by Rajat Agarwal), shown in a frame on our payment screen. Unset = the window opens on our own page as before. */
-const hopOf = (env: PayEnv): { hop?: string } => (env.PAY_HOP_URL && /^https:\/\/[a-z0-9.-]+\/[A-Za-z0-9/_-]*$/.test(env.PAY_HOP_URL) ? { hop: env.PAY_HOP_URL } : {});
+/** The gateway's keys, used ONLY to check its signed notice and read what it reports about an order opened before WO-24. No order is created with them. */
 const rzpOf = (env: PayEnv): (RazorpayConfig) | null => (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET ? { keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET, webhookSecret: env.RAZORPAY_WEBHOOK_SECRET, baseUrl: env.RAZORPAY_BASE_URL } : null);
-/**
- * Central payments (owner order 2026-10-12): every order is opened through IT Services by Rajat Agarwal, so every rupee sits in its ONE Razorpay ledger as
- * razorpay / IT Services / <website> / <stream> / <plan>. This site is the "sales" stream; the plan is the pack (pack_250) or payment_test.
- * Without PAY_SERVICE_KEY, or if the central service cannot be reached, the order is opened directly with Razorpay exactly as before (the webhook still reaches the ledger).
- */
-async function placeOrder(env: PayEnv, rzp: RazorpayConfig, o: { amountMinor: number; currency: "INR" | "USD"; receipt: string; notes: Record<string, string>; plan: string; user?: string | null; email?: string; gameId?: string | null }): Promise<CreatedOrder> {
-  if (payViaConsoleOn(env)) throw new Error("payments go through the console"); // 1.17.5: fail closed, any written value other than "0" (a typo too) opens nothing. Owner order 27 Nov 2026 (F2): with the flag on this game never opens an order, neither centrally nor straight with Razorpay
-  const c = centralOf(env);
-  if (c) {
-    try {
-      const r = await fetch(`${c.url}/api/pay/order`, { method: "POST", headers: { "content-type": "application/json", "x-site-key": c.key }, body: JSON.stringify({ site: c.site, product: "corporate_tambola", plan: o.plan, amount_minor: o.amountMinor, currency: o.currency, payment_ref: o.receipt, extra_notes: o.notes, ...(o.gameId ? { game_id: o.gameId } : {}), ...(o.user ? { user: o.user } : {}), ...(o.email ? { payer_email: o.email } : {}) }), signal: AbortSignal.timeout(6000) });
-      const d: any = await r.json().catch(() => ({}));
-      if (r.ok && d.orderId) return { id: d.orderId, amount: o.amountMinor, currency: o.currency, receipt: o.receipt, status: "created" };
-      console.warn("central order refused", r.status, d?.error);
-    } catch (e) { console.warn("central order unreachable", String(e)); }
-  }
-  return createOrder(rzp, { ...o, notes: { ...o.notes, ...(o.gameId ? { game_id: o.gameId } : {}), txn_id: txnIdOf(o.receipt) } }); // opened straight with Razorpay (central service down or not set): the txn_id still travels in the order notes (A)
-}
-/** After a correctly signed payment: tell the central ledger (best effort, never blocks or fails the buyer; the central webhook records it too). */
-async function reportToCentral(env: PayEnv, b: any): Promise<any | null> {
-  const c = centralOf(env); if (!c) return null;
-  try { const r = await fetch(`${c.url}/api/pay/verify`, { method: "POST", headers: { "content-type": "application/json", "x-site-key": c.key }, body: JSON.stringify({ site: c.site, razorpay_order_id: String(b.razorpay_order_id), razorpay_payment_id: String(b.razorpay_payment_id), razorpay_signature: String(b.razorpay_signature) }), signal: AbortSignal.timeout(4000) }); return r.ok ? await r.json().catch(() => null) : null; } catch { return null; /* the webhook records it */ }
-}
 /** Optional switch (env FREE_LAUNCH="1"): engagements of up to FREE_CAP participants may be published without a purchase. Building a draft is always free.
  *  FREE_CAP is 10 (owner decision, 17 Dec 2026: "housie is free for demo upto 10 people, not for 100"). Anything bigger needs a paid pack. */
 export const FREE_CAP = 10, MAX_DRAFTS = 10;
@@ -98,196 +65,9 @@ export const payMode = (env: PayEnv) => (rzpOf(env) ? "razorpay" : env.TEST_MODE
 async function body(req: Request, max = 4096): Promise<any | null> { const t = await req.text(); if (t.length > max) return null; try { const v = JSON.parse(t); return v && typeof v === "object" ? v : null; } catch { return null; } }
 
 /** This game's twins of the two helpers Bingo keeps in emailkey.ts: the lower-cased address of an account (empty when it holds a space or an invisible character), and the address Razorpay gave (null when it is refused). */
-const accountEmail = (raw: unknown): string => normAccountEmail(raw);
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 const refusedMail = (raw: unknown): string | null => strictAccountEmail(raw) || null;
-const KEYRE = /ct[kah]_[0-9a-f]{48}/g;
-/**
- * Mail goes out through Resend (the same account and verified sending domain DPDP already uses, so no extra cost). Only organizers, the people who bought,
- * are ever e-mailed; participants are reached by mobile number only. In production the mail body is never kept: a sent mail leaves no body behind, and a
- * mail that could not be sent is kept (with any organizer key blanked out) only so the daily job can try again, then it is dropped after 3 days.
- * Without RESEND_API_KEY (local/test) the mail simply stays in the outbox so it can be read.
- */
-export async function sendMail(env: PayEnv, db: D1, to: string, subject: string, text: string, now: number, opts: { html?: string; secret?: boolean; owner?: boolean; idem?: string; lane?: MailLane } = {}): Promise<boolean> {
-  if (isPendingEmail(to)) return false; // a Razorpay-first payment whose e-mail has not come back from Razorpay yet: nobody to write to (payfirst.ts)
-  // `secret` = the mail carries a personal AI work link: if it cannot be sent, no body is kept at all (nothing to retry later; the organizer can replace the link and get a fresh mail).
-  // TEST mode (mode.ts): only the owner's allow-list is ever e-mailed; everyone else is dropped and logged. Not sent = false, and no body is kept.
-  if (isTestLogin(to)) return false; // the owner's three test addresses belong to a real outside domain: nothing is ever sent to them
-  if (opts.lane === "bulk" && (await isSuppressed(db, to))) { await logMail(db, now, to, subject, "suppressed_bounce"); return false; } // the do-not-mail list (a hard bounce or a complaint) holds back the BULK lane only: an invoice, a sign-in code, an organizer-key mail, a report or an owner note is always tried (1.11.0 audit; the owner can clear an entry)
-  { const rw = await rehearsalMailWrap(db, subject, text, opts.html); subject = rw.subject; text = rw.text; if (rw.html !== undefined) opts = { ...opts, html: rw.html }; } // a rehearsal's mail says so in its subject and first lines
-  subject = tagSubject(subject); // the game tag starts every subject
-  if ((await getMode(env)) === "TEST") { if (!opts.owner && !(await mailGate(env, to, subject, now))) return false; subject = "[TEST] " + subject; } // `owner` = a note to the owner of the platform (owner-mail.ts): always allowed
-  const html = withMailMark(opts.html ?? plainToHtml(subject, text, env.PUBLIC_ORIGIN)); // every mail carries the brand header and footer, whoever built it
-  text = withTextMark(withFooter(text, env.PUBLIC_ORIGIN)); // the mark is the first line of the text part too (and of the copy kept in the outbox)
-  if (!env.RESEND_API_KEY) { await db.prepare("INSERT INTO outbox(to_addr,subject,body,at_ms,sent) VALUES(?,?,?,?,0)").bind(to, subject, text, now).run(); return true; }
-  if (opts.lane === "bulk") return bulkSend(env, db, to, subject, text, html, now, !!opts.secret); // the bulk lane: own counter, own ramp, own queue; never in front of an invoice (mail-lanes.ts)
-  const ok = await resendSend(env, to, subject, text, html, opts.idem, now);
-  const log = db.prepare("INSERT INTO outbox(to_addr,subject,body,at_ms,sent) VALUES(?,?,?,?,?)").bind(to, subject, ok ? "" : opts.secret ? "" : text.replace(KEYRE, "ctk_(blanked; use the key shown when you paid, or sign in with an e-mailed code)"), now, ok ? 1 : 0);
-  // A mail already handed over must never look "not sent" because its LOG row hit a passing database hiccup (13 Nov 2026 audit: the caller's repeat would send it twice). A failed mail still needs its row (the daily job retries from it), so that write stays fatal.
-  if (ok) { try { await log.run(); } catch { /* only the log is missing */ } } else await log.run();
-  return ok;
-}
-/**
- * The bulk lane (the draft reminder; marketing mail if it is ever sent. The Help Desk invitation is NOT bulk: it carries a live link). Allowed by the lane rule (mail-lanes.ts `bulkDecision`): ONE try at Resend and no Cloudflare fallback. Not allowed yet, or not taken: it waits in `mail_bulk_queue`
- * (the tick sends it later, 24 hours at most). Returns true only when the provider took it now.
- */
-async function bulkSend(env: PayEnv, db: D1, to: string, subject: string, text: string, html: string, now: number, secret = false): Promise<boolean> {
-  const d = await bulkAllowed(db, env, now);
-  if (d.allow && (await resendSend(env, to, subject, text, html, undefined, now, 1, "bulk"))) {
-    try { await db.prepare("INSERT INTO outbox(to_addr,subject,body,at_ms,sent) VALUES(?,?,?,?,1)").bind(to, subject, "", now).run(); } catch { /* only the log is missing */ }
-    return true;
-  }
-  if (secret) { await logMail(db, now, to, subject, "bulk_secret_dropped " + (d.allow ? "provider did not take it" : d.why)); return false; } // a `secret` mail (it carries a live link or key) is never put in the queue: no address and no body is kept, the same rule as the transactional lane (1.11.0 audit, M1). Such mail belongs in the transactional lane.
-  try { await queueBulk(db, now, to, subject, text, html); } catch { /* table not there yet: the bulk mail is dropped, never an error */ }
-  await logMail(db, now, to, subject, "bulk_waiting " + (d.allow ? "provider did not take it" : d.why));
-  return false;
-}
-/** True while a transactional mail is waiting for its retry (a failed invoice, a "paid" note): the bulk queue does not send anything then. */
-async function txWaiting(db: D1, now: number): Promise<boolean> {
-  try { return !!(await db.prepare("SELECT 1 AS x FROM outbox WHERE sent=0 AND body<>'' AND at_ms>? LIMIT 1").bind(now - 86_400_000).first()); } catch { return false; }
-}
-/** Run by the tick AFTER the transactional retry: sends waiting bulk mail within today's allowance (at most 2 a tick). */
-export async function drainBulkMail(env: PayEnv, now: number): Promise<number> {
-  if (!env.RESEND_API_KEY || (await getMode(env)) === "TEST") return 0;
-  return (await drainBulkQueue(env.DB, env, now, () => txWaiting(env.DB, now), (r) => resendSend(env, r.to_addr, r.subject, r.body, r.html ?? undefined, `bulkq-${r.id}`, now, 1, "bulk"))).sent;
-}
-/** Mail sent with attachments in a test run (no mail key): the tests read the PDFs from here. Never used in production. */
-export const sentReports: { to: string; subject: string; text: string; attachments: { filename: string; content: Uint8Array }[] }[] = [];
-const toB64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
-/** E-mails the engagement report. The attachment is passed straight to the mail service and is never stored or logged here. Returns false when it could not be sent (the caller tries again). */
-export async function sendReportMail(env: PayEnv, to: string, subject: string, text: string, attachments: { filename: string; content: Uint8Array }[], htmlIn?: string): Promise<boolean> {
-  let html0: string | undefined = htmlIn;
-  { const rw = await rehearsalMailWrap(env.DB, subject, text, htmlIn); subject = rw.subject; text = rw.text; html0 = rw.html; }
-  subject = tagSubject(subject);
-  if ((await getMode(env)) === "TEST") { if (!(await mailGate(env, to, subject, Date.now()))) return true; subject = "[TEST] " + subject; } // dropped on purpose and logged: counts as handled so the report steps carry on
-  const html = withMailMark(html0 ?? plainToHtml(subject, text, env.PUBLIC_ORIGIN)); text = withTextMark(withFooter(text, env.PUBLIC_ORIGIN));
-  if (!env.RESEND_API_KEY) { sentReports.push({ to, subject, text, attachments }); return true; }
-  try {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env.MAIL_FROM ?? DEFAULT_MAIL_FROM, to: [to], subject, text, html, attachments: attachments.map((a) => ({ filename: a.filename, content: toB64(a.content) })), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
-    });
-    if (r.ok) await countSend(env.DB, Date.now(), "tx", "resend"); // a report is a transactional mail: it counts against the transactional lane
-    return r.ok;
-  } catch { return false; }
-}
-/** Every mail call to a provider gives up after this long, so one stuck provider cannot hold the scheduled tick (audit of PR 30, M2). */
-const MAIL_FETCH_MS = 4000;
-/** After Resend answers "quota used up", it is not asked again for this long while Cloudflare Email is configured: no wasted call and no wait on every mail. */
-export const RESEND_PAUSE_MS = 30 * 60_000;
-const RESEND_PAUSE_KEY = "mail_resend_pause_until";
-/** The sender used when MAIL_FROM is not set. The name has brackets, so it must be quoted: an unquoted "Name (x) <addr>" is not a valid From header. */
-export const DEFAULT_MAIL_FROM = '"Corporate Housie (Tambola)" <hello@corporatetambola.com>';
-/** The second mail path (owner decision 2026-11-17: Cloudflare Email is the default fallback). Both values are Pages secrets; without them nothing changes. */
-const cfMailOf = (env: PayEnv): { token: string; account: string } | null => (env.CF_EMAIL_TOKEN && env.CF_ACCOUNT_ID && /^[0-9a-f]{32}$/i.test(env.CF_ACCOUNT_ID) ? { token: env.CF_EMAIL_TOKEN, account: env.CF_ACCOUNT_ID } : null);
-/** "Name <addr>" with a comma or other special character in the name must be quoted for Cloudflare (a comma in the name once made it refuse every mail). */
-export const cfFrom = (from: string): string => {
-  const m = /^\s*(.*?)\s*<([^<>]+)>\s*$/.exec(from); if (!m || !m[1]) return from;
-  const n = m[1].replace(/^"|"$/g, "");
-  return /[",;:<>@()[\]\\]/.test(n) ? `"${n.replace(/(["\\])/g, "\\$1")}" <${m[2]}>` : `${n} <${m[2]}>`;
-};
-const providerWhy = (status: number, name: string) => `${status}${name ? " " + name : ""}`;
-async function resendAttempt(env: PayEnv, key: string, to: string, subject: string, text: string, html?: string): Promise<{ ok: boolean; why: string; again: boolean; quota: boolean; monthly?: boolean; id?: string }> {
-  try {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST", headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": key }, signal: AbortSignal.timeout(MAIL_FETCH_MS),
-      body: JSON.stringify({ from: env.MAIL_FROM ?? DEFAULT_MAIL_FROM, to: [to], subject, text, ...(html ? { html } : {}), reply_to: env.MAIL_REPLY_TO || "hello@corporatetambola.com", headers: { "Auto-Submitted": "auto-generated" } }),
-    });
-    if (r.ok) { let id = ""; try { const j: any = await r.json(); id = typeof j?.id === "string" ? j.id.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80) : ""; } catch { /* the mail is taken; only its id is missing */ } return { ok: true, why: "", again: false, quota: false, id }; }
-    let name = ""; try { const j: any = await r.json(); name = String(j?.name ?? "").replace(/[^A-Za-z0-9_ -]/g, "").slice(0, 40); } catch { /* no readable reason */ }
-    const quota = r.status === 429 && /quota/i.test(name); // "daily/monthly_quota_exceeded": asking Resend again cannot help until its plan resets
-    return { ok: false, why: providerWhy(r.status, name), again: (r.status === 429 || r.status >= 500) && !quota, quota, monthly: quota && /monthly/i.test(name) };
-  } catch { return { ok: false, why: "network", again: true, quota: false }; }
-}
-/** The same mail through Cloudflare Email Service (the owner's own account; corporatetambola.com is enabled for sending). On failure the reason is the HTTP status and Cloudflare's numeric error code only. */
-async function cloudflareSend(env: PayEnv, cf: { token: string; account: string }, key: string, to: string, subject: string, text: string, html?: string): Promise<{ ok: boolean; why: string }> {
-  try {
-    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.account}/email/sending/send`, {
-      method: "POST", headers: { authorization: `Bearer ${cf.token}`, "content-type": "application/json", "idempotency-key": key }, signal: AbortSignal.timeout(MAIL_FETCH_MS),
-      body: JSON.stringify({ from: cfFrom(env.MAIL_FROM ?? DEFAULT_MAIL_FROM), to, subject, text, ...(html ? { html } : {}) }),
-    });
-    let j: any = null; try { j = await r.json(); } catch { /* no body */ }
-    if (r.ok && j?.success !== false) return { ok: true, why: "" };
-    const code = Number(j?.errors?.[0]?.code); return { ok: false, why: `${r.status}${Number.isInteger(code) && code > 0 ? " code" + code : ""}` };
-  } catch { return { ok: false, why: "network" }; }
-}
-/** A provider took a mail: count it in its lane, remember the provider's mail id (the webhook reports on it later), and look at the monthly quota. Never fails the mail. */
-async function tookMail(env: PayEnv, now: number, lane: MailLane, provider: "resend" | "cloudflare", to: string, subject: string, ref?: string): Promise<void> {
-  try {
-    await countSend(env.DB, now, lane, provider);
-    if (provider === "resend") { if (ref) await recordSent(env.DB, now, ref, await hashMail(to), subject, lane); await checkQuotaAlert(env.DB, env, now); }
-  } catch { /* the counter is a help, never a requirement */ }
-}
-/**
- * One mail out. Resend first. A busy or briefly-down Resend (429 rate limit, 5xx, no answer) is tried again up to twice, with ONE idempotency key so a retry can never deliver the mail twice.
- * When Resend cannot take it (quota used up, or still busy after the tries) and Cloudflare Email is configured (CF_EMAIL_TOKEN + CF_ACCOUNT_ID), the SAME mail goes out once through Cloudflare Email with the same key,
- * and a quota answer pauses Resend for 30 minutes. A plain refusal (4xx: bad address, bad sender) is never repeated and never sent a second way.
- * Every failure leaves a reason in the mail log (`mail_event`: provider status and error NAME only, never the provider's free text or the address), and a mail that had to use the second path says so.
- * `tries`: the scheduled retry passes 1, because the tick itself is the retry loop. RCA 2026-11-20.
- */
-async function resendSend(env: PayEnv, to: string, subject: string, text: string, html?: string, idem?: string, now: number = Date.now(), tries = 3, lane: MailLane = "tx"): Promise<boolean> {
-  const key = (idem ?? crypto.randomUUID()).slice(0, 250), waitMs = Number((env as any).MAIL_RETRY_MS ?? 800) || 0, cf = lane === "bulk" ? null : cfMailOf(env); // the bulk lane never uses the Cloudflare route: that route (and its daily allowance) belongs to the invoices
-  let why = "network", refused = false;
-  const paused = cf || lane === "bulk" ? Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(RESEND_PAUSE_KEY).first<{ v: string }>().catch(() => null))?.v ?? 0) > now : false;
-  if (paused) why = "429 quota (paused)";
-  else for (let attempt = 0; attempt < tries; attempt++) {
-    const r = await resendAttempt(env, key, to, subject, text, html);
-    if (r.ok) { await tookMail(env, now, lane, "resend", to, subject, r.id); return true; }
-    why = r.why; refused = !r.again && !r.quota;
-    if (r.monthly) await noteProviderQuota(env.DB, now); // Resend's own word that the month is used up (21 Nov 2026), whatever our counter says: critical alert, and the organizer note
-    if (r.quota && (cf || lane === "bulk")) await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(RESEND_PAUSE_KEY, String(now + RESEND_PAUSE_MS)).run().catch(() => {});
-    if (!r.again) break; // a refusal, or a used-up quota: asking Resend again cannot help
-    if (attempt < tries - 1 && waitMs > 0) await new Promise((res) => setTimeout(res, waitMs * (attempt + 1)));
-  }
-  if (cf && !refused) {
-    const c = await cloudflareSend(env, cf, key, to, subject, text, html);
-    if (c.ok) { await logMail(env.DB, now, to, subject, `resend_failed ${why}; sent_by_cloudflare`); await tookMail(env, now, lane, "cloudflare", to, subject); return true; }
-    await logMail(env.DB, now, to, subject, `send_failed ${why}; cloudflare ${c.why}`);
-    return false;
-  }
-  await logMail(env.DB, now, to, subject, `send_failed ${why}`);
-  return false;
-}
-/** How long the mail log (the address a mail went to and its subject) is kept. docs/RETENTION.md and the privacy documents say 3 days. */
-export const OUTBOX_KEEP_MS = 3 * 86_400_000;
-/** Forgets every mail-log row older than OUTBOX_KEEP_MS. Cheap, so the scheduled tick does it every hour (it used to wait for an organizer's first request of a day). */
-export async function purgeOutbox(db: D1, now: number): Promise<number> {
-  const old = await db.prepare("DELETE FROM outbox WHERE at_ms<?").bind(now - OUTBOX_KEEP_MS).run();
-  return old.meta?.changes ?? 0;
-}
-/** Daily job: tries unsent mail once more (only mail with a body worth retrying), and forgets anything older than 3 days. */
-export async function retryOutbox(env: PayEnv, now: number): Promise<{ retried: number; dropped: number }> {
-  const db = env.DB; let retried = 0;
-  if (env.RESEND_API_KEY && (await getMode(env)) !== "TEST") { // in TEST mode nothing queued earlier is sent: it is only ever the owner's allow-list that gets mail
-    const rows = (await db.prepare("SELECT id, to_addr, subject, body FROM outbox WHERE sent=0 AND body<>'' AND at_ms>?").bind(now - 3 * 86_400_000).all<any>()).results ?? [];
-    for (const r of rows) {
-      if (await resendSend(env, r.to_addr, r.subject, r.body, undefined, `outbox-${r.id}`, now, 1)) { await db.prepare("UPDATE outbox SET sent=1, body='' WHERE id=?").bind(r.id).run(); retried++; }
-    }
-  }
-  return { retried, dropped: await purgeOutbox(db, now) };
-}
-
-/**
- * Run by every scheduled/lazy tick (not only the daily job): the few newest mails that could not be sent (an invoice, a "paid" note) are tried again soon, with a growing wait (1, 2, 4, 8, 16, 32 minutes, six tries),
- * so one passing Resend hiccup costs minutes, not a day. Newest first and at most 3 a tick, so an old backlog can never starve a fresh invoice or burst into the provider's rate limit.
- * A mail is only ever tried here within 24 hours of the failure; the daily job and the 3-day purge still apply after that. RCA 2026-11-20.
- */
-export const TICK_RETRY_TRIES = 6;
-export async function retryRecentOutbox(env: PayEnv, now: number): Promise<number> {
-  const db = env.DB; let retried = 0;
-  if (!env.RESEND_API_KEY || (await getMode(env)) === "TEST") return 0;
-  let rows: any[] = [];
-  try { rows = (await db.prepare("SELECT id, to_addr, subject, body FROM outbox WHERE sent=0 AND body<>'' AND at_ms>? AND at_ms<=? ORDER BY at_ms DESC, id DESC LIMIT 3").bind(now - 86_400_000, now - 60_000).all<any>()).results ?? []; } catch { return 0; }
-  for (const r of rows) {
-    const k = `outretry/${r.id}`;
-    const prev = await db.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>().catch(() => null);
-    const [n, last] = (prev?.v ?? "0:0").split(":").map(Number) as [number, number];
-    if (n >= TICK_RETRY_TRIES || now - last < 60_000 * 2 ** n) continue;
-    await db.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, `${n + 1}:${now}`).run();
-    if (await resendSend(env, r.to_addr, r.subject, r.body, undefined, `outbox-${r.id}`, now, 1)) { await db.prepare("UPDATE outbox SET sent=1, body='' WHERE id=?").bind(r.id).run(); retried++; }
-  }
-  return retried;
-}
-
+const accountEmail = (raw: unknown): string => normAccountEmail(raw);
 /** The public "Payment Testing" page (Rs 1 / US$ 1, owner order 2026-10-10): a REAL payment that buys nothing. It never touches packs, credit, commission or the real invoice series; the receipt is numbered PAYTEST-<year>-<n> and the row is flagged is_test so it stays out of the owner's reports. */
 async function fulfilPaytest(env: PayEnv, p: any, meta: any, now: number) {
   const db = env.DB;
@@ -376,7 +156,7 @@ async function fulfilInner(env: PayEnv, paymentId: string, now: number, spend: (
     }
   } else if (meta.eid) { // publish the draft this payment was made for (only if it is still an unpublished draft of the same organizer)
     const up = await db.prepare("UPDATE engagement SET pack=?, cap=MIN(cap, ?) WHERE id=? AND org=? AND pack=0 AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(p.pack, p.pack, meta.eid, org).run(); /* the size can never end above what was paid for: a size raised in a second tab while the payment window was open is brought back to the pack */ // a cancelled game is never published by a late payment
-    if ((up.meta?.changes ?? 0) === 0 && !closed && test) { // F-04 (TEST mode only, nothing was charged): a second test payment for a draft ANOTHER payment already published is refused. A LIVE second payment is never refused (the money is taken, no refunds): it keeps its own entitlement, a spare pack for the organizer's next game (UC-15)
+    if ((up.meta?.changes ?? 0) === 0 && !closed && test) { // F-04 (TEST mode only, nothing was charged): a second test payment for a draft ANOTHER payment already published is refused. A LIVE second payment is never refused (the money is taken, no refunds): it keeps its own entitlement, a spare pack kept by the account (UC-15)
       const mine = await db.prepare("SELECT eid FROM entitlement WHERE id=?").bind("ent_" + p.id).first<{ eid: string | null }>(); // a retry of the payment that itself published it is not a duplicate
       const already = await db.prepare("SELECT 1 AS x FROM engagement WHERE id=? AND org=? AND pack>0").bind(meta.eid, org).first();
       if (already && !mine?.eid) { await db.prepare("DELETE FROM entitlement WHERE id=? AND eid IS NULL").bind("ent_" + p.id).run(); return { error: "This game is already published.", status: 409 }; }
@@ -425,7 +205,7 @@ async function fulfilInner(env: PayEnv, paymentId: string, now: number, spend: (
   const origin = env.PUBLIC_ORIGIN ?? meta.origin ?? "";
   const keptCredit = closed ? await creditFromPayment(db, { ...p, paid_ms: now }, org, meta.eid, now, "late") : null; // a payment for a cancelled or closed game: credit, never a refund
   const lines = [
-    closed ? `Thank you. Your payment was received after the game "${meta.eid}" had been cancelled or closed. It stays as credit for the organizer's next game${keptCredit ? ` until ${new Date(keptCredit.expires_ms - 1).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}` : ""}.` : `Thank you. Payment received for up to ${p.pack} participants.`,
+    closed ? `Thank you. Your payment was received after the game "${meta.eid}" had been cancelled or closed. It stays as credit${keptCredit ? ` until ${new Date(keptCredit.expires_ms - 1).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}` : ""}. ${HELD_CREDIT_LINE}` : `Thank you. Payment received for up to ${p.pack} participants.`,
     closed ? "The organizer has been told." : converted ? `Your demo game is now a real game for up to ${p.pack} people. It carries on exactly as it is: the same link, the same people, the same numbers; more people can join, up to the number you chose. Your console: ${origin}/zc.html?e=${published}` : published ? `Your game is live. Share the link from your console: ${origin}/zc.html?e=${published}` : organizerKey ? `Your organizer key (keep it to yourself, it is shown only once): ${organizerKey}\nOpen ${origin}/zc.html and paste it to begin.` : `Use your existing organizer key at ${origin}/zc.html to create this game.`,
     `\nINVOICE\n${renderInvoiceText(data)}\nView or print it: ${origin}/api/invoice/${token}`,
   ];
@@ -532,7 +312,7 @@ export async function issueInvoice(env: PayEnv, paymentId: string, now: number, 
   const origin = env.PUBLIC_ORIGIN ?? meta.origin ?? "";
   const keptCredit = closed ? { expires_ms: Number(result0.creditExpiresMs) || 0 } : null;
   const lines = [
-    closed ? `Thank you. Your payment was received after the game "${meta.eid}" had been cancelled or closed. It stays as credit for the organizer's next game${keptCredit && keptCredit.expires_ms ? ` until ${new Date(keptCredit.expires_ms - 1).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}` : ""}.` : `Thank you. Payment received for up to ${p.pack} participants.`,
+    closed ? `Thank you. Your payment was received after the game "${meta.eid}" had been cancelled or closed. It stays as credit${keptCredit && keptCredit.expires_ms ? ` until ${new Date(keptCredit.expires_ms - 1).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}` : ""}. ${HELD_CREDIT_LINE}` : `Thank you. Payment received for up to ${p.pack} participants.`,
     closed ? "The organizer has been told." : result0.converted ? `Your demo game is now a real game for up to ${p.pack} people. It carries on exactly as it is: the same link, the same people, the same numbers; more people can join, up to the number you chose. Your console: ${origin}/zc.html?e=${published}` : published ? `Your game is live. Share the link from your console: ${origin}/zc.html?e=${published}` : organizerKey ? `Your organizer key (keep it to yourself, it is shown only once): ${organizerKey}\nOpen ${origin}/zc.html and paste it to begin.` : `Use your existing organizer key at ${origin}/zc.html to create this game.`,
     `\nINVOICE\n${renderInvoiceText(data)}\nView or print it: ${origin}/api/invoice/${token}`,
   ];
@@ -564,8 +344,6 @@ export async function issueDueInvoices(env: PayEnv, now: number): Promise<number
   } catch { /* the next tick tries again */ }
   return n;
 }
-/** What the payer's browser may be told about a Razorpay-first payment (never the organizer key: that is mailed with the invoice). */
-const publicReceipt = (r: any) => { const { organizerKey, ...rest } = r ?? {}; return { ...rest, newOrganizer: !!organizerKey }; };
 
 /** Which keys may pay a game of their account, and how the payment is shown. */
 export const PAYER: Record<string, string> = { master: "organizer", host: "host", cohost: "co-host" };
@@ -573,7 +351,7 @@ export const PAYER: Record<string, string> = { master: "organizer", host: "host"
  *  route of this file that could open an order of this site's own (checkout, the labelled test payment, the public payment test, a pay link and its checkout)
  *  or confirm one (verify) answers 410 here, before any order, consent or payment row is made. The worker shuts the same routes earlier (console-adapter.ts
  *  payViaConsoleBlock); this second lock does not depend on the order of the worker's checks. Razorpay's webhook and the read-only status stay open. */
-export const OWN_ORDER_ROUTE = /^\/api\/(checkout|payments\/(test|paytest|verify))$|^\/api\/paylink\/[0-9a-f]{48}(\/checkout)?$/;
+export const OWN_ORDER_ROUTE = /^\/api\/(checkout|payments\/test)$/;
 /** 1.17.6 (audit H175-L1): the same fail-closed rule as placeOrder. Any written PAY_VIA_CONSOLE value other than "0" (a typo such as "true" too) means payments are in the console. Unset = the old own checkout (rollback, by design). */
 import { payViaConsoleOn } from "./pay-flag";
 export { payViaConsoleOn };
@@ -584,50 +362,22 @@ export function ownOrderRefusal(env: { PAY_VIA_CONSOLE?: string; CONSOLE_ORIGIN?
 /** Returns a Response for payment routes, or null when the path is not one of ours. */
 export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n: number) => Promise<boolean>): Promise<Response | null> {
   const url = new URL(req.url); const p = url.pathname; const db = env.DB;
-  const rzp = rzpOf(env); const mode = payMode(env);
+  const rzp = rzpOf(env); const mode = payMode(env); // rzp: only to check and read what the gateway reports about orders opened earlier
   const busy = () => json({ error: "It is very busy right now. Please try again in a few minutes." }, 503);
   { const own = ownOrderRefusal(env as PayEnv & { CONSOLE_ORIGIN?: string }, req.method, p); if (own) return own; } // PAY_VIA_CONSOLE=1: no order of this site's own, on any path
 
   if (req.method === "GET" && p === "/api/payments/status") { const co = company(env); return json({ mode: (await getMode(env)) === "TEST" ? "test" : mode, siteMode: await getMode(env), freeLaunch: freeLaunch(env), freeCap: FREE_CAP, brand: brand.name, legalEntity: co.legalName, missingCompanyDetails: companyGaps(co), international: env.RAZORPAY_INTERNATIONAL === "1", viaConsole: payViaConsoleOn(env), consoleOrigin: ((env as { CONSOLE_ORIGIN?: string }).CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }); }
 
-  // The public pay link (paylink.ts): anyone holding the token sees the game's name, start and price, and may pay for THIS game only.
-  const plm = p.match(/^\/api\/paylink\/([0-9a-f]{48})(\/checkout)?$/);
-  if (plm && !plm[2] && req.method === "GET") {
-    const v = await lookupPayLink(db, plm[1]!, now);
-    if (!v) return json({ error: "Not found" }, 404);
-    let name = v.e.id; try { const c = v.e.config ? JSON.parse(v.e.config) : {}; if (typeof c.name === "string" && c.name) name = c.name; } catch { /* the id is the name */ }
-    const pub = payLinkPublic(v, name, (1692803367 + (v.e.start_round - 1) * 3) * 1000, url.searchParams.get("currency") === "USD" ? "USD" : "INR");
-    // the full price, unless the person who made the link had already applied credit to this game: then (and only then) the reduced amount is what gets charged. The credit itself is never shown.
-    const cpn = pub.price && v.status === "open" && pub.game.participants ? await adjustFor(db, v.e.id, pub.game.participants, pub.price.currency) : null; // a price the owner set for THIS game id: the net is simply what is charged, nothing else is said
-    if (pub.price && cpn) pub.price = { ...pub.price, total: cpn.netMinor / 100, base: cpn.netMinor / 100, gst: 0 };
-    const credited = pub.price && v.status === "open" ? await creditAppliedFor(db, v.e.id) : 0;
-    if (pub.price && credited > 0 && pub.price.currency === "INR") { const total = Math.max(0, Math.round((pub.price.total - credited) * 100) / 100); pub.price = { ...pub.price, total, base: Math.round((total / 1.18) * 100) / 100, gst: Math.round((total - total / 1.18) * 100) / 100 }; }
-    return json(await payLinkGame(env, v.e.id, pub));
-  }
-  if (req.method === "POST" && (p === "/api/checkout" || p === "/api/payments/test" || !!plm?.[2])) {
-    // TEST mode (mode.ts): no Razorpay order is ever made; the payment is a labelled test payment that is marked paid at once, flagged is_test, and publishes the draft it was made for. LIVE refuses the labelled path.
+  if (req.method === "POST" && (p === "/api/checkout" || p === "/api/payments/test")) {
+    // WO-24: this site opens no payment order of its own. These two routes only record a labelled TEST payment (nothing is charged), in TEST mode or with env TEST_MODE="1".
     const siteTest = (await testFlag(env)) === 1;
     if (p === "/api/payments/test" && !siteTest) return json({ error: "Test payments are only available while the service is in test mode." }, 403);
-    const rzp = siteTest ? null : rzpOf(env), mode = siteTest ? "test" : payMode(env);
-    if (mode === "off") return json({ error: "Payments are not switched on yet. Please try again later." }, 503);
+    if (!siteTest && env.TEST_MODE !== "1") return json({ error: "Payments for this game are made in your console.", console: ((env as { CONSOLE_ORIGIN?: string }).CONSOLE_ORIGIN || "https://console.corporatetambola.com").replace(/\/$/, "") }, 410);
     const b = await body(req);
     // a signed-in organizer paying to publish their own draft: the pack is the smallest one that fits the draft, and the payment is bound to them and to it
     let boundOrg: string | null = null, boundEid: string | null = null, boundPack: number | null = null, paidBy: string | null = null, convert = false;
     const presented = (req.headers.get("x-organizer") ?? "").trim();
-    if (plm) { // the pay link binds the payment to its game; the payer needs no account and no key (and a key sent along is ignored)
-      const pv = await lookupPayLink(db, plm[1]!, now);
-      if (!pv) return json({ error: "Not found" }, 404);
-      if (pv.status !== "open") return json({ error: pv.status === "paid" ? "This game has already been paid for." : pv.status === "cancelled" ? "This game was cancelled by the organizer. It cannot be paid for." : pv.status === "closed" ? "This game did not start and is closed. It cannot be paid for." : pv.status === "confirming" ? "A payment for this game is being confirmed. Please wait a few minutes." : "This pay link has run out or was replaced. Ask for the newest link.", status: pv.status }, 409);
-      boundPack = packFor(pv.e.cap);
-      if (!boundPack) return json({ error: "That many participants needs a custom arrangement. Please write to the team." }, 400);
-      boundOrg = pv.link.org; boundEid = pv.link.eid; paidBy = "link";
-      try { // the same free-plan guard as other public writes: a few attempts per network address per day, and a daily write budget
-        const ipk = `plim/${new Date(now).toISOString().slice(0, 10)}/pl${(await sha("ip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16)}`;
-        const used = Number((await db.prepare("SELECT v FROM kv WHERE k=?").bind(ipk).first<{ v: string }>())?.v ?? 0);
-        if (used >= PAYLINK_PER_IP_DAY) return json({ error: "Too many payment attempts from this network today. Please try again tomorrow." }, 429);
-        await db.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=?").bind(ipk, String(used + 1), String(used + 1)).run();
-      } catch { /* never block a payment on the counter */ }
-    } else if (presented && typeof b?.eid === "string") {
+    if (presented && typeof b?.eid === "string") {
       const k = await db.prepare("SELECT org, kind, eid, label FROM organizer_key WHERE hash=? AND revoked=0 AND scope_eid IS NULL AND (expires_ms IS NULL OR expires_ms>?)").bind(await sha("key|" + presented), now).first<{ org: string; kind: string; eid: string | null; label: string | null }>();
       if (!k || !(k.kind in PAYER)) return json({ error: "Please sign in again." }, 403); // the Organizer, a Host or a Co-host of this account may pay; one payment is enough for the game
       paidBy = PAYER[k.kind]!;
@@ -656,7 +406,6 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
     const dial = typeof b.phoneCode === "string" && /^\d{1,4}$/.test(b.phoneCode) ? b.phoneCode : "91", phoneDigits = typeof b.phone === "string" ? b.phone.replace(/\D/g, "").replace(/^0+/, "") : "";
     const contact = phoneDigits.length >= 6 && phoneDigits.length <= 14 ? `+${dial}${phoneDigits}` : "";
     if ((typeof b.country !== "string" || b.country.slice(0, 2) === "IN") && typeof b.taxId === "string" && b.taxId.trim() && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(b.taxId.trim().toUpperCase())) return json({ error: "That GSTIN does not look right. It has 15 characters, like 27ABCDE1234F1Z5." }, 400);
-    if (cur === "USD" && rzp && env.RAZORPAY_INTERNATIONAL !== "1") return json({ error: "Payments in US dollars are not switched on yet. Please pay in Indian rupees or write to the team." }, 400);
     if (!(await spend(2))) return busy();
     const list = price(pack, cur);
     const cpn = await adjustFor(db, boundEid, pack, cur); // the owner's price for THIS game id (never for a bare pack, never once paid); the list price itself is untouched
@@ -664,112 +413,18 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
     // credit already applied to THIS game (by the Organizer, a Host or a Co-host, before this checkout) reduces what is charged; nothing else about credit is ever shown or used here
     const credited = boundEid ? Math.round((await creditAppliedFor(db, boundEid)) * 100) / 100 : 0;
     const cash = Math.round((full.total - credited) * 100) / 100;
-    if (boundEid && credited > 0 && cash < 1) return json({ error: "Credit already covers this game. Tap Use my credit to finish.", code: "use-credit" }, 409);
+    if (boundEid && credited > 0 && cash < 1) return json({ error: `Credit already covers this game. ${HELD_CREDIT_LINE}`, code: "use-credit" }, 409);
     const pr = credited > 0 ? { total: cash, base: cur === "INR" ? Math.round((cash / 1.18) * 100) / 100 : cash, tax: cur === "INR" ? Math.round((cash - cash / 1.18) * 100) / 100 : 0 } : full;
     const id = "pay_" + randHex(8), payEmail = first ? pendingEmail(id) : strictAccountEmail(b.email).toLowerCase();
     await recordConsent(db, { subject: boundOrg ?? id, kind: "K3", ref: id, now });
     const meta = { org: orgName.slice(0, 120), name: payerName.slice(0, 120), ...(first ? { deferInvoice: true } : {}), ...(contact ? { phone: contact } : {}), country: chosenCountry(b) ?? "IN", taxId: typeof b.taxId === "string" ? b.taxId.trim().slice(0, 20) : "", origin: env.PUBLIC_ORIGIN ?? url.origin, ...(boundOrg ? { orgId: boundOrg, eid: boundEid, gameId: boundEid, paidBy, ...(credited > 0 ? { creditInr: credited } : {}), ...(convert ? { convert: true } : {}) } : {}), ...adjustMeta(cpn) };
-    let order: any = null;
-    if (rzp) {
-      try { order = await placeOrder(env, rzp, { amountMinor: toMinor(pr.total), currency: cur, receipt: id, plan: `pack_${pack}`, user: boundOrg ?? null, gameId: boundEid, email: first ? undefined : strictAccountEmail(b.email).toLowerCase(), notes: { ...adjustNotes(cpn), brand: brand.name, site: env.PAY_SITE ?? "corporate-tambola.pages.dev", stream: "sales", product: "corporate_tambola", plan: `pack_${pack}`, variation: `pack_${pack}`, pack: String(pack), currency: cur, organization: (meta.org || meta.name).slice(0, 80), payment_ref: id } }); }
-      catch (e: any) { return json({ error: `The payment service said: ${e.message}` }, 502); }
-    }
     const ref = (await helperRefFor(db, boundEid)) ?? refCode(b.ref); // a game a Help Desk helper prepared always pays its helper (helpdesk.ts); otherwise from the buyer's own browser (valid for 30 days after the link was opened); checked against real partners when the payment is fulfilled
     const bph = partnerCode(b.phone); // optional, only used to spot a partner buying through their own link
     const lf = ledgerFields(siteOf(meta.origin), "game_pack", `pack_${pack}`, boundOrg ?? null);
-    const email = first ? PENDING_LIKE : strictAccountEmail(b.email).toLowerCase(), dupMail = first ? "email LIKE ?" : "email=?", openWindow = now - 30 * 60_000; // F-04: one open LIVE order per game, pack, amount and payer: a second click (or two clicks at once) re-opens the SAME order instead of making a second one that could be paid too
-    const vals: any[] = [id, null, payEmail, pack, cur, pr.total, pr.tax, order?.id ?? null, "created", now, JSON.stringify(meta), ref, bph ? await phoneHashFor(env, bph) : null, siteTest ? 1 : 0, boundEid, lf.site, lf.product, lf.productType, lf.productRef, lf.payerUser, txnIdOf(id)];
-    const ins = rzp && boundEid
-      ? await db.prepare("INSERT INTO payment(id,org,email,pack,currency,amount,tax,rzp_order_id,status,created_ms,meta,ref,buyer_phone_hash,is_test,eid,site,product,product_type,product_ref,payer_user,txn_id) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM payment WHERE eid=? AND status='created' AND created_ms>? AND pack=? AND currency=? AND amount=? AND " + dupMail + " AND rzp_order_id IS NOT NULL)").bind(...vals, boundEid, openWindow, pack, cur, pr.total, email).run()
-      : await db.prepare("INSERT INTO payment(id,org,email,pack,currency,amount,tax,rzp_order_id,status,created_ms,meta,ref,buyer_phone_hash,is_test,eid,site,product,product_type,product_ref,payer_user,txn_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(...vals).run();
-    if (rzp && boundEid && ((ins as any).meta?.changes ?? 1) === 0) {
-      const open = await db.prepare("SELECT id, rzp_order_id FROM payment WHERE eid=? AND status='created' AND created_ms>? AND pack=? AND currency=? AND amount=? AND " + dupMail + " AND rzp_order_id IS NOT NULL ORDER BY created_ms LIMIT 1").bind(boundEid, openWindow, pack, cur, pr.total, email).first<{ id: string; rzp_order_id: string }>();
-      if (open) return json({ mode: "razorpay", paymentId: open.id, ...hopOf(env), razorpay: { keyId: rzp.keyId, orderId: open.rzp_order_id, amount: toMinor(pr.total), currency: cur, name: brand.name, description: "(closed-group housie software) | owned and made by IT Services by Rajat Agarwal", ...(first ? {} : { prefill: { email: refusedMail(b.email)!, name: payerName.slice(0, 80), ...(contact ? { contact } : {}) } }), notes: { brand: brand.name, participants: String(pack) }, theme: { color: brand.theme }, ...(cur === "INR" ? { config: UPI_FIRST } : {}) } });
-    }
-    if (!rzp) { const f = await fulfil(env, id, now, spend); return "result" in f ? json({ mode: "test", paymentId: id, result: f.result, ...(siteTest ? { testPayment: true, label: "TEST payment: nothing was charged." } : {}) }) : json({ error: f.error }, f.status); }
-    return json({ mode: "razorpay", paymentId: id, ...hopOf(env), razorpay: { keyId: rzp.keyId, orderId: order.id, amount: toMinor(pr.total), currency: cur, name: brand.name, description: "(closed-group housie software) | owned and made by IT Services by Rajat Agarwal", ...(first ? {} : { prefill: { email: refusedMail(b.email)!, name: payerName.slice(0, 80), ...(contact ? { contact } : {}) } }), notes: { brand: brand.name, participants: String(pack) }, theme: { color: brand.theme }, ...(cur === "INR" ? { config: UPI_FIRST } : {}) } });
-  }
-
-  // Razorpay-first (payfirst.ts, owner order 2 Nov 2026). Where is the visitor? Only the DEFAULT the page starts from; the payer's own choice is what the order uses.
-  if (req.method === "GET" && p === "/api/payments/where") { const c = visitorCountry(req); return json({ country: c, currency: c ? currencyForCountry(c) : null, international: env.RAZORPAY_INTERNATIONAL === "1" }); }
-  // What Razorpay gave and what is still to do (the optional invoice details), for the payer who holds the payment id; reading it also issues an invoice that is already due.
-  const rcm = p.match(/^\/api\/payments\/(pay_[0-9a-f]{16})\/(receipt|invoice)$/);
-  if (rcm) {
-    const row = await db.prepare("SELECT * FROM payment WHERE id=?").bind(rcm[1]).first<any>();
-    let m: any = {}; try { m = JSON.parse(row?.meta ?? "{}"); } catch { m = {}; }
-    if (!row || m.paytest) return json({ error: "Not found" }, 404);
-    if (row.status !== "paid") return json({ confirming: true }, 202);
-    if (req.method === "GET" && rcm[2] === "receipt") {
-      let r = JSON.parse(row.result ?? "{}");
-      if (r.invoicePending && now - Number(row.paid_ms ?? now) >= INVOICE_AFTER_MS) { const x: any = await issueInvoice(env, row.id, now, spend); if (x.result) r = x.result; }
-      return json(publicReceipt(r));
-    }
-    if (req.method === "POST" && rcm[2] === "invoice") {
-      const b = await body(req); // { skip: true } or { name, org, taxId }: all optional
-      const d = b?.skip === true ? ({ ok: true, name: "", org: "", taxId: "" } as const) : cleanInvoiceDetails(b, m.country ?? "IN");
-      if (!d.ok) return json({ error: d.error }, 400);
-      const x: any = await issueInvoice(env, row.id, now, spend, b?.skip === true ? undefined : { name: d.name, org: d.org, taxId: d.taxId });
-      return x.result ? json({ ...publicReceipt(x.result), ...(x.fresh ? {} : { alreadyIssued: true }) }) : json({ error: x.error }, x.status);
-    }
-  }
-  const ptm = p.match(/^\/api\/payments\/paytest\/(pay_[0-9a-f]{16})$/); // the test page asks while Razorpay is still confirming
-  if (req.method === "GET" && ptm) {
-    const row = await db.prepare("SELECT status, result, meta FROM payment WHERE id=?").bind(ptm[1]).first<any>();
-    let m: any = {}; try { m = JSON.parse(row?.meta ?? "{}"); } catch { m = {}; }
-    if (!row || !m.paytest) return json({ error: "Not found" }, 404);
-    return row.status === "paid" ? json(JSON.parse(row.result)) : json({ confirming: true }, 202);
-  }
-  if (req.method === "POST" && p === "/api/payments/paytest") { // Payment Testing: Rs 1 from India, US$ 1 from abroad; buys nothing; anyone, any number of times
-    if (!rzp || (await getMode(env)) === "TEST") return json({ error: "Online payments are not switched on." }, 503);
-    const b = await body(req); const first = isPayFirst(b); // Razorpay-first: the public test asks for no key, no name and no e-mail; Razorpay asks the payer itself
-    if (!b || (!first && (typeof b.email !== "string" || !strictAccountEmail(b.email)))) return json({ error: "Enter a valid e-mail address." }, 400);
-    { const cm = consentMissing(b, "K3"); if (cm) return cm; } // K3: also before the Rs 1 test payment
-    const nm = typeof b.name === "string" ? b.name.trim() : ""; if (!first && nm.length < 2) return json({ error: "Enter your name." }, 400);
-    const cty = typeof b.country === "string" && /^[A-Z]{2}$/.test(b.country) ? b.country : "IN", cur = cty === "IN" ? "INR" : "USD";
-    if (cur === "USD" && env.RAZORPAY_INTERNATIONAL !== "1") return json({ error: "Payments in US dollars are not switched on yet. Please try again later." }, 400);
-    const dial = typeof b.phoneCode === "string" && /^\d{1,4}$/.test(b.phoneCode) ? b.phoneCode : "91", digits = typeof b.phone === "string" ? b.phone.replace(/\D/g, "").replace(/^0+/, "") : "";
-    const contact = digits.length >= 6 && digits.length <= 14 ? `+${dial}${digits}` : "";
-    if (!(await paytestAllowed(db, req, now))) return json({ error: "Please try again later." }, 429); // the public test: a few orders an hour and a day for each visitor, on top of the shared daily budget below
-    if (!(await spend(2))) return busy();
-    const id = "pay_" + randHex(8);
-    await recordConsent(db, { subject: id, kind: "K3", ref: id, now });
-    const testRef = typeof b.gameId === "string" ? b.gameId.trim().replace(/[^A-Za-z0-9 _.-]/g, "").slice(0, 40) : ""; // optional free text, never looked up
-    let order: any;
-    try { order = await placeOrder(env, rzp, { amountMinor: 100, currency: cur, receipt: id, plan: "payment_test", email: first ? undefined : strictAccountEmail(b.email).toLowerCase(), notes: { ...(testRef ? { test_ref: testRef } : {}), brand: brand.name, site: env.PAY_SITE ?? "corporate-tambola.pages.dev", stream: "sales", product: "corporate_tambola", plan: "payment_test", variation: "payment_test", payment_ref: id } }); }
-    catch (e: any) { return json({ error: `The payment service said: ${e.message}` }, 502); }
-    const taxId = typeof b.taxId === "string" ? b.taxId.trim().toUpperCase().slice(0, 20) : "";
-    if (cty === "IN" && taxId && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(taxId)) return json({ error: "That GSTIN does not look right. It has 15 characters, like 27ABCDE1234F1Z5." }, 400);
-    const meta = { paytest: true, name: nm.slice(0, 120), ...(typeof b.org === "string" && b.org.trim() ? { org: b.org.trim().slice(0, 120) } : {}), ...(taxId ? { taxId } : {}), ...(testRef ? { testRef } : {}), ...(contact ? { phone: contact } : {}), country: cty, origin: env.PUBLIC_ORIGIN ?? url.origin };
-    const lf = ledgerFields(siteOf(meta.origin), "payment_test", "payment_test", null);
-    await db.prepare("INSERT INTO payment(id,org,email,pack,currency,amount,tax,rzp_order_id,status,created_ms,meta,is_test,site,product,product_type,product_ref,payer_user,txn_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,?)").bind(id, null, first ? pendingEmail(id) : strictAccountEmail(b.email).toLowerCase(), 0, cur, 1, 0, order.id, "created", now, JSON.stringify(meta), lf.site, lf.product, lf.productType, lf.productRef, lf.payerUser, txnIdOf(id)).run();
-    return json({ mode: "razorpay", paymentId: id, ...hopOf(env), razorpay: { keyId: rzp.keyId, orderId: order.id, amount: 100, currency: cur, name: brand.name, description: "(closed-group housie software) | owned and made by IT Services by Rajat Agarwal", ...(first ? {} : { prefill: { email: refusedMail(b.email)!, name: nm.slice(0, 80), ...(contact ? { contact } : {}) } }), notes: { brand: brand.name }, theme: { color: brand.theme }, ...(cur === "INR" ? { config: UPI_FIRST } : {}) } });
-  }
-
-  if (req.method === "POST" && p === "/api/payments/verify") {
-    if (!rzp) return json({ error: "Online payments are not switched on." }, 400);
-    const b = await body(req);
-    const row = b && typeof b.paymentId === "string" ? await db.prepare("SELECT * FROM payment WHERE id=?").bind(b.paymentId).first<any>() : null;
-    if (!row || row.rzp_order_id !== b.razorpay_order_id) return json({ error: "This payment could not be matched." }, 404);
-    if (row.status === "paid") return json(JSON.parse(row.result));
-    if (!verifyPaymentSignature(rzp.keySecret, String(b.razorpay_order_id), String(b.razorpay_payment_id), String(b.razorpay_signature)))
-      return json({ error: "The payment could not be verified. If money was taken it will be refunded." }, 400);
-    // "Confirming your payment...": from the moment the buyer's browser reports a correctly signed payment until the gateway itself says the money arrived, the game shows that soft state. It is never Paid before the gateway confirms.
-    const marked = row.eid && (await spend(1));
-    if (marked) await db.prepare("UPDATE payment SET confirming_ms=? WHERE id=? AND status<>'paid'").bind(now, row.id).run();
-    const unconfirm = async () => { if (marked) await db.prepare("UPDATE payment SET confirming_ms=NULL WHERE id=? AND status<>'paid'").bind(row.id).run(); };
-    const pay = await fetchPayment(rzp, String(b.razorpay_payment_id)).catch(() => null);
-    if (!pay || pay.order_id !== b.razorpay_order_id || Number(pay.amount) !== toMinor(row.amount)) { await unconfirm(); return json({ error: "The payment details did not match the order." }, 400); }
-    if (pay.status === "failed") { try { await recordAttempt(db, { ...pay, currency: pay.currency ?? row.currency }, "failed", now, now, row.id); } catch { /* the webhook records it too */ } } // ledger C: a failed try is kept with Razorpay's reason; it never marks the payment paid
-    if (pay.status === "created") { await db.prepare("UPDATE payment SET rzp_payment_id=COALESCE(rzp_payment_id,?) WHERE id=?").bind(String(b.razorpay_payment_id), row.id).run(); return json({ confirming: true, paid: false, message: "Confirming your payment..." }, 202); } // the page asks again in a few seconds; the gateway's webhook finishes it too
-    let done: any = pay;
-    if (pay.status === "authorized") { const cap = await capturePayment(rzp, pay.id, toMinor(row.amount), row.currency).catch(() => null); if (cap && cap.status === "captured") done = cap; }
-    else if (pay.status !== "captured") { await unconfirm(); return json({ error: `The payment is ${pay.status}. Nothing was charged to your order.` }, 402); }
-    await db.prepare("UPDATE payment SET rzp_payment_id=? WHERE id=?").bind(String(b.razorpay_payment_id), row.id).run();
-    const central = await reportToCentral(env, b);
-    try { await recordAttempt(db, { ...done, currency: done.currency ?? row.currency }, done.status === "captured" ? "captured" : "authorized", now, now, row.id); } catch { /* the webhook records it too */ }
-    await storePaymentDetails(db, row.id, done, central); // ledger C: fee, tax, method, bank reference and txn_id on the payment
-    const f = await fulfil(env, row.id, now, spend);
-    return "result" in f ? json(f.result) : json({ error: f.error }, f.status);
+    const vals: any[] = [id, null, payEmail, pack, cur, pr.total, pr.tax, null, "created", now, JSON.stringify(meta), ref, bph ? await phoneHashFor(env, bph) : null, siteTest ? 1 : 0, boundEid, lf.site, lf.product, lf.productType, lf.productRef, lf.payerUser, txnIdOf(id)];
+    await db.prepare("INSERT INTO payment(id,org,email,pack,currency,amount,tax,rzp_order_id,status,created_ms,meta,ref,buyer_phone_hash,is_test,eid,site,product,product_type,product_ref,payer_user,txn_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(...vals).run();
+    const f = await fulfil(env, id, now, spend);
+    return "result" in f ? json({ mode: "test", paymentId: id, result: f.result, ...(siteTest ? { testPayment: true, label: "TEST payment: nothing was charged." } : {}) }) : json({ error: f.error }, f.status);
   }
 
   if (req.method === "POST" && p === "/api/payments/webhook") {
@@ -800,7 +455,9 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
       if (ev.event === "payment.authorized" && orderId) { // the gateway has the money but has not captured it yet: the buyer sees "Confirming your payment..." and nothing is marked Paid
         await db.prepare("UPDATE payment SET confirming_ms=? WHERE rzp_order_id=? AND status<>'paid'").bind(now, orderId).run();
         const pr = await db.prepare("SELECT id FROM payment WHERE rzp_order_id=?").bind(orderId).first<{ id: string }>();
-        return hook(json({ ok: true, confirming: true }), "confirming", { ...seen, paymentId: pr?.id });
+        /* Nothing here captures it. Say so in the log, so that a person can capture or refund it in Razorpay. */
+        if (pr) console.warn(`payment authorized, not captured: ${pr.id} (${ent?.id ?? "no gateway id"}). Check it in Razorpay.`);
+        return hook(json({ ok: true, confirming: true }), pr ? "confirming: authorized, not captured; check in Razorpay" : "confirming", { ...seen, paymentId: pr?.id });
       }
       if (ev.event === "payment.failed" && prow) return hook(json({ ok: true, attempt: "failed" }), "attempt recorded: failed (the payment stays unpaid)", { ...seen, paymentId: prow.id }); // a failed try never marks the payment paid; a later paying try still can
       if (!["payment.captured", "order.paid"].includes(ev.event) || !orderId) return hook(json({ ok: true, ignored: ev.event }), "ignored: not a payment event", seen);
@@ -822,37 +479,6 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
   if (req.method === "GET" && cm) {
     const r = await db.prepare("SELECT data FROM credit_note WHERE token=?").bind(cm[1]).first<{ data: string }>();
     return r ? new Response(renderInvoiceHtml(JSON.parse(r.data)), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } }) : json({ error: "Not found" }, 404);
-  }
-  // The PROFORMA invoice (same template as the invoice, "NOT PAID"): shown before payment, with a Pay now button on the page. Nothing is stored and no invoice number is used up.
-  if (req.method === "POST" && p === "/api/proforma") {
-    const b = await body(req); if (!b) return json({ error: "Bad request." }, 400);
-    const presented = (req.headers.get("x-organizer") ?? "").trim();
-    let eid: string | null = null;
-    if (typeof b.link === "string") { const pv = await lookupPayLink(db, b.link, now); if (!pv || pv.status !== "open") return json({ error: "Not found" }, 404); eid = pv.e.id; }
-    else if (presented && typeof b.eid === "string") {
-      const k = await db.prepare("SELECT org, kind, eid, label FROM organizer_key WHERE hash=? AND revoked=0 AND scope_eid IS NULL AND (expires_ms IS NULL OR expires_ms>?)").bind(await sha("key|" + presented), now).first<{ org: string; kind: string; eid: string | null; label: string | null }>();
-      const eg = k && (k.kind in PAYER) ? await db.prepare("SELECT org FROM engagement WHERE id=?").bind(b.eid).first<{ org: string | null }>() : null;
-      if (!k || !eg || eg.org !== k.org || ((k.kind === "cohost" || k.label === "console") && k.eid && k.eid !== b.eid)) return json({ error: "Please sign in again." }, 403);
-      eid = b.eid;
-    }
-    if (!eid) return json({ error: "Not found" }, 404);
-    const g = await db.prepare("SELECT cap, pack, config, start_round FROM engagement WHERE id=?").bind(eid).first<{ cap: number; pack: number | null; config: string | null; start_round: number }>();
-    const demoPf = !!g && isDemoCfg(g.config); // a DEMO GAME being made real: the proforma is for the pack the payer chose (or the smallest)
-    if (!g || (g.pack !== 0 && !demoPf)) return json({ error: "This game is not waiting for payment." }, 409);
-    const pack = demoPf ? (PACKS.find((x) => x[0] === Number(b.pack) && x[0] >= g.cap)?.[0] ?? PACKS.find((x) => x[0] >= g.cap)?.[0]) : PACKS.find((x) => x[0] >= g.cap)?.[0]; if (!pack) return json({ error: "That many participants needs a custom arrangement. Please write to the team." }, 400);
-    const cur = b.currency === "USD" ? "USD" : "INR", co = company(env), fy = financialYear(new Date(now));
-    const credited = Math.round((await creditAppliedFor(db, eid)) * 100) / 100, pcp = credited > 0 ? null : await adjustFor(db, eid, pack, cur), total = Math.max(0, Math.round(((pcp ? pcp.netMinor / 100 : price(pack, cur).total) - credited) * 100) / 100);
-    const tax = splitGst(total, cur, co.stateCode, typeof b.taxId === "string" && b.taxId.trim() ? b.taxId.trim().toUpperCase() : undefined);
-    let gameName: string | undefined; try { const c = g.config ? JSON.parse(g.config) : {}; if (typeof c.name === "string" && c.name) gameName = c.name.slice(0, 120); } catch { /* the id is the name */ }
-    const s = (x: unknown, n: number) => (typeof x === "string" ? x.trim().slice(0, n) : "");
-    const data: InvoiceData = { kind: "proforma", number: `PF-${fy}-${eid}`.slice(0, 60), issuedAt: now, brand, company: co, draft: false, currency: cur,
-      buyer: { name: s(b.org, 120) || s(b.name, 120) || "(your name)", gstin: s(b.taxId, 20) || undefined, email: s(b.email, 120) || undefined, phone: s(b.phone, 20) || undefined, country: s(b.country, 2) || undefined },
-      lines: [{ description: `${brand.name}: up to ${pack} participants (one game)${pcp ? `, ${PRICE_LINE}` : credited > 0 ? ", balance after credit" : ""}`, quantity: 1, amount: tax.taxable }], tax, orderRef: eid,
-      game: { id: eid, name: gameName, startMs: (1692803367 + (g.start_round - 1) * 3) * 1000 }, organizer: { name: s(b.name, 120) || undefined, org: s(b.org, 120) || undefined, email: s(b.email, 120) || undefined },
-      note: "This is a proforma invoice. It is NOT PAID and is not a tax invoice. Pay now to receive your invoice, and the same invoice is e-mailed to you and to the organizer." };
-    const full = renderInvoiceHtml(data), style = full.match(/<style>[\s\S]*?<\/style>/)?.[0] ?? "";
-    const html = style + full.replace(/^[\s\S]*?<\/head>\s*(<body[^>]*>)?/i, "").replace(/<div class="mark139[^"]*"[^>]*><span>[^<]*<\/span><\/div>/, "").replace(/<\/body>\s*<\/html>\s*$/i, "");
-    return json({ ok: true, number: data.number, total, currency: cur, html });
   }
   // The invoice shown on the payment-done screen: the invoice markup alone (drawn inside a shadow root by the page), a real PDF to download, and "e-mail it to me".
   const ix = p.match(/^\/api\/invoice\/(inv_[0-9a-f]{32})(\.fragment|\.pdf|\/email)$/);

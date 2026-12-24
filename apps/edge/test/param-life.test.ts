@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { endBoundMs, fullDeleteAt, lifecycleTick, personalDeleteAt, PURGE_AFTER_MS, REPORT_LINK_MS, roundMs } from "../src/lifecycle";
 import { LAZY_TICK_MS, lazyTickReset, purgeOld } from "../src/worker";
-import { sentReports, sendMail } from "../src/pay";
+import { sentReports, sendMail } from "../src/mail";
 import { OVERDUE_GRACE_MS } from "../src/admin";
 import { setMode } from "../src/mode";
 import { DAY, HOUR, MIN, PLAT, T, W, call, callRaw, create, dev, j, join, keyH, mails, mob, one, organizer, paidGame, publish, q, reset, restore, startIn, uid } from "./param-harness";

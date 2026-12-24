@@ -29,13 +29,13 @@ describe("sitemap and robots", () => {
   test("robots.txt allows the site, keeps crawlers out of the API, app and payment pages, and points at the sitemap", () => {
     const r = rd("robots.txt");
     expect(r).toMatch(/User-agent: \*\s+Allow: \//); expect(r).toContain(`Sitemap: ${ORIGIN}/sitemap.xml`);
-    for (const p of ["/api/", "/ai/", "/pay.html", "/signin.html", "/z.html", "/zc.html", "/big.html"]) expect(r).toContain("Disallow: " + p);
+    for (const p of ["/api/", "/ai/", "/signin.html", "/z.html", "/zc.html", "/big.html"]) expect(r).toContain("Disallow: " + p);
     for (const f of INDEXABLE) expect(r).not.toMatch(new RegExp("Disallow: /" + (f === "index.html" ? "$" : f.replace(".", "\."))));
   });
   test("a page that says noindex is never in the sitemap, and the owner page is not linked from any public page", () => {
     for (const f of NOINDEX) { let h = ""; try { h = rd(f); } catch { continue; } if (/name="robots" content="[^"]*noindex/.test(h)) expect(sm).not.toContain("/" + f); }
     expect(rd("owner-visits.html")).toMatch(/name="robots" content="noindex, nofollow"/);
-    for (const f of [...INDEXABLE, "signin.html", "pay.html"]) expect(rd(f)).not.toContain("owner-visits");
+    for (const f of [...INDEXABLE, "signin.html"]) expect(rd(f)).not.toContain("owner-visits");
     expect(readFileSync(new URL("../../../pages/build.mjs", import.meta.url), "utf8")).toContain('["/owner-visits", PLAINCSP, true]'); // served with X-Robots-Tag: noindex too
   });
 });

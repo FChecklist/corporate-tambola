@@ -2,7 +2,8 @@
 // Through the real sendMail / tick code and a real SQLite; the mail services are stand-ins (fetch). The rule itself (bulkDecision) is also tested as a pure function.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { makeD1 } from "./d1-sqlite";
-import { drainBulkMail, retryRecentOutbox, sendMail, type PayEnv } from "../src/pay";
+import { drainBulkMail, retryRecentOutbox, sendMail } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { handle } from "./with-terms";
 import { BULK_AFTER_WARMUP, BULK_QUEUE_KEEP_MS, STATUS_TTL_MS, WARMUP_BULK_CAPS, bulkCapForDay, bulkDecision, mailStatus, readUsage, suppressKey, warmupDay } from "../src/mail-lanes";
 import { adminTick } from "../src/admin";
@@ -194,7 +195,7 @@ describe("the send counter counts what the provider ACCEPTED, per lane and per r
     expect(await readUsage(env.DB, t)).toMatchObject({ txToday: 1, txMonth: 1, cfToday: 1, cfMonth: 1 });
   });
   test("a report mail (sent with an attachment) counts as transactional", async () => {
-    const { sendReportMail } = await import("../src/pay");
+    const { sendReportMail } = await import("../src/mail");
     expect(await sendReportMail(env, "boss@acme.com", "Your report", "text", [{ filename: "r.pdf", content: new Uint8Array([1, 2]) }])).toBe(true);
     expect((await readUsage(env.DB, Date.now())).txMonth).toBe(1);
   });
@@ -311,7 +312,7 @@ describe("which mails are bulk: only the draft reminder; the Help Desk invitatio
   test("the draft reminder is the ONLY bulk mail: the Help Desk invitation (a live link), the sign-in code, invoice and payment mails are all transactional", async () => {
     const { readFileSync } = await import("node:fs");
     const src = (f: string) => readFileSync(new URL("../src/" + f, import.meta.url), "utf8");
-    const marked = ["worker.ts", "pay.ts", "partners.ts", "hostsetup.ts", "credit.ts", "rights.ts", "people.ts", "v2-receipts.ts", "v2-host.ts", "v2-support.ts", "owner-mail.ts", "helpdesk.ts"].flatMap((f) => [...src(f).matchAll(/lane: "bulk"/g)].map(() => f));
+    const marked = ["worker.ts", "payments.ts", "mail.ts", "partners.ts", "hostsetup.ts", "credit.ts", "rights.ts", "people.ts", "v2-receipts.ts", "v2-host.ts", "v2-support.ts", "owner-mail.ts", "helpdesk.ts"].flatMap((f) => [...src(f).matchAll(/lane: "bulk"/g)].map(() => f));
     expect(marked.filter((f) => f === "worker.ts").length).toBe(1); // only the draft reminder
     expect(marked.filter((f) => f === "pay.ts").length).toBe(0); // no invoice, receipt or payment mail is bulk
     for (const f of ["partners.ts", "hostsetup.ts", "credit.ts", "rights.ts", "people.ts", "v2-receipts.ts", "v2-host.ts", "v2-support.ts", "owner-mail.ts", "helpdesk.ts"]) expect([f, marked.includes(f)]).toEqual([f, false]);

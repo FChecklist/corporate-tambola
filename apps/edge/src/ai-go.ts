@@ -18,7 +18,7 @@ import { FREE_LINE, FREE_URL } from "./ai-functions"; // REG-S0202: the one free
 
 export interface Choice { n: number; label: string; url: string; recommended?: boolean }
 export interface Screen { say: string; choices: Choice[]; ifWrong?: string; done?: boolean }
-export interface GoCtx { base: string; origin: string; now: number; api: (method: string, path: string, body?: unknown) => Promise<{ status: number; json: any }> }
+export interface GoCtx { base: string; origin: string; now: number; payAt: string; api: (method: string, path: string, body?: unknown) => Promise<{ status: number; json: any }> }
 
 const IST = 19_800_000;
 /** 1.17.4 (owner, 5 Dec): the occasions the AI link offers, in this order. */
@@ -83,7 +83,7 @@ export function link(ctx: GoCtx, step: string, q: URLSearchParams, set: Record<s
 }
 const withPage = (url: string, w: number) => `${url}${url.includes("?") ? "&" : "?"}w=${w}`;
 const choices = (rows: [string, string, boolean?][]): Choice[] => rows.map(([label, url, rec], i) => ({ n: i + 1, label, url, ...(rec ? { recommended: true } : {}) }));
-const WRONG = "If a link does not open or the answer is an error, tell the organizer plainly and offer the console (their own page) instead. Do not make up addresses. A page link that answers 308 and moves to the same name without .html (for example /zc or /pay) is normal: follow it.";
+const WRONG = "If a link does not open or the answer is an error, tell the organizer plainly and offer the console (their own page) instead. Do not make up addresses. A page link that answers 308 and moves to the same name without .html (for example /zc) is normal: follow it.";
 
 /** One page of days (7 a page) up to `limitDays` ahead, with Today and Tomorrow named plainly and paging links to a later (or earlier) page, so any allowed day can be picked. */
 const dayRows = (ctx: GoCtx, q: URLSearchParams, next: string, limitDays: number): [string, string, boolean?][] => {
@@ -123,7 +123,7 @@ const summaryLines = (q: URLSearchParams): string[] => {
     `Prizes: ${prizeLines(st)} (you name each prize afterwards)`, momentLine(st.x), `How a prize is won: ${HOUSIE_RULE}`, "Nothing is charged until you pay, before the start time."];
 };
 const consoleOf = (ctx: GoCtx, id: string, act = "") => `${ctx.origin}/zc.html?e=${encodeURIComponent(id)}${act ? "&do=" + act : ""}`;
-const payOf = (ctx: GoCtx, id: string) => `${ctx.origin}/pay.html?e=${encodeURIComponent(id)}`;
+const payOf = (ctx: GoCtx, _id: string) => ctx.payAt; // the console (WO-24): this site has no payment page
 
 export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Promise<Screen> {
   const L = (s: string, set: Record<string, string> = {}) => link(ctx, s, q, set);
@@ -180,7 +180,7 @@ export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Pr
       }
       if (!made) return { say: "I could not find an unused game code. Please open the console.", choices: choices([["Open the organizer's console", `${ctx.origin}/zc.html`]]) };
       if (st.v) await ctx.api("PATCH", `z/${id}/settings`, { invites: { on: true, per: st.v, cats: ["family", "colleagues"] } });
-      return { done: true, say: [`Your draft is saved. Its code is ${id}. Nobody else can see it yet.`, `How a prize is won: ${HOUSIE_RULE}`, "What is left, and who does it:", `1. Name the prizes. ${PRIZE_NAMES_NOTE}`, "2. Write the welcome message for your guests (link below), or add more brand moments, videos or a lucky draw (I can help; I can also show you a test page so you see a video exactly as a guest will).", "3. Load the guest list in your console, or simply share the game link (names never pass through me).", "4. You press Publish on the page below: one tap.", `5. You pay on the pay link. Pay before the start time so the game begins on time; a later payment starts it 2 minutes after you pay (the last moment is shown on the pay page)"t")!)} India time). I never pay.`, "6. You share the game link, which appears in your console and on my links page after you publish (it is e-mailed too)."].join("\n"),
+      return { done: true, say: [`Your draft is saved. Its code is ${id}. Nobody else can see it yet.`, `How a prize is won: ${HOUSIE_RULE}`, "What is left, and who does it:", `1. Name the prizes. ${PRIZE_NAMES_NOTE}`, "2. Write the welcome message for your guests (link below), or add more brand moments, videos or a lucky draw (I can help; I can also show you a test page so you see a video exactly as a guest will).", "3. Load the guest list in your console, or simply share the game link (names never pass through me).", "4. You press Publish on the page below: one tap.", `5. You pay in your console. Pay before the start time so the game begins on time; a later payment starts it 2 minutes after you pay (the last moment is shown in your console)"t")!)} India time). I never pay.`, "6. You share the game link, which appears in your console and on my links page after you publish (it is e-mailed too)."].join("\n"),
         choices: choices([["Open the draft in the console (watch it)", made.openUrl ?? consoleOf(ctx, id), true], ["Write the welcome message", `${ctx.base}/go/msg?id=${id}`], ["Load the guest list: in your console (names never pass through me)", consoleOf(ctx, id)], ["Publish: the organizer taps once", consoleOf(ctx, id, "publish")], ["Pay: the organizer pays (any time until the guest data is auto-deleted)", payOf(ctx, id)], ["Read the game back", `${ctx.base}/go/game?id=${id}`], ["See the links", `${ctx.base}/go/links?id=${id}`]]), ifWrong: WRONG };
     }
     case "games": {

@@ -86,12 +86,6 @@ describe("D6: the payment switch could not be read", () => {
     for (const n of [7, 8]) { openStep(p, n); expect(!!p.$("#copypaylink")).toBe(false); expect(!!p.$("#usecredit")).toBe(false); } // the buttons (the help text may still describe the usual way)
     expect(!!p.$("#payconsole")).toBe(false);
   });
-  test("flag off, status answers: the Pay button is there as before (no please-try-again line)", async () => {
-    const w = await setup("0"); await publishedGame(w, "R4-FAIL2");
-    const p = await zc(w, "R4-FAIL2"); await p.waitFor((x) => /pay before the start/i.test(x));
-    expect(Array.from(p.win.document.querySelectorAll('a[href*="pay.html"]')).length > 0).toBe(true);
-    expect(p.text().includes(TRY)).toBe(false);
-  });
 });
 
 describe("E5: the old screens while the payment switch is unknown", () => {

@@ -117,7 +117,7 @@ describe("saved when the game ends; survives the 20-hour deletion; gone with the
 describe("the lifecycle saves it when the game ends", () => {
   test("the report pass writes the log (before the players' details go), the e-mail marks it sent, and it is still there after the 20-hour deletion", async () => {
     const { lifecycleTick, endBoundMs, PURGE_AFTER_MS } = await import("../src/lifecycle");
-    const { sentReports } = await import("../src/pay");
+    const { sentReports } = await import("../src/mail");
     sentReports.length = 0;
     const roundOf = (ms: number) => Math.floor((ms / 1000 - 1692803367) / 3) + 1;
     expect((await call("POST", "/api/z", { id: "GL-LC", startRound: roundOf(T - 2 * 3_600_000), callSeconds: 6, cap: 100 }, { "x-organizer": "plat" })).status).toBe(200);
@@ -169,7 +169,7 @@ describe("A22 (WP-02): the log is saved when the game ends, whatever happens to 
   });
   test("with an e-mail address: the log is already saved at the first pass after the end, before any report e-mail has gone (the report is still being prepared)", async () => {
     const { lifecycleTick } = await import("../src/lifecycle");
-    const { sentReports } = await import("../src/pay");
+    const { sentReports } = await import("../src/mail");
     sentReports.length = 0;
     const end = await ran("GL-EM", true);
     await lifecycleTick(env as any, end + 5 * 60_000); // pass 1: the report only reads the people

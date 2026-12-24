@@ -5,7 +5,7 @@ import { purgeOld, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { lifecycleTick } from "../src/lifecycle";
 const MAX_AHEAD_MS = 30 * 86_400_000; // written out on purpose: the test must not follow a changed constant
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 // Spec 5 B (docs/ROLES_AND_CONSOLE_SPEC_5.md): POST /api/z/{id}/clone = "Create a new game like this one". A new DRAFT with the settings; never the payment, status, guests, Co-hosts or personal links;
@@ -56,7 +56,7 @@ const people = (key: string, list: { name: string; phone: string }[], eid = "OLD
 const pay = (key: string, eid: string, now = T) => call("POST", "/api/checkout", { eid, org: "Acme Ltd", name: "Boss", email: "payer@acme.com", country: "IN", taxId: "", currency: "INR" }, key, now);
 const sign = (c: any, id: string) => createHmac("sha256", "sek").update(`${c.razorpay.orderId}|${id}`).digest("hex");
 const complete = async (c: any, id = "pay_" + (Object.keys(payments).length + 1), now = T) => {
-  payments[id] = { id, order_id: c.razorpay.orderId, status: "captured", amount: orders.find((o) => o.id === c.razorpay.orderId)!.amount };
+  payments[id] = { id, order_id: c.razorpay.orderId, status: "captured", amount: c.razorpay.amount };
   return call("POST", "/api/payments/verify", { paymentId: c.paymentId, razorpay_order_id: c.razorpay.orderId, razorpay_payment_id: id, razorpay_signature: sign(c, id) }, undefined, now);
 };
 
@@ -108,7 +108,6 @@ describe("what the new game is", () => {
     expect(row(id).start_round).not.toBe(row("OLD-1").start_round);
     const s = await j(await call("GET", `/api/z/${id}/summary`, undefined, t.master)); expect(s.startPending).toBe(true);
     const p = await call("POST", `/api/z/${id}/publish`, PUB, t.master); expect(p.status).toBe(400); expect((await j(p)).code).toBe("start-pending");
-    const c = await pay(t.master, id); expect(c.status).toBe(400); expect((await j(c)).code).toBe("start-pending");
     expect((await call("POST", `/api/z/${id}/pay-with-credit`, {}, t.master)).status).toBe(400);
     // choosing the time clears it; then publish works
     expect((await call("PATCH", `/api/z/${id}/settings`, { startRound: roundAt(T + 5 * DAY) }, t.master)).status).toBe(200);

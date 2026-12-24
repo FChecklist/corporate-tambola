@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { withDevice } from "./device";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { FACTS } from "../src/ai-facts";
 import { FREE_LINE, FREE_URL, FUNCTIONS } from "../src/ai-functions";
@@ -89,7 +89,7 @@ describe("the guided path, followed like an outside AI", () => {
     expect((await j(await call("GET", `/ai/${o.key}/history`))).engagements.length).toBe(0); // the read-back saved nothing
     t = await pick(t, /Yes, save my draft/); expect(t).toMatch(/Your draft is saved\. Its code is OFFICE-PARTY-1002/); expect(t).toMatch(/Nobody else can see it/);
     expect(t).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); // the one-tap hand-over for publishing
-    expect(t).toContain(`${ORIGIN}/pay.html?e=OFFICE-PARTY-1002`); // the pay link, already for a draft
+    expect(t).toContain("https://console.corporatetambola.com/"); // the pay link, already for a draft
     expect(t).toMatch(/I never pay/); expect(t).toMatch(/a wrong claim is a Bogey/);
     const next = choicesOf(t).map((c) => c.label); // the next steps are links
     expect(next).toEqual(expect.arrayContaining([expect.stringMatching(/Write the welcome message/), expect.stringMatching(/Load the guest list/), expect.stringMatching(/^Publish/), expect.stringMatching(/^Pay/)]));
@@ -100,7 +100,7 @@ describe("the guided path, followed like an outside AI", () => {
     expect(sm.rewards.map((r: any) => r.pattern)).toEqual(["early5", "top", "mid", "bot", "full"]);
     expect(sm.breaks).toMatchObject([{ kind: "lucky", winners: 1, after: 45 }]); // placed by the software
     expect(sm.links.publishHandover).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(sm.links.console).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`);
-    expect(sm.links.pay).toBe(`${ORIGIN}/pay.html?e=OFFICE-PARTY-1002`); expect(sm.links.guest).toBeUndefined(); expect(sm.links.bigScreen).toBeUndefined(); // pay already for a draft; game link and number screen only once published
+    expect(sm.links.pay).toBe("https://console.corporatetambola.com/"); expect(sm.links.guest).toBeUndefined(); expect(sm.links.bigScreen).toBeUndefined(); // pay already for a draft; game link and number screen only once published
     expect(sm.ties).toBe("next"); expect(sm.callMode).toBe("auto");
     expect(sm.nextSteps.map((s: any) => s.step)).toEqual(["Name the prizes", expect.stringMatching(/^Publish/), "Pay (the game does not begin until it is paid)", "Share the game link and load the guest list"]);
     expect(sm.nextSteps.every((s: any) => s.done === false)).toBe(true);
@@ -120,7 +120,7 @@ describe("the guided path, followed like an outside AI", () => {
     expect(choicesOf(menu).find((c) => /Delete all guest data/.test(c.label))!.url).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=erase`);
     expect(choicesOf(menu).find((c) => /Pause or stop/.test(c.label))!.url).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=pause`);
     const links = await pick(menu, /Show the links/); expect(links).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`); expect(links).toMatch(/After you publish, two more links appear here: the game link .* and the number screen/);
-    expect(links).toContain(`${ORIGIN}/pay.html?e=OFFICE-PARTY-1002`); expect(links).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(links).toMatch(/Your board: open it from your console, step 6, 'Open my board' \(it carries your personal key, so I cannot give it\)/);
+    expect(links).toContain("https://console.corporatetambola.com/"); expect(links).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(links).toMatch(/Your board: open it from your console, step 6, 'Open my board' \(it carries your personal key, so I cannot give it\)/);
     expect(links).not.toMatch(/z\.html\?e=|big\.html\?e=/); // nothing is invented before publishing
     expect(links).toMatch(/308 and moves to the same name without \.html/); // the AI is told the 308 to /zc or /pay is normal
     expect(await pick(menu, /How many have joined/)).toMatch(/0 people have joined OFFICE-PARTY-1002/);
@@ -159,7 +159,7 @@ describe("every function in the list does what the list says", () => {
       "guest-list": async () => { const r = await A("POST", `z/${ID}/roster`, { people: [{ name: "Ravi", phone: "9876543210" }] }); expect(r.status).toBe(403); const b = await j(r); expect(b.error).toMatch(/owner/); expect(b.next).toMatch(/console/); expect(JSON.stringify(b)).not.toContain(o.key); },
       "reuse-list": async () => { await A("POST", "z", { id: "FN-TEST-2", startRound: FUT, callSeconds: 9, cap: 100 }); const r = await A("POST", `z/FN-TEST-2/reuse`, { from: ID }); expect(r.status).not.toBe(403); expect(r.status).not.toBe(404); },
       publish: async () => { const r = await j(await A("POST", `z/${ID}/publish`, {})); expect(r.needsOrganizer).toBe(true); expect(r.consoleUrl).toContain(ID); },
-      pay: async () => { expect(existsSync(join(root, "apps/web/public/pay.html"))).toBe(true); expect((await A("POST", `z/${ID}/checkout`, {})).status).not.toBe(200); },
+      pay: async () => { expect(existsSync(join(root, "apps/web/public/pay.html"))).toBe(false); expect((await A("POST", `z/${ID}/checkout`, {})).status).not.toBe(200); },
       links: async () => { const s = await j(await A("GET", `z/${ID}/summary`)); expect(s.links.testBrandMoment).toBe(`${ORIGIN}/preview.html`); },
       helpers: async () => { const r = await A("POST", "org/host", { email: "host@acme.com", mobile: "9876500009" }); expect(r.status).toBe(403); expect((await j(r)).error).toMatch(/console/); expect((await A("POST", "org/cohost", { label: "Ravi", phone: "9876500002", e: ID })).status).toBe(403); },
       people: async () => { for (const [m, p] of [["GET", `z/${ID}/people`], ["POST", `z/${ID}/people`], ["GET", `z/${ID}/people/export`], ["GET", `z/${ID}/waiting`], ["POST", `z/${ID}/waiting/all`]]) expect((await A(m!, p!, m === "POST" ? { people: [{ name: "X", phone: "9876543210" }], decision: "admit" } : undefined)).status).toBe(403); },

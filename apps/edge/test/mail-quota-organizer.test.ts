@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { makeD1 } from "./d1-sqlite";
-import { sendMail, type PayEnv } from "../src/pay";
+import { sendMail } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { handle } from "./with-terms";
 import { ORGANIZER_NOTE_BACKUP, ORGANIZER_NOTE_LATE, QUOTA_SEEN_MS, mailStatus } from "../src/mail-lanes";
 
@@ -112,10 +113,9 @@ describe("the 80 % warning of the monthly Resend quota", () => {
 
 describe("the screens that say 'we e-mailed you' ask for the note", () => {
   const PUB = join(import.meta.dir, "../../web/public");
-  test("common.js has TB.mailNote, and the order-done sheet and the pay-done card call it", () => {
+  test("common.js has TB.mailNote, and the order-done sheet calls it", () => {
     expect(readFileSync(join(PUB, "common.js"), "utf8")).toContain("TB.mailNote = ");
     expect(readFileSync(join(PUB, "site.js"), "utf8")).toContain('TB.mailNote("mailNote")');
-    expect(readFileSync(join(PUB, "paykit.js"), "utf8")).toContain('TB.mailNote("mailNote")');
   });
 });
 

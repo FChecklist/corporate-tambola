@@ -6,7 +6,7 @@ import { withDevice } from "./device";
 import { handle, type Env } from "../src/worker";
 import { consentFor } from "./with-terms";
 import { TERMS_VERSION } from "../src/brand";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);
@@ -20,8 +20,8 @@ beforeEach(() => { const d = makeD1(); raw = d.raw; env = { DB: d.db, ORGANIZER_
 const LINKS = ["/terms.html", "/legal-position.html", "/dpa.html", "/subprocessors.html", "/organizer-guide.html"]; // the uniform footer (games-ops/footer/ufooter.py) links these documents; the partner terms are linked from the Refer and earn page
 const LEGAL_PAGES = ["terms.html", "legal.html", "refund-policy.html", "about.html", "contact.html", "pricing.html", "partner-terms.html", "subprocessors.html", "dpa.html", "legal-position.html"];
 
-// 1.17.9 (CHANGELOG): the Terms page date moved to 2026-12-06; the consent version stored at sign-up (TERMS_VERSION) did not.
-const PAGE_VERSION = "2026-12-06";
+// WO-24 (CHANGELOG): the Terms page date moved to 2026-12-24; the consent version stored at sign-up (TERMS_VERSION) did not.
+const PAGE_VERSION = "2026-12-24";
 describe("the document pages", () => {
   const DOCS: Record<string, string[]> = {
     "terms.html": ["Terms, Policies and Game Rules", "IT Services by Rajat Agarwal", `Version ${PAGE_VERSION}`, "Participants pay nothing", "deleted within 24 hours after the game", "Credit instead of a refund", "Grievance Officer", "Digital Personal Data Protection Act, 2023"],
@@ -76,7 +76,7 @@ describe("acceptance is by the tick box only", () => {
     const s = rd("site.js");
     expect(s).not.toMatch(/By continuing you accept/i);
     expect(s).toContain('CBConsent.html("K2")');
-    for (const f of ["site.js", "z.js", "zc.js", "pay.js", "paylink.js", "paytest.js"]) expect([f, /By continuing you accept|by continuing you agree/i.test(rd(f))]).toEqual([f, false]);
+    for (const f of ["site.js", "z.js", "zc.js"]) expect([f, /By continuing you accept|by continuing you agree/i.test(rd(f))]).toEqual([f, false]);
   });
   test("signing up stores the Terms version with the organizer (the continuity row) and the Terms page carries its pinned date", async () => {
     expect(rd("terms.html")).toContain(`Version ${PAGE_VERSION}`);

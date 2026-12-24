@@ -3,7 +3,7 @@
 // FALSIFIED BY: empid-keeps-dash, empid-no-nfkc, empid-eszett-ss, empid-old-game-cleaned, empid-dup-after-cleaning-silent, empid-empty-accepted
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { cleanEmpId, empCleanOn, normEmpFor, normEmail, normAccountEmail, looksLikeEmail, legacyEmpFor, EMP_CLEAN_FROM_MS, EMP_LEGACY_BEFORE_MS, EMP_MAX } from "../src/empid";
 import { cleanEmail } from "../src/approvals";

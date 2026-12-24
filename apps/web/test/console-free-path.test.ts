@@ -157,22 +157,3 @@ test("the settings: pages/wrangler.toml switches payment on in the console (1.17
 
 // 1.17.1: the game's own pay screen must say the truth with the flag on (no Pay button that only meets a 410) and with the flag off (the old screen).
 import { KIT, draftOnly, organizer } from "./pay-helpers";
-test("the pay screen with PAY_VIA_CONSOLE 1 sends the organizer to the console; with 0 it is the old screen", async () => {
-  for (const flag of ["1", "0"]) {
-    const o = await organizer({ PAY_VIA_CONSOLE: flag });
-    await draftOnly(o, "PV-" + flag, "Pay screen");
-    const p = await openPage(o.world, { url: `http://localhost/pay.html?e=PV-${flag}`, html: "pay.html", scripts: [...KIT, "pay.js"], session: { "ctz-org": o.token, "ctz-email": "boss@acme.com" } });
-    open.push(p);
-    if (flag === "1") {
-      const txt = await p.waitFor((x) => /made in your console/.test(x));
-      expect(txt).toMatch(/Open my console/);
-      expect(p.$("#paygo")).toBeNull();
-      expect((p.$("#viaconsole a") as any).href).toBe("https://console.corporatetambola.com/?currency=INR"); // 1.17.7: the console link carries the visitor's currency (no IP meta in a test -> INR)
-      expect(txt).not.toMatch(/opens soon|switched on|coming soon/i);
-    } else {
-      await p.waitFor((x) => /Pay\b/.test(x) && !!p.$("#paygo"));
-      expect(p.$("#viaconsole")).toBeNull();
-    }
-    expect(p.errors).toEqual([]);
-  }
-});

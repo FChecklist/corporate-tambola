@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { currencyByCountry, countryOf, cspWithNonce, decoratePricePage, withCurrencyMeta } from "../src/visitor-currency";
 import { payViaConsoleOn } from "../src/pay-flag";
-import { payViaConsoleOn as fromPay } from "../src/pay";
+import { payViaConsoleOn as fromPay } from "../src/payments";
 import { goLiveState } from "../src/console-origin";
 
 const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; frame-src https://itservices-rajat-agarwal.pages.dev; frame-ancestors 'none'";
@@ -71,7 +71,6 @@ describe("A1176-L1: one PAY_VIA_CONSOLE reader", () => {
     const dir = join(import.meta.dir, "../src");
     for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts"))) expect([f, /PAY_VIA_CONSOLE\s*[!=]==\s*"1"/.test(readFileSync(join(dir, f), "utf8"))]).toEqual([f, false]);
     const src = (f: string) => readFileSync(join(dir, f), "utf8");
-    expect(src("worker.ts")).toContain("const viaConsole = payViaConsoleOn(");
     expect(src("worker.ts")).toContain("const ledgerC = payViaConsoleOn(");
     expect(src("lifecycle.ts")).toContain("if (!payViaConsoleOn(env as any)) try {");
     expect(src("cancel.ts")).toContain("const viaConsoleOn = (env: PayEnv) => payViaConsoleOn(");

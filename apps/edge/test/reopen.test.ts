@@ -5,7 +5,7 @@ import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { lifecycleTick, PURGE_AFTER_MS } from "../src/lifecycle";
 import { creditExpiryMs } from "../src/credit";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 // Round 2 (rewritten for spec 6: NO REFUNDS, a cancelled paid game becomes credit, see credit.test.ts): cancel a game (Organizer and Host), the Host e-mail, the Co-host bound to one game, "Confirming your payment",
@@ -54,7 +54,7 @@ const team = async () => {
 const pay = (key: string, eid = "CAN-1", now = T) => call("POST", "/api/checkout", { eid, org: "Acme Ltd", name: "Boss", email: "payer@acme.com", country: "IN", taxId: "", currency: "INR" }, key, now);
 const sign = (c: any, id: string) => createHmac("sha256", "sek").update(`${c.razorpay.orderId}|${id}`).digest("hex");
 const complete = async (c: any, id = "pay_1", now = T, status = "captured") => {
-  payments[id] = { id, order_id: c.razorpay.orderId, status, amount: orders.find((o) => o.id === c.razorpay.orderId)!.amount };
+  payments[id] = { id, order_id: c.razorpay.orderId, status, amount: c.razorpay.amount };
   return call("POST", "/api/payments/verify", { paymentId: c.paymentId, razorpay_order_id: c.razorpay.orderId, razorpay_payment_id: id, razorpay_signature: sign(c, id) }, undefined, now);
 };
 const paidGame = async (t: { master: string }) => { const c = await j(await pay(t.master)); expect((await j(await complete(c))).published).toBe(true); return c; };
@@ -91,7 +91,7 @@ describe("reopen: a cancelled paid game moved to a new date within 365 days of t
   test("the cancel mail tells the owner the game can be moved, and until when", async () => {
     const t = await team(); await paidGame(t); await cancelIt(t.master);
     const m = outbox().find((x) => x.subject.includes("Game cancelled"))!;
-    expect(m.body).toContain("move this game to a new date until"); expect(m.body).toContain("If you use the credit for another game first");
+    expect(m.body).toContain("move this game to a new date until"); expect(m.body).toContain("This credit cannot be used to pay for another game here."); expect(m.body).not.toContain("use the credit for another game first");
   });
   test("30 days after the cancel the game can still be moved; day 364 of the payment is allowed, day 366 is refused; after the money lapses it cannot be moved but the credit story is over", async () => {
     const t = await team(); await paidGame(t); await cancelIt(t.master);

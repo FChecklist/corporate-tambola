@@ -9,7 +9,8 @@
 // game's other participant data (lifecycle.ts erasePersonal) and again with the game at 365 days (deleteEngagementRows).
 import { openPii } from "./pii";
 import type { D1, D1Stmt } from "./worker";
-import { sendMail, type PayEnv } from "./pay";
+import { sendMail } from "./mail";
+import { type PayEnv } from "./payments";
 import { ownerAddress } from "./owner-mail";
 import { BRAND } from "./brand";
 import { dataRequestMailTurns, canonMailbox } from "./mail-lanes";

@@ -7,7 +7,7 @@ import { housekeeping, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { AI_SUBJECT, AI_WARNING, HOST_LINK_SUBJECT, HOST_SUBJECT, HOST_WARNING, aiLinkMail, coHostLinkMail } from "../src/mails";
 import { footerText } from "../src/brand";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);
@@ -102,7 +102,7 @@ describe("the AI link is in the dedicated mails and nowhere else", () => {
     expect(sent.filter((m) => m.subject === "[Tambola] " + AI_SUBJECT).length).toBe(2); // sign-up and replace
     expect(sent.filter((m) => m.subject === "[Tambola] " + HOST_SUBJECT).length).toBe(1);
     const pub = sent.find((m) => /published/i.test(m.subject))!;
-    expect(pub.body).toContain("/z.html?e=MAIL-1"); expect(pub.body).toContain("/pay.html?e=MAIL-1");
+    expect(pub.body).toContain("/z.html?e=MAIL-1"); expect(pub.body).toContain("https://console.corporatetambola.com/");
     expect(pub.body).not.toMatch(/AI work link|Option 1|\/ai\//);
   });
   test("no other source that builds a mail, a PDF, a report or a guest page can carry an AI link", () => {

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { withDevice } from "./device";
 import { type Env, remindDrafts, runTick } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { draftReminderMail } from "../src/mails";
 

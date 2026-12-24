@@ -8,7 +8,8 @@
 //   - Every paid game the helper prepared earns the helper Refer-and-earn commission: the payment's `ref` is the helper's partner code (pay.ts), and recordCommission does the rest (same rate, same repeat rule, same self-referral block).
 import { ensurePartnerKey } from "./partners";
 import type { D1, Env } from "./worker";
-import { sendMail, type PayEnv } from "./pay";
+import { sendMail } from "./mail";
+import { type PayEnv } from "./payments";
 import { openText, sealText } from "./pii";
 import { HOST_LINK_TTL_MS, hostStateRow, maskEmail, mintDeviceKey, retireHost } from "./hostsetup";
 import { helpDeskPublishedMail } from "./mails";

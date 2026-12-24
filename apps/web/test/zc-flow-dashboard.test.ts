@@ -28,13 +28,14 @@ function page(search = "?flow=new&e=EABCDEF") {
 }
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 
-test("an unpaid published game opens on its dashboard with the Don't worry banner, Pay now and Copy payment link", async () => {
+test("an unpaid published game opens on its dashboard with the Don't worry banner, the console line, no pay page and no payment link", async () => {
   info = { unpaid: true, startMs: START }; calls.length = 0;
   const win = page(); await wait();
   const d = win.document;
   expect(d.getElementById("zf-banner").textContent).toBe("Published, payment is pending. Don’t worry. The game will not start until the payment is done, and you can cancel it at any time.");
-  expect(d.getElementById("zf-paynow").getAttribute("href")).toBe("http://localhost/pay.html?e=EABCDEF");
-  expect(d.getElementById("zf-copypay")).not.toBe(null);
+  expect(d.getElementById("zf-payconsole")).not.toBe(null);
+  expect(d.getElementById("zf-paynow")).toBe(null);
+  expect(d.getElementById("zf-copypay")).toBe(null);
 });
 
 test("the status banner is not a role=status/alert line: the help pop-up (guide.js) would take 'payment is pending' for a payment failure", async () => {
@@ -121,23 +122,12 @@ test("the share card: Game ID, game link, Copy game link, Copy a message to shar
   expect(d.getElementById("zf-sharecard").textContent).toContain("Hosts and Co-hosts use this same link.");
 });
 
-test("Payment has a pill (Pending amber, Done green, Free up to 10 people) and the small print only while it is pending", async () => {
-  const pill = async (i: any) => { info = i; const w = page(); await wait(); return [w.document.getElementById("zf-paypill").textContent, w.document.getElementById("zf-paypill").className, !!w.document.getElementById("zf-payprint")]; };
+test("Payment has a pill (Pending amber, Done green, Free up to 10 people) and the console line only while it is pending", async () => {
+  const pill = async (i: any) => { info = i; const w = page(); await wait(); return [w.document.getElementById("zf-paypill").textContent, w.document.getElementById("zf-paypill").className, !!w.document.getElementById("zf-payconsole")]; };
   expect(await pill({ unpaid: true, startMs: START })).toEqual(["Pending", "zf-pillstatus amber", true]);
   expect(await pill({ unpaid: false, paid: true, startMs: START })).toEqual(["Done", "zf-pillstatus green", false]);
   expect(await pill({ unpaid: false, startMs: START })).toEqual(["Pending", "zf-pillstatus amber", true]); // no paid flag is never "Done"
   expect(await pill({ unpaid: false, demo: true, startMs: START })).toEqual(["Free up to 10 people", "zf-pillstatus green", false]);
-  info = { unpaid: true, startMs: START };
-  const w = page(); await wait();
-  expect(w.document.getElementById("zf-payprint").textContent).toContain("claim it back (recommended)");
-  expect(w.document.getElementById("zf-payprint").textContent).toContain("works for 7 days");
-});
-
-test("Copy payment link asks the game for its own payment link (the 7-day one) and copies that", async () => {
-  info = { unpaid: true, startMs: START }; calls.length = 0;
-  const win = page(); await wait();
-  win.document.getElementById("zf-copypay").click(); await wait();
-  expect(calls.find((c) => c.method === "POST").url).toBe("/api/z/EABCDEF/paylink");
 });
 
 test("the waiting table: Ticket number always, the other columns only when somebody gave them, amber; Not now moves a person to the grey list where Let in still works", async () => {
@@ -217,13 +207,4 @@ test("flag on, Host: the sentence only, no button of any kind", async () => {
     expect(d.getElementById("zf-payconsole").textContent).toBe("The Organizer pays for this game in the console.");
     expect(!!d.getElementById("zf-payconsole-go")).toBe(false);
   } finally { payStatus = null; whoKind = "organizer"; }
-});
-test("flag off (viaConsole false): Pay now, Copy payment link and the print are as before", async () => {
-  info = { unpaid: true, startMs: START }; payStatus = { viaConsole: false };
-  try {
-    const win = page(); await wait(); const d = win.document;
-    expect(!!d.getElementById("zf-paynow")).toBe(true); expect(!!d.getElementById("zf-copypay")).toBe(true);
-    expect(d.getElementById("zf-payprint").textContent).toContain("The payment link works for 7 days.");
-    expect(!!d.getElementById("zf-payconsole")).toBe(false);
-  } finally { payStatus = null; }
 });

@@ -10,7 +10,7 @@ import { sealText } from "./pii";
 import { newToken, tokenHash, randHex } from "./people";
 import { MAX_AHEAD_MS } from "./lifecycle";
 import { DEMO_CAP } from "../../../packages/beacon/src/config";
-import { MAX_DRAFTS } from "./pay";
+import { MAX_DRAFTS } from "./payments";
 import { orgIsTest, testFlag } from "./mode";
 import type { D1, Env } from "./worker";
 

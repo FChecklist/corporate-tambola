@@ -47,7 +47,7 @@ describe("D-06: one refund sentence everywhere", () => {
     expect(NO_REFUND_LINE).toBe(R); // the credit and cancel mails
   });
   test("every page and script that states the refund rule says it word for word", () => {
-    for (const f of ["terms.html", "index.html", "organizer-guide.html", "brochure.html", "trust.html", "site.js", "pay.js", "zc.js", "pack/zc-flow.js"]) {
+    for (const f of ["terms.html", "index.html", "organizer-guide.html", "brochure.html", "trust.html", "site.js", "zc.js", "pack/zc-flow.js"]) {
       expect([f, read(`${PUB}/${f}`).includes(R)]).toEqual([f, true]);
     }
     expect(read(`${PUB}/zc.js`)).toContain(`const REFUND = "${R}";`);

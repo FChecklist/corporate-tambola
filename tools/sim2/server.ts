@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { handle, type Env } from "../../apps/edge/src/worker";
-import { sentReports } from "../../apps/edge/src/pay";
+import { sentReports } from "../../apps/edge/src/mail";
 import { onRequest as telemetry } from "../../pages/functions/api/telemetry";
 import { makeIdp, trust, claims, CLIENT_ID } from "../../apps/edge/test/google-fake";
 import { applySchemaIdempotent, d1Of, freshRunCopy } from "./db";
