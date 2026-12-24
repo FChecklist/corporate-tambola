@@ -2,6 +2,19 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.25 - The "what do you hold about me" answer, the list-already-deleted message and the page-generator sources say that details of winners are kept 365 days.
+- The report PDF, the report e-mails and the report-link message say that details of winners are kept 365 days.
+- Every page, help, brochure and AI text that says participant details are deleted within 24 hours now states that winners' details are kept 365 days. The certificate note no longer says a winner's name is deleted within 24 hours.
+- After the audit: the join screens and Terms 3.1 to 3.3 also cover e-mail ID games, joining by mobile number, and winners' details kept 365 days, as does the brochure. `TERMS_VERSION` is not changed.
+- 2026-12-24 - Wording matches what the game does (deploy conditions)
+
+Date: 24 Dec 2026. Not deployed. No switch, price, payment or server change.
+
+- Join screen (`z.js`) and invite screens (`zc.js`, `pack/zc-flow.js`): a winner's ID is kept 365 days in the winners' record; the old lines promised deletion of every ID within 24 hours.
+- Terms 3.2: "Taking part with an ID asks for no mobile number and no e-mail address." The old line said none was taken or kept, but the server still accepts them from a non-standard client. `TERMS_VERSION` is not changed.
+- `brochure.pdf` rebuilt from `brochure.html` with `tools/make-brochure.mjs`; it no longer says that refunds are not given. A test now reads the refund sentence in the PDF.
+- Phone cache `ct-game-v60`.
+
 ## WO-24 audit - 2026-12-24 - Held credit is no longer offered for spending
 
 These are part of PR #93 (merge fb35ad8c, audited head 594c0aef). Not deployed.

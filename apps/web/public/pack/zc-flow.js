@@ -7,7 +7,7 @@
   /** What this game says about itself (zc-flow-game.js). Nothing here is a game rule: the prize list comes from the game's own table (ZG.PRIZE_HOUSES). */
   const G = Object.assign({ brand: "Corporate Games", tickets: [1, 2], bumper: false, boardMax: 90, boardCols: 10, boardTitle: "GAME", sample: true, board: true, claims: true, handover: true, presence: false, feed: false, rehearsal: false, control: false, lucky: false, callSeconds: 12, popular: [], recommended: [] }, (typeof window !== "undefined" && window.ZFLOW_GAME) || {});
   const COPY = {
-    top: "No personal details needed. All participant information is deleted within 24 hours of the game.",
+    top: "No personal details needed. All participant information is deleted within 24 hours of the game. Details of winners are the exception: they are kept 365 days.",
     dash: "Game dashboard",
     dashLocked: "Opens after you publish",
     next: "Next",
@@ -222,7 +222,7 @@
   const waitLabel = (w) => [w.ticket != null ? "Ticket " + w.ticket : "", w.name || w.firstName || "", w.empId || w.employeeId || "", w.email || "", w.last4 ? "ends " + w.last4 : ""].filter(Boolean).join(" \u00b7 ") || "A participant";
   /** Tickets claimed: real claims only (practice rows are left out). */
   const claimedCount = (claims) => (Array.isArray(claims) ? claims.filter((c) => !c.bogey).length : 0);
-  const REPORT_NOTE = "After the game, download your game report within 24 hours. All personal information of participants is deleted within 24 hours of the game. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
+  const REPORT_NOTE = "After the game, download your game report within 24 hours. All personal information of participants is deleted within 24 hours of the game. Details of winners are the exception: they are kept 365 days. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
   /* ---- Game ID and the eleven statuses (pure) ---- */
   const STATUSES = {
     draft: { label: "Draft", tone: "grey" },
@@ -339,7 +339,7 @@
     const cards = api && Array.isArray(api.cards) ? api.cards : [1, 2, 3].map((n) => ({ n, state: "locked", reason: REHEARSAL_LOCKED }));
     return cards.map((c) => ({ n: c.n, state: c.state, id: c.id || "", reason: c.state === "locked" ? c.reason || REHEARSAL_LOCKED : "", dateMs: c.dateMs || 0 }));
   }
-  const COMPLETED_NOTE = "All personal information of participants is deleted within 24 hours of the game. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
+  const COMPLETED_NOTE = "All personal information of participants is deleted within 24 hours of the game. Details of winners are the exception: they are kept 365 days. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
   /** The Lucky draw as the game stores it: one break of kind "lucky" (it takes a break place and never picks the organizer, Hosts or Co-hosts). */
   const luckyBreaks = () => (G.lucky && prizes.lucky.on ? [{ kind: "lucky", title: prizeLine(prizes.lucky.gift, prizes.lucky.other, prizes.lucky.worth, prizes.cur) || "Lucky draw", winners: Number(prizes.lucky.n) || 1 }] : []);
   const registry = {}; // step number -> function(el, ctx) that draws the step body (each step adds its own)
@@ -479,9 +479,9 @@
   // OWNER RULE (20 Nov 2026), the invite screen: invite people with ONLY an ID (employee, associate, vendor or customer ID). No name, no mobile number, no e-mail.
   // The screen text below is the owner's, word for word: do not reword it. One ID per line; PDF and CSV uploads stay; a visible "Paste a list" button.
   // IDs are cleaned the same way everywhere (upload, join, approval, matching): every character that is not a letter or a number is dropped, then capitals. A-1101, A 1101 and A/1101 are ONE ID.
-  // An ID that is not on the list waits for the organizer's yes or no. The list and all IDs are deleted within 24 hours after the game ends. Notes: marketing-ledger plans/ID-INVITE-AND-ARCHITECTURE-RULES-2026-11-20.md
+  // An ID that is not on the list waits for the organizer's yes or no. The list and all IDs are deleted within 24 hours after the game ends. A winner's ID is kept 365 days in the winners' record. Notes: marketing-ledger plans/ID-INVITE-AND-ARCHITECTURE-RULES-2026-11-20.md
   /** Owner text, 20 Nov 2026: invite people with just an ID. Word for word. */
-  const ID_INVITE_LINES = ["Invite people with just an ID", "No names or personal details are needed.", "Just upload or paste the IDs of the people you want to invite: employee ID, associate ID, vendor ID or customer ID, whichever you use.", "Your invitee opens the game link and enters their ID. If it is on your list, they join and play. If it is not, you get a request to approve or decline.", "The list and all IDs are deleted within 24 hours after the game ends."];
+  const ID_INVITE_LINES = ["Invite people with just an ID", "No names or personal details are needed.", "Just upload or paste the IDs of the people you want to invite: employee ID, associate ID, vendor ID or customer ID, whichever you use.", "Your invitee opens the game link and enters their ID. If it is on your list, they join and play. If it is not, you get a request to approve or decline.", "The list and all IDs are deleted within 24 hours after the game ends. A winner's ID is kept 365 days in the winners' record."];
   /** One ID per line (a comma or a tab also separates). The game cleans them: A-1101, A 1101 and A/1101 are the same ID. */
   const PASTE_PART = 200; // people.ts MAX_ADD_BATCH
   const idsOf = (text) => Array.from(new Set(String(text || "").split(/[\r\n,;\t]+/).map((x) => x.trim()).filter(Boolean)));

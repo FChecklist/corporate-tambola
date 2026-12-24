@@ -69,7 +69,7 @@ export function layoutReport(d: ReportData): Uint8Array {
   ], [0.93, 0.96, 1], NAVY);
 
   pdf.box("What is kept, and what is deleted", [
-    `You have been given ALL the data held about the people in this game. Within 24 hours of the game ending, and no later than ${istFull(d.personalDeleteAtMs)}, every participant's name, mobile number, join record, ticket assignment and invite link record is permanently deleted from the system. After that nobody at Corporate Housie (Tambola), and nothing in the software or database, holds them.`,
+    `You have been given ALL the data held about the people in this game. Within 24 hours of the game ending, and no later than ${istFull(d.personalDeleteAtMs)}, every participant's name, mobile number, join record, ticket assignment and invite link record is permanently deleted from the system. After that nobody at Corporate Housie (Tambola), and nothing in the software or database, holds them. Details of winners are the exception: they are kept 365 days.`,
     "For 365 days, only these are kept: (1) the details of the organizer, host and co-hosts (name, e-mail, mobile number); (2) the winners record: which prize, which round, at what time, and the ticket seat number; and (3) the name and mobile number each winner confirmed for the prize hand-over, with the date it was given. The winners record itself holds no names or numbers.",
     `Everything about this game, including those two records, is permanently deleted at 00:00 hours (IST) on ${istDate(d.fullDeleteAtMs)}, which is the end of the 365th day. Billing data is kept for audit and tax reasons.`,
     "For your next game you can reuse the people list until it is deleted (the reuse button in your console), or upload your own list again afterwards from this report.",
@@ -165,7 +165,7 @@ export function layoutReport(d: ReportData): Uint8Array {
 
   pdf.h1("8. The commitment to your data");
   pdf.box("All of it is deleted. Here is exactly what, and when.", [
-    `1. Everything about the people in this game (every name, mobile number, seat, join record and invite record) is permanently deleted from the system within 24 hours of the game ending, and no later than ${istFull(d.personalDeleteAtMs)}. You have all of it in this report; after that none of it is held.`,
+    `1. Everything about the people in this game (every name, mobile number, seat, join record and invite record) is permanently deleted from the system within 24 hours of the game ending, and no later than ${istFull(d.personalDeleteAtMs)}. Details of winners are the exception: they are kept 365 days. You have all of it in this report; after that none of it is held.`,
     "2. Only these are kept, for 365 days: the details of the organizer, host and co-hosts (name, e-mail address and mobile number), the winners record (which prize, which round, at what time, which seat number), and the name and mobile number each winner confirmed for the prize hand-over. The winners record itself has no names and no mobile numbers.",
     `3. At 00:00 hours IST on ${istDate(d.fullDeleteAtMs)}, the end of the 365th day, everything else is permanently deleted too. Billing data is kept for audit and tax reasons.`,
     "4. Names and mobile numbers are stored encrypted while they are held, and only your own game's report is ever built from them.",
@@ -233,7 +233,7 @@ export function layoutPeoplePart(d: ReportData, people: ReportPerson[], k: numbe
   pdf.para("Corporate Housie (Tambola)", { font: "F2", size: 11, color: GOLD, gap: 2 });
   pdf.para(`People, part ${k} of ${n}  |  Game ${d.engagementId}`, { font: "F2", size: 16, color: WHITE });
   pdf.y = pdf.H - 70 - 14;
-  pdf.box("Sent to you", [`E-mail address: ${d.organizerEmail}`, `Sent on: ${istFull(d.sentAtMs)}  (${utcFull(d.sentAtMs)})`, `All data about the people is deleted from the system by ${istFull(d.personalDeleteAtMs)}. Keep these PDFs safe: they are the only copy.`], [0.93, 0.96, 1], NAVY);
+  pdf.box("Sent to you", [`E-mail address: ${d.organizerEmail}`, `Sent on: ${istFull(d.sentAtMs)}  (${utcFull(d.sentAtMs)})`, `All data about the people is deleted from the system by ${istFull(d.personalDeleteAtMs)}. Details of winners are the exception: they are kept 365 days. Keep these PDFs safe: they are the only copy.`], [0.93, 0.96, 1], NAVY);
   treeSection(pdf, people); listSection(pdf, people);
   return pdf.build();
 }

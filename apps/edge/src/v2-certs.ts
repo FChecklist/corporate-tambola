@@ -76,7 +76,7 @@ export async function certsRoute(c: V2Ctx, eid: string, rest: string): Promise<R
   const mine = (r: CertRow) => ({ id: r.id, ticket: r.ticket, prize: r.prize, round: r.round, issuedMs: r.issued_ms, position: r.seq, verifyUrl: `${c.origin}/verify.html?c=${r.id}`, downloadUrl: `${c.origin}/api/z/${eid}/v2/certs/${r.id}.html` });
   if (req.method === "GET" && rest === "") {
     const todo = eligible.filter((w) => !issued.find((x) => x.round === w.round && x.pattern === w.pattern && x.ordinal === w.ordinal && x.ticket === w.seat)).length;
-    return json({ game: eid, certificates: issued.map(mine), notYetMade: todo, note: "A certificate shows the winner's name only while the game still holds it (it is deleted within 24 hours after the game). The verification record never holds a name, mobile number or e-mail." });
+    return json({ game: eid, certificates: issued.map(mine), notYetMade: todo, note: "A certificate shows the winner's name only while the game still holds it. The verification record never holds a name, mobile number or e-mail." });
   }
   if (req.method === "GET" && rest === "csv") {
     const csv = ["certificate,ticket,prize,round,issued,verify"].concat(issued.map((r) => [r.id, r.ticket, `"${r.prize.replace(/"/g, '""')}"`, r.round, new Date(r.issued_ms).toISOString(), `${c.origin}/verify.html?c=${r.id}`].join(","))).join("\n") + "\n";
