@@ -73,3 +73,9 @@ Owner answers A on D-02, D-09, D-15 and D-25: ID only for new games, an ID-only 
 Owner answer A on D-23: the console's bridge build 3 (console commit 756266133e) is copied in with no local edit; the game's delete step calls eraseRoles; payFlag reads the one PAY_VIA_CONSOLE reader. Not deployed. Open for the owner:
 1. The invitation numbers (5 live Hosts and 5 live Co-hosts per game, 20 per game, 30 per organizer per day, 3 per mailbox per day) are the console's DRAFT: A approve them in the console (one place for all games); B give other numbers for Housie through the bridge's inviteLimits.
 2. The Host and Co-host invitation rows (sealed e-mail) go with the game at 365 days, like the organizer's details: A keep that (the D-15 table); B delete them 24 hours after the end, with the participants' data.
+
+## Release 1.17.23 (24 Dec 2026): tied winners (WO-25); what is open
+
+- Open: the harness tie check (p100/run.ts) must assert the "next" rule and fail the job when red.
+- Open: the console prize planner and the Classic set still save "share"; the owner decides whether they change.
+- Extra claims are rows "<house>~<call>" in the claim table; strip from "~" when reading a house. A third different call for one slot is not kept, so two wrong claims first still block the right one (only the ticket's own phone can send them).

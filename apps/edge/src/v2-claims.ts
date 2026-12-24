@@ -39,7 +39,7 @@ export async function claimReviewRoute(c: V2Ctx, eid: string, rest: string): Pro
     const claims = ((await db.prepare("SELECT pid, pattern, round, idx, at_ms FROM claim WHERE eid=? ORDER BY at_ms, pid LIMIT 500").bind(eid).all<any>()).results ?? []) as any[];
     const revs = new Map<string, any>(); for (const r of ((await db.prepare("SELECT round, pattern, ticket, decision, reason, by, at_ms FROM v2_claim_review WHERE eid=?").bind(eid).all<any>()).results ?? []) as any[]) revs.set(`${r.round}|${r.pattern}|${r.ticket}`, r);
     const winners = new Set(((await db.prepare("SELECT round, pattern, seat FROM winner WHERE eid=?").bind(eid).all<any>()).results ?? []).map((w: any) => `${w.round}|${w.pattern}|${w.seat}`));
-    return json({ on, claims: claims.map((x) => { const t = seatOfPid(x.pid) ?? 0, k = `${x.round}|${x.pattern}|${t}`, r = revs.get(k); return { ticket: t, pattern: x.pattern, round: x.round, number: x.idx + 1, atMs: x.at_ms, softwareWinner: winners.has(k), review: r ? { decision: r.decision, reason: r.reason ?? "", by: r.by, atMs: r.at_ms } : null }; }) });
+    return json({ on, claims: claims.map((x) => ({ ...x, pattern: String(x.pattern).split("~")[0]! })).map((x) => { const t = seatOfPid(x.pid) ?? 0, k = `${x.round}|${x.pattern}|${t}`, r = revs.get(k); return { ticket: t, pattern: x.pattern, round: x.round, number: x.idx + 1, atMs: x.at_ms, softwareWinner: winners.has(k), review: r ? { decision: r.decision, reason: r.reason ?? "", by: r.by, atMs: r.at_ms } : null }; }) });
   }
   if (req.method === "POST" && rest === "") {
     if (!(await reviewOn(db, eid))) return json({ error: "Claim review is switched off for this game. The organizer can switch it on.", code: "review-off" }, 409);
