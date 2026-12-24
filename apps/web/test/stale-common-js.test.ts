@@ -7,7 +7,7 @@ import { newWorld, openPage } from "./harness";
 const PUB = new URL("../public/", import.meta.url);
 const read = (f: string) => readFileSync(new URL(f, PUB), "utf8");
 
-describe("old cached common.js beside new site.js / paykit.js", () => {
+describe("old cached common.js beside new site.js", () => {
   test("the payment-done screen of site.js still shows the key and the Open my console button when TB.mailNote does not exist", async () => {
     const w = newWorld();
     const p = await openPage(w, { url: "http://localhost/", html: "index.html", scripts: ["keep.js", "common.js", "google.js"], afterLoad: (win, f) => { if (f === "common.js") delete win.TB.mailNote; } }); // the OLD common.js: no mailNote
@@ -40,8 +40,8 @@ describe("old cached common.js beside new site.js / paykit.js", () => {
     await p.close();
   });
 
-  test("source rule: site.js and paykit.js call TB.mailNote only behind a check (every new TB.* helper of the release is guarded)", () => {
-    for (const f of ["site.js", "paykit.js"]) {
+  test("source rule: site.js calls TB.mailNote only behind a check (every new TB.* helper of the release is guarded)", () => {
+    for (const f of ["site.js"]) {
       const calls = [...read(f).matchAll(/^.*TB\.mailNote\(.*$/gm)].map((m) => m[0]);
       expect(calls.length).toBeGreaterThan(0);
       for (const c of calls) expect(c).toMatch(/typeof TB\.mailNote === "function"|TB\.mailNote\)/);

@@ -171,20 +171,6 @@ describe("using credit: pay-with-credit", () => {
     expect(d.note).toContain(`Paid from credit of invoice ${orig.number}`); expect(d.tax.total).toBe(0); expect(d.tax.taxable).toBe(0);
     expect(d.lines[0].description).toMatch(/paid from credit/);
   });
-  test("credit < price: ALL of it is used and only the difference is paid through the normal checkout, bound to the same game", async () => {
-    const t = await setup(); await game(t.master, "GAME-3", 750, T + 6 * H);
-    const r = await j(await withCredit(t.master, "GAME-3"));
-    expect(r).toEqual({ ok: true, paid: false, usedInr: paidOf(300), toPayInr: 1200 });
-    expect((await credits(t.master)).activeTotalInr).toBe(0);
-    expect(raw.prepare("SELECT pack FROM engagement WHERE id='GAME-3'").get()).toEqual({ pack: 0 });
-    const c = await j(await pay(t.master, "GAME-3"));
-    expect(c.razorpay.amount).toBe(120000); // paise: exactly the difference
-    expect(raw.prepare("SELECT amount, pack FROM payment WHERE id=?").get(c.paymentId)).toEqual({ amount: 1200, pack: 750 });
-    const done = await j(await complete(c)); expect(done.published).toBe(true);
-    expect((await j(await call("GET", "/api/z/GAME-3/summary", undefined, t.master))).paid).toBe(true);
-    const inv = raw.prepare("SELECT data FROM invoice WHERE payment_id=?").get(c.paymentId) as any; const d = JSON.parse(inv.data);
-    expect(d.tax.total).toBe(1200); expect(d.note).toMatch(/Paid from credit of invoice/); expect(d.lines[0].description).toMatch(/balance after credit/);
-  });
   test("asking twice (or two taps at once) never uses credit twice: a game can never get more credit than its price", async () => {
     const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H);
     const rs = await Promise.all([withCredit(t.master, "GAME-2"), withCredit(t.master, "GAME-2"), withCredit(t.host, "GAME-2")]);
@@ -281,24 +267,6 @@ describe("using credit: pay-with-credit", () => {
 describe("credit that has not been used is never visible to, or used by, an outside pay-link payer", () => {
   const setup = async () => { const t = await team(); await paidWithMoney(t.master, "GAME-1"); await cancelIt(t.master, "GAME-1"); return t; };
   const tokenOf = (url: string) => url.split("t=")[1]!;
-  test("the pay link shows and charges the FULL price and never mentions credit, even though the account has credit", async () => {
-    const t = await setup(); await game(t.master, "GAME-2", 100, T + 6 * H);
-    const link = await j(await call("POST", "/api/z/GAME-2/paylink", {}, t.master)); const tok = tokenOf(link.url);
-    const v = await call("GET", `/api/paylink/${tok}`); const body = await v.text();
-    expect(JSON.parse(body).price.total).toBe(paidOf(100)); expect(body).not.toMatch(/credit/i);
-    const c = await j(await call("POST", `/api/paylink/${tok}/checkout`, { name: "Finance", email: "fin@acme.com" }, undefined, T, "7.7.7.7"));
-    expect(c.razorpay.amount).toBe(Math.round(paidOf(100) * 100));
-    expect(raw.prepare("SELECT COUNT(*) AS c FROM credit_use").get()).toEqual({ c: 0 });
-    expect((await credits(t.master)).activeTotalInr).toBe(paidOf(300));
-  });
-  test("if the creator applied credit BEFORE making the link, the link charges only the difference (and still shows no credit)", async () => {
-    const t = await setup(); await game(t.master, "GAME-3", 750, T + 6 * H);
-    await withCredit(t.master, "GAME-3");
-    const link = await j(await call("POST", "/api/z/GAME-3/paylink", {}, t.master)); const tok = tokenOf(link.url);
-    const body = await (await call("GET", `/api/paylink/${tok}`)).text(); expect(JSON.parse(body).price.total).toBe(1200); expect(body).not.toMatch(/credit/i);
-    const c = await j(await call("POST", `/api/paylink/${tok}/checkout`, { name: "Finance", email: "fin@acme.com" }, undefined, T, "7.7.7.8"));
-    expect(c.razorpay.amount).toBe(120000);
-  });
 });
 
 describe("payment after a cancel is credit, not a refund", () => {

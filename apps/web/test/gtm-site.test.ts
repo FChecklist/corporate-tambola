@@ -102,7 +102,7 @@ describe("links and files", () => {
 describe("robots, sitemap, social cards, offline page, 404, PWA", () => {
   const robots = read("robots.txt");
   test("robots.txt keeps private pages and the API out of search and names the sitemap on the real domain", () => {
-    for (const p of ["/api/", "/ai/", "/pay.html", "/z.html", "/zc.html", "/report.html", "/signin.html"]) expect(robots).toContain(`Disallow: ${p}`);
+    for (const p of ["/api/", "/ai/", "/z.html", "/zc.html", "/report.html", "/signin.html"]) expect(robots).toContain(`Disallow: ${p}`);
     expect(robots).toContain(`Sitemap: ${BRAND.defaultOrigin}/sitemap.xml`);
     for (const m of robots.matchAll(/Disallow: (\/\S+\.html)/g)) expect(existsSync(join(PUB, m[1]!)), m[1]).toBe(true);
   });

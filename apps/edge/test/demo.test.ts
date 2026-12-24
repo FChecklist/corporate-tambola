@@ -75,7 +75,7 @@ describe("publishing a demo game is free", () => {
     const pubInfo = await j(await call("GET", "/api/z/DEMO-1/info")); expect(pubInfo.demo).toBe(true); // a guest's phone reads the same mark
     const s = await j(await call("GET", "/api/z/DEMO-1/summary", undefined, master));
     expect(s.status).toMatch(/published, DEMO GAME \(Free up to 10 people/); expect(s.paid).toBe(true); expect(s.demo).toBe(true); expect(s.payment?.status ?? s.payment).not.toBe("confirming");
-    expect(s.links.makeRealGame).toBe("https://tambola.test/pay.html?e=DEMO-1"); expect(s.links.pay).toBe("https://tambola.test/pay.html?e=DEMO-1");
+    expect(s.links.makeRealGame).toBe("https://console.corporatetambola.com/"); expect(s.links.pay).toBe("https://console.corporatetambola.com/");
     const parts = await j(await call("GET", "/api/z/DEMO-1/participants", undefined, master)); expect(parts.demo).toBe(true);
     const coh = await j(await call("GET", "/api/z/DEMO-1/cohost", undefined, master)); expect(coh.demo).toBe(true); expect(coh.price).toBeNull(); // no pack = no price, and no crash
   });
@@ -166,12 +166,6 @@ describe("Make this a real game", () => {
     expect((await convert(await start("rival@other.com"), "DEMO-1", 100)).status).toBe(404);
     const r = await j(await convert(host, "DEMO-1", 100)); expect(r.result.converted).toBe(true);
     expect(JSON.parse(one("SELECT v FROM kv WHERE k='paidby/DEMO-1'").v)).toMatchObject({ by: "host", converted: true });
-  });
-  test("the proforma invoice for a demo being made real is for the chosen pack", async () => {
-    const master = await start("boss@acme.com");
-    await mk(master, "DEMO-1"); await publish(master, "DEMO-1");
-    const pf = await j(await call("POST", "/api/proforma", { eid: "DEMO-1", pack: 500, name: "Boss", email: "boss@acme.com" }, master)); expect(pf.ok).toBe(true); expect(pf.total).toBe(4699); expect(pf.html).toMatch(/up to 500 participants/);
-    const pf2 = await j(await call("POST", "/api/proforma", { eid: "DEMO-1", name: "Boss", email: "boss@acme.com" }, master)); expect(pf2.total).toBe(2399); // no choice yet: the smallest pack
   });
 });
 

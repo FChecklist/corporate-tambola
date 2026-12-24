@@ -63,14 +63,6 @@ for (const how of ["fail", "500"]) {
     } finally { payStatus = null; }
   });
 }
-test("D6, an older server that answers without the switch: as before (Pay now and Copy payment link)", async () => {
-  info = { unpaid: true, startMs: START }; payStatus = { ok: true };
-  try {
-    const d = page().document; await wait();
-    expect(!!d.getElementById("zf-paynow")).toBe(true); expect(!!d.getElementById("zf-copypay")).toBe(true);
-    expect(!!d.getElementById("zf-payconsole")).toBe(false);
-  } finally { payStatus = null; }
-});
 
 // audit E2: the dashboard must never draw Pay now, Copy payment link or the "share the link, 7 days" print before the status has answered
 const anyPay = (d: any) => !!d.getElementById("zf-paynow") || !!d.getElementById("zf-copypay") || !!d.getElementById("zf-payprint") || !!d.querySelector('a[href*="pay.html"]');

@@ -71,7 +71,6 @@ describe("A1176-L1: one PAY_VIA_CONSOLE reader", () => {
     const dir = join(import.meta.dir, "../src");
     for (const f of readdirSync(dir).filter((x) => x.endsWith(".ts"))) expect([f, /PAY_VIA_CONSOLE\s*[!=]==\s*"1"/.test(readFileSync(join(dir, f), "utf8"))]).toEqual([f, false]);
     const src = (f: string) => readFileSync(join(dir, f), "utf8");
-    expect(src("worker.ts")).toContain("const viaConsole = payViaConsoleOn(");
     expect(src("worker.ts")).toContain("const ledgerC = payViaConsoleOn(");
     expect(src("lifecycle.ts")).toContain("if (!payViaConsoleOn(env as any)) try {");
     expect(src("cancel.ts")).toContain("const viaConsoleOn = (env: PayEnv) => payViaConsoleOn(");

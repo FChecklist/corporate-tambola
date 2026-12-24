@@ -62,13 +62,13 @@ test("the Game ID bar shows the id with Copy and the status pill on every screen
   expect(none.document.getElementById("zf-idbar")).toBe(null); // no game yet
 });
 
-test("a game whose time has passed unpaid is red, with Pay now, Change the date and Cancel", async () => {
+test("a game whose time has passed unpaid is red, with the console line, Change the date and Cancel", async () => {
   info = { unpaid: true, locked: true, startMs: Date.now() - HOUR };
   const win = page(); await wait();
   const d = win.document;
   expect(d.getElementById("zf-status").dataset.status).toBe("overdue");
   expect(d.getElementById("zf-banner").textContent).toContain("start time has passed");
-  for (const id of ["zf-paynow", "zf-changedate", "zf-cancelgame"]) expect(d.getElementById(id)).not.toBe(null);
+  for (const id of ["zf-payconsole", "zf-changedate", "zf-cancelgame"]) expect(d.getElementById(id)).not.toBe(null);
 });
 
 test("a cancelled game shows Make a copy, and no game link; a deleted one shows only the banner", async () => {

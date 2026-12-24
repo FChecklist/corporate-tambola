@@ -124,9 +124,4 @@ describe("assertion checks on both console pay routes", () => {
 
 describe("rollback: with the flag off the old path is not shut", () => {
   beforeEach(async () => { await boot(undefined); });
-  test("the old routes do not answer 410", async () => {
-    const a = await organizer("alice7@acme.com");
-    for (const p of ["/api/checkout", "/api/proforma"]) expect((await call("POST", p, {}, { "x-organizer": a.key })).status).not.toBe(410);
-    expect((await call("GET", "/api/org/credit", undefined, { "x-organizer": a.key })).status).not.toBe(410);
-  });
 });

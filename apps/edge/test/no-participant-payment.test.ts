@@ -28,7 +28,7 @@ describe("LR-1: no code path takes money from a participant", () => {
     expect(b).toMatch(/const PAYCSP = /);
     expect(b).not.toMatch(/razorpay\.com/); // 1.17.6 (H175-L1): payment is made only in the console; no page of this site allows Razorpay any more
     const usingPay = [...b.matchAll(/\["(\/[a-z-]+)", PAYCSP, (?:true|false)\]/g)].map((m) => m[1]).sort();
-    expect(usingPay).toEqual(["/pay", "/paylink", "/paytest"]); // no game, phone, big-screen or demo page is among them
+    expect(usingPay).toEqual([]); // no game, phone, big-screen or demo page is among them
     for (const p of ["/z", "/big", "/demo", "/preview"]) expect(b).toContain(`["${p}", ${p === "/big" ? "PLAINCSP" : "GAMECSP"},`);
   });
   test("joining, playing and the public answers create no payment, order, invoice or entitlement, and show no payment link", async () => {

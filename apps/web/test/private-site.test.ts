@@ -30,7 +30,7 @@ describe("the game site is private (not listed by search engines) but still reac
     expect(headers.split("\n").filter((l) => l.startsWith("/")).length).toBeLessThanOrEqual(100);
   });
 
-  test("hiding changes nothing a person uses: the join, organizer, payment, report and sign-in pages and the version stamp are still shipped", () => {
-    for (const f of ["z.html", "zc.html", "pay.html", "report.html", "signin.html", "index.html", "version.json", "pwa.js"]) expect(existsSync(join(OUT, f)), f).toBe(true);
+  test("hiding changes nothing a person uses: the join, organizer, report and sign-in pages and the version stamp are still shipped", () => {
+    for (const f of ["z.html", "zc.html", "report.html", "signin.html", "index.html", "version.json", "pwa.js"]) expect(existsSync(join(OUT, f)), f).toBe(true);
   });
 });

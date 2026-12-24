@@ -156,7 +156,6 @@ import { PACKS, price } from "../../../packages/shared/src/pricing";
 describe("rulings 3 Dec 2026: one price table, sizes up to 10,000", () => {
   const num = (s: string) => Number(s.replace(/,/g, ""));
   const rowsOf = (html: string) => [...html.matchAll(/<tr>(?:<td>(?:Small|Medium <b>\(Most chosen\)<\/b>|Large)<\/td>)?<td>Up to ([\d,]+)(?: participants)?<\/td><td>₹([\d,]+)<\/td>/g)].map((m) => [num(m[1]!), num(m[2]!)]);
-  const payRows = () => { const m = /TB\.PACKS = (\[\[[^;]*\]\]);/.exec(read("common.js")); return (JSON.parse(m![1]!) as number[][]).map((r) => [r[0]!, r[1]!]); };
   const fallbackOf = (f: string) => [...read(f).matchAll(/\{ upTo: (\d+), inr: (\d+) \}/g)].map((m) => [Number(m[1]), Number(m[2])]);
   const TABLE = [[100, 2399], [250, 3499], [500, 4699], [750, 5899], [1000, 7099], [2500, 11799], [5000, 17699], [10000, 29499]];
   test("the table is exactly the approved one", () => { expect(PACKS.map(([n]) => [n, price(n, "INR").total])).toEqual(TABLE); });
@@ -167,16 +166,14 @@ describe("rulings 3 Dec 2026: one price table, sizes up to 10,000", () => {
     expect(cups).toContain("Medium <b>(Most chosen)</b></td><td>Up to 250</td>");
     expect(rowsOf(all)).toEqual(server.slice(3)); // every other size with its table price
     expect(rowsOf(html)).toEqual(server);
-    expect(payRows()).toEqual(server);
-    expect(payRows()).toEqual(PACKS.map(([n, inr]) => [n, inr]));
-    expect(fallbackOf("zc.js")).toEqual(server); expect(fallbackOf("pack/zc-flow.js")).toEqual(server);
+    expect(fallbackOf("pack/zc-flow.js")).toEqual(server);
   });
   test("the dollar amounts of the pay screen equal the server's", () => {
     const m = /TB\.PACKS = (\[\[[^;]*\]\]);/.exec(read("common.js"))!; expect((JSON.parse(m[1]!) as number[][]).map((r) => r[2])).toEqual(PACKS.map((p) => p[2]));
   });
   test("no size above 10,000 is offered anywhere, and larger groups are invited to get in touch", () => {
     for (const [n] of PACKS) expect(n).toBeLessThanOrEqual(10000);
-    for (const f of ["zc.js", "pay.js", "site.js", "common.js", "pack/zc-flow.js"]) expect([f, /data-v="(?:[2-9]\d{4}|\d{6,})"|\b(?:[Uu]p to|than|above|over) (?:[2-9]\d,\d{3}|\d{1,2},\d{2},\d{3}|\d{3},\d{3}|\d{5,})\b|\b(?:[2-9]\d,\d{3}|\d{1,2},\d{2},\d{3}|\d{3},\d{3}) (?:people|participants)/.test(read(f))]).toEqual([f, false]);
+    for (const f of ["zc.js", "site.js", "common.js", "pack/zc-flow.js"]) expect([f, /data-v="(?:[2-9]\d{4}|\d{6,})"|\b(?:[Uu]p to|than|above|over) (?:[2-9]\d,\d{3}|\d{1,2},\d{2},\d{3}|\d{3},\d{3}|\d{5,})\b|\b(?:[2-9]\d,\d{3}|\d{1,2},\d{2},\d{3}|\d{3},\d{3}) (?:people|participants)/.test(read(f))]).toEqual([f, false]);
     expect(hits(/\b(?:1,00,000|100,000|50,000|25,000|20,000)\b/)).toEqual([]);
     for (const f of ["zc.js", "pack/zc-flow.js"]) {
       const s = read(f);
@@ -185,7 +182,7 @@ describe("rulings 3 Dec 2026: one price table, sizes up to 10,000", () => {
     }
     expect(read("zc.js")).toContain("A bigger group than 10,000 people? Please get in touch");
     expect(read("zc.js")).toContain('max="10000"');
-    expect(read("zc.js")).toContain("if (c > 10000)"); expect(read("pay.js")).toContain("more than 10,000 participants");
+    expect(read("zc.js")).toContain("if (c > 10000)");
     expect(rowsOf(read("pricing.html")).length).toBe(8); expect(read("pricing.html")).toContain("A bigger group than 10,000 people? Please get in touch");
   });
 });

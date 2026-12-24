@@ -68,18 +68,6 @@ describe("steps 7 and 8: publish, pay", () => {
     expect(p.$("#sec7 .zc-st")!.getAttribute("aria-label")).toBe("To do");
   });
 
-  test("Copy payment link again copies the same link: no new link is made, so the link already sent keeps working", async () => {
-    const o = await organizer(); await make(o, "IP-PAYL"); await publish(o, "IP-PAYL"); const w = spy();
-    const p = await consolePage(o, "IP-PAYL", o.token, {}, { afterLoad: w.hook }); await p.waitFor((x) => /Last step|Your game|Hello/i.test(x)); openStep(p, 8);
-    const copied: string[] = []; Object.defineProperty(p.win.navigator, "clipboard", { value: { writeText: async (t: string) => { copied.push(t); } }, configurable: true });
-    expect(p.text()).toMatch(/Making a new link stops the link you made before/); // said before the first tap
-    p.click("#copypaylink"); await p.waitFor((x) => /Copied\. Paste it into WhatsApp or e-mail\./.test(x)); // and a copy is confirmed
-    expect(p.text()).toMatch(/Tap again to copy the same link/);
-    p.click("#copypaylink"); await p.waitFor(() => copied.length === 2);
-    expect(copied[1]).toBe(copied[0]);
-    expect(w.st.calls.filter((c: any) => c[0] === "POST" && c[1] === "/api/z/IP-PAYL/paylink").length).toBe(1); // the second tap asked the server for nothing
-  });
-
   test("cancelling one game does not make the next game opened in the same tab look cancelled", async () => {
     const o = await organizer(); await make(o, "IP-CA"); await publish(o, "IP-CA"); await make(o, "IP-CB"); await publish(o, "IP-CB");
     const p = await consolePage(o, "IP-CA"); await p.waitFor((x) => /Last step|Your game|Hello/i.test(x)); openStep(p, 7);
@@ -145,37 +133,4 @@ describe("the payment page", () => {
   const payPage = (o: O, eid: string, hook?: (win: any, f: string) => void) => page(o, `/pay?e=${eid}`, "pay.html", ["common.js", "payfields.js", "paykit.js", "pay.js"], { "ctz-org": o.token, "ctz-email": "boss@acme.com", "ctz-phone": "98765 43210", "ctz-paydraft-pay": JSON.stringify({ pick: "IN" }) }, hook ? { afterLoad: hook } : {});
   const answer = (win: any, routes: Record<string, (real: () => Promise<Response>) => Promise<Response> | Response>) => { const real = win.fetch; win.fetch = async (input: any, init?: any) => { const u = new URL(String(input), "http://localhost"), h = routes[(init?.method || "GET").toUpperCase() + " " + u.pathname]; return h ? h(() => real(input, init)) : real(input, init); }; };
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-
-  test("a game whose payment is still being confirmed shows a calm card, not a second payment form", async () => {
-    const o = await organizer(); await make(o, "IP-CONF"); await publish(o, "IP-CONF");
-    const p = await payPage(o, "IP-CONF", (win, f) => { if (f === "common.js") answer(win, { "GET /api/z/IP-CONF/cohost": async (real) => json({ ...(await (await real()).json()), payment: { status: "confirming" } }) }); });
-    const t = await p.waitFor((x) => /Your payment is being checked/.test(x));
-    expect(t).toMatch(/Please do not pay again/); expect(p.$("#paygo")).toBeNull(); expect(p.$("#chkpay")).toBeTruthy(); expect(p.$("#payagain")).toBeNull();
-    expect(typeof (p.win as any).ctzFocus).toBe("function"); // the guide's "Take me there" buttons lead somewhere on this page too
-  });
-
-  test("when the confirmation call fails after the Razorpay window, the page keeps asking: no error, no live Pay button, no second payment", async () => {
-    const o = await organizer({ TEST_MODE: "1" }); await make(o, "IP-VERIFY"); await publish(o, "IP-VERIFY"); // the gateway is on in this world: with no keys and no TEST_MODE the page says 'Payment opens soon' and holds the Pay button, so the click does nothing
-    let verifyCalls = 0, checkouts = 0;
-    const HOP = "https://hop.test/payframe/"; // 1.17.5: a payment window opens only inside the page the server names (hop)
-    const p = await payPage(o, "IP-VERIFY", (win, f) => {
-      if (f !== "common.js") return;
-      answer(win, {
-        "POST /api/checkout": () => { checkouts++; return json({ mode: "razorpay", hop: HOP, paymentId: "pay_0123456789abcdef", razorpay: { keyId: "k", orderId: "order_x", amount: 239900, currency: "INR", name: "Corporate Housie (Tambola)", description: "d", prefill: {}, notes: {}, theme: {} } }); },
-        "POST /api/payments/verify": () => { verifyCalls++; return json({ error: "Something went wrong. Please try again." }, 500); },
-      });
-    });
-    await p.waitFor(() => !!p.$("#paygo")); p.click("#paygo");
-    await p.waitFor(() => !!p.$('iframe[title="Secure payment"]'));
-    const paid = new (p.win as any).Event("message"); // what the payment frame sends back after the Razorpay window
-    Object.defineProperties(paid, { origin: { value: new URL(HOP).origin }, source: { value: (p.$('iframe[title="Secure payment"]') as any).contentWindow }, data: { value: { t: "paid", resp: { razorpay_order_id: "order_x", razorpay_payment_id: "pay_x", razorpay_signature: "sig" } } } });
-    (p.win as any).dispatchEvent(paid);
-    await p.waitFor(() => verifyCalls === 1); await new Promise((r) => setTimeout(r, 300));
-    expect(p.text()).toMatch(/Please keep this page open/); expect(p.text()).not.toMatch(/Something went wrong/); // the page is still asking, it did not hand the Pay button back
-    expect((p.$("#pk-busy") as any).hidden).toBe(false); expect((p.$("#paygo") as any).disabled).toBe(true); expect(checkouts).toBe(1);
-    o.world.raw.prepare("UPDATE engagement SET pack=100 WHERE id='IP-VERIFY'").run();
-    o.world.raw.prepare("INSERT OR REPLACE INTO payment(id,org,email,pack,currency,amount,tax,status,created_ms,paid_ms,meta,result) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").run("pay_0123456789abcdef", null, "payer@acme.com", 100, "INR", 2399, 365.9, "paid", START_MS - HOUR, START_MS - HOUR, "{}", JSON.stringify({ ok: true, orderId: "pay_0123456789abcdef", pack: 100, total: 2399, currency: "INR", eid: "IP-VERIFY", published: true })); // the payment itself is now paid: the receipt the page keeps asking for comes back o.world.raw.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").run("paidby/IP-VERIFY", JSON.stringify({ by: "organizer", ms: START_MS - HOUR })); // the gateway's own message arrives: the game is paid
-    await p.waitFor((x) => /Payment received/i.test(x), 15_000);
-    expect(p.text()).toMatch(/Open my game/); expect(p.text()).not.toMatch(/engagement/i); expect(checkouts).toBe(1); expect(verifyCalls).toBe(1);
-  });
 });

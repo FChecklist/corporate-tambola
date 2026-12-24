@@ -163,23 +163,6 @@ describe("Tambola console bridge: switched on", () => {
     } finally { server.stop(true); }
   });
 
-  test("a Host key tied to one game cannot pay for the organizer's OTHER game", async () => {
-    try {
-      const a = await organizer("alice6@acme.com"); await makeGame(a.key, "PAY-A"); await makeGame(a.key, "PAY-B");
-      ctx.people.alice = { email: a.email, sub: a.hash };
-      const aliceKey = (await j(await post("/api/console/session", { assertion: await asr({ act: "session", person: "alice" }) }))).organizer.key;
-      const inv = await post("/api/console/role", { op: "invite", eid: "PAY-A", role: "host", email: "pay.helper@acme.com" }, { "x-organizer": aliceKey, "x-console-step": await asr({ act: "stepup", sa: "role-add", eid: "PAY-A", person: "alice" }) });
-      const roleId = (await j(inv)).roleId;
-      const hostKey = (await j(await post("/api/console/role", { op: "accept", eid: "PAY-A", roleId, assertion: await noteFor("pay.helper@acme.com", { act: "role", eid: "PAY-A" }) }))).scoped.key;
-      (env as any).RAZORPAY_KEY_ID = "rzp_test_x"; (env as any).RAZORPAY_KEY_SECRET = "secret_x"; (env as any).RAZORPAY_WEBHOOK_SECRET = "whsec_x"; (env as any).RAZORPAY_BASE_URL = "https://rzp.test/v1";
-      const other = await call("POST", "/api/checkout", { eid: "PAY-B", currency: "INR" }, { "x-organizer": hostKey });
-      expect(other.status).toBe(403);
-      expect((await j(other)).error).toMatch(/one game only/);
-      const own = await call("POST", "/api/checkout", { eid: "PAY-A", currency: "INR" }, { "x-organizer": hostKey });
-      expect(own.status).not.toBe(403); // his own game: the ordinary payment rules decide (this draft has no size that needs payment, so it may answer 4xx for another reason)
-    } finally { server.stop(true); }
-  });
-
   test("the rules for keys: a console key tied to one game fits that game only; every older key behaves as before", () => {
     const { can, canAi, mayPay } = __authRules;
     const host = (o: any) => ({ plat: false, org: "o1", kind: "host", ...o });

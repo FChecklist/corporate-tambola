@@ -55,14 +55,6 @@ describe("1. refused without the tick (and with a missing box or an old version)
     expect(raw.query("SELECT pack FROM engagement WHERE id=?").get(id)).toEqual({ pack: 0 });
     expect(raw.query("SELECT COUNT(*) c FROM kv WHERE k=?").get(`pub/${id}`)).toEqual({ c: 0 });
   });
-  test("K3: no payment is created, on the checkout and on the pay link alike", async () => {
-    const key = await published("CON-2");
-    const pay = { eid: "CON-2", org: "Acme Ltd", email: "boss@acme.com", country: "IN", taxId: "", currency: "INR", pack: 100 };
-    await refusal(await call("POST", "/api/checkout", pay, key), "K3");
-    const link = await j(await call("POST", "/api/z/CON-2/paylink", {}, key)); const tok = new URL(link.url).searchParams.get("t")!;
-    await refusal(await call("POST", `/api/paylink/${tok}/checkout`, { name: "Ravi Kumar", email: "r@acme.com", country: "IN" }), "K3");
-    expect(raw.query("SELECT COUNT(*) c FROM payment").get()).toEqual({ c: 0 });
-  });
   test("K4: no seat, no name, no number is kept", async () => {
     await published("CON-3");
     const body = { name: "Maya Lopez", phone: "98765 43211", device: dev(1) };

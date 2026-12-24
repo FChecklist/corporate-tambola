@@ -164,19 +164,19 @@ describe("5 to 8. the rule, the links, the next steps, the 308", () => {
   test("the links page before and after publishing: console, pay (already for a draft), publish hand-over, the board note, and the game link and number screen only once published", async () => {
     const o = await organizer(); const FUT = Math.floor((T / 1000 - 1692803367) / 3) + 1 + 4000;
     await call("POST", `/ai/${o.key}/z`, { id: "LINKS-1", startRound: FUT, callSeconds: 9, cap: 100 });
-    let sm = await j(await call("GET", `/ai/${o.key}/z/LINKS-1/summary`)); expect(sm.links).toMatchObject({ console: `${ORIGIN}/zc.html?e=LINKS-1`, publishHandover: `${ORIGIN}/zc.html?e=LINKS-1&do=publish`, pay: `${ORIGIN}/pay.html?e=LINKS-1` }); expect(sm.links.guest).toBeUndefined();
+    let sm = await j(await call("GET", `/ai/${o.key}/z/LINKS-1/summary`)); expect(sm.links).toMatchObject({ console: `${ORIGIN}/zc.html?e=LINKS-1`, publishHandover: `${ORIGIN}/zc.html?e=LINKS-1&do=publish`, pay: "https://console.corporatetambola.com/" }); expect(sm.links.guest).toBeUndefined();
     let t = (await open(`${o.base}/go/links?id=LINKS-1`)).text;
     expect(t).toMatch(/- Console \(your own page\): https:\/\/tambola.test\/zc.html\?e=LINKS-1\n/); expect(t).toMatch(/- After you publish, two more links appear here: the game link \(to send to guests\) and the number screen/);
     expect(t).toMatch(/- Your board: open it from your console, step 6, 'Open my board' \(it carries your personal key, so I cannot give it\)\./); expect(t).not.toMatch(/board\.html/);
-    expect(t).toMatch(/- Publish \(one tap by you\): https:\/\/tambola.test\/zc.html\?e=LINKS-1&do=publish/); expect(t).toMatch(/- Pay \(you pay; I never do\): https:\/\/tambola.test\/pay.html\?e=LINKS-1/);
+    expect(t).toMatch(/- Publish \(one tap by you\): https:\/\/tambola.test\/zc.html\?e=LINKS-1&do=publish/); expect(t).toMatch(/- Pay \(you pay; I never do\): https:\/\/console.corporatetambola.com\//);
     expect(t).not.toMatch(/z\.html\?e=LINKS-1|big\.html\?e=LINKS-1/);
     await call("POST", `/api/z/LINKS-1/publish`, contact, { "x-organizer": o.token });
-    sm = await j(await call("GET", `/ai/${o.key}/z/LINKS-1/summary`)); expect(sm.links).toMatchObject({ guest: `${ORIGIN}/z.html?e=LINKS-1`, bigScreen: `${ORIGIN}/big.html?e=LINKS-1`, pay: `${ORIGIN}/pay.html?e=LINKS-1` }); expect(sm.links.publishHandover).toBeUndefined();
+    sm = await j(await call("GET", `/ai/${o.key}/z/LINKS-1/summary`)); expect(sm.links).toMatchObject({ guest: `${ORIGIN}/z.html?e=LINKS-1`, bigScreen: `${ORIGIN}/big.html?e=LINKS-1`, pay: "https://console.corporatetambola.com/" }); expect(sm.links.publishHandover).toBeUndefined();
     t = (await open(`${o.base}/go/links?id=LINKS-1`)).text;
     expect(t).toMatch(/- Game link \(send to guests\): https:\/\/tambola.test\/z.html\?e=LINKS-1\n/); expect(t).toMatch(/- Number screen \(for a TV, projector or a video call\): https:\/\/tambola.test\/big.html\?e=LINKS-1\n/);
-    expect(t).toMatch(/- Pay \(you pay; I never do\): https:\/\/tambola.test\/pay.html\?e=LINKS-1, before /); expect(t).not.toMatch(/appear here/); expect(t).not.toMatch(/do=publish/);
+    expect(t).toMatch(/- Pay \(you pay; I never do\): https:\/\/console.corporatetambola.com\/, before /); expect(t).not.toMatch(/appear here/); expect(t).not.toMatch(/do=publish/);
     expect(t).toMatch(/IF SOMETHING GOES WRONG: .*308 and moves to the same name without \.html \(for example \/zc or \/pay\) is normal: follow it/);
-    const menu = (await open(`${o.base}/go/game?id=LINKS-1`)).text; expect(choicesOf(menu).find((c) => /^Pay: the organizer pays/.test(c.label))!.url).toBe(`${ORIGIN}/pay.html?e=LINKS-1`);
+    const menu = (await open(`${o.base}/go/game?id=LINKS-1`)).text; expect(choicesOf(menu).find((c) => /^Pay: the organizer pays/.test(c.label))!.url).toBe("https://console.corporatetambola.com/");
   });
   test("the save page says the real-housie rule, offers the next steps as links, and /go/msg is the welcome-message step (it waits for publishing)", async () => {
     const o = await organizer(); let t = await toPlay(o.base); t = await pick(t, /Looks good/); t = await pick(t, /^Simple/); t = await pick(t, /^1 Full House winner$/); t = await pick(t, /No brand moment/);
@@ -184,7 +184,7 @@ describe("5 to 8. the rule, the links, the next steps, the 308", () => {
     t = await pick(t, /Yes, save/); expect(t).toContain(`How a prize is won: ${HOUSIE_RULE}`);
     const cs = choicesOf(t); const by = (re: RegExp) => cs.find((c) => re.test(c.label))!.url;
     expect(by(/Write the welcome message/)).toBe(`${o.base}/go/msg?id=OFFICE-PARTY-1002`); expect(by(/Load the guest list: in your console \(names never pass through me\)/)).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`);
-    expect(by(/^Publish: the organizer taps once/)).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(by(/^Pay: the organizer pays/)).toBe(`${ORIGIN}/pay.html?e=OFFICE-PARTY-1002`);
+    expect(by(/^Publish: the organizer taps once/)).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(by(/^Pay: the organizer pays/)).toBe("https://console.corporatetambola.com/");
     const msg = (await open(by(/Write the welcome message/))).text; expect(msg).toMatch(/Messages can be sent only after you publish/); expect(msg).toMatch(/come back here to send the welcome message/);
     expect(choicesOf(msg)[0]!.url).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`);
     for (const line of t.split("\n")) expect(line).not.toMatch(/\bPATCH\b|\bPOST\b|JSON|_body|startRound/); // plain words on the save page
@@ -193,8 +193,8 @@ describe("5 to 8. the rule, the links, the next steps, the 308", () => {
     const o = await organizer(); const full = (await open(o.base)).text; const cut = full.indexOf("LONG REFERENCE MANUAL");
     expect(cut).toBeGreaterThan(0); expect(cut).toBeLessThan(8000); const front = full.slice(0, cut);
     expect(front.split("\n").length).toBeLessThan(60); expect(front).toMatch(/FIRST, say hello and offer these choices/); expect(front.indexOf("/go/new")).toBeLessThan(front.indexOf("THE 10 FACTS"));
-    expect(front).toMatch(/answers 308 and moves to the same name without \.html \(for example \/zc\.html to \/zc, \/pay\.html to \/pay\) is normal: follow it/);
-    expect(full.slice(cut)).toMatch(/answer 308 and move to the same name without \.html \(\/zc, \/pay, \/z, \/big\): normal, follow it/);
+    expect(front).toMatch(/answers 308 and moves to the same name without \.html \(for example \/zc\.html to \/zc, \/z\.html to \/z\) is normal: follow it/);
+    expect(full.slice(cut)).toMatch(/answer 308 and move to the same name without \.html \(\/zc, \/z, \/big\): normal, follow it/);
     expect(full.slice(cut)).toMatch(/The one write you build yourself is the settings address/);
   });
 });

@@ -49,10 +49,7 @@ describe("the Rs 0 game for up to 10 people is a real game: nothing marks it as 
     expect(p.$('[data-ck="demo"]')).toBeNull(); expect(p.$('[data-ck="cap"]')!.getAttribute("data-v")).toBe("10"); expect(p.$('[data-ck="cap"][data-v="500"]')).toBeTruthy();
     openStep(p, 7); expect(await p.waitFor((x) => /Published/.test(x))).toMatch(/Nothing to pay/);
     openStep(p, 8); const t8 = await p.waitFor((x) => /Need more than 10 people/.test(x));
-    expect(t8).toMatch(/Free up to 10 people/); expect(t8).not.toMatch(/DEMO GAME/); expect(t8).toMatch(/Up to 100 people · ₹2,399.00/); expect(t8).toMatch(/Up to 500 people/);
-    expect((p.$("#makerealgo") as any).getAttribute("href")).toBe("/pay.html?e=UI-DEMO&pack=100"); expect(p.$("#pricerow")).toBeNull(); expect(p.$("#copypaylink")).toBeNull();
-    p.click('[data-realpack="500"]'); await p.waitFor((x) => /Choose 500 people and pay/.test(x));
-    expect((p.$("#makerealgo") as any).getAttribute("href")).toBe("/pay.html?e=UI-DEMO&pack=500");
+    expect(t8).toMatch(/Free up to 10 people/); expect(t8).not.toMatch(/DEMO GAME/); expect((p.$("#sec8 #payconsole") as any).getAttribute("href")).toMatch(/^https:\/\/console\./); expect(p.$('a[href^="/pay.html"]')).toBeNull(); expect(p.$("#pricerow")).toBeNull(); expect(p.$("#copypaylink")).toBeNull();
     expect(p.errors).toEqual([]);
   });
   test("a draft for 6 people: step 7 says it costs Rs 0; typing 12 turns it into an ordinary game that is paid for later", async () => {
@@ -96,27 +93,7 @@ describe("the phone, the number screen and the board of a 10-person Rs 0 game", 
 });
 
 describe("the pay page makes a demo a real game", () => {
-  const payPage = (o: O, eid: string, pack?: number) => page(o, `/pay?e=${eid}${pack ? "&pack=" + pack : ""}`, "pay.html", ["common.js", "payfields.js", "paykit.js", "pay.js"], { "ctz-org": o.token, "ctz-email": "boss@acme.com", "ctz-phone": "98765 43210", "ctz-paydraft-pay": JSON.stringify({ pick: "IN" }) }); // India already chosen in this tab: the price shows
-  test("the pack from the console is chosen; another pack can be picked; paying clears the demo and raises the size; the page then says it is paid", async () => {
-    const o = await organizer({ TEST_MODE: "1" }); await make(o, "UI-DEMOP"); await publish(o, "UI-DEMOP");
-    const p = await payPage(o, "UI-DEMOP", 1000);
-    const t = await p.waitFor((x) => /Make this a real game/.test(x));
-    expect(t).toMatch(/demo game for up to 10 people \(Free up to 10 people\)/); expect(t).not.toMatch(/already paid and published|Payment pending/);
-    expect(p.$('[data-pack="1000"]')!.getAttribute("aria-pressed")).toBe("true"); expect(t).toMatch(/Up to 1,000/); expect(t).toMatch(/7,099/);
-    p.click('[data-pack="500"]'); await p.waitFor((x) => /Pay ₹4,699 securely/.test(x));
-    expect(p.$('[data-pack="500"]')!.getAttribute("aria-pressed")).toBe("true"); expect(p.text()).toMatch(/Up to 500/);
-    p.click("#paygo"); // nothing about the payer is asked before paying: Razorpay asks for the mobile and the e-mail
-    const d = await p.waitFor((x) => /Payment received/i.test(x));
-    expect(d).toMatch(/Your demo game is now a real game/); expect(d).toMatch(/up to 500 participants/); expect(d).toMatch(/DEMO GAME mark goes away/);
-    const r = row(o, "UI-DEMOP"); expect(r.pack).toBe(500); expect(r.cap).toBe(500); expect(JSON.parse(r.config).demo).toBeUndefined();
-    const again = await payPage(o, "UI-DEMOP"); await again.waitFor((x) => /already paid and published/i.test(x));
-    expect(p.errors).toEqual([]);
-  });
-  test("without a pack in the address the smallest pack is offered first", async () => {
-    const o = await organizer({ TEST_MODE: "1" }); await make(o, "UI-DEMOQ"); await publish(o, "UI-DEMOQ");
-    const p = await payPage(o, "UI-DEMOQ"); await p.waitFor((x) => /Make this a real game/.test(x));
-    expect(p.$('[data-pack="100"]')!.getAttribute("aria-pressed")).toBe("true"); expect(p.text()).toMatch(/Pay ₹2,399 securely/);
-  });
+  const payPage = (o: O, eid: string, pack?: number) => page(o, `/pay?e=${eid}${pack ? "&pack=" + pack : ""}`, "pay.html", ["common.js", "payfields.js", "paykit.js", "pay.js"], { "ctz-org": o.token, "ctz-email": "boss@acme.com", "ctz-phone": "98765 43210", "ctz-paydraft-pay": JSON.stringify({ pick: "IN" }) });
 });
 
 describe("the website's way in: Start a free demo game", () => {
