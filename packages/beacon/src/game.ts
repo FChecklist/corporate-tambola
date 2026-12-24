@@ -1,7 +1,7 @@
 // The phone-side game: everything a phone (or the organizer's console) needs to play and to check an engagement
 // from the public beacon alone. Pure and deterministic: no server, no phone clock.
 import { generateTicket, ticketNumbers, type PatternId, type Ticket } from "../../shared/src/ticket";
-import { claimWindowOf, INTERMISSION_ROUNDS, PATTERN_ORDER, breakShift, keyOfLine, ticketOfKey, defaultCfg, keysInPlay, linesFor, roundEid, type BreakCfg, type EngagementCfg, type PatternKey } from "./config";
+import { claimWindowOf, INTERMISSION_ROUNDS, PATTERN_ORDER, breakShift, keyOfLine, ticketOfKey, defaultCfg, keysInPlay, linesFor, roundEid, type BreakCfg, type EngagementCfg, type PatternKey, type RewardLine } from "./config";
 import { hostCallRound, pauseShifts, pushedByPauses, schedulePauses, type ControlState, type GameOpts } from "./control";
 
 /** What the control file needs from the game's public settings (who calls the numbers, the breaks and rounds a press must respect): pass it to cfgOf / publishControl. */
@@ -69,8 +69,20 @@ export function completionIndexKey(tickets: readonly Ticket[], key: PatternKey, 
  * `next`: people finishing on the same number take the next positions one after the other, in the order of a public tie-break (the hash of the game, that call's public randomness, the house and the seat),
  * so every phone computes the same order and nobody can steer it. Position n is the n-th person in that order.
  */
-export function winnersOfHouse(engagementId: string, key: string, groups: readonly (readonly [number, string[]])[], mode: "share" | "next", randomnessAt: (idx: number) => string): { idx: number; pids: string[] }[] {
-  if (mode !== "next") return groups.map(([idx, pids]) => ({ idx, pids: pids.slice() }));
+export function winnersOfHouse(engagementId: string, key: string, groups: readonly (readonly [number, string[]])[], mode: "share" | "next", randomnessAt: (idx: number) => string, lastCallPositions = 0): { idx: number; pids: string[] }[] {
+  if (mode !== "next") {
+    const shared = groups.map(([idx, pids]) => ({ idx, pids: pids.slice() }));
+    // D-22 (REG-S0322): the 90th number is the last one, so no later group can ever take the positions still open. When `lastCallPositions` asks for it (the Super Bumper only)
+    // and several people finished on that number, they take those positions one after the other in the public tie-break order; the last open position is shared by everyone left.
+    const last = shared[shared.length - 1];
+    const open = lastCallPositions - (shared.length - 1);
+    if (!last || last.idx !== NUMBERS - 1 || open < 2 || last.pids.length < 2) return shared;
+    const order = winnersOfHouse(engagementId, key, [[last.idx, last.pids]], "next", randomnessAt).map((x) => x.pids[0]!);
+    shared.pop();
+    for (const pid of order.slice(0, open - 1)) shared.push({ idx: last.idx, pids: [pid] });
+    if (order.length >= open) shared.push({ idx: last.idx, pids: order.slice(open - 1) });
+    return shared;
+  }
   const out: { idx: number; pids: string[] }[] = [];
   for (const [idx, pids] of groups) {
     if (pids.length === 1) { out.push({ idx, pids: [pids[0]!] }); continue; } // nobody to tell apart: no hashing
@@ -80,6 +92,9 @@ export function winnersOfHouse(engagementId: string, key: string, groups: readon
   }
   return out;
 }
+
+/** How many winner positions of a house may be filled from a tie on the 90th number under "share": the Super Bumper's own lines; every other house keeps plain sharing (0). */
+export const lastCallPositionsFor = (rewards: readonly RewardLine[], key: PatternKey): number => (key === "full2" ? Math.max(0, ...linesFor(rewards, key).map((l) => l.ordinal)) : 0);
 
 export interface Settled { pattern: PatternKey; ordinal: number; idx: number; pids: string[]; round: number }
 
@@ -150,7 +165,7 @@ export function settleAll(engagementId: string, pids: readonly string[], log: re
   }
   const out: Settled[] = [];
   for (const k of keys) {
-    const groups = winnersOfHouse(eid, k, [...best.get(k)!.entries()].sort((a, b) => a[0] - b[0]), cfg.ties ?? "share", (i) => un?.randomness?.[i] ?? "");
+    const groups = winnersOfHouse(eid, k, [...best.get(k)!.entries()].sort((a, b) => a[0] - b[0]), cfg.ties ?? "share", (i) => un?.randomness?.[i] ?? "", lastCallPositionsFor(cfg.rewards, k));
     for (const line of linesFor(cfg.rewards, k)) { const g = groups[line.ordinal - 1]; if (g) out.push({ pattern: k, ordinal: line.ordinal, idx: g.idx, pids: g.pids, round }); }
   }
   if (wantUnlucky && log.length) {

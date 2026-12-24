@@ -7,7 +7,7 @@
 import { ticketNumbers } from "../../shared/src/ticket";
 import { claimWindowOf, LATE_LAG_ROUNDS, keysInPlay, linesFor, roundEid, baseKey, ticketOfKey, type EngagementCfg, type PatternKey } from "./config";
 import { ruleOf } from "./house-rules";
-import { claimCounts, claimsByHouse, ticketsFor, unluckyAt, unluckyPick, winnersOfHouse, type HouseClaims, type PublicClaim, type Settled } from "./game";
+import { claimCounts, claimsByHouse, lastCallPositionsFor, ticketsFor, unluckyAt, unluckyPick, winnersOfHouse, type HouseClaims, type PublicClaim, type Settled } from "./game";
 import { NUMBERS } from "./index";
 
 /** The first beacon round whose number counts for a seat that joined in round `jr` (0 or missing: joined in time, everything counts). */
@@ -181,7 +181,7 @@ export class PrizeEngine {
   results(): Settled[] {
     const out: Settled[] = [];
     this.keys.forEach((k, b) => {
-      const groups = winnersOfHouse(this.eid, k, this.claimedGroups(k, b), this.cfg.ties ?? "share", (i) => this.callRand[i] ?? "");
+      const groups = winnersOfHouse(this.eid, k, this.claimedGroups(k, b), this.cfg.ties ?? "share", (i) => this.callRand[i] ?? "", lastCallPositionsFor(this.cfg.rewards, k));
       for (const line of linesFor(this.cfg.rewards, k)) { const g = groups[line.ordinal - 1]; if (g) out.push({ pattern: k, ordinal: line.ordinal, idx: g.idx, pids: g.pids, round: this.round }); }
     });
     const u = this.unluckyResult(out);

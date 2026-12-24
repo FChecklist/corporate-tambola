@@ -2,6 +2,15 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.23 - 2026-12-24 - Tied winners on the last number; a false claim no longer blocks the honest one (WO-25)
+
+Date: 24 Dec 2026. Not deployed. Work order WO-25; decision D-22 (owner answer A). Tracker rows: REG-S0322, REG-S1205, REG-S1713. Change CHG-CORP-20261224-WO25.
+
+**What changed for you**
+- "share" only, Super Bumper only: two or more claims on the 90th number now take the open Super Bumper positions one after the other (the public tie-break of "next"); the last open position is shared by everyone left. One claim on the 90th number still wins only the 1st.
+- A ticket's claim for a house is replaced by a later claim for another call number, so a false claim sent first cannot block the honest one. A repeat changes nothing; a late claim is still refused.
+- "next" stays the default for new games and "share" stays the organizer's choice; no change there. No switch, price or payment change.
+
 ## 1.17.22 - 2026-12-24 - Console bridge build 3 copied in (WO-29): invitation limits, roles deleted with the game
 
 Date: 24 Dec 2026. Not deployed. Work order WO-29; decision D-23 (owner answer A). Tracker rows: REG-S0920, REG-S0967, REG-S1019, REG-S1158. Change CHG-CORP-20261224-WO29. Console commit copied: FChecklist/corporate-console `claude/master-console-complete-882589` at 756266133e89579d8205c2fe3b2750c1a960e0ba (console PRs 40, 41 and 43; console 0.5.2 to 0.5.5).

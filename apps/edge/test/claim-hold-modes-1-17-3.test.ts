@@ -159,12 +159,13 @@ describe("claim hold ON, tickets that send false claims on purpose", () => {
     }
     return { now, stored, tried };
   };
-  test("a ticket cannot store a second claim for the same house: it opens no new hold (the store keeps one per ticket per house per round)", async () => {
+  test("a later claim for the same house replaces the first (D-22): it opens no new hold (the store keeps one per ticket per house per round)", async () => {
     const id = "HM-ONE"; const { pids } = await running(id, "auto", "auto", 100, 1); const now = AT + 30_000;
     expect((await j(await claim(id, pids[0]!, "top", 40, now))).stored).toBe(1);
     const h1 = JSON.stringify((await control(id, now + 1000)).holds);
-    for (let k = 0; k < 20; k++) expect((await j(await claim(id, pids[0]!, "top", 41 + k, now + 2000 + k * 1000))).stored).toBe(0); // nineteen more false ones for the same house: not stored
+    for (let k = 0; k < 20; k++) expect((await j(await claim(id, pids[0]!, "top", 41 + k, now + 2000 + k * 1000))).stored).toBeLessThanOrEqual(1); // twenty more for the same house: each may replace the one row
     expect(JSON.stringify((await control(id, now + 25_000)).holds)).toBe(h1);
+    expect((raw.query("SELECT COUNT(*) AS c FROM claim WHERE eid=?").get(id) as any).c).toBe(1);
   });
   test("worst case, nobody ever decides (every phone asleep): each hold is at most 60 s, every call time stays finite, and the game goes on between holds (the share held is printed)", async () => {
     const id = "HM-ABUSE"; const { pids } = await running(id, "auto", "auto", 100, 3);
