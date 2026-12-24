@@ -1006,7 +1006,7 @@
     return `${brandStrip()}${demoGameCard()}<div class="zcard zck"><div class="zeyebrow">Before the game</div><h2>Mark yourself present</h2>${ids}
       <p class="zsmall">Check your name and mobile number, type the code shown below, and press Submit. Your ticket opens when you are marked present.</p>
       <p class="zsmall zkeepon">${esc(KEEPON)}</p>
-      <p class="zsmall zckkeep">The time you check in (and a corrected name or number) is kept with your other game data and deleted within 24 hours after the game ends. If you win, the time of your check-in is kept for 365 days with the winners record.</p>
+      <p class="zsmall zckkeep">The time you check in (and a corrected name or number) is kept with your other game data and deleted within 24 hours after the game ends. Details of winners are the exception: they are kept 365 days. If you win, the time of your check-in is kept for 365 days with the winners record.</p>
       <div class="zckrow"><label for="ckname">Your name</label><input id="ckname" class="zin" autocomplete="off" maxlength="60" value="${esc(x.name)}"${x.editN ? "" : " disabled"}><button type="button" class="zmini" id="ckeditn">${x.editN ? "Done" : "Edit"}</button></div>
       <div class="zckrow"><label for="ckmob">Your mobile number</label><input id="ckmob" class="zin" inputmode="tel" autocomplete="off" maxlength="14" value="${esc(x.mobile)}"${x.editM ? "" : " disabled"}><button type="button" class="zmini" id="ckeditm">${x.editM ? "Done" : "Edit"}</button></div>
       <p class="zsmall zckok" id="ckok">Check that your name and mobile number above are correct. If one is wrong, press Edit and correct it. Pressing Submit confirms both.</p>

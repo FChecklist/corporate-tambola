@@ -47,7 +47,7 @@
   const consentBox = (id, html) => `<p class="cb-note small muted" id="${id}" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px">${html}</p>`;
   const REVEAL_CLAUSE = ` If you win a lucky draw, your first name, department and last 4 digits of your number may be shown to everyone in this game.`;
   const revealOn = () => !!(J.info && J.info.revealNames === true);
-  const CONSENT_BASE = `By joining, your name, mobile number and department are used to run this game. Your ticket and phone details are <b>deleted within 24 hours</b> after it ends. Your name and number are <b>kept for up to 365 days</b> so your organizer can invite you to future games, and you can ask for them not to be kept at any time. <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy notice</a>`;
+  const CONSENT_BASE = `By joining, your name, mobile number and department are used to run this game. Your ticket and phone details are <b>deleted within 24 hours</b> after it ends. Details of winners are the exception: they are kept 365 days. Your name and number are <b>kept for up to 365 days</b> so your organizer can invite you to future games, and you can ask for them not to be kept at any time. <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy notice</a>`;
   const consentText = () => CONSENT_BASE.replace(' <a href="/legal.html#privacy"', (revealOn() ? REVEAL_CLAUSE : "") + ' <a href="/legal.html#privacy"');
 
   // ---------- state ----------
@@ -129,7 +129,7 @@
       <p class="lead"><span class="mono">${esc(display || "")}</span> is not on the organizer's list. Send a request and the organizer can let you in.</p>
       <label class="lb" for="aName">Your name</label><input class="inp" id="aName" maxlength="30" autocomplete="name" placeholder="So the organizer knows you" value="${esc(J.name)}">
       <label class="lb" for="aInfo">Department or flat (optional)</label><input class="inp" id="aInfo" maxlength="30" placeholder="e.g. Finance, or B-402" value="${esc(J.info2)}">
-      ${consentBox("aOk", "By asking, your name and number are shared with the organizer for this game. Your ticket and phone details are <b>deleted within 24 hours</b> after it ends. Your name and number are <b>kept for up to 365 days</b> so the organizer can invite you again, unless you ask for them not to be kept." + (revealOn() ? REVEAL_CLAUSE : ""))}<div id="aErr" role="alert"></div>
+      ${consentBox("aOk", "By asking, your name and number are shared with the organizer for this game. Your ticket and phone details are <b>deleted within 24 hours</b> after it ends. Details of winners are the exception: they are kept 365 days. Your name and number are <b>kept for up to 365 days</b> so the organizer can invite you again, unless you ask for them not to be kept." + (revealOn() ? REVEAL_CLAUSE : ""))}<div id="aErr" role="alert"></div>
       <button class="btn block" id="aGo">Ask to join ${ic("arrow")}</button>
       <p class="center"><button class="linkbtn" id="aBack">Use a different number</button></p></div>`);
     $("aBack").onclick = joinScreen;
@@ -472,7 +472,7 @@
   // ---------- actions ----------
   const ACT = {
     reload: () => location.reload(),
-    forget: () => TB.sheet(`<div class="eyebrow">Your details</div><h2>Do not keep my details?</h2><p class="muted small">Your organizer will not be able to invite you again from a saved list. Your ticket and phone details are deleted within 24 hours either way. This cannot be undone, but you can still be invited again with a new link.</p><button class="btn block" data-act="doforget">Yes, do not keep my name and number</button><button class="btn line block" data-act="close">Cancel</button>`),
+    forget: () => TB.sheet(`<div class="eyebrow">Your details</div><h2>Do not keep my details?</h2><p class="muted small">Your organizer will not be able to invite you again from a saved list. Your ticket and phone details are deleted within 24 hours either way. Details of winners are the exception: they are kept 365 days. This cannot be undone, but you can still be invited again with a new link.</p><button class="btn block" data-act="doforget">Yes, do not keep my name and number</button><button class="btn line block" data-act="close">Cancel</button>`),
     doforget: async () => { try { await api("POST", `/api/e/${enc(code)}/me/forget`); TB.closeSheet(); TB.toast("Done. Your name and number are not kept."); } catch (e) { TB.toast(esc(e.message)); } },
     audio: async () => { await TBAudio.unlock(); TBAudio.preload(); paintStrip(); TB.toast("Audio is on. You will hear each number."); },
     voice: () => { TBAudio.enabled = !TBAudio.enabled; if (!TBAudio.enabled) TBAudio.stop(); paintStrip(); },
@@ -672,7 +672,7 @@
     show(`${ptop()}<div class="pcard center"><div class="res ok">${ic("flag")}</div><h2>Thank you for taking part</h2>
       <p class="lead">${deleted ? "This game has ended and its data has been deleted." : G.rounds > 1 ? "All rounds are finished." : "The game has ended."} The organizer gives the rewards directly. The software only called numbers and checked claims.</p>
       ${won.length ? `<div class="note ok" style="text-align:left">${ic("trophy")}<span>Your ticket won: <b>${won.map((r) => esc(r.name)).join(", ")}</b>. Your organizer will give the reward.</span></div>` : ""}
-      ${deleted ? "" : `<p class="tiny muted">Your ticket and phone details are deleted within 24 hours. Your name and number are kept for up to 365 days so your organizer can invite you again.</p><button class="btn line block" data-act="forget">${ic("trash")} Do not keep my details</button>`}</div>
+      ${deleted ? "" : `<p class="tiny muted">Your ticket and phone details are deleted within 24 hours. Details of winners are the exception: they are kept 365 days. Your name and number are kept for up to 365 days so your organizer can invite you again.</p><button class="btn line block" data-act="forget">${ic("trash")} Do not keep my details</button>`}</div>
       <div class="plegal">Closed-group game. The organizer gives all rewards. The software only calls numbers and checks claims.</div>
       <div class="plinks"><a href="/legal.html#rules" target="_blank" rel="noopener">Rules</a><a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy</a><a href="/legal.html#disclaimer" target="_blank" rel="noopener">Disclaimer</a></div>`);
   }

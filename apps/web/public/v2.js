@@ -69,7 +69,7 @@
       var id = eid(); if (!id) return put([msg(T("Open a game first."), true)]);
       var part = el("select", { style: "min-height:44px;margin:4px 6px 4px 0" }, ["all", "results", "winners", "tickets", "payments"].map(function (p) { return el("option", { value: p, text: p }); }));
       var fmt = el("select", { style: "min-height:44px;margin:4px 6px 4px 0" }, ["json", "csv"].map(function (p) { return el("option", { value: p, text: p }); }));
-      put([msg(T("Download this game's results, winners, tickets and payments. Participants' names are included only while the game still holds them (they are deleted within 24 hours after the game).")), part, fmt,
+      put([msg(T("Download this game's results, winners, tickets and payments. Participants' names are included only while the game still holds them (they are deleted within 24 hours after the game). Details of winners are the exception: they are kept 365 days.")), part, fmt,
         btn("Download", function () { var p = part.value, f = fmt.value; if (f === "csv" && p === "all") return put([msg(T("A spreadsheet holds one part at a time: choose results, winners, tickets or payments."), true), part, fmt]); api("GET", "/api/z/" + encodeURIComponent(id) + "/v2/export?part=" + p + "&format=" + f, undefined, true).then(function (resp) { return save(resp, "tambola-" + id + "-" + p + "." + f); }, fail); })]);
     },
     keys: function () {

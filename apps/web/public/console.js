@@ -12,7 +12,7 @@
     toast(esc(msg || "Copied"));
   }
   const root = $("app");
-  const NOTICE = "Tickets, phones, claims and the activity log are deleted 24 hours after the game ends. Names, numbers and departments are kept for up to 365 days so you can reuse them, then deleted. You can delete them any time from the Dashboard.";
+  const NOTICE = "Tickets, phones, claims and the activity log are deleted 24 hours after the game ends. Details of winners are the exception: they are kept 365 days. Names, numbers and departments are kept for up to 365 days so you can reuse them, then deleted. You can delete them any time from the Dashboard.";
 
   // ---------------------------------------------------------------- constants
   const PN = { early5: "Early Five", top: "Top Line", mid: "Middle Line", bot: "Bottom Line", corners: "Four Corners", star: "Star", full: "Full House" };
@@ -851,7 +851,7 @@
   // game ends for everyone, and the "End game" button of the sheet is the one confirmation (the server call is unchanged).
   A.askEnd = () => {
     const go = async () => { closeSheet(); await run(api("POST", `${E()}/end`, {})); await loadConsole(); };
-    confirmSheet({ title: "End the game now?", body: "This ends the game for everyone. Rewards that are still open will not be awarded. The report becomes available. Tickets, phones, claims and the activity log are deleted 24 hours from now; names, numbers and departments are kept for up to 365 days so you can reuse them.", danger: true, yes: "End game", no: "Keep going", onYes: go });
+    confirmSheet({ title: "End the game now?", body: "This ends the game for everyone. Rewards that are still open will not be awarded. The report becomes available. Tickets, phones, claims and the activity log are deleted 24 hours from now; names, numbers and departments are kept for up to 365 days so you can reuse them. Details of winners are the exception: they are kept 365 days.", danger: true, yes: "End game", no: "Keep going", onYes: go });
   };
   // the sheet button calls sheetYes then clears it
   A.sheetYes = () => { const f = sheetYes; if (f) f(); };

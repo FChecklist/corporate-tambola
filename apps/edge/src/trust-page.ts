@@ -53,7 +53,7 @@ ${addr}
 </ul>
 <h3>How long data stays</h3>
 <ul>
-<li>${p(`Guests' names and mobile numbers are auto-deleted ${n.purgeHours} hours after the game ends. This is done within 24 hours.`)}</li>
+<li>${p(`Guests' names and mobile numbers are auto-deleted ${n.purgeHours} hours after the game ends. This is done within 24 hours. Details of winners are the exception: they are kept 365 days.`)}</li>
 <li>${p(`The organizer's report link stops working ${n.reportHours} hours after the end, an hour before the auto-deletion.`)}</li>
 <li>${p(`A game that did not start: its guests' data is auto-deleted ${n.purgeHours} hours after the time it was meant to end. Its settings stay ${n.settingsDays} days so the organizer can reuse them.`)}</li>
 <li>${p(`A game that is not paid for yet can be set at most ${n.aheadDays} days ahead.`)}</li>
@@ -67,7 +67,7 @@ ${addr}
 </section>`;
 }
 const TITLE = "Safety, privacy and how it works | Corporate Housie (Tambola)";
-const DESC = "Ten plain facts about Corporate Housie (Tambola): who runs the game, unique tickets, guest data auto-deleted within 24 hours, encryption, fair winners, the laws it is designed to follow, the AI assistant and money.";
+const DESC = "Ten plain facts about Corporate Housie (Tambola): who runs the game, unique tickets, guest data (winners excepted) auto-deleted within 24 hours, encryption, fair winners, the laws it is designed to follow, the AI assistant and money.";
 
 export function trustHtml(): string {
   const facts = FACTS.map((f) => `<li><b>${esc(f.topic)}.</b> ${esc(f.say)}</li>`).join("\n");
@@ -120,6 +120,6 @@ The organizer has a personal link of the form ${ORIGIN}/ai/<key>. If they pasted
 ## Honest limits
 - The service is "designed to follow" India's DPDP Act 2023, the EU GDPR and US privacy laws: this is a statement of intent, not a certificate. There is no outside certification such as ISO 27001 or SOC 2.
 - Cheating is very hard, not impossible.
-- Guests' names and mobile numbers are auto-deleted within 24 hours after a game ends; the organizer's details and the winners' record are kept 365 days, then deleted.
+- Guests' names and mobile numbers are auto-deleted within 24 hours after a game ends; the organizer's details and the winners' record are kept 365 days, then deleted. Details of winners are the exception: they are kept 365 days.
 `;
 }
