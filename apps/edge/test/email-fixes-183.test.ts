@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 async function game(id: string, t: number, over: Record<string, unknown> = {}) {
   const key = (await j(await call("POST", "/api/start", { email: `boss.${id.toLowerCase()}@acme.com`, consent: ticks("K2") }, undefined, t))).token as string;
-  expect((await call("POST", "/api/z", { id, startRound: startOf(t), callSeconds: 6, cap: 100, ...over }, key, t)).status).toBe(200);
+  expect((await call("POST", "/api/z", { id, startRound: startOf(t), callSeconds: 6, cap: 100, verify: "mobile", ...over }, key, t)).status).toBe(200);
   expect((await call("POST", `/api/z/${id}/publish`, { email: `boss.${id.toLowerCase()}@acme.com`, phone: "98765 43210", consent: ticks("K1") }, key, t)).status).toBe(200);
   return key;
 }

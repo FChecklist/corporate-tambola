@@ -1,8 +1,11 @@
 // The life of an engagement's personal data. When a game ends (as seen from the public schedule, or sooner when enough phones say so):
-//   1. the organizer's report is built from the sealed records and e-mailed as PDF(s), in small steps because a free Worker has ~10 ms of CPU per call;
+//   1. the organizer's report is prepared from the sealed records in small steps (a free Worker has ~10 ms of CPU per call), then a LINK to it is e-mailed to the organizer and the
+//      Hosts; no file is attached, and the PDF is laid out on the organizer's own device from that link (REG-S0312, decision D-09 owner answer A, WO-11, Housie 1.17.21);
 //   2. the report link stops working 19 hours after the end; 20 hours after the end (we promise 24; a tick up to 3 hours late still stays inside it) every participant's name, number, seat, invite record and ticket link is deleted, the report's working copies too,
 //      and the participants' personal part of the audit log is crypto-shredded (audit.ts `shredParticipantAudit`: its per-engagement key is destroyed, the hash chain still verifies);
-//   3. only the organizer / host / co-host details and the winners record (seat, prize, round, time) remain, until 00:00 IST at the end of the 365th day, then everything goes.
+//   3. only the organizer / host / co-host details, the winners record (seat, prize, round, time), the prize hand-over record (in an ID game: the ID only, D-25) and the game
+//      log by ticket number remain, until 00:00 IST at the end of the 365th day, then everything goes. Payer and invoice records are kept as the law requires (legal.ts).
+//      This is the D-15 table (owner answer A, 23 Dec 2026): participants 24 hours; winners and who-played record 365 days; payer and invoices as the law requires.
 // Called by the scheduled job (and, as a fallback, by any outside timer with the platform key). Every call does a bounded amount of work and can be repeated safely.
 import { calledLine } from "../../../packages/beacon/src/gaps";
 import { checkinRequired, ticketDeviceOk, keepWinnerEvidence, prefixEnd } from "./checkin";
@@ -158,7 +161,7 @@ export async function deleteClockEndMs(env: Env, e: any, storedEndMs: number, no
   return real === null ? storedEndMs : Math.min(storedEndMs, real);
 }
 
-/** When this game's guest data will be (or was) erased: 20 hours after it ended, after it was cancelled, or, for a game nobody paid for, after it was meant to end. Follows the newest schedule. */
+/** When this game's guest data will be (or was) auto-deleted: 20 hours after it ended, after it was cancelled, or, for a game nobody paid for, after it was meant to end. Follows the newest schedule. */
 export async function erasureOf(env: Env, e: any, now = Date.now()): Promise<number> {
   if (e.cancelled_ms) return personalDeleteAt(e.cancelled_ms);
   if (e.pack !== 0) { const l = await env.DB.prepare("SELECT end_ms, end_src FROM life WHERE eid=?").bind(e.id).first<{ end_ms: number; end_src: string }>(); if (l && l.end_src === "phones") return personalDeleteAt(l.end_ms); }
@@ -429,13 +432,16 @@ async function baseData(env: LifeEnv, e: any, cfg: EngagementCfg, sch: Awaited<R
   }
   const prow = new Map<string, any>();
   for (const r of (await env.DB.prepare("SELECT round, pattern, ordinal, seat, pii, orig, trail, confirmed_ms, given_ms FROM prize WHERE eid=?").bind(eid).all<any>()).results ?? []) prow.set(`${r.round}|${r.pattern}|${r.ordinal}|${r.seat}`, r);
-  const pinfo = new Map<string, { name: string | null; phone: string | null; confirmed: boolean; changedFrom: string | null; given: string | null }>();
+  const pinfo = new Map<string, { name: string | null; phone: string | null; empId: string | null; confirmed: boolean; changedFrom: string | null; given: string | null }>();
   for (const [k, r] of prow) {
     const cur = await openPii(env, r.pii), orig = await openPii(env, r.orig);
     let trail: any[] = []; try { trail = JSON.parse((await openText(env, r.trail)) ?? "[]"); } catch { /* none */ }
-    pinfo.set(k, { name: cur?.name ?? null, phone: cur?.phone ?? null, confirmed: !!r.confirmed_ms, changedFrom: trail.length ? `joined as ${orig?.name || "?"}, ${orig?.phone || "?"}` : null, given: r.given_ms ? istDate(r.given_ms) : null });
+    pinfo.set(k, { name: cur?.name ?? null, phone: cur?.phone ?? null, empId: cur?.empId ?? null, confirmed: !!r.confirmed_ms, changedFrom: trail.length ? `joined as ${orig?.name || "?"}, ${orig?.phone || "?"}` : null, given: r.given_ms ? istDate(r.given_ms) : null });
   }
-  const winnerOf = (w: any): ReportWinner => { const i = seatInfo.get(w.seat), pz = pinfo.get(`${w.round}|${w.pattern}|${w.ordinal}|${w.seat}`); return { seat: w.seat, name: pz?.name ?? i?.name ?? null, phone: pz?.phone ?? i?.phone ?? null, role: i?.role ?? null, verified: w.src === "console" || w.src === "phones", callNo: w.idx === null ? null : w.idx + 1, atMs: w.at_ms, confirmed: pz?.confirmed ?? false, changedFrom: pz?.changedFrom ?? null, given: pz?.given ?? null }; };
+  // MED-2 (WO-11, Housie 1.17.21): in an ID game the kept prize record holds the ID only (D-25). The report prints the ID where it printed the name, and no number;
+  // a winner of an ID game who has no ID on record is shown by ticket number only. Every other game is unchanged.
+  const idGameReport = cfg.verify === "id";
+  const winnerOf = (w: any): ReportWinner => { const i = seatInfo.get(w.seat), pz = pinfo.get(`${w.round}|${w.pattern}|${w.ordinal}|${w.seat}`); if (idGameReport) return { seat: w.seat, name: pz?.empId || null, phone: null, role: i?.role ?? null, verified: w.src === "console" || w.src === "phones", callNo: w.idx === null ? null : w.idx + 1, atMs: w.at_ms, confirmed: pz?.confirmed ?? false, changedFrom: null, given: pz?.given ?? null }; return { seat: w.seat, name: pz?.name ?? i?.name ?? null, phone: pz?.phone ?? i?.phone ?? null, role: i?.role ?? null, verified: w.src === "console" || w.src === "phones", callNo: w.idx === null ? null : w.idx + 1, atMs: w.at_ms, confirmed: pz?.confirmed ?? false, changedFrom: pz?.changedFrom ?? null, given: pz?.given ?? null }; };
   const prizes: ReportPrize[] = [];
   for (let round = 1; round <= cfg.rounds; round++) for (const key of keysInPlay(cfg.rewards)) for (const line of linesFor(cfg.rewards, key)) prizes.push({ round, label: lineLabel(cfg, key, line.ordinal), text: line.text, winners: wrows.filter((w: any) => w.round === round && w.pattern === key && w.ordinal === line.ordinal).map(winnerOf) });
   const lucky = cfg.breaks.filter((b) => b.kind === "lucky").map((b, i) => ({ title: b.title, winners: wrows.filter((w: any) => w.pattern === "lucky" && w.ordinal === i + 1).map(winnerOf) }));

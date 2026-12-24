@@ -1,7 +1,9 @@
-// Terms boxes. A person ticks a box that is never ticked in advance; the page keeps its button disabled until every box of that point is ticked,
-// and THIS file makes the server refuse the request without the tick, so a script cannot skip it.
-//   - the request carries   consent: { v: "<Terms version>", boxes: ["A", "B"] }
-//   - without the current version and every box of the point the answer is HTTP 400 { error, code: "consent-required", kind, version }
+// The agreement record (AUD-HSE-06, WO-11, Housie 1.17.21: this header used to describe tick boxes, which no page has had since 1 Nov 2026).
+// No page shows a tick box. Each point shows one notice line with three links (apps/web/public/consent.js `C.html`); going ahead (sign-in, publishing, joining, paying) is the
+// agreement, and the page sends the payload by itself (consent.js `C.payload`). THIS file makes the server refuse a request without that payload, so a script cannot skip
+// the notice, and keeps the proof of what was shown.
+//   - the request carries   consent: { v: "<Terms version>", boxes: ["A", "B"] }   (the points the notice covers, sent by the page, never ticked by the person)
+//   - without the current version and every point the answer is HTTP 400 { error, code: "consent-required", kind, version }: the page is out of date (reload it)
 //   - every acceptance is one row in consent_log: who (an opaque id), which point, which game or payment, the Terms version, the boxes, a hash of the exact wording shown, the time.
 //     No IP address, no browser details and no phone number are ever stored here.
 //   - the rows of a participant (K4) are auto-deleted with the game's other participant data (lifecycle.ts); an organizer's rows are kept as the record of what they accepted.
@@ -44,7 +46,7 @@ export function consentMissing(b: any, kind: ConsentKind): Response | null {
   const c = b?.consent, need = boxesOf(kind);
   const given: unknown[] = Array.isArray(c?.boxes) ? c.boxes : [];
   if (c && typeof c === "object" && c.v === CONSENT_VERSION && need.length > 0 && need.every((id) => given.includes(id))) return null;
-  // a page that was opened before a new Terms version (its cached script sends the old one): the person DID tick, so tell them to reload instead of asking for a tick again
+  // a page that was opened before a new Terms version (its cached script sends the old one): the person DID go ahead with the notice shown, so tell them to reload
   if (c && typeof c === "object" && typeof c.v === "string" && c.v !== CONSENT_VERSION) return json({ error: STALE_PAGE_MESSAGE, code: "consent-required", stale: true, kind, version: CONSENT_VERSION }, 400);
   // 23 Dec 2026 (Housie 1.17.19, tracker row REG-S0299, owner answer A): no page asks for a tick any more; every page sends the
   // notice payload by itself, so a request without it comes from a page that is out of date. The answer says so in plain words.

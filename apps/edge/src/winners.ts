@@ -1,17 +1,22 @@
-// Winners are decided by the software, never by a person.
+// CORP_TAMBOLA Housie 1.17.21 (WO-11, 2026-12-24; AUD-HSE-01, AUD-HSE-02, REG-S0291, D-25): who wins, and what the winner record keeps.
+// The software works out the winners; the organizer (or a Host) has the final say on who RECEIVES a prize.
 //   - Every phone works out the winners from the public numbers and the public seat list, and reports them here (`vote`).
-//   - A result is accepted only when `quorumFor(people)` DIFFERENT phones (one ticket per phone) reported exactly the same winners. The organizer, co-host and AI have no way to
-//     post, change or remove a winner.
-//   - Each accepted winner gets a prize record: the winner confirms their name and mobile number on their own phone after the game (every change is kept as an audit trail and
-//     shown to the organizer / co-host), and the organizer / co-host ticks "prize given" with the date.
+//   - A result is accepted only when `quorumFor(people)` DIFFERENT phones (one ticket per phone) reported exactly the same winners. No co-host and no AI can post, change or
+//     remove a winner. The organizer or a Host can only move a prize to another ticket that CLAIMED it, or to nobody (`overridePrize`). Each change writes a note with who
+//     made it and when (kv override/...; not shown anywhere yet), and the winners record, the saved game log's prize lines and the report follow it (AUD-HSE-01: before
+//     1.17.21 they still showed the first ticket). The report marks a moved prize only by "-" where a phone-agreed one says "phones".
+//   - Each accepted winner gets a prize record: the winner confirms their details on their own phone after the game (every change is kept as an audit trail and shown to the
+//     organizer / co-host), and the organizer / co-host ticks "prize given" with the date.
+//   - D-25 (owner answer A, 23 Dec 2026): in a game joined by ID, the kept prize record holds the ID only: no name, no mobile number, no e-mail is asked or kept.
 //   - Every call the organizer's external AI makes is written to an audit trail with where it came from.
 import { keysInPlay, linesFor, quorumFor } from "../../../packages/beacon/src/config";
 import { seatOfPid } from "../../../packages/beacon/src/unique-ticket";
 import { openPii, openText, sealPii, sealText, type PiiEnv } from "./pii";
-import { cfgOfRow, recordWinners } from "./lifecycle";
+import { callTimeMs, cfgOfRow, recordWinners } from "./lifecycle";
+import { prizeLinesOf, readSavedGameLog } from "./gamelog";
 import { transientDb } from "./transient";
 import { ticketDeviceOk } from "./checkin";
-import type { D1, Env } from "./worker";
+import type { D1, D1Stmt, Env } from "./worker";
 import { cleanPhone, keptFromClean, keptPhone } from "./phonekit";
 
 export const WINNERS_SCHEMA: string[] = [
@@ -69,14 +74,28 @@ export async function acceptVotes(env: Env & PiiEnv, e: any, eid: string, b: any
   return json({ ok: true, counted, accepted, done, need });
 }
 
-/** One record per winning seat, holding the sealed name and number the person joined with (they are asked to confirm it after the game). */
-async function makePrizeRows(env: Env, eid: string, round: number, pattern: string, ordinal: number, pids: string[], strict = false) {
+/** D-25: is this a game joined by ID only? Then nothing but the ID is asked of, or kept about, a winner. */
+export async function idOnlyGame(env: Env, eid: string): Promise<boolean> {
+  try { return JSON.parse(((await env.DB.prepare("SELECT config FROM engagement WHERE id=?").bind(eid).first<{ config: string | null }>())?.config) || "{}").verify === "id"; } catch { return false; }
+}
+
+/** One record per winning seat, holding the sealed details the person joined with (they are asked to confirm them after the game). In an ID game: the ID only (D-25). */
+/** The sealed details a new prize row keeps for this ticket. Why: the prize record is kept 365 days; in an ID game it must not carry a name or a number from the people list into that year (D-25), so it is sealed again with the ID alone. */
+async function keptPiiOf(env: Env & PiiEnv, eid: string, pid: string, idOnly: boolean): Promise<string | null> {
+  const row = await env.DB.prepare("SELECT pii FROM participant WHERE eid=? AND pid=?").bind(eid, pid).first<{ pii: string | null }>();
+  const kept = row?.pii ?? null;
+  if (!idOnly || !kept) return kept;
+  const o = await openPii(env, kept);
+  return sealPii(env, { phone: "", name: "", ...(o?.empId ? { empId: o.empId } : {}) });
+}
+async function makePrizeRows(env: Env & PiiEnv, eid: string, round: number, pattern: string, ordinal: number, pids: string[], strict = false) {
   try {
+    const idOnly = await idOnlyGame(env, eid);
     for (const pid of pids) {
       const seat = seatOfPid(pid);
       if (seat === null) continue;
-      const row = await env.DB.prepare("SELECT pii FROM participant WHERE eid=? AND pid=?").bind(eid, pid).first<{ pii: string | null }>();
-      await env.DB.prepare("INSERT OR IGNORE INTO prize(eid,round,pattern,ordinal,seat,pii,orig) VALUES(?,?,?,?,?,?,?)").bind(eid, round, pattern, ordinal, seat, row?.pii ?? null, row?.pii ?? null).run();
+      const kept = await keptPiiOf(env, eid, pid, idOnly);
+      await env.DB.prepare("INSERT OR IGNORE INTO prize(eid,round,pattern,ordinal,seat,pii,orig) VALUES(?,?,?,?,?,?,?)").bind(eid, round, pattern, ordinal, seat, kept, kept).run();
     }
   } catch (err) { if (strict && transientDb(err)) throw err; /* the winner record itself already stands; the prize list is filled the next time */ }
 }
@@ -90,8 +109,16 @@ export async function confirmPrize(env: Env & PiiEnv, eid: string, b: any, now: 
   if (!mine) return json({ error: "This is not the phone that holds this ticket." }, 403);
   const rows = (await env.DB.prepare("SELECT round, pattern, ordinal, pii, orig, trail FROM prize WHERE eid=? AND seat=?").bind(eid, seat).all<any>()).results ?? [];
   if (!rows.length) return json({ error: "No reward recorded for this ticket." }, 404);
-  const idGame = await (async () => { try { return JSON.parse(((await env.DB.prepare("SELECT config FROM engagement WHERE id=?").bind(eid).first<{ config: string | null }>())?.config) || "{}").verify === "id"; } catch { return false; } })(); // 1 Nov 2026: a game joined by ID never asks for or keeps a mobile number, also not for the prize hand-over
-  const name = cleanName(b.name), cur = await openPii(env, rows[0].pii), typed = !idGame && String(b.phone ?? "").trim() ? cleanPhone(b.phone) : null;
+  const idGame = await idOnlyGame(env, eid); // 1 Nov 2026: a game joined by ID never asks for or keeps a mobile number, also not for the prize hand-over
+  const cur = await openPii(env, rows[0].pii);
+  if (idGame) { // D-25 (owner answer A, 23 Dec 2026): ID only. The winner confirms with the button alone; a name or number sent anyway is not kept.
+    if (!(await spend(env, now, rows.length + 1))) return json({ error: "Busy day. Please try again after midnight UTC." }, 503);
+    const sealedId = await sealPii(env, { phone: "", name: "", ...(cur?.empId ? { empId: cur.empId } : {}) });
+    // the first copy (orig) and the change list (trail) are rewritten too: a prize row made before 1.17.21 may still hold a name there (audit Minor 4)
+    for (const r of rows) await env.DB.prepare("UPDATE prize SET pii=?, orig=?, trail=NULL, confirmed_ms=? WHERE eid=? AND round=? AND pattern=? AND ordinal=? AND seat=?").bind(sealedId, sealedId, now, eid, r.round, r.pattern, r.ordinal, seat).run();
+    return json({ ok: true, changed: false });
+  }
+  const name = cleanName(b.name), typed = !idGame && String(b.phone ?? "").trim() ? cleanPhone(b.phone) : null;
   if (!name) return json({ error: "Please write your name." }, 400);
   if (typed && !typed.ok) return json({ error: typed.why }, 400); // from any country: the page sends +<country code><number>
   if (!idGame && !typed && !cur?.empId) return json({ error: "Please enter your mobile number." }, 400); // a winner who came in by employee ID may be found by the ID: the number is then welcome, not needed
@@ -164,6 +191,49 @@ export async function listAiAudit(db: D1, org: string | null, json: Json): Promi
   return json({ trail: r.results ?? [] });
 }
 
+/**
+ * AUD-HSE-01 (WO-11): the organizer's change of who receives a prize is written to the winners record and to the SAVED game log too, not only to the prize hand-over rows.
+ * Why: the report, the game log and the certificates read the winners record (lifecycle.ts baseData, gamelog.ts), and after the game the log page shows the log saved at the
+ * end (worker.ts gamelog route); before 1.17.21 they still named the ticket the phones chose. The prize keeps the number and time it was won at; `src` = "organizer" says a
+ * person moved it (the report shows "-" where it shows "phones" for a phone-agreed result).
+ * Audit MED-1: every write of one change goes in ONE database batch (all or nothing, as lifecycle.ts erasePersonal does): the prize rows, the winners row, the saved log's prize
+ * lines, the check-in evidence and the change note. A failed write changes nothing, and a retry still finds the number and time. Two changes at the same moment cannot leave
+ * two winners rows: each batch first deletes every winners row of the prize.
+ * Only the prize lines of the saved log are refreshed: the log is never rebuilt after the 24-hour deletion (its join and claim lines would be lost). Its claim lines
+ * ("prize taken") stay as they were saved.
+ */
+async function moveStatements(env: Env & PiiEnv, e: any, eid: string, b: { round: number; pattern: string; ordinal: number; seat: number | null }, pid: string | null, had: number[], note: { k: string; v: string }): Promise<D1Stmt[]> {
+  const { round, pattern, ordinal, seat } = b;
+  const was = await env.DB.prepare("SELECT idx, at_ms FROM winner WHERE eid=? AND round=? AND pattern=? AND ordinal=? ORDER BY at_ms LIMIT 1").bind(eid, round, pattern, ordinal).first<{ idx: number | null; at_ms: number | null }>();
+  let idx: number | null = was?.idx ?? null, atMs: number | null = was?.at_ms ?? null;
+  if (pid && idx === null) { // no winners row to copy from (a row lost before 1.17.21): the number the new ticket claimed at, and its call time
+    const c = await env.DB.prepare("SELECT idx FROM claim WHERE eid=? AND pid=? AND round=? AND pattern=? ORDER BY at_ms LIMIT 1").bind(eid, pid, round, pattern).first<{ idx: number | null }>();
+    idx = c?.idx ?? null;
+    if (idx !== null && atMs === null) { try { atMs = await callTimeMs(env, e, round, idx); } catch { atMs = null; } }
+  }
+  const st: D1Stmt[] = [env.DB.prepare("DELETE FROM prize WHERE eid=? AND round=? AND pattern=? AND ordinal=?").bind(eid, round, pattern, ordinal)];
+  if (pid && seat !== null) { const kept = await keptPiiOf(env, eid, pid, await idOnlyGame(env, eid)); st.push(env.DB.prepare("INSERT INTO prize(eid,round,pattern,ordinal,seat,pii,orig) VALUES(?,?,?,?,?,?,?)").bind(eid, round, pattern, ordinal, seat, kept, kept)); }
+  st.push(env.DB.prepare("DELETE FROM winner WHERE eid=? AND round=? AND pattern=? AND ordinal=?").bind(eid, round, pattern, ordinal));
+  if (seat !== null) st.push(env.DB.prepare("INSERT INTO winner(eid,round,pattern,ordinal,seat,idx,at_ms,src) VALUES(?,?,?,?,?,?,?,?)").bind(eid, round, pattern, ordinal, seat, idx, atMs, "organizer"));
+  // the winners record as it will be after this change: for the check-in evidence and the saved log
+  const rows = ((await env.DB.prepare("SELECT round, pattern, ordinal, seat, idx, at_ms FROM winner WHERE eid=? ORDER BY round, at_ms, pattern, ordinal, seat").bind(eid).all<any>()).results ?? [])
+    .filter((w: any) => !(Number(w.round) === round && w.pattern === pattern && Number(w.ordinal) === ordinal));
+  if (seat !== null) rows.push({ round, pattern, ordinal, seat, idx, at_ms: atMs });
+  rows.sort((x: any, y: any) => x.round - y.round || (x.at_ms ?? 0) - (y.at_ms ?? 0) || String(x.pattern).localeCompare(String(y.pattern)) || x.ordinal - y.ordinal || x.seat - y.seat);
+  const still = new Set(rows.map((w: any) => Number(w.seat)));
+  if (seat !== null) { // the new winner's check-in time is kept with the winners record, as for any winner (checkin.ts keepWinnerEvidence)
+    const pr = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`present/${eid}/${seat}`).first<{ v: string }>();
+    let t: unknown = null; try { t = pr ? JSON.parse(pr.v).t : null; } catch { t = null; }
+    if (typeof t === "number") st.push(env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind(`wev/${eid}/${seat}`, JSON.stringify({ t })));
+  }
+  const before = ((await env.DB.prepare("SELECT seat FROM winner WHERE eid=? AND round=? AND pattern=? AND ordinal=?").bind(eid, round, pattern, ordinal).all<{ seat: number }>()).results ?? []).map((w) => Number(w.seat));
+  for (const s of new Set([...had, ...before])) if (!still.has(s)) st.push(env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`wev/${eid}/${s}`)); // a ticket that no longer wins anything keeps no check-in evidence
+  const log = await readSavedGameLog(env, eid);
+  if (log) { const lines = prizeLinesOf(cfgOfRow(e), rows); log.prizes = lines.prizes; log.lucky = lines.lucky; st.push(env.DB.prepare("UPDATE kv SET v=? WHERE k=?").bind(JSON.stringify(log), `glog/${eid}`)); }
+  st.push(env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind(note.k, note.v));
+  return st;
+}
+
 /** The organizer (or a Host) has the final say on who receives a prize: the software's result stands unless they change it here. Choose one of the tickets that claimed this prize, or nobody. Every change is kept with who made it and when. */
 export async function overridePrize(env: Env & PiiEnv, eid: string, b: any, kind: string | null, now: number, json: Json, spend: Spend): Promise<Response> {
   if (!b || !Number.isInteger(b.round) || b.round < 1 || !Number.isInteger(b.ordinal) || b.ordinal < 1 || typeof b.pattern !== "string" || !/^[a-z0-9]{2,12}(@[12])?$/.test(b.pattern) || !(b.seat === null || (Number.isInteger(b.seat) && b.seat >= 1))) return json({ error: "Choose the prize and who gets it.", code: "bad-override" }, 400);
@@ -177,8 +247,10 @@ export async function overridePrize(env: Env & PiiEnv, eid: string, b: any, kind
     if (await env.DB.prepare("SELECT 1 AS x FROM seat WHERE eid=? AND seq=? AND blocked=1").bind(eid, b.seat).first()) return json({ error: "That person was removed from the game.", code: "removed" }, 409);
   }
   if (!(await spend(env, now, 4))) return json({ error: "Busy day. Please try again after midnight UTC." }, 503);
-  await env.DB.prepare("DELETE FROM prize WHERE eid=? AND round=? AND pattern=? AND ordinal=?").bind(eid, b.round, b.pattern, b.ordinal).run();
-  if (pid) await makePrizeRows(env, eid, b.round, b.pattern, b.ordinal, [pid]);
-  try { await env.DB.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind(`override/${eid}/${b.round}/${b.pattern}/${b.ordinal}/${now}`, JSON.stringify({ by: kind, at: now, from: had.map((h) => h.seat), to: b.seat })).run(); } catch { /* the change itself stands */ }
+  const e = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(eid).first<any>();
+  const from = had.map((h) => Number(h.seat));
+  const note = { k: `override/${eid}/${b.round}/${b.pattern}/${b.ordinal}/${now}`, v: JSON.stringify({ by: kind, at: now, from, to: b.seat }) };
+  // one batch: all of this change is written, or none of it (audit MED-1); a database error is answered as an error by the worker, and the organizer can press again
+  await env.DB.batch(await moveStatements(env, e, eid, { round: b.round, pattern: b.pattern, ordinal: b.ordinal, seat: b.seat }, pid, from, note));
   return json({ ok: true, seat: b.seat, message: b.seat === null ? "Nobody gets this prize now." : "The prize now goes to the ticket you chose." });
 }

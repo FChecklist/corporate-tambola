@@ -34,6 +34,12 @@ export async function handle(req: Request, env: Env, now?: number): Promise<Resp
   if (req.method === "POST") {
     const text = await req.clone().text();
     let b: any = null; try { b = JSON.parse(text); } catch { b = null; }
+    // Housie 1.17.21 (WO-11, D-25): a new game is an ID game unless its creator says otherwise. The older tests were written when the default was the mobile number and they
+    // join with a number, so the wrapper keeps their meaning by saying "mobile" for them. A test that wants the new default says nothing and calls the real handle (privacy-wo11.test.ts).
+    if (path === "/api/z" && b && typeof b === "object" && !Array.isArray(b) && b.verify === undefined) {
+      const headers = new Headers(req.headers); headers.delete("content-length");
+      return handle(new Request(req.url, { method: req.method, headers, body: JSON.stringify({ ...b, verify: "mobile" }) }), env, now);
+    }
     const k = kindFor(req.method, path, b);
     if (k && b && typeof b === "object" && !Array.isArray(b) && !b.consent) {
       const headers = new Headers(req.headers); headers.delete("content-length");

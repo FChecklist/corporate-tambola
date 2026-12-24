@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.21",
+    "date": "2026-12-24",
+    "commit": "unverified",
+    "title": "Privacy and retention: ID only by default, the winner record keeps the ID only, and an organizer's prize change reaches the report",
+    "changes": [
+      "A new game that does not say how people get in is now an ID game: a person types one ID, and no name, mobile number or e-mail is asked. Games made before keep what they had.",
+      "In a game joined by ID, a winner confirms with one button. The kept prize record holds the ID only, for 365 days. The report and the console show the ticket number and the ID.",
+      "When the organizer or a Host gives a prize to another ticket that claimed it, the winners record, the prize lines of the saved game log and the report now show that ticket. The change is saved all at once or not at all.",
+      "For the team: code notes about tick boxes, PDF e-mails and who can change a winner now match the code. Tracker rows AUD-HSE-01, AUD-HSE-02, AUD-HSE-06, REG-S0291, REG-S0312, REG-S0315. Not deployed."
+    ]
+  },
+  {
     "version": "1.17.20",
     "date": "2026-12-23",
     "commit": "unverified",

@@ -61,3 +61,10 @@ Owner answer A of 23 Dec 2026 on question 3 above: done in 1.17.19 (consent.ts).
 
 ## Release 1.17.20 (23 Dec 2026): one refund sentence, game link; what is open
 Owner answers A of 23 Dec 2026 on the two open items of 1.17.19: both done in 1.17.20 (the Co-host gate says "Please open your Co-host link and press Continue to take the role first."; the never-shown staff-only texts are gone). The refund sentence of D-06 is on every page, mail and AI text. Not deployed. Open for the owner (each with A, recommended, and B in the pull request): the legal links to home /terms (wait for work order WO-06), the second paragraph of Terms 2.3 ("Moneypenny Credits ... with the Organizer"), the rebuilt brochure and organizer manual PDFs, the full "guest" to "participant" wording pass, the footer mobile (D-16) and the "Who can play" ID-only line (D-25).
+
+## Release 1.17.21 (24 Dec 2026): privacy and retention (WO-11); what is open
+Owner answers A on D-02, D-09, D-15 and D-25: ID only for new games, an ID-only prize record in ID games, and the organizer's prize change in the winners record are done in 1.17.21. Not deployed. Open for the owner (drafts in the pull request):
+1. The report e-mail (lifecycle.ts `bodyFor`, report-email.ts) still promises "the name and mobile number each winner confirmed" and says "You cannot choose or change a winner": A approve the drafted sentences; B keep them.
+2. The V2 notes (v2-certs.ts, v2-export.ts, v2.js) still say names are "deleted within 24 hours" in a way that can be read as covering winners (REG-S0318): A approve the drafted sentences; B keep them.
+3. The report timing promise "about 3 minutes" / "A few minutes after the game" (ai-functions.ts, zc.js) against the real timing (REG-S1256): A approve the drafted sentence; B keep it.
+4. The mobile, either and both join modes stay as organizer choices: A remove them in a later release so no game can ask for a mobile number (D-25); B keep them as explicit choices.

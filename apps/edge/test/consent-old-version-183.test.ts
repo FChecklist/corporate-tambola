@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 async function organizer(email = "boss@acme.com") { return (await j(await call("POST", "/api/start", { email, consent: ticks("K2") }))).token as string; }
 async function game(key: string, id: string) {
-  expect((await call("POST", "/api/z", { id, startRound: START, callSeconds: 6, cap: 100 }, key)).status).toBe(200);
+  expect((await call("POST", "/api/z", { id, startRound: START, callSeconds: 6, cap: 100, verify: "mobile" }, key)).status).toBe(200);
   expect((await call("POST", `/api/z/${id}/publish`, { ...PUB, consent: ticks("K1") }, key)).status).toBe(200);
 }
 
@@ -75,7 +75,7 @@ describe("accepted before the version moved: nobody is locked out", () => {
   });
   test("payment and publish from a cached page: the out-of-date answer (reload), and the current page goes through", async () => {
     const key = await organizer();
-    expect((await call("POST", "/api/z", { id: "OV-6", startRound: START, callSeconds: 6, cap: 100 }, key)).status).toBe(200);
+    expect((await call("POST", "/api/z", { id: "OV-6", startRound: START, callSeconds: 6, cap: 100, verify: "mobile" }, key)).status).toBe(200);
     const stale = await call("POST", "/api/z/OV-6/publish", { ...PUB, consent: ticks("K1", OLD) }, key); expect(stale.status).toBe(400); expect((await j(stale)).stale).toBe(true);
     expect((await call("POST", "/api/z/OV-6/publish", { ...PUB, consent: ticks("K1") }, key)).status).toBe(200);
     const pay = await call("POST", "/api/checkout", { e: "OV-6", pack: 100, consent: ticks("K3", OLD) }, key); expect([400, 402, 409]).toContain(pay.status); if (pay.status === 400) expect((await j(pay)).stale ?? (await j(pay)).code).toBeTruthy();

@@ -13,8 +13,10 @@ export function makeD1(opts: { strictHosts?: boolean } = {}): { db: D1; raw: Dat
   const stmt = (sql: string, vals: unknown[] = []): D1Stmt => ({
     bind: (...v) => stmt(sql, v),
     run: async () => { const r = raw.query(sql).run(...(vals as any[])); return { meta: { changes: r.changes } }; },
+    runSync: () => { const r = raw.query(sql).run(...(vals as any[])); return { meta: { changes: r.changes } }; }, // used by batch, inside one transaction
     all: async () => ({ results: raw.query(sql).all(...(vals as any[])) as any[] }),
     first: async () => (raw.query(sql).get(...(vals as any[])) as any) ?? null,
   });
-  return { db: { prepare: (s) => stmt(s), batch: async (xs) => Promise.all(xs.map((x) => x.run())) }, raw };
+  // WO-11: a batch is all or nothing, like D1 (one failed statement rolls the whole batch back); a test that wraps statements without runSync keeps the older one-by-one run
+  return { db: { prepare: (s) => stmt(s), batch: async (xs) => (xs.every((x: any) => typeof x.runSync === "function") ? raw.transaction(() => xs.map((x: any) => x.runSync()))() : Promise.all(xs.map((x) => x.run()))) }, raw };
 }
