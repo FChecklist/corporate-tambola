@@ -2,6 +2,15 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.24 - 2026-12-24 - A claim hold waits for every claim (REG-S1203 audit findings 2 and 3)
+
+Date: 24 Dec 2026. Not deployed. No switch (`CLAIM_HOLD`, `PAY_VIA_CONSOLE`), price or payment change.
+
+- The hold lists each claim it waits for and matches each to its own decision: its ticket is among the winners of that house, every position of the house is taken, or its own false claim was recorded after it. Another claim's or prize's decision no longer counts. Several claims in one request are all waited for.
+- A second claim kept beside the first (D-22) is waited for too: it joins an open hold, or opens a new one if the earlier hold has closed.
+- Bounds kept: 60 s per hold, 500 holds per game, one extra claim per slot. Calls resume between holds. Organizer Pause / Resume is unchanged; it does not end a claim hold.
+- A hold stored before this change has no claim list and simply runs to its 60 s cap.
+
 ## 1.17.23 - 2026-12-24 - Tied winners on the last number; a false claim no longer blocks the honest one (WO-25)
 
 Date: 24 Dec 2026. Not deployed. Work order WO-25; decision D-22 (owner answer A). Tracker rows: REG-S0322, REG-S1205, REG-S1713. Change CHG-CORP-20261224-WO25.

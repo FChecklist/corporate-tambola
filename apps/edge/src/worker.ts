@@ -74,7 +74,8 @@ import { CLAIM_LATE_MSG } from "./modes";
 import { callTimeMs } from "./lifecycle";
 import { V2_SCHEMA } from "./v2-schema";
 import { v2Route, v2AiLabel, v2Purge } from "./v2";
-import { claimHolds, startClaimHold, storedHolds } from "./claimhold";
+import { claimHolds, startClaimHold, storedHolds, type Waiting } from "./claimhold";
+import { linesFor } from "../../../packages/beacon/src/config";
 import { NEEDS_CONSOLE_MSG, NOT_BEFORE_MSG, STARTED_MSG, modeTooBig, changesView, describeChanges, goRoundOf, liveOf, logChanges, needsControl, readChanges, whoLabel } from "./modes";
 import { QUICKNET } from "../../../packages/beacon/src/index";
 
@@ -2203,7 +2204,10 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (checkinRequired(e)) { const st = seatOfPidText(b.pid); if (!st || (await presentMsOf(env.DB, eid!, st)) === null) return json({ error: "Mark yourself present first: the check-in is on your ticket page.", code: "not-present" }, 403); } if (!(await ticketDeviceOk(env, e, eid!, b.pid, b.device))) return json({ error: "This ticket belongs to another phone.", code: "other-phone" }, 403); // the participant id is public: only the ticket's own phone may act for it
     // D2: charged only now, after the ticket's own checks, so junk posts never use an office's allowance (a paid game raises the cap to pack x 300)
     // only a person who checked in can win
-    let stored = 0, late = 0, fresh = 0; // fresh: first claims of a slot only; they alone open a claim hold
+    let stored = 0, late = 0;
+    const toCheck: Waiting[] = []; // every claim stored by this post, extra ones too: the claim hold waits for each
+    /* the game waits for everyone while these claims are checked (flag CLAIM_HOLD). The hold is a convenience: a database error while writing it must never fail a claim that is already stored, or skip the claim signal (1.17.3) */
+    const hold = async () => { try { if (await startClaimHold(env, eid!, now, toCheck)) await mirrorControl(env, eid!); } catch { /* see above */ } };
     const maxRound = cfgOf(e).rounds;
     for (const c of list) {
       const round = c?.round === undefined ? 1 : c.round;
@@ -2223,18 +2227,18 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       if (!slotTaken) { const base = String(c.pattern).split("@")[0]; /* AZ2 M1 (14 Dec 2026): house, house@1 and house@2 are one house for the bound */ const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM claim WHERE eid=? AND pid=? AND (pattern=? OR pattern=? OR pattern=?) AND round=?").bind(eid, b.pid, base, base + "@1", base + "@2", round).first<{ c: number }>(); if ((have?.c ?? 0) >= Math.max(1, Math.min(3, cfgOf(e).tickets ?? 1))) continue; } // per-ticket bound (13 Dec 2026, PR 69 audit B2): a person may hold at most one stored claim per ticket for each house and round, so junk rows for numbers they never won are not stored or charged
       // 13 Dec 2026 (N4): the full-network check comes AFTER the repeat and late-claim answers, so a repeat is still answered as already stored
       if (await writeOverFull(env, req, now, "claims", (await floorOf(env, e)) * 300)) { // the rows stored so far get the same hold and clock bump as the normal path (13 Dec 2026, AZ1)
-        if (fresh > 0) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* a convenience, as below */ } await bumpCv(env.DB, eid!); }
+        if (stored > 0) { await hold(); await bumpCv(env.DB, eid!); }
         return dayLimit429(now, claimLimitText(stored), stored); } // read only: charged once a claim is really stored
-      if (!(await spend(env, now))) return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); // rows already stored were charged one by one // a refusal from the shared budget still charges the rows stored before it
+      if (!(await spend(env, now))) { if (stored > 0) await hold(); return json({ error: "Busy day. Your claim is kept on your phone and will be sent again.", stored }, 503); } // rows already stored were charged one by one // a refusal from the shared budget still charges the rows stored before it
       // D-22 (REG-S1205): a stored claim is NEVER changed: the server holds no numbers, so it cannot show either one false. A different claim for a taken slot is kept beside it
       // under "<house>~<call>" (at most CLAIM_EXTRAS of them), and settlement counts whichever names the call at which the ticket really completed. Each insert is one statement.
       let r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) VALUES(?,?,?,?,?,?)").bind(eid, b.pid, c.pattern, round, c.idx, now).run();
       if (!(r.meta?.changes ?? 0)) r = await env.DB.prepare("INSERT OR IGNORE INTO claim(eid,pid,pattern,round,idx,at_ms) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM claim WHERE eid=? AND pid=? AND round=? AND pattern LIKE ?) < ?").bind(eid, b.pid, `${c.pattern}~${c.idx}`, round, c.idx, now, eid, b.pid, round, `${c.pattern}~%`, CLAIM_EXTRAS).run();
       const got = r.meta?.changes ?? 0; stored += got; // a claim sent twice is stored once
-      if (!slotTaken) fresh += got; // an extra claim opens no new hold: the hold of the first claim is the slot's hold
+      if (got > 0) toCheck.push({ pid: b.pid, pattern: c.pattern, round, n: Math.max(1, c.pattern === "lucky" ? cfgOf(e).breaks.filter((x) => x.kind === "lucky").length : linesFor(cfgOf(e).rewards, c.pattern).length) });
       if (got > 0) await writeCharge(env, req, now, "claims", got); // 17 Dec 2026 (audit P05-A2 m1): charged per row, inside the loop, so the allowance is checked against the real count for every row of this POST
     }
-    if (fresh) { try { if (await startClaimHold(env, eid!, now)) await mirrorControl(env, eid!); } catch { /* the hold is a convenience: a database error while writing it must never fail a claim that is already stored, or skip the claim signal below (1.17.3) */ } } /* the game waits for everyone while the claim is checked (flag CLAIM_HOLD) */
+    if (stored) await hold();
     if (stored || late) await bumpCv(env.DB, eid!);
     if (late && !stored) return json({ error: claimLateText(claimWindowOf(cfgOf(e))), code: "claim-late", stored: 0, atMs: now }, 409); // nothing was recorded: the phone says it kindly and stops sending it
     // one charge per stored row (charged above, before the clock bump): a POST of 7 new claims adds 7 // charged only when this post stored something new

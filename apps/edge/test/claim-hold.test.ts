@@ -28,9 +28,9 @@ const setup = async (flag: boolean, id = "CH-1") => {
 };
 const claim = (pid: string, idx: number, now: number, id = "CH-1") => call("POST", `/api/z/${id}/claims`, { pid, claims: [{ pattern: "top", idx }] }, {}, now);
 const control = async (now: number, id = "CH-1") => j(await call("GET", `/api/z/${id}/control`, undefined, {}, now));
-const decide = (kind: "settled" | "bogey") => kind === "settled"
-  ? raw.prepare("INSERT INTO settled(eid,pattern,ordinal,round,idx,pids) VALUES('CH-1','top',1,1,1,'[]')").run()
-  : raw.prepare("INSERT INTO bogey(eid,pid,pattern,round,at_ms) VALUES('CH-1','x','top',1,1)").run();
+const decide = (kind: "settled" | "bogey", pid: string, pattern = "top", at = T + 3 * 3_600_000) => kind === "settled"
+  ? raw.prepare("INSERT INTO settled(eid,pattern,ordinal,round,idx,pids) VALUES('CH-1',?,1,1,1,?)").run(pattern, JSON.stringify([pid]))
+  : raw.prepare("INSERT INTO bogey(eid,pid,pattern,round,at_ms) VALUES('CH-1',?,?,1,?)").run(pid, pattern, at);
 const NOW = AT + 10_000;
 
 describe("claim hold", () => {
@@ -52,11 +52,11 @@ describe("claim hold", () => {
   test("accepted: the game goes on for everyone (the hold ends at the decision)", async () => {
     const [a] = await setup(true); await claim(a!, 1, NOW);
     const open = (await control(NOW + 1000)).holds[0]; expect(open.end - open.start).toBe(20);
-    decide("settled"); const t = NOW + 6000, after = (await control(t)).holds[0];
+    decide("settled", a!); const t = NOW + 6000, after = (await control(t)).holds[0];
     expect(after.end).toBeLessThan(open.end); expect(after.end).toBeGreaterThan(after.start - 1); expect(after.end).toBeLessThanOrEqual(Math.max(after.start + 1, roundAt(t + 2400) + 1)); expect(after.end).toBeGreaterThanOrEqual(roundAt(t + 2400) + 1 - 0); /* restart 2.4 s or more after the decision, at the next clock tick */
   });
   test("rejected (a false claim is recorded): the game goes on for everyone too", async () => {
-    const [a] = await setup(true); await claim(a!, 1, NOW); decide("bogey");
+    const [a] = await setup(true); await claim(a!, 1, NOW); decide("bogey", a!);
     const t = NOW + 6000, after = (await control(t)).holds[0]; expect(after.end - after.start).toBeLessThan(20);
   });
   test("nobody decides: the hold lets go by itself after 60 seconds, so the game can never stay stuck", async () => {
@@ -68,8 +68,8 @@ describe("claim hold", () => {
   test("two claims at once wait in line: one hold, released only when both are decided", async () => {
     const [a, b] = await setup(true); await claim(a!, 1, NOW); await claim(b!, 1, NOW + 500);
     expect((await control(NOW + 1000)).holds).toHaveLength(1);
-    decide("settled"); const mid = (await control(NOW + 6000)).holds[0]; expect(mid.end - mid.start).toBe(20); // one decided, one still waiting: still held
-    raw.prepare("INSERT INTO bogey(eid,pid,pattern,round,at_ms) VALUES('CH-1','y','top',1,1)").run();
+    decide("bogey", a!); const mid = (await control(NOW + 6000)).holds[0]; expect(mid.end - mid.start).toBe(20); // one decided, one still waiting: still held
+    decide("bogey", b!);
     const done = (await control(NOW + 9000)).holds[0]; expect(done.end - done.start).toBeLessThan(20);
   });
   test("the Organizer's pause is untouched: a signed pause still works beside a hold", async () => {
@@ -77,5 +77,35 @@ describe("claim hold", () => {
     const m = signControlWithSecret(ORG, nextMessage((await readPublished(kv(), "CH-1"))!, roundAt(NOW), { action: "pause", pauseForRounds: 5 }));
     expect((await call("POST", "/api/z/CH-1/control", { message: m }, {}, NOW)).status).toBe(200);
     const body = await control(NOW + 1000); expect(body.messages).toHaveLength(1); expect(body.holds).toHaveLength(1);
+  });
+  const stillHeld = async (now: number) => { const h = (await control(now)).holds.at(-1); return h.end - h.start === 20; };
+  const many = (pid: string, patterns: string[], now = NOW) => call("POST", "/api/z/CH-1/claims", { pid, claims: patterns.map((pattern) => ({ pattern, idx: 1 })) }, {}, now);
+  test("several claims in one request: the hold waits for each of them", async () => {
+    const [a] = await setup(true); expect((await j(await many(a!, ["top", "mid"]))).stored).toBe(2);
+    decide("settled", a!, "top"); expect(await stillHeld(NOW + 6000)).toBe(true);
+    decide("settled", a!, "mid"); expect(await stillHeld(NOW + 9000)).toBe(false);
+  });
+  test("decisions about other claims or prizes never release the hold early", async () => {
+    const [a, b, c] = await setup(true); await claim(a!, 1, NOW);
+    decide("bogey", b!); decide("settled", c!, "mid"); decide("bogey", a!, "top", NOW - 1);
+    expect(await stillHeld(NOW + 6000)).toBe(true);
+  });
+  test("a second claim kept beside the first, sent after the hold closed, pauses the calls again", async () => {
+    const [a] = await setup(true); await claim(a!, 1, NOW);
+    const later = NOW + 3 * 60_000; expect((await control(later)).holds).toHaveLength(1);
+    expect((await j(await claim(a!, 2, later))).stored).toBe(1);
+    const holds = (await control(later + 1000)).holds; expect(holds).toHaveLength(2); expect(holds[1].end - holds[1].start).toBe(20);
+  });
+  test("the same when no phone asked for the file after the first hold ran out", async () => {
+    const [a] = await setup(true); await claim(a!, 1, NOW);
+    const later = NOW + 3 * 60_000; await claim(a!, 2, later);
+    expect((await control(later + 1000)).holds).toHaveLength(2);
+  });
+  test("a player cannot freeze the game by sending claims: 60 s per hold, numbers in between, and no new hold for a repeat or a third claim", async () => {
+    const [a] = await setup(true); await claim(a!, 1, NOW); await claim(a!, 2, NOW + 3 * 60_000);
+    const t = NOW + 6 * 60_000; for (const idx of [1, 2, 3, 4]) expect((await j(await claim(a!, idx, t))).stored ?? 0).toBe(0);
+    const holds = (await control(t + 3 * 60_000)).holds; expect(holds).toHaveLength(2);
+    for (const h of holds) expect(h.end - h.start).toBeLessThanOrEqual(20);
+    expect(holds[1].start).toBeGreaterThan(holds[0].end);
   });
 });

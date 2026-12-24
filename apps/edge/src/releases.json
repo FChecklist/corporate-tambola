@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.17.24",
+    "date": "2026-12-24",
+    "commit": "unverified",
+    "title": "The game keeps waiting until every claim is checked",
+    "changes": [
+      "When several claims arrive together, the calls stay paused until each one is checked, or for 60 seconds at most.",
+      "A second claim for the same prize that arrives after the calls have started again pauses them once more.",
+      "For the team: decision D-22 follow-up, audit REG-S1203 findings 2 and 3. Not deployed."
+    ]
+  },
+  {
     "version": "1.17.23",
     "date": "2026-12-24",
     "commit": "unverified",
