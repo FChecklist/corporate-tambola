@@ -2,6 +2,21 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.22 - 2026-12-24 - Console bridge build 3 copied in (WO-29): invitation limits, roles deleted with the game
+
+Date: 24 Dec 2026. Not deployed. Work order WO-29; decision D-23 (owner answer A). Tracker rows: REG-S0920, REG-S0967, REG-S1019, REG-S1158. Change CHG-CORP-20261224-WO29. Console commit copied: FChecklist/corporate-console `claude/master-console-complete-882589` at 756266133e89579d8205c2fe3b2750c1a960e0ba (console PRs 40, 41 and 43; console 0.5.2 to 0.5.5).
+
+**What changed for you**
+- `apps/edge/src/console-bridge/` is the console's bridge build 3, copied byte for byte with the console's `tools/vendor-bridge.mjs` (no local edit; `--check` says identical). Changed files: `bridge.ts`, `schema.ts`, `MANIFEST.json`; the contract kit in `apps/edge/test/console-contract/` was already identical. What build 3 does: role-invitation allowances (DRAFT numbers 5 live Hosts and 5 live Co-hosts per game, 20 per game, 30 per organizer per day, 3 per mailbox per day, waiting for the owner's words), one plain form of an invitation address, a hand-off only for keys the console made (and, for a game that is over, only the Organizer's results page), a 503 "unavailable" that takes back an invitation whose mail could not be sent, `/api/console/payable` and `/paid` only when the game's pay switch says "1", and `eraseRoles`.
+- The game's own delete step (lifecycle.ts `deleteEngagementRows`: the 365-day delete and the TEST clean-up) calls `eraseRoles` first: the game's Host and Co-host rows (with their sealed e-mail addresses), its hand-off links and its invitation counter go with the game, and their keys stop.
+- console-adapter.ts `payFlag`: "1" exactly when the game's one reader (pay-flag.ts `payViaConsoleOn`) says the console takes the payment. With the site's value "0" both pay routes of the bridge now answer the ordinary 404 (before: "nothing payable" and a refused paid notice). The switch is unchanged.
+- `sendRoleInvite` is unchanged: it already throws only when no mail left (pay.ts `sendMail` catches every write after the provider took the mail), as the console's rule for every game asks. A code note and a test pin it.
+- Unchanged: every payment switch (PAY_VIA_CONSOLE stays "0" on the site), price, claim hold, TEST_MODE and live setting; no phone file changed, so the phone cache name stays ct-game-v57.
+
+**For the team**
+- New migration `apps/edge/migrations/0035_console_invite_count.sql` (the bridge also makes the table itself); `migrations.test.ts` lists it.
+- Tests: `apps/edge/test/wo29-bridge-revendor.test.ts` (new: the copied hashes; "sends, then fails to log: does not throw"; not sent and not logged gives 503 and every allowance back; the delete step removes the game's role rows; payFlag). `apps/web/test/console-audit-fixes.test.ts` test 3 now expects the bridge's 404 with the switch at "0".
+
 ## 1.17.21 - 2026-12-24 - Privacy and retention: ID only by default, ID-only winner record, the prize change reaches the report
 
 Date: 24 Dec 2026. Not deployed. Work order WO-11; decisions D-02, D-09, D-15, D-25 (owner answer A). Tracker rows: AUD-HSE-01, AUD-HSE-06, REG-S0291, REG-S0312, REG-S0315 (fixed in code); AUD-HSE-02 (the code note is fixed; the report e-mail sentence "You cannot choose or change a winner" waits for the owner's words); REG-S0442 (already true, pinned by customer-strings.test.ts); REG-S0318, REG-S1256 and the report-mail promise sentences wait for the owner's words (drafts in the pull request). Change CHG-CORP-20261224-WO11.

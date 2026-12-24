@@ -68,3 +68,8 @@ Owner answers A on D-02, D-09, D-15 and D-25: ID only for new games, an ID-only 
 2. The V2 notes (v2-certs.ts, v2-export.ts, v2.js) still say names are "deleted within 24 hours" in a way that can be read as covering winners (REG-S0318): A approve the drafted sentences; B keep them.
 3. The report timing promise "about 3 minutes" / "A few minutes after the game" (ai-functions.ts, zc.js) against the real timing (REG-S1256): A approve the drafted sentence; B keep it.
 4. The mobile, either and both join modes stay as organizer choices: A remove them in a later release so no game can ask for a mobile number (D-25); B keep them as explicit choices.
+
+## Release 1.17.22 (24 Dec 2026): console bridge build 3 (WO-29); what is open
+Owner answer A on D-23: the console's bridge build 3 (console commit 756266133e) is copied in with no local edit; the game's delete step calls eraseRoles; payFlag reads the one PAY_VIA_CONSOLE reader. Not deployed. Open for the owner:
+1. The invitation numbers (5 live Hosts and 5 live Co-hosts per game, 20 per game, 30 per organizer per day, 3 per mailbox per day) are the console's DRAFT: A approve them in the console (one place for all games); B give other numbers for Housie through the bridge's inviteLimits.
+2. The Host and Co-host invitation rows (sealed e-mail) go with the game at 365 days, like the organizer's details: A keep that (the D-15 table); B delete them 24 hours after the end, with the participants' data.

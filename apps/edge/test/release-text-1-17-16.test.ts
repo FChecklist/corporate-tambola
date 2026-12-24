@@ -14,7 +14,8 @@ const pay = readFileSync(join(ROOT, "apps/edge/src/pay.ts"), "utf8");
 
 describe("1.17.16 owner-facing release text matches the code", () => {
   test("the release entry exists and is the top release", () => {
-    expect(releases[0]?.version).toBe("1.17.21"); // 24 Dec 2026: 1.17.21 (privacy and retention, WO-11) is on top, above 1.17.20 (one refund sentence, game link, WO-10); 1.17.16 stays in the list
+    // 24 Dec 2026: 1.17.22 (console bridge build 3, WO-29) is on top, above 1.17.21 (privacy and retention, WO-11) and 1.17.20 (one refund sentence, game link, WO-10); 1.17.16 stays in the list
+    expect(releases[0]?.version).toBe("1.17.22");
     expect(top).toBeDefined();
   });
   test("the free cap is stated as up to 10 people, and the code says FREE_CAP = 10", () => {
