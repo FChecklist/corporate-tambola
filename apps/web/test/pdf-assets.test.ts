@@ -20,6 +20,11 @@ describe("brochure.pdf: one page, the new logo, real screens", () => {
     expect(t).toMatch(/CORPORATE/i); expect(t).toContain("Tambola"); expect(t).toContain("A tambola night your whole team will talk about."); expect(t).toContain("All payments are taken only by IT Services by Rajat Agarwal, through Razorpay.");
     expect(/private/i.test(t)).toBe(false); expect(t).not.toContain("Free AI assistant for organizers"); expect(t).toContain("4 23 45 61 82 12 37 49 76 88 9 28 53 67 79"); /* the new badge's ticket */
   });
+  test("the refund sentence is the approved one, as on the Terms page; no 'we do not give refunds'", async () => {
+    const t = (await pages("brochure.pdf"))[0]!.replace(/\s+/g, " ");
+    const line = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+    expect(t).toContain(line); expect(readFileSync(new URL("terms.html", PUB), "utf8")).toContain(line); expect(/do not give refunds/i.test(t)).toBe(false);
+  });
   test("the pictures are in it: the home page with the six-item menu and three real screens (at least 4 images; the old PDF had none)", () => { expect(images("brochure.pdf")).toBeGreaterThanOrEqual(4); });
   test("it is a real, light PDF (under 700 KB) and the page sources name the new logo and the screens", () => {
     expect(bytes("brochure.pdf").length).toBeLessThan(700_000); const h = readFileSync(new URL("brochure.html", PUB), "utf8");

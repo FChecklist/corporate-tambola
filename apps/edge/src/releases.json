@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.25",
+    "date": "2026-12-24",
+    "commit": "unverified",
+    "title": "ID, Terms and brochure wording matches what the game does",
+    "changes": [
+      "The join screen and the invite screens say that a winner's ID is kept 365 days in the winners' record.",
+      "Terms 3.2 says that taking part with an ID asks for no mobile number and no e-mail address.",
+      "The brochure PDF is rebuilt and carries the current refund and credit sentence.",
+      "For the team: deploy conditions from the audits of pull requests 88 and 89. Not deployed."
+    ]
+  },
+  {
     "version": "1.17.24",
     "date": "2026-12-24",
     "commit": "unverified",
