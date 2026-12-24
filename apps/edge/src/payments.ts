@@ -156,7 +156,7 @@ async function fulfilInner(env: PayEnv, paymentId: string, now: number, spend: (
     }
   } else if (meta.eid) { // publish the draft this payment was made for (only if it is still an unpublished draft of the same organizer)
     const up = await db.prepare("UPDATE engagement SET pack=?, cap=MIN(cap, ?) WHERE id=? AND org=? AND pack=0 AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(p.pack, p.pack, meta.eid, org).run(); /* the size can never end above what was paid for: a size raised in a second tab while the payment window was open is brought back to the pack */ // a cancelled game is never published by a late payment
-    if ((up.meta?.changes ?? 0) === 0 && !closed && test) { // F-04 (TEST mode only, nothing was charged): a second test payment for a draft ANOTHER payment already published is refused. A LIVE second payment is never refused (the money is taken, no refunds): it keeps its own entitlement, a spare pack for the organizer's next game (UC-15)
+    if ((up.meta?.changes ?? 0) === 0 && !closed && test) { // F-04 (TEST mode only, nothing was charged): a second test payment for a draft ANOTHER payment already published is refused. A LIVE second payment is never refused (the money is taken, no refunds): it keeps its own entitlement, a spare pack kept by the account (UC-15)
       const mine = await db.prepare("SELECT eid FROM entitlement WHERE id=?").bind("ent_" + p.id).first<{ eid: string | null }>(); // a retry of the payment that itself published it is not a duplicate
       const already = await db.prepare("SELECT 1 AS x FROM engagement WHERE id=? AND org=? AND pack>0").bind(meta.eid, org).first();
       if (already && !mine?.eid) { await db.prepare("DELETE FROM entitlement WHERE id=? AND eid IS NULL").bind("ent_" + p.id).run(); return { error: "This game is already published.", status: 409 }; }
@@ -413,7 +413,7 @@ export async function payRoute(req: Request, env: PayEnv, now: number, spend: (n
     // credit already applied to THIS game (by the Organizer, a Host or a Co-host, before this checkout) reduces what is charged; nothing else about credit is ever shown or used here
     const credited = boundEid ? Math.round((await creditAppliedFor(db, boundEid)) * 100) / 100 : 0;
     const cash = Math.round((full.total - credited) * 100) / 100;
-    if (boundEid && credited > 0 && cash < 1) return json({ error: "Credit already covers this game. Tap Use my credit to finish.", code: "use-credit" }, 409);
+    if (boundEid && credited > 0 && cash < 1) return json({ error: `Credit already covers this game. ${HELD_CREDIT_LINE}`, code: "use-credit" }, 409);
     const pr = credited > 0 ? { total: cash, base: cur === "INR" ? Math.round((cash / 1.18) * 100) / 100 : cash, tax: cur === "INR" ? Math.round((cash - cash / 1.18) * 100) / 100 : 0 } : full;
     const id = "pay_" + randHex(8), payEmail = first ? pendingEmail(id) : strictAccountEmail(b.email).toLowerCase();
     await recordConsent(db, { subject: boundOrg ?? id, kind: "K3", ref: id, now });

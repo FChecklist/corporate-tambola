@@ -3,7 +3,7 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import * as worker from "../src/worker";
+import * as worker from "./with-terms";
 import { creditFromPayment, creditTick, mailCreditCreated } from "../src/credit";
 import { HELD_CREDIT_LINE } from "../src/console-words";
 import { makeD1 } from "./d1-sqlite";
