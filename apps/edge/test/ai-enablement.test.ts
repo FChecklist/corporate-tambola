@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { withDevice } from "./device";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { FACTS } from "../src/ai-facts";
 import { FREE_LINE, FREE_URL, FUNCTIONS } from "../src/ai-functions";

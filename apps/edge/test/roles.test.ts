@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { withDevice } from "./device";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 // Roles: Organizer (master), Host (cth_, up to 5), Co-host (ctc_, unlimited). See docs/ROLES_AND_CONSOLE_SPEC.md.
@@ -39,7 +39,7 @@ const team = async (org = "boss@acme.com", gid = "ROLE-1") => {
 };
 const pay = (key: string, eid = "ROLE-1") => call("POST", "/api/checkout", { eid, org: "Acme Ltd", email: "boss@acme.com", country: "IN", taxId: "", currency: "INR" }, key);
 const complete = async (c: any, id = "pay_1") => {
-  payments[id] = { id, order_id: c.razorpay.orderId, status: "captured", amount: orders.find((o) => o.id === c.razorpay.orderId)!.amount };
+  payments[id] = { id, order_id: c.razorpay.orderId, status: "captured", amount: c.razorpay.amount };
   return call("POST", "/api/payments/verify", { paymentId: c.paymentId, razorpay_order_id: c.razorpay.orderId, razorpay_payment_id: id, razorpay_signature: createHmac("sha256", "sek").update(`${c.razorpay.orderId}|${id}`).digest("hex") });
 };
 

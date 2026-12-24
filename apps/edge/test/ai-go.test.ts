@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { withDevice } from "./device";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { DAYS_AHEAD, HOUSIE_RULE, PRIZE_NAMES_NOTE } from "../src/ai-go";
 

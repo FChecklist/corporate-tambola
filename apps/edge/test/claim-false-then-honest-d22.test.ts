@@ -7,7 +7,7 @@ import { type Env, WRITE_PER_IP_DAY, publicClaims } from "../src/worker";
 const ORIG_CAPS = { ...WRITE_PER_IP_DAY };
 afterEach(() => Object.assign(WRITE_PER_IP_DAY, ORIG_CAPS)); // restore the real figures after each test (13 Dec 2026)
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);

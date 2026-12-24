@@ -20,7 +20,7 @@ beforeEach(() => { const d = makeD1(); raw = d.raw; env = { DB: d.db, DATA_KEY: 
 describe("REG-S1347: the end-of-game report goes to the Organizer and the Hosts, never a Co-host", () => {
   test("one report mail to the Organizer and one to each live Host (each address once); a revoked Host and a Co-host get nothing", async () => {
     const { lifecycleTick, endBoundMs } = await import("../src/lifecycle");
-    const { sentReports } = await import("../src/pay");
+    const { sentReports } = await import("../src/mail");
     sentReports.length = 0;
     expect((await call("POST", "/api/z", { id: "RH-1", startRound: roundOf(T - 2 * 3_600_000), callSeconds: 6, cap: 100 }, { "x-organizer": "plat" })).status).toBe(200);
     for (let i = 1; i <= 3; i++) await call("POST", "/api/z/RH-1/join", { phone: "9876" + String(500000 + i), name: "Guest " + i, device: String(i).padStart(32, "0") }, {}, T - 3 * 3_600_000);
@@ -43,7 +43,7 @@ describe("REG-S1347: the end-of-game report goes to the Organizer and the Hosts,
   });
   test("a game with no Host still sends exactly one report, to the Organizer", async () => {
     const { lifecycleTick, endBoundMs } = await import("../src/lifecycle");
-    const { sentReports } = await import("../src/pay");
+    const { sentReports } = await import("../src/mail");
     sentReports.length = 0;
     expect((await call("POST", "/api/z", { id: "RH-2", startRound: roundOf(T - 2 * 3_600_000), callSeconds: 6, cap: 100 }, { "x-organizer": "plat" })).status).toBe(200);
     await call("POST", "/api/z/RH-2/join", { phone: "9876500001", name: "Guest", device: "1".padStart(32, "0") }, {}, T - 3 * 3_600_000);

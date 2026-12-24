@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { makeD1 } from "./d1-sqlite";
 import { handle } from "./with-terms";
-import { retryRecentOutbox, retryOutbox, sendMail, sendReportMail, type PayEnv } from "../src/pay";
+import { retryRecentOutbox, retryOutbox, sendMail, sendReportMail } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { fromIsOurs } from "../src/admin";
 import { hashMail, isHardBounce, suppressKey } from "../src/mail-lanes";
 

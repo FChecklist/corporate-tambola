@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { withDevice } from "./device";
 import { type Env, remindUnpaid } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 8, 10, 0, 0), H = 3_600_000;

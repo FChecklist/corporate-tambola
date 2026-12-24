@@ -130,7 +130,7 @@ export function manualText(origin: string, key: string, role: LinkRole, now: num
     "- The first number is called two minutes (40 rounds) after the start time, not one.",
     "- If a call is refused (403, 'may not do this'), do not look for another way round. Tell the owner plainly what they must do themselves and where.",
     "- If your tools can set headers you may instead call " + origin + "/api/<same path> with the key in the x-organizer header (JSON manifest: " + origin + "/api/z/ai-manifest). Optional.",
-    "- Page links for people (" + origin + "/zc.html, /pay.html, /z.html, /big.html) answer 308 and move to the same name without .html (/zc, /pay, /z, /big): normal, follow it. Both spellings open the same page.",
+    "- Page links for people (" + origin + "/zc.html, /z.html, /big.html) answer 308 and move to the same name without .html (/zc, /z, /big): normal, follow it. Both spellings open the same page.",
     ...(role === "ai" ? ["- The guided path (" + base + "/go) asks every question with given links. The one write you build yourself is the settings address (section 3, PATCH z/{id}/settings), for prize names and brand-moment titles, exactly as section 4 shows."] : []),
     "",
   );
@@ -261,7 +261,7 @@ export function frontDoorText(origin: string, key: string, role: LinkRole): stri
     // 1.17.4 round 4: these two rules sit below the facts, so a chatbot that reads only the first screen (7,000 characters) still gets all 10 facts word for word
     "MORE RULES",
     "- The ONE exception to 'only given links': prize NAMES and brand-moment titles are plain text, so to name the prizes or place brand moments you may build the settings address yourself, exactly as the manual's examples show (section 4). Everything else: only the links you are given.",
-    "- A page link that answers 308 and moves to the same name without .html (for example /zc.html to /zc, /pay.html to /pay) is normal: follow it.",
+    "- A page link that answers 308 and moves to the same name without .html (for example /zc.html to /zc, /z.html to /z) is normal: follow it.",
   ].join("\n");
 }
 

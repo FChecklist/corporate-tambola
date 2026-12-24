@@ -9,7 +9,7 @@
 import { join } from "node:path";
 import type { Database } from "bun:sqlite";
 import { startSim } from "../../server";
-import { sentReports } from "../../../../apps/edge/src/pay";
+import { sentReports } from "../../../../apps/edge/src/mail";
 
 const ROOT = join(import.meta.dir, "../../../..");
 const port = Number(process.env.LIFE_PORT ?? 8803);

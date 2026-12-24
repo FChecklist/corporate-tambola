@@ -6,7 +6,7 @@ import { withDevice } from "./device";
 import { handle, type Env } from "../src/worker";
 import { consentFor } from "./with-terms";
 import { TERMS_VERSION } from "../src/brand";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);

@@ -5,7 +5,7 @@ import { purgeOld, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { lifecycleTick } from "../src/lifecycle";
 const MAX_AHEAD_MS = 30 * 86_400_000; // written out on purpose: the test must not follow a changed constant
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 // Spec 5 B (docs/ROLES_AND_CONSOLE_SPEC_5.md): POST /api/z/{id}/clone = "Create a new game like this one". A new DRAFT with the settings; never the payment, status, guests, Co-hosts or personal links;
@@ -56,7 +56,7 @@ const people = (key: string, list: { name: string; phone: string }[], eid = "OLD
 const pay = (key: string, eid: string, now = T) => call("POST", "/api/checkout", { eid, org: "Acme Ltd", name: "Boss", email: "payer@acme.com", country: "IN", taxId: "", currency: "INR" }, key, now);
 const sign = (c: any, id: string) => createHmac("sha256", "sek").update(`${c.razorpay.orderId}|${id}`).digest("hex");
 const complete = async (c: any, id = "pay_" + (Object.keys(payments).length + 1), now = T) => {
-  payments[id] = { id, order_id: c.razorpay.orderId, status: "captured", amount: orders.find((o) => o.id === c.razorpay.orderId)!.amount };
+  payments[id] = { id, order_id: c.razorpay.orderId, status: "captured", amount: c.razorpay.amount };
   return call("POST", "/api/payments/verify", { paymentId: c.paymentId, razorpay_order_id: c.razorpay.orderId, razorpay_payment_id: id, razorpay_signature: sign(c, id) }, undefined, now);
 };
 

@@ -87,7 +87,7 @@ describe("pay link: anyone with the link can pay, and only that game", () => {
 // ---------------------------------------------------------------------------------------------------------- what goes wrong
 describe("payment verification: what the gateway says versus what the browser says", () => {
   const setup = async () => { const g = await unpaid(100); const c = await checkout(g.key, { eid: g.id }); return { g, c: c.body }; };
-  const orderAmount = (c: any) => W.orders.find((o) => o.id === c.razorpay.orderId)!.amount;
+  const orderAmount = (c: any) => c.razorpay.amount;
   const rows: [string, (c: any) => Record<string, unknown>, number, boolean][] = [
     ["captured, right amount", (c) => ({ status: "captured", amount: orderAmount(c) }), 200, true],
     ["authorized (the server captures it)", (c) => ({ status: "authorized", amount: orderAmount(c) }), 200, true],

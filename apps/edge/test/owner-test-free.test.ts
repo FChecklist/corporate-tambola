@@ -1,7 +1,7 @@
 // The owner's hidden free test accounts (worker.ts OWNER_TEST_FREE): a game up to the allowed size is treated as paid (not a draft); everybody else still gets a draft.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { lazyTickReset } from "../src/worker";
-import { sentReports } from "../src/pay";
+import { sentReports } from "../src/mail";
 import { OWNER_TEST_FREE } from "../src/worker";
 import { W, create, j, one, organizer, reset, restore, uid } from "./param-harness";
 

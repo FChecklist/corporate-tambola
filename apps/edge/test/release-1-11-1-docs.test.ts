@@ -49,7 +49,7 @@ describe("1.11.1 L2: the release lines are true", () => {
 });
 
 describe("1.11.1 docs: 'reminders and invitations' is gone from the docs and code comments that describe the lanes", () => {
-  const files = ["apps/edge/src/mail-lanes.ts", "apps/edge/src/pay.ts", "docs/RETENTION.md", "apps/edge/test/mail-lanes.test.ts", "docs/KNOWLEDGE/08-MAIL-DELIVERABILITY.md", "docs/KNOWLEDGE/09-RELEASE-1.11.0.md", "docs/MAIL-DELIVERABILITY-OWNER-STEPS.md", "docs/OWNER_DESK.md"];
+  const files = ["apps/edge/src/mail-lanes.ts", "apps/edge/src/mail.ts", "docs/RETENTION.md", "apps/edge/test/mail-lanes.test.ts", "docs/KNOWLEDGE/08-MAIL-DELIVERABILITY.md", "docs/KNOWLEDGE/09-RELEASE-1.11.0.md", "docs/MAIL-DELIVERABILITY-OWNER-STEPS.md", "docs/OWNER_DESK.md"];
   test.each(files)("%s does not list invitations as bulk mail", (f) => {
     const t = read(f);
     expect(t).not.toMatch(/reminders and invitations|invitations and reminders|reminders, invitations|invitations, reminders|marketing, invitations/i);

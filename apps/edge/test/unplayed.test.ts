@@ -5,7 +5,7 @@ import { purgeOld, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { endBoundMs, lifecycleTick, personalDeleteAt, PURGE_AFTER_MS } from "../src/lifecycle";
 const MAX_AHEAD_MS = 30 * 86_400_000, SETTINGS_KEEP_MS = 30 * 86_400_000, UNPLAYED_WARN_MS = 6 * 3_600_000; // the owner's numbers, written out here on purpose: the test must not follow a changed constant
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 // Spec 5 A (docs/ROLES_AND_CONSOLE_SPEC_5.md): a game that did not start. No separate payment cut-off: pay at any time until the guest data is auto-deleted (scheduled end + 20 h), a late payment starts 2 minutes after
@@ -60,7 +60,7 @@ const people = (key: string, list: { name: string; phone: string }[], eid = "UNP
 const pay = (key: string, eid = "UNP-1", now = T) => call("POST", "/api/checkout", { eid, org: "Acme Ltd", name: "Boss", email: "payer@acme.com", country: "IN", taxId: "", currency: "INR" }, key, now);
 const sign = (c: any, id: string) => createHmac("sha256", "sek").update(`${c.razorpay.orderId}|${id}`).digest("hex");
 const complete = async (c: any, id = "pay_" + (Object.keys(payments).length + 1), now = T) => {
-  payments[id] = { id, order_id: c.razorpay.orderId, status: "captured", amount: orders.find((o) => o.id === c.razorpay.orderId)!.amount };
+  payments[id] = { id, order_id: c.razorpay.orderId, status: "captured", amount: c.razorpay.amount };
   return call("POST", "/api/payments/verify", { paymentId: c.paymentId, razorpay_order_id: c.razorpay.orderId, razorpay_payment_id: id, razorpay_signature: sign(c, id) }, undefined, now);
 };
 /** A guest, a listed person, a waiting request... everything personal about the game. */

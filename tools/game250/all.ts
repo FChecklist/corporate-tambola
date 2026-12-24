@@ -346,7 +346,7 @@ export const GAMES: GameDef[] = [
     const lifeRow = () => w.one("SELECT * FROM life WHERE eid=?", id);
     const tickAt = async (label: string, at: number) => { const r = await w.call("POST", "/api/lifecycle/tick", {}, { "x-organizer": "plat" }, at); (R.ticks ??= []).push({ label, status: r.status, ...r.body }); return r; };
     // the end as the store sees it
-    const sentBefore = (await import("../../apps/edge/src/pay")).sentReports.length;
+    const sentBefore = (await import("../../apps/edge/src/mail")).sentReports.length;
     snapLimits(c); // the usage counters of the day go with the 365-day clean-up: read them first
     // the end as the store knows it: the scheduled end of the game (the phones do not tell the store the game is over unless they are told by a result) -> the report waits 3 minutes after it
     { const lr = lifeRow(); const eg = w.one("SELECT * FROM engagement WHERE id=?", id); const { endBoundMs } = await import("../../apps/edge/src/lifecycle"); R.endMs = lr?.end_ms ?? await endBoundMs(w.env as any, eg); R.endSrc = lr?.end_src ?? "schedule (computed)"; }
@@ -354,7 +354,7 @@ export const GAMES: GameDef[] = [
     await tickAt("1 minute after the end", R.endMs + 60_000); R.reportAt1min = !!lifeRow()?.report_ms; R.reportAt2min = (await tickAt("2 minutes after the end", R.endMs + 2 * 60_000), !!lifeRow()?.report_ms);
     for (let k = 0; k < 8 && !lifeRow()?.report_ms; k++) { w.t += 2 * MIN; await tick("report window " + k); }
     const rep = lifeRow(); R.reportMs = rep?.report_ms; R.reportState = rep?.report_state; R.reportAfterEndMin = rep?.report_ms ? +((rep.report_ms - R.endMs) / MIN).toFixed(1) : null;
-    const sent = (await import("../../apps/edge/src/pay")).sentReports.slice(sentBefore); R.reportMails = sent.map((m) => ({ to: m.to.replace(/^(.).*@/, "$1***@"), subject: m.subject.slice(0, 90), bytes: m.text.length, attachments: m.attachments.length }));
+    const sent = (await import("../../apps/edge/src/mail")).sentReports.slice(sentBefore); R.reportMails = sent.map((m) => ({ to: m.to.replace(/^(.).*@/, "$1***@"), subject: m.subject.slice(0, 90), bytes: m.text.length, attachments: m.attachments.length }));
     check(L, "no report was made one minute after the end (it waits 3 minutes so late wins are in)", R.reportAt1min === false, `sim time at the first tick was ${R.simTimeAtFirstTickVsEnd} min after the scheduled end`);
     check(L, "the Organizer's report was e-mailed after the end", sent.some((m) => m.to === "demo1@xyz.in") && !!rep?.report_ms, JSON.stringify(R.reportMails));
     const st0 = stats("report ready"); R.stateTimeline = [st0];
@@ -379,7 +379,7 @@ export const GAMES: GameDef[] = [
     // the 24-hour promise with a late job: the first tick only comes 3 hours late
     const rgGone = key ? (await w.call("GET", `/api/report/${id}?k=${key}`)).status : 0; R.reportAfterDelete = rgGone; check(L, "the report is gone after the deletion", rgGone === 404, `${rgGone}`);
     const claimsPublic = (await w.call("GET", `/api/z/${id}/results`)).body; R.resultsAfterDelete = (claimsPublic.results ?? []).length;
-    const mails = (await import("../../apps/edge/src/pay")).sentReports; R.mailsAfterDelete = mails.slice(sentBefore).map((m) => m.subject.slice(0, 80));
+    const mails = (await import("../../apps/edge/src/mail")).sentReports; R.mailsAfterDelete = mails.slice(sentBefore).map((m) => m.subject.slice(0, 80));
     const delMail = w.q("SELECT subject FROM outbox WHERE subject LIKE '%delet%'").map((x: any) => x.subject); R.deletionMail = delMail;
     // a player's own data request after deletion
     const p0 = c.phones.find((p) => p.rt.pid)!; const dq = await w.call("POST", `/api/z/${id}/datareq`, { pid: p0.rt.pid, device: (p0.rt as any).device(), kind: "access" }, { "cf-connecting-ip": p0.ip }); R.dataRequestAfterDelete = dq.status + " " + String(dq.body?.error ?? dq.body?.message ?? "").slice(0, 120);

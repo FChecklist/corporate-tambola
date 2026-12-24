@@ -2,7 +2,7 @@
 // FALSIFIED BY: info-open-always-true, appr-lapse-ignored, appr-list-shows-lapsed, appr-family-cutoff-ignored, appr-email-bad-accepted, appr-email-twice-two-tickets, appr-pure-limits
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { EMAIL_ENABLED, APPROVAL_RULES_FROM_MS, approvalRulesOn, WAIT_LIMIT_MS, FAMILY_CUTOFF_MS, waitingLapsed, familyCutoffPassed, mayDecide, cleanEmail, LAPSED_MESSAGE, FAMILY_CLOSED_MESSAGE, DECLINED_MESSAGE } from "../src/approvals";
 import { erasePersonal } from "../src/lifecycle";

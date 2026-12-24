@@ -2,7 +2,8 @@
 // payment and rehearsal all keep working with a consent recorded under the OLD version. Only a NEW acceptance sent by a cached page (the old version in the request) gets the "page is out of date, reload" answer.
 // FALSIFIED BY: cohost-version-lockout (hasConsent without anyVersion), stale-answer-missing
 import { beforeEach, describe, expect, test } from "bun:test";
-import { handle, type Env } from "../src/worker";
+import { handle } from "./old-order";
+import { type Env } from "../src/worker";
 import { CONSENT_VERSION, STALE_PAGE_MESSAGE, boxesOf, hasConsent, type ConsentKind } from "../src/consent";
 import { makeD1 } from "./d1-sqlite";
 

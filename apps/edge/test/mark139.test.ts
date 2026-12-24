@@ -89,7 +89,7 @@ describe("mark 139: pages built in code", () => {
     expect(found.filter((p) => !(p in BUILT) && !left.has(p))).toEqual([]);
   });
   test("the invoice fragment shown on the payment-done screen (which has its own mark) strips the mark, on both paths", () => {
-    expect(count(read("apps/edge/src/pay.ts"), 'class="mark139[^"]*"')).toBe(2);
+    expect(count(read("apps/edge/src/payments.ts"), 'class="mark139[^"]*"')).toBe(2);
   });
 });
 
@@ -139,7 +139,7 @@ describe("mark 139: the e-mail templates (final owner ruling, 2 Dec 2026)", () =
   test("the report e-mail and every send path carry the mark in the source", () => {
     const r = norm(read("apps/edge/src/report-email.ts")); expect(count(r, "${MARK139_MAIL}")).toBe(1); expect(r).toContain('from "./mark139"');
     const b = norm(read("apps/edge/src/brand.ts")); expect(count(b, "${MARK139_MAIL}")).toBe(1);
-    const p = norm(read("apps/edge/src/pay.ts")); expect(count(p, "withMailMark(")).toBe(2); // sendMail and sendReportMail
+    const p = norm(read("apps/edge/src/payments.ts")); expect(count(p, "withMailMark(")).toBe(2); // sendMail and sendReportMail
   });
   test("the checker itself fails a mail with no mark, with Latin digits and with another script (planted strings)", () => {
     expect(mailMarkOk("<body><div>nothing</div></body>")).toBe(false);
@@ -189,7 +189,8 @@ describe("mark 139: only Devanagari, in no other script, on every page and mail;
 // Audit gaps of PR 49: the mark must be FIRST in the html of a mail, and be the first line of the TEXT part (and of the copy kept in the outbox); digits somewhere in the body must not count as "already marked".
 import { afterEach, beforeEach } from "bun:test";
 import { makeD1 } from "./d1-sqlite";
-import { sendMail, sendReportMail, sentReports, type PayEnv } from "../src/pay";
+import { sendMail, sendReportMail, sentReports } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { MARK139_TEXT, withTextMark } from "../src/mark139";
 describe("mark 139: first place in html and text of every e-mail", () => {
   const afterBody = (h: string) => h.slice(h.search(/<body[^>]*>/i) + /<body[^>]*>/i.exec(h)![0].length);

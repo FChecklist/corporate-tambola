@@ -5,7 +5,7 @@ import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { lifecycleTick, PURGE_AFTER_MS } from "../src/lifecycle";
 import { creditExpiryMs } from "../src/credit";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 // Round 2 (rewritten for spec 6: NO REFUNDS, a cancelled paid game becomes credit, see credit.test.ts): cancel a game (Organizer and Host), the Host e-mail, the Co-host bound to one game, "Confirming your payment",
@@ -54,7 +54,7 @@ const team = async () => {
 const pay = (key: string, eid = "CAN-1", now = T) => call("POST", "/api/checkout", { eid, org: "Acme Ltd", name: "Boss", email: "payer@acme.com", country: "IN", taxId: "", currency: "INR" }, key, now);
 const sign = (c: any, id: string) => createHmac("sha256", "sek").update(`${c.razorpay.orderId}|${id}`).digest("hex");
 const complete = async (c: any, id = "pay_1", now = T, status = "captured") => {
-  payments[id] = { id, order_id: c.razorpay.orderId, status, amount: orders.find((o) => o.id === c.razorpay.orderId)!.amount };
+  payments[id] = { id, order_id: c.razorpay.orderId, status, amount: c.razorpay.amount };
   return call("POST", "/api/payments/verify", { paymentId: c.paymentId, razorpay_order_id: c.razorpay.orderId, razorpay_payment_id: id, razorpay_signature: sign(c, id) }, undefined, now);
 };
 const paidGame = async (t: { master: string }) => { const c = await j(await pay(t.master)); expect((await j(await complete(c))).published).toBe(true); return c; };
@@ -179,7 +179,7 @@ describe("no refund machinery is left", () => {
     expect(mailsTo("owner@platform.test")).toHaveLength(0); // nobody has a refund to process by hand
   });
   test("the source has no refund fee, no Razorpay refund call and no REFUND_FEE_RATE any more", async () => {
-    for (const f of ["../src/cancel.ts", "../src/pay.ts", "../src/credit.ts", "../src/worker.ts", "../../../packages/billing/src/index.ts"]) {
+    for (const f of ["../src/cancel.ts", "../src/payments.ts", "../src/mail.ts", "../src/credit.ts", "../src/worker.ts", "../../../packages/billing/src/index.ts"]) {
       const t = await Bun.file(new URL(f, import.meta.url)).text();
       expect([f, /REFUND_FEE_RATE|createRefund|refundPayment|issueCreditNote|\/refund`/.test(t)]).toEqual([f, false]);
     }

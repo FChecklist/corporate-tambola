@@ -4,7 +4,7 @@ import { withDevice } from "./device";
 import { aiMessage, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { sealPii } from "../src/pii";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);

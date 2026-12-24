@@ -3,7 +3,8 @@
 //   OWNER: GET /api/owner/v2/support?status=open       POST /api/owner/v2/support/{id} {reply?, status?}
 // Kept 365 days like the organizer's other records. The screen warns: never type players' names or numbers.
 import { teamEmails } from "./credit";
-import { company, sendMail, type PayEnv } from "./pay";
+import { sendMail } from "./mail";
+import { company, type PayEnv } from "./payments";
 import { cleanText, type V2Ctx } from "./v2-types";
 
 const PER_DAY = 10, OPEN_MAX = 20;

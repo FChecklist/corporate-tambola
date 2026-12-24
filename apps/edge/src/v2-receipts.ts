@@ -2,7 +2,8 @@
 // Payee on every row: IT SERVICES BY RAJAT AGARWAL via Razorpay. A Host (and an AI key) sees the history WITHOUT payment secrets: no payer e-mail, no gateway reference, no invoice link
 // (an invoice link is a bearer link that opens the buyer's own details).
 import { teamEmails } from "./credit";
-import { sendMail, type PayEnv } from "./pay";
+import { sendMail } from "./mail";
+import { type PayEnv } from "./payments";
 import { PAYEE, type V2Ctx } from "./v2-types";
 
 const maskEmail = (e: string): string => { const [l = "", d = ""] = String(e).split("@"); return d ? `${l.slice(0, 1)}***@${d}` : ""; };

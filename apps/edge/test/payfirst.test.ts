@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { HOUR, MIN, T, W, call, capture, create, hmac, j, mails, one, organizer, q, reset, restore, uid, verify, checkout } from "./param-harness";
 import { COMPANY_MSG, GSTIN_MSG, INVOICE_AFTER_MS, PAYTEST_PER_DAY, PAYTEST_PER_HOUR, PAY_RULES, isPendingEmail } from "../src/payfirst";
-import { issueDueInvoices } from "../src/pay";
+import { issueDueInvoices } from "../src/payments";
 import { runTick, type Env } from "../src/worker";
 
 beforeEach(() => reset({ RAZORPAY_INTERNATIONAL: "1" })); afterEach(restore);

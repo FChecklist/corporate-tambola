@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ownOrderRefusal, payRoute, payViaConsoleOn, type PayEnv } from "../src/pay";
+import { ownOrderRefusal, payRoute, payViaConsoleOn, type PayEnv } from "../src/payments";
 import { payViaConsoleBlock } from "../src/console-adapter";
 import { trustHtml } from "../src/trust-page";
 import { makeD1 } from "./d1-sqlite";

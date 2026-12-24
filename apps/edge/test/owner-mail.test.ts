@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { OWNER_NOTIFY_EMAIL, notifyOwnerOfPaidOrder } from "../src/owner-mail";
 import { makeD1 } from "./d1-sqlite";
 

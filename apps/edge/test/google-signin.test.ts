@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { setGoogleKeyProvider, verifyGoogleCredential } from "../src/google";
 import { makeD1 } from "./d1-sqlite";
 import { CLIENT_ID, claims, makeIdp, trust, type Idp } from "./google-fake";

@@ -3,7 +3,7 @@
 // FALSIFIED BY: the per-ID index write in people.ts addPeople (a call per person) coming back.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { EMP_LEGACY_BEFORE_MS } from "../src/empid";
 

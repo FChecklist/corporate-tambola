@@ -5,7 +5,7 @@ import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { PRIZE_HOUSES, LUCKY_WINNERS, MAX_ROUNDS, OPENING_WINDOW_SECONDS, maxMidFor } from "../../../packages/beacon/src/config";
 import { luckyWinners } from "../../../packages/beacon/src/game";
 import { MAX_AHEAD_MS } from "../src/lifecycle";
-import { FREE_CAP } from "../src/pay";
+import { FREE_CAP } from "../src/payments";
 import { DAY, HOUR, MIN, T, W, call, capture, checkout, create, eng, j, keyH, organizer, paidGame, publish, q, one, reset, restore, roundAt, roundMs, startIn, uid, verify, mob, dev, join, PLAT } from "./param-harness";
 
 beforeEach(() => reset());

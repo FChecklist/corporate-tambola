@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { currencyByCountry, countryOf, cspWithNonce, decoratePricePage, withCurrencyMeta } from "../src/visitor-currency";
 import { payViaConsoleOn } from "../src/pay-flag";
-import { payViaConsoleOn as fromPay } from "../src/pay";
+import { payViaConsoleOn as fromPay } from "../src/payments";
 import { goLiveState } from "../src/console-origin";
 
 const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; frame-src https://itservices-rajat-agarwal.pages.dev; frame-ancestors 'none'";

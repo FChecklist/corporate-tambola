@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import { retryOutbox, sendReportMail, sentReports, type PayEnv } from "../src/pay";
+import { retryOutbox, sendReportMail, sentReports } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { normMail, setMode, getMode } from "../src/mode";
 import { resetRate } from "../src/visits";
 import { makeD1 } from "./d1-sqlite";

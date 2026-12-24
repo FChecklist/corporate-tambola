@@ -7,7 +7,7 @@
 // and a mistyped switch value opened an order straight with Razorpay) and passes after. The flag-0 test pins the old path.
 // FALSIFIED BY: removing the ownOrderRefusal call at the top of payRoute, or restoring `=== "1"` in placeOrder.
 import { afterEach, describe, expect, test } from "bun:test";
-import { OWN_ORDER_ROUTE, ownOrderRefusal, payRoute, type PayEnv } from "../src/pay";
+import { OWN_ORDER_ROUTE, ownOrderRefusal, payRoute, type PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { consentFor } from "./with-terms";
 

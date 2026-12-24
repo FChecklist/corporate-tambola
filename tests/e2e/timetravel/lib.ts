@@ -5,7 +5,7 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { join as pjoin } from "node:path";
 import { purgeOld, type Env } from "../../../apps/edge/src/worker";
 import { handle } from "../../../apps/edge/test/with-terms";
-import type { PayEnv } from "../../../apps/edge/src/pay";
+import type { PayEnv } from "../../../apps/edge/src/payments";
 import { lifecycleTick } from "../../../apps/edge/src/lifecycle";
 import { makeD1 } from "../../../apps/edge/test/d1-sqlite";
 import { createHash } from "node:crypto";

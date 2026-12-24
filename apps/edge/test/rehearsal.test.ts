@@ -171,7 +171,7 @@ describe("the words", () => {
 
 describe("every e-mail of a rehearsal says so", () => {
   test("the subject starts 'REHEARSAL GAME n (practice only): ', the body starts with the Game ID block; mails of a real game (even one whose name ends in -R1) are unchanged; the report mail too", async () => {
-    const { sendMail, sentReports, sendReportMail } = await import("../src/pay");
+    const { sendMail, sentReports, sendReportMail } = await import("../src/mail");
     await realGame(); const b = await j(await start()); const e2 = { ...env, RESEND_API_KEY: undefined } as any;
     await sendMail(e2, env.DB, "org@example.com", `Your link for ${b.id}`, `Open https://corporatetambola.com/z.html?e=${b.id}`, T);
     await sendMail(e2, env.DB, "org@example.com", "Your link for REAL-1", "Open https://corporatetambola.com/z.html?e=REAL-1", T);

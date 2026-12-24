@@ -14,7 +14,7 @@ import { openPii } from "../src/pii";
 import { cfgOfRow, erasePersonal, fullDeleteAt, PURGE_AFTER_MS, reportApi, reportLink } from "../src/lifecycle";
 import { saveGameLog } from "../src/gamelog";
 import { emptyAgg } from "../src/report-layout";
-import { sentReports } from "../src/pay";
+import { sentReports } from "../src/mail";
 import { NEW_GAME_VERIFY } from "../../../packages/beacon/src/config";
 
 beforeEach(() => reset());

@@ -5,7 +5,8 @@
 //   3. every scheduled tick tries the newest unsent mails again, with a growing wait, newest first, three at a time.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { makeD1 } from "./d1-sqlite";
-import { retryRecentOutbox, sendMail, TICK_RETRY_TRIES, type PayEnv } from "../src/pay";
+import { retryRecentOutbox, sendMail, TICK_RETRY_TRIES } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { runTick, type Env } from "../src/worker";
 
 const T = Date.UTC(2026, 10, 20, 13, 0, 0), MIN = 60_000;

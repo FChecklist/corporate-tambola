@@ -7,7 +7,7 @@ import { housekeeping, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { AI_SUBJECT, AI_WARNING, HOST_LINK_SUBJECT, HOST_SUBJECT, HOST_WARNING, aiLinkMail, coHostLinkMail } from "../src/mails";
 import { footerText } from "../src/brand";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);

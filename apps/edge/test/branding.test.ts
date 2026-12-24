@@ -7,7 +7,8 @@ import { housekeeping, type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import * as Mails from "../src/mails";
 import { BRAND, footerText, hasFooter, headerHtml, plainToHtml } from "../src/brand";
-import { sendMail, sendReportMail, sentReports, type PayEnv } from "../src/pay";
+import { sendMail, sendReportMail, sentReports } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { readPng, isBadgeRed } from "../../web/test/png-pixels";
 
@@ -90,7 +91,7 @@ describe("mail that is not built by mails.ts gets the same brand when it is sent
     expect(rows.some((r) => /Someone new used/.test(r.subject))).toBe(true); expect(rows.some((r) => /could not begin/.test(r.subject))).toBe(true); expect(rows.some((r) => /^\[Tambola\] Payment pending for your game/.test(r.subject))).toBe(true);
   });
   test("pay.ts and nothing else talks to the mail service, and both senders add the brand", () => {
-    const pay = read("apps/edge/src/pay.ts");
+    const pay = read("apps/edge/src/payments.ts");
     expect(pay).toMatch(/async function sendMail[\s\S]*?withFooter[\s\S]*?async function sendReportMail/); expect(pay).toMatch(/async function sendReportMail[\s\S]*?withFooter/); expect(pay).toMatch(/plainToHtml/);
     for (const f of ["worker.ts", "lifecycle.ts", "partners.ts", "winners.ts", "mails.ts"]) { let t = ""; try { t = read("apps/edge/src", f); } catch { continue; } expect(t).not.toContain("api.resend.com"); }
   });
@@ -134,7 +135,7 @@ describe("the one legal document (terms.html) carries the approved text, the old
 });
 
 describe("claims register: customer-facing text never says what the build does not do", () => {
-  const FILES = ["apps/web/public/trust.html", "apps/web/public/llms.txt", "apps/web/public/demo.js", "apps/web/public/preview.js", "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-go.ts", "apps/web/public/index.html", "apps/web/public/legal.html", "apps/web/public/partner.html", "apps/web/public/z.js", "apps/web/public/zc.js", "apps/web/public/pay.js", "apps/web/public/site.js", "apps/web/public/partner.js", "apps/web/public/ai-link.js", "apps/edge/src/worker.ts", "apps/edge/src/lifecycle.ts", "apps/edge/src/report-layout.ts", "apps/edge/src/mails.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/pay.ts"];
+  const FILES = ["apps/web/public/trust.html", "apps/web/public/llms.txt", "apps/web/public/demo.js", "apps/web/public/preview.js", "apps/edge/src/ai-facts.ts", "apps/edge/src/ai-go.ts", "apps/web/public/index.html", "apps/web/public/legal.html", "apps/web/public/partner.html", "apps/web/public/z.js", "apps/web/public/zc.js", "apps/web/public/pay.js", "apps/web/public/site.js", "apps/web/public/partner.js", "apps/web/public/ai-link.js", "apps/edge/src/worker.ts", "apps/edge/src/lifecycle.ts", "apps/edge/src/report-layout.ts", "apps/edge/src/mails.ts", "apps/edge/src/ai-link.ts", "apps/edge/src/payments.ts"];
   test("every mention of 365 days sits next to winners, prize, organizer, retention or AI-log wording", () => {
     for (const f of FILES) {
       const t = read(f);

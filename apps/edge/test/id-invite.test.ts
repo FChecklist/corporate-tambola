@@ -4,7 +4,7 @@
 // FALSIFIED BY: idinvite-dash-differs, idinvite-space-differs, idinvite-slash-differs, idinvite-unlisted-joins-straight-in, idinvite-log-shows-name, idinvite-erase-keeps-ids
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { EMP_LEGACY_BEFORE_MS } from "../src/empid";
 import { erasePersonal } from "../src/lifecycle";

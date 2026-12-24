@@ -6,7 +6,7 @@
 //   - The guests' names and numbers are auto-deleted 20 hours after the cancel time by the normal lifecycle tick (lifecycle.ts); a Co-host's name and number go at once.
 // Nothing here may carry an AI link (mails.ts is the only place that builds those).
 import { creditExpiryMs, creditFromPayment, creditLastDay, isConsolePayment, mailTeam, MONEYPENNY_CREDIT_LINE, NO_REFUND_LINE, restoreCreditUses, rs, teamEmails, type CreditRow } from "./credit";
-import type { PayEnv } from "./pay";
+import type { PayEnv } from "./payments";
 import type { D1 } from "./worker";
 import { payViaConsoleOn } from "./pay-flag";
 import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { withDevice } from "./device";
 import { type Env, remindUnpaid } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import * as PL from "../src/paylink";
 const PAYLINK_MIN_MS = (PL as any).PAYLINK_MIN_MS, payLinkExpiry = (PL as any).payLinkExpiry as (now: number, startMs: number) => number;

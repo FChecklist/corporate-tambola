@@ -10,7 +10,8 @@
 //   - E-mails (Organizer + Hosts only, once each per credit): on cancel/arrival, 30 days before the lapse, 3 days before, on use, on lapse.
 // `expires_ms` is the instant the credit lapses: 00:00 IST at the START of day 366 (= the end of day 365 in India time). A credit is usable while now < expires_ms.
 import { PACKS, price } from "../../../packages/shared/src/pricing";
-import { fulfil, PAYER, sendMail, type PayEnv } from "./pay";
+import { sendMail } from "./mail";
+import { fulfil, PAYER, type PayEnv } from "./payments";
 import { openText } from "./pii";
 import { orgIsTest, testFlag } from "./mode";
 import type { D1, Env } from "./worker";

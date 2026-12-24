@@ -4,7 +4,8 @@
 // 11 (H18, H25) (default until the owner decides): a Host can STEP DOWN (retires their own key and tells the organizer); the organizer can ASSIGN someone else; a Host can ASK for a hand-over, and during a live
 //    game the hand-over happens only when the organizer approves (the old key is retired and a new limited Host key is shown once to the organizer).
 import { teamEmails } from "./credit";
-import { sendMail, type PayEnv } from "./pay";
+import { sendMail } from "./mail";
+import { type PayEnv } from "./payments";
 import { cleanText, randHex, sha, type V2Ctx } from "./v2-types";
 import { gameEndMs } from "./v2-keys";
 import { retireHost } from "./hostsetup";

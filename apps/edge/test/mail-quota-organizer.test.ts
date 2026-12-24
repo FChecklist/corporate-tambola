@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { makeD1 } from "./d1-sqlite";
-import { sendMail, type PayEnv } from "../src/pay";
+import { sendMail } from "../src/mail";
+import { type PayEnv } from "../src/payments";
 import { handle } from "./with-terms";
 import { ORGANIZER_NOTE_BACKUP, ORGANIZER_NOTE_LATE, QUOTA_SEEN_MS, mailStatus } from "../src/mail-lanes";
 

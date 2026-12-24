@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { type Env, __authRules } from "../src/worker";
 import { handle } from "./with-terms";
-import { handle as rawHandle } from "../src/worker";
+import { handle as rawHandle } from "./old-order";
 import { makeD1 } from "./d1-sqlite";
 // @ts-ignore the contract kit is plain JavaScript copied from the console repo
 import { FIXTURES, makeCtx, runFixture, buildAssertion, validate } from "./console-contract/kit.mjs";

@@ -5,7 +5,7 @@ import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { lifecycleTick } from "../src/lifecycle";
 import { applyCreditToGame, creditExpiryMs, creditLastDay, creditTick } from "../src/credit";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 
 // Spec 6 (docs/ROLES_AND_CONSOLE_SPEC_6.md): NO REFUNDS. A cancelled paid game becomes credit for the account for 365 days; credit pays for a next game (in full, in part with a top-up, or leaving a remainder),
@@ -55,7 +55,7 @@ const game = async (key: string, id: string, cap: number, startMs: number, now =
 const pay = (key: string, eid: string, now = T) => call("POST", "/api/checkout", { eid, org: "Acme Ltd", name: "Boss", email: "payer@acme.com", country: "IN", taxId: "", currency: "INR" }, key, now);
 const sign = (c: any, id: string) => createHmac("sha256", "sek").update(`${c.razorpay.orderId}|${id}`).digest("hex");
 const complete = async (c: any, id = "pay_" + (Object.keys(payments).length + 1), now = T, status = "captured") => {
-  payments[id] = { id, order_id: c.razorpay.orderId, status, amount: orders.find((o) => o.id === c.razorpay.orderId)!.amount };
+  payments[id] = { id, order_id: c.razorpay.orderId, status, amount: c.razorpay.amount };
   return call("POST", "/api/payments/verify", { paymentId: c.paymentId, razorpay_order_id: c.razorpay.orderId, razorpay_payment_id: id, razorpay_signature: sign(c, id) }, undefined, now);
 };
 const paidWithMoney = async (key: string, eid: string, now = T) => { const c = await j(await pay(key, eid, now));  const r = await j(await complete(c, undefined, now)); expect(r.published).toBe(true); return c; };

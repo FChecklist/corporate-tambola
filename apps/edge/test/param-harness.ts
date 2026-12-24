@@ -3,10 +3,11 @@
 // One mutable world `W` is rebuilt before every test (reset()), so a test file only needs `beforeEach(reset); afterEach(restore)`.
 import { createHmac } from "node:crypto";
 import { expect } from "bun:test";
-import { handle as realHandle, type Env } from "../src/worker";
+import { handle as realHandle } from "./old-order";
+import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { withDevice } from "./device";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { makeD1 } from "./d1-sqlite";
 import { resetRate } from "../src/visits";
 
@@ -74,7 +75,7 @@ export const verify = (c: any, payId = "pay_1", over: Record<string, unknown> = 
 };
 /** The gateway reports payment `payId` as captured for the order of checkout `c`. */
 export const capture = (c: any, payId = "pay_1", over: Record<string, unknown> = {}) => {
-  W.payments[payId] = { id: payId, order_id: c.razorpay.orderId, status: "captured", amount: W.orders.find((o) => o.id === c.razorpay.orderId)!.amount, ...over };
+  W.payments[payId] = { id: payId, order_id: c.razorpay.orderId, status: "captured", amount: c.razorpay.amount, ...over };
 };
 /** Create a draft as a fresh organizer, publish it and pay for it. Returns everything a test needs. */
 export async function paidGame(opts: { id?: string; cap?: number; over?: Record<string, unknown>; email?: string; payNow?: number } = {}) {

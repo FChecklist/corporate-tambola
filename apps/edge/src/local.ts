@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { readdirSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { SCHEMA, handle, purgeOld, type D1, type D1Stmt } from "./worker";
-import type { PayEnv } from "./pay";
+import type { PayEnv } from "./payments";
 
 /** Test tool only: how many database reads and writes the request in progress made (SQL_COUNT_LOG=<file> writes one line per request; exact when requests come one at a time). */
 const SQLN = { r: 0, w: 0 };

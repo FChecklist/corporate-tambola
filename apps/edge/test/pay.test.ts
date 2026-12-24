@@ -3,7 +3,7 @@ import { withDevice } from "./device";
 import { createHmac } from "node:crypto";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
-import type { PayEnv } from "../src/pay";
+import type { PayEnv } from "../src/payments";
 import { OWNER_NOTIFY_EMAIL } from "../src/owner-mail";
 import { makeD1 } from "./d1-sqlite";
 import { PACKS } from "../../../packages/shared/src/pricing";
@@ -371,14 +371,14 @@ describe("e-mail through Resend (organizers only)", () => {
     expect(row.body.includes(r.result.organizerKey)).toBe(false);
     expect(row.body).toContain("INVOICE");
     resendUp = true;
-    const { retryOutbox } = await import("../src/pay");
+    const { retryOutbox } = await import("../src/mail");
     expect(await retryOutbox(env, T + 3600_000)).toMatchObject({ retried: 2 }); // the buyer's mail and the owner's note (E9)
     expect(raw.query("SELECT sent, body FROM outbox").get()).toEqual({ sent: 1, body: "" });
     expect(sent).toHaveLength(2);
   });
   test("mail older than 3 days is dropped whether sent or not", async () => {
     resendUp = false; await buy();
-    const { retryOutbox } = await import("../src/pay");
+    const { retryOutbox } = await import("../src/mail");
     resendUp = false;
     const r = await retryOutbox(env, T + 4 * 86_400_000);
     expect(r.dropped).toBe(2); // the buyer's mail and the owner's note (E9)

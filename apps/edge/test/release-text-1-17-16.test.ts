@@ -10,7 +10,7 @@ const releases = JSON.parse(readFileSync(join(ROOT, "apps/edge/src/releases.json
 const top = releases.find((r) => r.version === "1.17.16");
 const text = (top?.changes ?? []).join("\n");
 const prospect = readFileSync(join(ROOT, "apps/edge/src/prospect-links.ts"), "utf8");
-const pay = readFileSync(join(ROOT, "apps/edge/src/pay.ts"), "utf8");
+const pay = readFileSync(join(ROOT, "apps/edge/src/payments.ts"), "utf8");
 
 describe("1.17.16 owner-facing release text matches the code", () => {
   test("the release entry exists and is the top release", () => {

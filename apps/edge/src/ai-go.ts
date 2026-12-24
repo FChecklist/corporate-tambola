@@ -18,7 +18,7 @@ import { FREE_LINE, FREE_URL } from "./ai-functions"; // REG-S0202: the one free
 
 export interface Choice { n: number; label: string; url: string; recommended?: boolean }
 export interface Screen { say: string; choices: Choice[]; ifWrong?: string; done?: boolean }
-export interface GoCtx { base: string; origin: string; now: number; api: (method: string, path: string, body?: unknown) => Promise<{ status: number; json: any }> }
+export interface GoCtx { base: string; origin: string; now: number; payAt: string; api: (method: string, path: string, body?: unknown) => Promise<{ status: number; json: any }> }
 
 const IST = 19_800_000;
 /** 1.17.4 (owner, 5 Dec): the occasions the AI link offers, in this order. */
@@ -123,7 +123,7 @@ const summaryLines = (q: URLSearchParams): string[] => {
     `Prizes: ${prizeLines(st)} (you name each prize afterwards)`, momentLine(st.x), `How a prize is won: ${HOUSIE_RULE}`, "Nothing is charged until you pay, before the start time."];
 };
 const consoleOf = (ctx: GoCtx, id: string, act = "") => `${ctx.origin}/zc.html?e=${encodeURIComponent(id)}${act ? "&do=" + act : ""}`;
-const payOf = (ctx: GoCtx, id: string) => `${ctx.origin}/pay.html?e=${encodeURIComponent(id)}`;
+const payOf = (ctx: GoCtx, _id: string) => ctx.payAt; // the console (WO-24): this site has no payment page
 
 export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Promise<Screen> {
   const L = (s: string, set: Record<string, string> = {}) => link(ctx, s, q, set);
