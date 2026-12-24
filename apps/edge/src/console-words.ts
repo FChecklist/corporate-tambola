@@ -9,6 +9,9 @@ export const REFUND_LINE = "A cancelled or unused amount stays with the game as 
 /** With console payments the credit words are the same owner sentence (D-06 replaced the 5 Dec "Moneypenny Credits" sentence, so there is one refund sentence everywhere). */
 export const MONEYPENNY_CREDIT_LINE = REFUND_LINE;
 
+/** Said wherever this game mentions credit it holds itself. That credit can no longer be spent here; no refund is promised. */
+export const HELD_CREDIT_LINE = "This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com.";
+
 /** the condition the AI can check itself */
 export const WHEN_CONSOLE = "If GET /api/payments/status says viaConsole: true";
 
