@@ -154,6 +154,10 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
       limits: { drafts: MAX_DRAFTS }, options: {},
     }),
 
+    // WO-29 (bridge rule WO-08b M2): the bridge reads a throw from here as "no mail left" and gives the invitation and all its allowances back.
+    // sendMail (pay.ts) keeps that true: once Resend or Cloudflare has taken the mail, the counters, the mail log and the outbox row are written inside try/catch,
+    // so nothing after the hand-over can throw. A throw can only come before the hand-over, or from the outbox row of a mail that was NOT sent.
+    // Pinned by apps/edge/test/wo29-bridge-revendor.test.ts ("sends, then fails to log: does not throw").
     sendRoleInvite: async (env, m) => {
       const console_ = ((env as any).CONSOLE_ORIGIN as string | undefined) || "https://console.corporatetambola.com";
       const role = m.role === "host" ? "Host" : "Co-host";
@@ -199,6 +203,10 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
       }
       await db.batch(writes);
     },
+    // Housie 1.17.22 (WO-29, D-23; console bridge build 3): the bridge opens /api/console/payable and /api/console/paid only when this answers exactly "1".
+    // It reads the game's ONE switch reader (pay-flag.ts), so the console pay step is open exactly when the game's own pay routes are shut (PAY_VIA_CONSOLE written and not "0").
+    // Nothing about the switch itself changes: with the site's "0" both routes now give the ordinary 404 (closed), as the console contract asks.
+    payFlag: (env) => (payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }) ? "1" : undefined),
     seal: async (env, t) => sealText(env as any, t),
     unseal: async (env, s) => (await openText(env as any, s)) ?? "",
   };

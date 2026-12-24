@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.22",
+    "date": "2026-12-24",
+    "commit": "unverified",
+    "title": "The shared console code for inviting Hosts and Co-hosts is brought up to date",
+    "changes": [
+      "The console code this game shares with the other games is copied in again from the console (bridge build 3, console commit 756266133e). Invitations to be a Host or Co-host now have limits per game, per organizer and per mailbox, and an invitation that could not be sent does not count.",
+      "When a game is deleted after its 365 days, the Host and Co-host invitations of that game, with their e-mail addresses, are deleted with it, and their keys stop.",
+      "The console's paid notice is accepted only while the game's own console payment switch is on. The switch itself is unchanged.",
+      "For the team: work order WO-29, decision D-23, tracker rows REG-S0920, REG-S0967, REG-S1019, REG-S1158. Not deployed."
+    ]
+  },
+  {
     "version": "1.17.21",
     "date": "2026-12-24",
     "commit": "unverified",

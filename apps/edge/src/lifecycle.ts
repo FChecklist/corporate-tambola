@@ -31,6 +31,8 @@ import { eraseCohostsSql, mailDataDeleted, mailErasureHeadsUp } from "./cancel";
 import { creditTick, teamEmails } from "./credit";
 import type { D1, Env } from "./worker";
 import { payViaConsoleOn } from "./pay-flag";
+import { eraseRoles } from "./console-bridge/bridge";
+import { consoleAdapter } from "./console-adapter";
 
 export const GENESIS = 1692803367;
 /** A manual-start game that nobody pressed Start for stays "waiting" for this long after its scheduled time; then it is treated as ended (never started by the system). */
@@ -250,6 +252,10 @@ export async function purgeTestEngagement(env: Env, id: string, now = Date.now()
   try { await env.DB.prepare("DELETE FROM game_record WHERE eid=?").bind(id).run(); } catch { /* no record table yet */ } // a purged TEST game leaves no settings record (real games keep theirs for ever)
 }
 async function deleteEngagementRows(env: Env, id: string): Promise<void> {
+  // Housie 1.17.22 (WO-29, D-23 with D-15; console bridge build 3): the console's Host and Co-host rows of this game (with their sealed e-mail addresses),
+  // its unopened hand-off links and its invitation counter go with the game, and every key they made stops. This runs FIRST and is not caught:
+  // if it fails, the game's own rows stay too, so the next run of the same delete tries again and no role row is left behind without its game.
+  await eraseRoles(consoleAdapter(), env, id);
   { const eg = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(id).first<any>(); if (eg) await keepGameRecord(env.DB, eg, Date.now()); } // the settings of the game are kept for ever (no personal data in them): written one last time before the game's own rows go
   await keepLegalParty(env.DB, id, Date.now()); // the law keeps payments, invoices, the organizer's invoice details and who paid, for ever: copy them out before the game's own rows go
   await env.DB.batch([
