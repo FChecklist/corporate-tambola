@@ -175,7 +175,7 @@ describe("5 to 8. the rule, the links, the next steps, the 308", () => {
     t = (await open(`${o.base}/go/links?id=LINKS-1`)).text;
     expect(t).toMatch(/- Game link \(send to guests\): https:\/\/tambola.test\/z.html\?e=LINKS-1\n/); expect(t).toMatch(/- Number screen \(for a TV, projector or a video call\): https:\/\/tambola.test\/big.html\?e=LINKS-1\n/);
     expect(t).toMatch(/- Pay \(you pay; I never do\): https:\/\/console.corporatetambola.com\/, before /); expect(t).not.toMatch(/appear here/); expect(t).not.toMatch(/do=publish/);
-    expect(t).toMatch(/IF SOMETHING GOES WRONG: .*308 and moves to the same name without \.html \(for example \/zc or \/pay\) is normal: follow it/);
+    expect(t).toMatch(/IF SOMETHING GOES WRONG: .*308 and moves to the same name without \.html \(for example \/zc\) is normal: follow it/);
     const menu = (await open(`${o.base}/go/game?id=LINKS-1`)).text; expect(choicesOf(menu).find((c) => /^Pay: the organizer pays/.test(c.label))!.url).toBe("https://console.corporatetambola.com/");
   });
   test("the save page says the real-housie rule, offers the next steps as links, and /go/msg is the welcome-message step (it waits for publishing)", async () => {
