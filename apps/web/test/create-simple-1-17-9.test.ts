@@ -54,7 +54,7 @@ describe("1.17.9 simpler create page: hide only, defaults unchanged", () => {
     expect(!!p.$("#classiclist")).toBe(true);
     expect(p.$("#classiclist").textContent).toContain("Second Full House");
   });
-  test("step 4: three On/Off rows; step 6 shows only the guest link", async () => {
+  test("step 4: three On/Off rows; step 6 shows only the game link", async () => {
     const o = await organizer(); await make(o, "S9-C"); const p = await consoleOf(o, "S9-C"); openStep(p, 4);
     for (const k of ["opN", "midN", "clN"]) expect(visible(p, `[data-ck="${k}"]`)).toEqual(["0", "1"]);
     expect(visible(p, '[data-ck="lucky"],[data-luckyadd]').length).toBe(0);

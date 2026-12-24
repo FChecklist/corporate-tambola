@@ -2,9 +2,9 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## 1.17.20 - 2026-12-23 - Privacy and retention: ID only by default, ID-only winner record, the prize change reaches the report
+## 1.17.21 - 2026-12-24 - Privacy and retention: ID only by default, ID-only winner record, the prize change reaches the report
 
-Date: 23 Dec 2026. Not deployed. Work order WO-11; decisions D-02, D-09, D-15, D-25 (owner answer A). Tracker rows: AUD-HSE-01, AUD-HSE-06, REG-S0291, REG-S0312, REG-S0315 (fixed in code); AUD-HSE-02 (the code note is fixed; the report e-mail sentence "You cannot choose or change a winner" waits for the owner's words); REG-S0442 (already true, pinned by customer-strings.test.ts); REG-S0318, REG-S1256 and the report-mail promise sentences wait for the owner's words (drafts in the pull request). Change CHG-CORP-20261223-WO11.
+Date: 24 Dec 2026. Not deployed. Work order WO-11; decisions D-02, D-09, D-15, D-25 (owner answer A). Tracker rows: AUD-HSE-01, AUD-HSE-06, REG-S0291, REG-S0312, REG-S0315 (fixed in code); AUD-HSE-02 (the code note is fixed; the report e-mail sentence "You cannot choose or change a winner" waits for the owner's words); REG-S0442 (already true, pinned by customer-strings.test.ts); REG-S0318, REG-S1256 and the report-mail promise sentences wait for the owner's words (drafts in the pull request). Change CHG-CORP-20261224-WO11.
 
 **What changed for you**
 - A new game made without saying how people get in is an ID game (packages/beacon/src/config.ts `NEW_GAME_VERIFY`, worker.ts create route). The console already did this; a game made through the API (an AI helper, a script) asked for a mobile number before. Older games keep their stored setting; an organizer can still choose another way explicitly.
@@ -15,7 +15,24 @@ Date: 23 Dec 2026. Not deployed. Work order WO-11; decisions D-02, D-09, D-15, D
 **For the team**
 - Code notes corrected: winners.ts header (the organizer or a Host can move a prize, AUD-HSE-02), consent.ts header and z.js join note (no tick boxes, AUD-HSE-06), lifecycle.ts header (a link is e-mailed, no PDF attached, REG-S0312; the D-15 retention table).
 - `apps/edge/test/privacy-wo11.test.ts` (new). The test wrapper `with-terms.ts` sends `verify: "mobile"` for older tests that create a game without saying, because they join with a number; three tests that call the real handler say it themselves. The in-memory test database (`d1-sqlite.ts`) now runs a batch all or nothing, as D1 does; statements a test wraps itself keep the older one-by-one run.
-- The phone cache name is ct-game-v56 (z.js and zc.js changed).
+- The phone cache name is ct-game-v57 (z.js and zc.js changed). Follows 1.17.20 (WO-10, PR 89), which was merged first.
+
+## 1.17.20 - 2026-12-23 - One refund sentence everywhere, the game link, and two small wording follow-ups
+
+Date: 23 Dec 2026. Not deployed. Work order WO-10 (owner answers A on D-05, D-06, D-07, D-12, D-14, D-16, D-19, 23 Dec 2026). Change CHG-CORP-20261223-WO10. Tracker rows: REG-S0205, REG-S0499, REG-S1142, REG-S1357, REG-S1369, REG-S1740, P1-REFUND-8, P1-REFUND-ONE, REG-S1000, REG-S0444, REG-S0455, REG-S1355, REG-S0494, REG-S0907, REG-S1360, REG-S1335, REG-S1336, REG-S1322, P1-CONTACT (outcome per row in the pull request).
+
+**What changed for you**
+- One refund sentence, word for word, in every place that states the refund rule: "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full." It is in the console help ("Is there a refund?"), the About texts of steps 7 and 8, the cancel question, the credit box, the "make it a real game" box, the cancelled banner of the dashboard, Terms 2.3 (its first paragraph, which said "within 365 days of payment"), the home page, the organizer guide, the brochure page, the pay page, page 2 of every invoice, the credit and cancel e-mails, the AI texts (fact 9, the function map, the AI manual, the AI manifest) and the Trust page. With console payments the same sentence replaces the 5 Dec "Moneypenny Credits" sentence.
+- The link people open to play is called the game link (it was the guest link) in the console, the AI texts, the reminder mails and the pages.
+- A Co-host who has not taken the role yet hears "Please open your Co-host link and press Continue to take the role first." (it said "Please tick the box to continue."). Same status and code.
+- Two blunt lines are softer: "Your browser did not open the new tab." and "when only invited people should play".
+- Removed: three never-shown texts about an old staff-only tick box in zc.js, and their allow-list lines in the guard test.
+- Unchanged: prices (the 3 December table, cups of 100, 250 and 500, See all sizes), payment code and switches, the recorded consent sentences (K3 keeps its words), the court seat "New Delhi, India" (only in the Terms), the betting line of 8.1, the retention texts (work order WO-11), the dates a paid game can be moved to.
+
+**For the team**
+- `apps/web/test/wo10-copy-legal-1-17-20.test.ts` (new) pins the sentence on every page, mail and AI text, no old refund wording, "Free up to 10 people" as the only free offer, the price table, the seat text, the game link and the removed staff-only texts. `apps/edge/test/consent.test.ts` pins the Co-host sentence on both gates.
+- The phone cache name is ct-game-v56.
+- `apps/web/public/brochure.pdf` and `organizer-manual.pdf` are not rebuilt here (owner question in the pull request).
 
 ## 1.17.19 - 2026-12-23 - No tick wording left: the help says what a guest does, and the server asks to reload an old page
 

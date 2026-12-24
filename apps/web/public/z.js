@@ -457,7 +457,7 @@
   function confirmCard(v) {
     if (DEMO || v.phase !== "ended" || !PRIZES.length) return "";
     if (!CF.loaded) return `<div class="zcard"><h2>Confirm where your prize goes</h2><p class="zsmall">Waiting for your result to be confirmed by the other phones. This takes a moment.</p></div>`;
-    // D-25 (owner answer A, WO-11, Housie 1.17.20): in a game joined by ID the winner is never asked for a name, mobile number or e-mail; the prize record keeps the ID only (winners.ts).
+    // D-25 (owner answer A, WO-11, Housie 1.17.21): in a game joined by ID the winner is never asked for a name, mobile number or e-mail; the prize record keeps the ID only (winners.ts).
     const idOnly = (INFO.verify || "mobile") === "id";
     if (CF.confirmed && !CF.editing) return idOnly ? `<div class="zcard"><h2>Details confirmed</h2><p class="zsmall">Your organizer has these details.</p></div>`
       : `<div class="zcard"><h2>Details confirmed</h2><p style="margin:4px 0"><b>${esc(CF.name)}</b> &middot; ${esc(CF.phone)}</p><p class="zsmall">Your organizer has these details. <button class="zsnd" id="cfedit">Change</button></p></div>`;

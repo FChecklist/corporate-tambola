@@ -1,6 +1,6 @@
 // The life of an engagement's personal data. When a game ends (as seen from the public schedule, or sooner when enough phones say so):
 //   1. the organizer's report is prepared from the sealed records in small steps (a free Worker has ~10 ms of CPU per call), then a LINK to it is e-mailed to the organizer and the
-//      Hosts; no file is attached, and the PDF is laid out on the organizer's own device from that link (REG-S0312, decision D-09 owner answer A, WO-11, Housie 1.17.20);
+//      Hosts; no file is attached, and the PDF is laid out on the organizer's own device from that link (REG-S0312, decision D-09 owner answer A, WO-11, Housie 1.17.21);
 //   2. the report link stops working 19 hours after the end; 20 hours after the end (we promise 24; a tick up to 3 hours late still stays inside it) every participant's name, number, seat, invite record and ticket link is deleted, the report's working copies too,
 //      and the participants' personal part of the audit log is crypto-shredded (audit.ts `shredParticipantAudit`: its per-engagement key is destroyed, the hash chain still verifies);
 //   3. only the organizer / host / co-host details, the winners record (seat, prize, round, time), the prize hand-over record (in an ID game: the ID only, D-25) and the game
@@ -438,7 +438,7 @@ async function baseData(env: LifeEnv, e: any, cfg: EngagementCfg, sch: Awaited<R
     let trail: any[] = []; try { trail = JSON.parse((await openText(env, r.trail)) ?? "[]"); } catch { /* none */ }
     pinfo.set(k, { name: cur?.name ?? null, phone: cur?.phone ?? null, empId: cur?.empId ?? null, confirmed: !!r.confirmed_ms, changedFrom: trail.length ? `joined as ${orig?.name || "?"}, ${orig?.phone || "?"}` : null, given: r.given_ms ? istDate(r.given_ms) : null });
   }
-  // MED-2 (WO-11, Housie 1.17.20): in an ID game the kept prize record holds the ID only (D-25). The report prints the ID where it printed the name, and no number;
+  // MED-2 (WO-11, Housie 1.17.21): in an ID game the kept prize record holds the ID only (D-25). The report prints the ID where it printed the name, and no number;
   // a winner of an ID game who has no ID on record is shown by ticket number only. Every other game is unchanged.
   const idGameReport = cfg.verify === "id";
   const winnerOf = (w: any): ReportWinner => { const i = seatInfo.get(w.seat), pz = pinfo.get(`${w.round}|${w.pattern}|${w.ordinal}|${w.seat}`); if (idGameReport) return { seat: w.seat, name: pz?.empId || null, phone: null, role: i?.role ?? null, verified: w.src === "console" || w.src === "phones", callNo: w.idx === null ? null : w.idx + 1, atMs: w.at_ms, confirmed: pz?.confirmed ?? false, changedFrom: null, given: pz?.given ?? null }; return { seat: w.seat, name: pz?.name ?? i?.name ?? null, phone: pz?.phone ?? i?.phone ?? null, role: i?.role ?? null, verified: w.src === "console" || w.src === "phones", callNo: w.idx === null ? null : w.idx + 1, atMs: w.at_ms, confirmed: pz?.confirmed ?? false, changedFrom: pz?.changedFrom ?? null, given: pz?.given ?? null }; };

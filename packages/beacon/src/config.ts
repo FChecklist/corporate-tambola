@@ -172,7 +172,7 @@ export const DEMO_CAP = 10;
 export type VerifyMode = "mobile" | "id" | "either" | "both";
 export const VERIFY_MODES: VerifyMode[] = ["mobile", "id", "either", "both"];
 /**
- * CORP_TAMBOLA Housie 1.17.20 (WO-11, 2026-12-23; REG-S0315, decision D-25 owner answer A): what a NEW game asks when its creator does not say. ID only: a person types one ID;
+ * CORP_TAMBOLA Housie 1.17.21 (WO-11, 2026-12-24; REG-S0315, decision D-25 owner answer A): what a NEW game asks when its creator does not say. ID only: a person types one ID;
  * no name, mobile number or e-mail is asked. Why: the owner's 20 Nov 2026 rule keeps personal data at zero; the console already sent "id", but a game made through the API
  * (an organizer's AI, a script) still fell back to asking for a mobile number. A game stored without `verify` (every older game) keeps its old meaning (mobile number).
  */

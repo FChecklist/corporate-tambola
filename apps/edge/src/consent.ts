@@ -1,4 +1,4 @@
-// The agreement record (AUD-HSE-06, WO-11, Housie 1.17.20: this header used to describe tick boxes, which no page has had since 1 Nov 2026).
+// The agreement record (AUD-HSE-06, WO-11, Housie 1.17.21: this header used to describe tick boxes, which no page has had since 1 Nov 2026).
 // No page shows a tick box. Each point shows one notice line with three links (apps/web/public/consent.js `C.html`); going ahead (sign-in, publishing, joining, paying) is the
 // agreement, and the page sends the payload by itself (consent.js `C.payload`). THIS file makes the server refuse a request without that payload, so a script cannot skip
 // the notice, and keeps the proof of what was shown.

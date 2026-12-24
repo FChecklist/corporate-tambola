@@ -1,5 +1,5 @@
-// CORP_TAMBOLA Housie 1.17.20, work order WO-11 (2026-12-23): privacy and retention after the owner's answers A on D-02, D-09, D-15 and D-25.
-// Each test fails on 1.17.19 (master cca8dd585c) and passes on 1.17.20:
+// CORP_TAMBOLA Housie 1.17.21, work order WO-11 (2026-12-24): privacy and retention after the owner's answers A on D-02, D-09, D-15 and D-25.
+// Each test fails on 1.17.19 (master cca8dd585c) and passes on 1.17.21 (built on 1.17.20, WO-10):
 //   REG-S0315 (D-25)  a new game made without saying how people get in is an ID game (no mobile number asked);
 //   REG-S0291 (D-25)  in an ID game the kept prize record holds the ID only, and the winner confirms without typing a name; the record stays after the 24-hour deletion;
 //   AUD-HSE-01        the organizer's change of who receives a prize moves the winners record too (the report and game log read it);
@@ -36,7 +36,7 @@ describe("REG-S0315 / D-25: ID only by default", () => {
     const id = uid("IDM");
     expect((await callRaw("POST", "/api/z", eng(id, { verify: "mobile" }), PLAT)).status).toBe(200);
     expect((await j(await call("GET", `/api/z/${id}/summary`, undefined, PLAT))).verify).toBe("mobile");
-    const old = uid("IDO"); // an older game: made with the default, then its stored settings put back to how a game stored before 1.17.20 looks (no `verify` at all)
+    const old = uid("IDO"); // an older game: made with the default, then its stored settings put back to how a game stored before 1.17.21 looks (no `verify` at all)
     expect((await callRaw("POST", "/api/z", eng(old), PLAT)).status).toBe(200);
     const c = JSON.parse(one("SELECT config FROM engagement WHERE id=?", old).config || "{}"); delete c.verify;
     W.raw.prepare("UPDATE engagement SET config=? WHERE id=?").run(JSON.stringify(c), old);

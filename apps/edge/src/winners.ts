@@ -1,10 +1,10 @@
-// CORP_TAMBOLA Housie 1.17.20 (WO-11, 2026-12-23; AUD-HSE-01, AUD-HSE-02, REG-S0291, D-25): who wins, and what the winner record keeps.
+// CORP_TAMBOLA Housie 1.17.21 (WO-11, 2026-12-24; AUD-HSE-01, AUD-HSE-02, REG-S0291, D-25): who wins, and what the winner record keeps.
 // The software works out the winners; the organizer (or a Host) has the final say on who RECEIVES a prize.
 //   - Every phone works out the winners from the public numbers and the public seat list, and reports them here (`vote`).
 //   - A result is accepted only when `quorumFor(people)` DIFFERENT phones (one ticket per phone) reported exactly the same winners. No co-host and no AI can post, change or
 //     remove a winner. The organizer or a Host can only move a prize to another ticket that CLAIMED it, or to nobody (`overridePrize`). Each change writes a note with who
 //     made it and when (kv override/...; not shown anywhere yet), and the winners record, the saved game log's prize lines and the report follow it (AUD-HSE-01: before
-//     1.17.20 they still showed the first ticket). The report marks a moved prize only by "-" where a phone-agreed one says "phones".
+//     1.17.21 they still showed the first ticket). The report marks a moved prize only by "-" where a phone-agreed one says "phones".
 //   - Each accepted winner gets a prize record: the winner confirms their details on their own phone after the game (every change is kept as an audit trail and shown to the
 //     organizer / co-host), and the organizer / co-host ticks "prize given" with the date.
 //   - D-25 (owner answer A, 23 Dec 2026): in a game joined by ID, the kept prize record holds the ID only: no name, no mobile number, no e-mail is asked or kept.
@@ -114,7 +114,7 @@ export async function confirmPrize(env: Env & PiiEnv, eid: string, b: any, now: 
   if (idGame) { // D-25 (owner answer A, 23 Dec 2026): ID only. The winner confirms with the button alone; a name or number sent anyway is not kept.
     if (!(await spend(env, now, rows.length + 1))) return json({ error: "Busy day. Please try again after midnight UTC." }, 503);
     const sealedId = await sealPii(env, { phone: "", name: "", ...(cur?.empId ? { empId: cur.empId } : {}) });
-    // the first copy (orig) and the change list (trail) are rewritten too: a prize row made before 1.17.20 may still hold a name there (audit Minor 4)
+    // the first copy (orig) and the change list (trail) are rewritten too: a prize row made before 1.17.21 may still hold a name there (audit Minor 4)
     for (const r of rows) await env.DB.prepare("UPDATE prize SET pii=?, orig=?, trail=NULL, confirmed_ms=? WHERE eid=? AND round=? AND pattern=? AND ordinal=? AND seat=?").bind(sealedId, sealedId, now, eid, r.round, r.pattern, r.ordinal, seat).run();
     return json({ ok: true, changed: false });
   }
@@ -194,7 +194,7 @@ export async function listAiAudit(db: D1, org: string | null, json: Json): Promi
 /**
  * AUD-HSE-01 (WO-11): the organizer's change of who receives a prize is written to the winners record and to the SAVED game log too, not only to the prize hand-over rows.
  * Why: the report, the game log and the certificates read the winners record (lifecycle.ts baseData, gamelog.ts), and after the game the log page shows the log saved at the
- * end (worker.ts gamelog route); before 1.17.20 they still named the ticket the phones chose. The prize keeps the number and time it was won at; `src` = "organizer" says a
+ * end (worker.ts gamelog route); before 1.17.21 they still named the ticket the phones chose. The prize keeps the number and time it was won at; `src` = "organizer" says a
  * person moved it (the report shows "-" where it shows "phones" for a phone-agreed result).
  * Audit MED-1: every write of one change goes in ONE database batch (all or nothing, as lifecycle.ts erasePersonal does): the prize rows, the winners row, the saved log's prize
  * lines, the check-in evidence and the change note. A failed write changes nothing, and a retry still finds the number and time. Two changes at the same moment cannot leave
@@ -206,7 +206,7 @@ async function moveStatements(env: Env & PiiEnv, e: any, eid: string, b: { round
   const { round, pattern, ordinal, seat } = b;
   const was = await env.DB.prepare("SELECT idx, at_ms FROM winner WHERE eid=? AND round=? AND pattern=? AND ordinal=? ORDER BY at_ms LIMIT 1").bind(eid, round, pattern, ordinal).first<{ idx: number | null; at_ms: number | null }>();
   let idx: number | null = was?.idx ?? null, atMs: number | null = was?.at_ms ?? null;
-  if (pid && idx === null) { // no winners row to copy from (a row lost before 1.17.20): the number the new ticket claimed at, and its call time
+  if (pid && idx === null) { // no winners row to copy from (a row lost before 1.17.21): the number the new ticket claimed at, and its call time
     const c = await env.DB.prepare("SELECT idx FROM claim WHERE eid=? AND pid=? AND round=? AND pattern=? ORDER BY at_ms LIMIT 1").bind(eid, pid, round, pattern).first<{ idx: number | null }>();
     idx = c?.idx ?? null;
     if (idx !== null && atMs === null) { try { atMs = await callTimeMs(env, e, round, idx); } catch { atMs = null; } }

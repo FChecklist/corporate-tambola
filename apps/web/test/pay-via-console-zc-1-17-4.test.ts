@@ -98,8 +98,9 @@ describe("PAY_VIA_CONSOLE=0: the old screens are unchanged", () => {
 // "Choose N people and pay" to the pay page for anyone: the Organizer gets the console button, a Host the sentence only. The credit sentence is kept
 // exactly as it was (the credit and refund words wait for the owner: one switch, CONSOLE_CREDIT_WORDS in zc.js). Flag 0: the old block.
 const makeFree = async (o: O, id: string) => { expect((await o.api("POST", "/api/z", { id, startRound: START, callSeconds: 9, cap: 10, demo: true }, o.aiKey)).status).toBe(200); await publish(o, id); };
-const CREDIT = "If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days.";
-const MP_CREDIT = "If you cancel a paid game before it starts, your payment comes back as Moneypenny Credits, valid for 365 days. Unused credits end at the end of the 365th day."; // decided 5 Dec 2026, flag on only
+// 1.17.20 (WO-10, owner answer A to D-06, 23 Dec 2026): one refund sentence with the flag on and off
+const CREDIT = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+const MP_CREDIT = CREDIT; // was the 5 Dec 2026 Moneypenny Credits sentence (flag on only); since 1.17.20 the same owner sentence
 describe("C2: free game, more than 10 people", () => {
   test("flag on, Organizer: the console button, no pay page", async () => {
     const o = await organizer("1"); await makeFree(o, "VC-FREE");
@@ -108,7 +109,7 @@ describe("C2: free game, more than 10 people", () => {
     expect(!!p.$("#makerealgo")).toBe(false); expect(payButtons(p)).toBe(0); expect(!!p.$("[data-realpack]")).toBe(false);
     expect(txt(p, "#makereal")).toMatch(/Choose a bigger size and pay in the console\./);
     expect(String((p.$("#makereal #payconsole") as any)?.href || "")).toBe("https://console.corporatetambola.com/");
-    expect(txt(p, "#makereal")).toContain(MP_CREDIT); expect(txt(p, "#makereal")).not.toContain(CREDIT);
+    expect(txt(p, "#makereal")).toContain(MP_CREDIT); expect(txt(p, "#makereal")).not.toContain("Moneypenny");
     expect(p.errors).toEqual([]);
   });
   test("flag on, Host: the sentence only, no button", async () => {
@@ -132,12 +133,12 @@ describe("C2: free game, more than 10 people", () => {
 test("credit words: one switch in zc.js, set to the decided words", () => {
   const src = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "../public/zc.js"), "utf8") as string;
   expect((src.match(/const CONSOLE_CREDIT_WORDS = "([a-z-]+)";/) || [])[1]).toBe("decided");
-  expect(src).toContain(`const CON_CREDIT = "${MP_CREDIT}";`);
+  expect(src).toContain(`const REFUND = "${MP_CREDIT}";`); expect(src).toContain("const CON_CREDIT = REFUND;");
   expect((src.match(/const CONSOLE_CREDIT_WORDS =/g) || []).length).toBe(1);
 });
 
 describe("refund words with the flag on (decided 5 Dec 2026): Moneypenny Credits; flag off: the old words", () => {
-  const HELP_OLD = "If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days. Unused credit lapses at the end of day 365.";
+  const HELP_OLD = CREDIT; // 1.17.20: the same owner sentence with the flag off
   for (const flag of ["1", "0"]) test("help 'Can I get a refund?' and About step 7, flag " + flag, async () => {
     const o = await organizer(flag); await make(o, "VC-RF" + flag); await publish(o, "VC-RF" + flag);
     const p = await zc(o, "VC-RF" + flag, o.token); await p.waitFor((x) => /Last step|Your game|Hello/i.test(x)); openStep(p, 7);
@@ -147,10 +148,10 @@ describe("refund words with the flag on (decided 5 Dec 2026): Moneypenny Credits
     if (flag === "1") {
       expect(html).toBe(MP_CREDIT);
       expect(txt(p, "#about7")).toContain("You can cancel before the start time, or change the date instead. " + MP_CREDIT);
-      expect(/stays as credit/.test(txt(p, "#about7"))).toBe(false);
+      expect(/Moneypenny/.test(txt(p, "#about7"))).toBe(false);
     } else {
       expect(html).toBe(HELP_OLD); expect(p.text()).not.toContain("Moneypenny");
-      expect(txt(p, "#about7")).toContain("a paid game stays as credit for your next game, valid for 365 days");
+      expect(txt(p, "#about7")).toContain("You can cancel before the start time, or change the date instead. " + CREDIT);
     }
   });
 });

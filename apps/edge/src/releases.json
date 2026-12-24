@@ -1,7 +1,7 @@
 [
   {
-    "version": "1.17.20",
-    "date": "2026-12-23",
+    "version": "1.17.21",
+    "date": "2026-12-24",
     "commit": "unverified",
     "title": "Privacy and retention: ID only by default, the winner record keeps the ID only, and an organizer's prize change reaches the report",
     "changes": [
@@ -9,6 +9,19 @@
       "In a game joined by ID, a winner confirms with one button. The kept prize record holds the ID only, for 365 days. The report and the console show the ticket number and the ID.",
       "When the organizer or a Host gives a prize to another ticket that claimed it, the winners record, the prize lines of the saved game log and the report now show that ticket. The change is saved all at once or not at all.",
       "For the team: code notes about tick boxes, PDF e-mails and who can change a winner now match the code. Tracker rows AUD-HSE-01, AUD-HSE-02, AUD-HSE-06, REG-S0291, REG-S0312, REG-S0315. Not deployed."
+    ]
+  },
+  {
+    "version": "1.17.20",
+    "date": "2026-12-23",
+    "commit": "unverified",
+    "title": "One refund sentence everywhere, the game link, and two small wording follow-ups",
+    "changes": [
+      "Every refund line (console help, cancel and credit boxes, Terms 2.3, home page, organizer guide, brochure page, pay page, invoice page 2, credit and cancel e-mails, AI texts, Trust page) now says the owner's sentence: A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.",
+      "The link people open to play is called the game link everywhere (it was the guest link).",
+      "A Co-host who has not taken the role yet now hears: Please open your Co-host link and press Continue to take the role first. Same answer code as before.",
+      "Three texts about an old staff-only tick box that were never shown are removed from the console.",
+      "For the team: a new test pins the sentence, the prices, the seat text and the game link. Not deployed."
     ]
   },
   {

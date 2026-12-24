@@ -14,6 +14,7 @@ import { fulfil, PAYER, sendMail, type PayEnv } from "./pay";
 import { openText } from "./pii";
 import { orgIsTest, testFlag } from "./mode";
 import type { D1, Env } from "./worker";
+import { REFUND_LINE } from "./console-words"; // the owner's one refund sentence (D-06 A)
 import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
 
 /** 0018_credit_retention_clone.sql */
@@ -69,7 +70,8 @@ export async function mailTeam(env: PayEnv, org: string | null, eid: string | nu
 export { MONEYPENNY_CREDIT_LINE } from "./console-words";
 /** A payment the console marked (console-adapter.ts markPaid): amount 0 here, meta.via "console", the Moneypenny order id (GAME-...) as its id. */
 export const isConsolePayment = (p: { id?: string | null; meta?: string | null }): boolean => { if (String(p.id ?? "").startsWith("GAME-")) return true; try { return JSON.parse(p.meta ?? "{}").via === "console"; } catch { return false; } };
-export const NO_REFUND_LINE ="If you cancel a paid game before it starts, your payment stays as credit for your next game, valid for 365 days. Unused credit lapses at the end of day 365.";
+/** The rule in one sentence for the credit and cancel mails: the owner's refund sentence (D-06 A, 23 Dec 2026), from console-words.ts. */
+export const NO_REFUND_LINE = REFUND_LINE;
 
 // ------------------------------------------------------------------------------------------------ making credit
 /**
@@ -186,7 +188,7 @@ export async function creditTick(env: PayEnv, now: number): Promise<{ lapsed: nu
   for (const c of gone) {
     const claim = await db.prepare("UPDATE credit SET mail_lapse_ms=? WHERE id=? AND mail_lapse_ms IS NULL").bind(now, c.id).run();
     if ((claim.meta?.changes ?? 0) === 0) continue;
-    await mailTeam(env, c.org, c.eid, `Your credit of ${rs(c.lapsed_inr, c.currency)} lapsed`, `Your credit of ${rs(c.lapsed_inr, c.currency)} lapsed on ${lapseDate(c)}, 365 days after the payment. Unused credit lapses at the end of day 365. You can see it under "Credit that lapsed" in Your account.`, now); out.mailed++;
+    await mailTeam(env, c.org, c.eid, `Your credit of ${rs(c.lapsed_inr, c.currency)} lapsed`, `Your credit of ${rs(c.lapsed_inr, c.currency)} lapsed on ${lapseDate(c)}, 365 days after the payment. ${REFUND_LINE} You can see it under "Credit that lapsed" in Your account.`, now); out.mailed++;
   }
   const soon = (await db.prepare("SELECT * FROM credit WHERE status='active' AND expires_ms>? AND expires_ms<=? AND mail3_ms IS NULL AND CAST(ROUND(remaining_inr*100) AS INTEGER)>0 LIMIT 50").bind(now, now + 30 * DAY).all<CreditRow>()).results ?? [];
   for (const c of soon) {

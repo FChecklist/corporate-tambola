@@ -75,9 +75,11 @@ describe("1. refused without the tick (and with a missing box or an old version)
     const host = (await j(await call("POST", "/api/org/host", { label: "Priya", email: "priya@acme.com" }, master))).hostKey as string;
     await refusal(await call("POST", "/api/host/setup/email", { email: "priya@acme.com" }, host), "K5");
     const co = (await j(await call("POST", "/api/org/cohost", { label: "Ravi", phone: "9876500001", e: "CON-4" }, master))).cohostKey as string;
-    // the Co-host role gate in worker.ts is a separate server text, NOT the missing-consent answer of consent.ts; it is left as it was
-    // (1.17.19: its new words wait for the owner, NEEDS-OWNER-WORDS in the pull request). Same status and code.
-    { const r = await call("GET", "/api/z/CON-4/people", undefined, co); expect(r.status).toBe(400); expect(await j(r)).toEqual({ error: "Please tick the box to continue.", code: "consent-required", kind: "K5", version: TERMS_VERSION }); }
+    // the Co-host role gate in worker.ts is a separate server text, NOT the missing-consent answer of consent.ts.
+    // 1.17.20 (owner answer A, 23 Dec 2026): it asks the Co-host to open the link and press Continue. Same status and code.
+    { const r = await call("GET", "/api/z/CON-4/people", undefined, co); expect(r.status).toBe(400); expect(await j(r)).toEqual({ error: "Please open your Co-host link and press Continue to take the role first.", code: "consent-required", kind: "K5", version: TERMS_VERSION }); }
+    // the second gate (a Co-host paying or using credit before taking the role) says the same sentence
+    { const r = await call("POST", "/api/org/credit", {}, co); expect(r.status).toBe(400); expect(await j(r)).toEqual({ error: "Please open your Co-host link and press Continue to take the role first.", code: "consent-required", kind: "K5", version: TERMS_VERSION }); }
     expect((await j(await call("GET", "/api/z/CON-4/cohost", undefined, co))).roleAccepted).toBe(false);
     await refusal(await call("POST", "/api/org/role/accept", {}, co), "K5");
     expect(rows("K5")).toHaveLength(0);

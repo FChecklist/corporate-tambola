@@ -134,7 +134,7 @@ describe("step 10: the report", () => {
     const win = fakeWin(); let blocked = false; p.win.open = (u?: string) => (blocked || u !== "" ? null : win); // a tab opened empty on the tap, filled in after the network call
     p.click("#rptopen"); await p.waitFor(() => !!win.location.href); expect(win.location.href).toBe(URL1); expect(p.$("#rptlink")).toBeNull();
     blocked = true; p.click("#rptopen"); await p.waitFor(() => !!p.$("#rptlink"));
-    expect((p.$("#rptlink") as any).getAttribute("href")).toBe(URL1); expect(p.$("#rptnote")!.textContent).toMatch(/blocked the new tab/);
+    expect((p.$("#rptlink") as any).getAttribute("href")).toBe(URL1); expect(p.$("#rptnote")!.textContent).toMatch(/did not open the new tab/);
     p.click("#rptnew"); await p.waitFor(() => !!p.$("#zcsure")); expect(p.$("#zcsure")!.textContent).toMatch(/stops working at once/); p.click("#zcsure [data-y]");
     await p.waitFor(() => /New report link made\. The old one has stopped\./.test(p.$("#rptnote")?.textContent ?? ""));
     expect(p.$("#rptlink")).toBeTruthy(); // the new link is right there to tap
