@@ -4,6 +4,9 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 ## WO-24 audit - 2026-12-24 - Held credit is no longer offered for spending
 
+These are part of PR #93 (merge fb35ad8c, audited head 594c0aef). Not deployed.
+
+- WO-24 / HSE-05: Housie's own Razorpay checkout is removed; payment goes only through the console. The `/pay`, `/paylink` and `/paytest` pages redirect to the console; the pay-link, proforma, payment-test, verify and receipt routes and the Razorpay order creation are deleted. The Razorpay webhook, issued invoices and credit notes, and all database tables stay.
 - Mails, pages, help and AI texts say: This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com. The Pay step shows the credit without a button to spend it. Credit records are unchanged; no refund is promised.
 - Terms 2.3 says the same. The Terms page date moves to 2026-12-24; the consent version (`TERMS_VERSION`) stays `2026-11-01`, as in 1.17.9, so existing users are not blocked.
 
