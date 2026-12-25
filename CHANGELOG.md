@@ -2,6 +2,13 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## Unreleased
+
+- Prizes step: the organizer chooses how people who finish on the same number are handled, and saving prizes keeps the game's own rule (D-22; REG-S0323).
+- Prizes step: a message says why nothing was saved when the game's number of tickets arrives late (REG-S0962).
+- The report PDF carries the १३९ mark at the top of its first page (REG-S0303).
+- Releases 0.1.0 to 1.9.0 are listed at the end of this file (REG-S0550).
+
 ## 1.17.26 - 2026-12-25 - Prizes saving and screen wording fixes
 
 Date: 25 Dec 2026. Not deployed. No new migration or secret.
@@ -671,3 +678,61 @@ Stacked release: PRs #22, #23 and #25 (each had two audit PASS, but on master `d
 - Setting `MAIL_RETRY_MS` (optional, default 800): the wait before the first re-try. Listed in `config/SECRETS_NAMES.md`.
 - Root cause analysis of the Rs 1 live payment (3 of its 4 mails refused, no reason kept): `docs/RCA-NO-INVOICE-MAIL-2026-11-20.md`.
 - PR: see the pull request of branch `boss/rca-no-invoice-mail-2026-11-20`. Audit: pending (two audits before deploy). Rollback id: the previous deploy in `docs/DEPLOYS.md`.
+
+## Releases up to 1.9.0
+
+Version, date and title. The full lines are in `apps/edge/src/releases.json`.
+
+- 1.9.0 - 2026-10-31 - Prizes for your team in the new organizer screens
+- 1.8.5 - 2026-10-30 - One plain form for employee IDs and Email IDs, and the 1.8.4 screens
+- 1.8.3 - 2026-10-30 - Optional email ID for open games
+- 1.8.2 - 2026-10-30 - The new organizer screens open first
+- 1.8.0 - 2026-10-30 - Family Passes, waiting limits and the player screens that go with them
+- 1.7.1 - 2026-10-30 - The player screens in two looks
+- 1.7.0 - 2026-10-30 - One clean top menu, the new logo and fixes from user feedback
+- 1.6.7 - 2026-10-29 - Game names, plain wording
+- 1.6.6 - 2026-10-29 - A fresher, friendlier front page
+- 1.6.5 - 2026-10-28 - Front page headline in plain English
+- 1.6.4 - 2026-10-28 - The game has its own address: housie.corporatetambola.com
+- 1.6.3 - 2026-10-28 - Rehearsal guests, listening count, our logo in the PDF, shorter claims
+- 1.6.2 - 2026-10-28 - Language dropdown (English for now)
+- 1.6.1 - 2026-10-28 - Branded reports and e-mails
+- 1.6.0 - 2026-10-28 - Three free rehearsals for every paid game
+- 1.5.2 - 2026-10-28 - Phones ask in turns, so a very big game stays smooth
+- 1.5.1 - 2026-10-28 - A crowd joining at once is cheaper for the database
+- 1.5.0 - 2026-10-28 - Claim buttons, claim timer, fast claim notice
+- 1.4.4 - 2026-10-27 - Manual play has no fixed gap
+- 1.4.3 - 2026-10-27 - One plain story for everybody
+- 1.4.2 - 2026-10-27 - Press Start at any size
+- 1.4.1 - 2026-10-27 - Game-day clarity
+- 1.4.0 - 2026-10-27 - Four game modes
+- 1.3.8 - 2026-10-27 - The owner can make one game free
+- 1.3.7 - 2026-10-27 - A free pack is used when you press Publish again
+- 1.3.6 - 2026-10-27 - One-time Rs 0 prospect links made from the owner console
+- 1.3.5 - 2026-10-27 - A demo link now works when you are taken straight back into your game
+- 1.3.4 - 2026-10-27 - A private numbers call for the owner console
+- 1.3.3 - 2026-10-27 - A join that gets no answer is asked again by itself
+- 1.3.2 - 2026-10-27 - A Host's AI work link and an unaccepted Co-host can do less
+- 1.3.1 - 2026-10-27 - Unknown country codes are refused with a plain sentence
+- 1.3.0 - 2026-10-27 - Simpler organizer console, the organizer has the final say on prizes, and safety fixes
+- 1.2.1 - 2026-10-27 - Join and organizer fixes found by the 10,000-case scenario tests
+- 1.2.0 - 2026-10-26 - Idiot-proof console and players, beacon relay, demo link hold
+- 1.1.8 - 2026-10-26 - Demo pass links
+- 1.1.7 - 2026-10-26 - Console: busy Save, waiting list, no links on drafts
+- 1.1.6 - 2026-10-26 - Logo upload hotfix, delete a draft
+- 1.1.5 - 2026-10-26 - Step 4 never blocks a person
+- 1.1.4 - 2026-10-26 - Sign-in tries, big-game claims, waiting-room words
+- 1.1.3 - 2026-10-26 - Review fixes: Host AI key, cash edit, people list
+- 1.1.2 - 2026-10-26 - Employees-only and ID check kept on re-save
+- 1.1.1 - 2026-10-26 - Second browser and kept typing
+- 1.1.0 - 2026-10-26 - Game day line, owner-only version history
+- 1.0.0 - 2026-10-26 - First market-ready release
+- 0.9.0 - 2026-10-26 - Manual games in every browser
+- 0.8.0 - 2026-10-25 - Six-sigma test programme fixes
+- 0.7.0 - 2026-10-23 - Verify and employee-ID release
+- 0.6.0 - 2026-10-21 - Guided errors
+- 0.5.0 - 2026-10-10 - Payment testing and Corporate Games bar
+- 0.4.0 - 2026-10-08 - Simpler step 2 and people lists
+- 0.3.0 - 2026-10-06 - Data deletion and brand moments
+- 0.2.0 - 2026-10-05 - AI work link and privacy links
+- 0.1.0 - 2026-10-01 - First build

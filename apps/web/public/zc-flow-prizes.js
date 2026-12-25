@@ -8,7 +8,7 @@
   const ORIG3 = Z.registry[3];
   const CUR = [["INR", "₹"], ["USD", "$"], ["EUR", "€"], ["GBP", "£"], ["AED", "AED"], ["SGD", "S$"], ["AUD", "A$"]];
   const sym = (c) => (CUR.find((x) => x[0] === c) || CUR[0])[1];
-  const S = { tickets: 1, mode: "auto", count: 0, currency: "INR", budget: "", gifts: {}, manual: [], old: false, note: "" };
+  const S = { tickets: 1, mode: "auto", count: 0, currency: "INR", budget: "", gifts: {}, manual: [], old: false, note: "", ties: "", tiesPicked: false, tiesAsked: "" };
   const FOOT = "A note on prizes. The amounts shown here are only a guide. Please change them, or the prizes themselves, in whatever way suits you best. Whether a prize is cash, a voucher or a gift is entirely your choice, and you give it in your own way and time. Corporate Housie (Tambola) only helps you plan and keep a record. Corporate Housie (Tambola) has no part in the prizes themselves.";
   const BLANK = "Enter your budget, or choose Manual to set your prizes yourself.";
   window.ZPRIZES_UI = { FOOT, BLANK };
@@ -44,12 +44,18 @@
   };
   /** The screen follows the count the game holds unless the Host pressed a chip for THIS game (a copy is another game). True = the shown count changed. */
   const follow = () => {
-    if (S.game !== st.eid) { S.game = st.eid; S.picked = false; S.old = false; }
+    if (S.game !== st.eid) { S.game = st.eid; S.picked = false; S.old = false; S.ties = ""; S.tiesPicked = false; S.tiesAsked = ""; S.note = ""; }
     if (!Z.prizes.saved || S.picked || S.tickets === Z.prizes.saved) return false;
     S.tickets = Z.prizes.saved; S.count = P.DEFAULT_COUNT[S.tickets]; S.manual = []; return true;
   };
+  const LATE = "The prizes now show the number of tickets this game holds. Please check them, then press Save again.";
+  /** The tie rule this game holds, read once, so the screen shows it. A press on the screen wins over a late answer. */
+  const readTies = (ctx) => {
+    const eid = st.eid; if (!eid || S.tiesAsked === eid) return; S.tiesAsked = eid;
+    Promise.resolve(Z.call("GET", `/api/z/${eid}/info`)).then((i) => { const t = i && i.ties; if (eid === st.eid && !S.tiesPicked && (t === "next" || t === "share") && S.ties !== t) { S.ties = t; ctx.redraw(); } }).catch(() => {});
+  };
   const save = async (ctx, msg) => {
-    const was = S.tickets; follow(); if (S.tickets !== was) { ctx.redraw(); return; }
+    const was = S.tickets; follow(); if (S.tickets !== was) { S.note = LATE; ctx.redraw(); return; }
     const rows = rowsNow(), c = S.currency;
     if (S.mode === "auto" && (!/^[\d,.\s]*$/.test(String(S.budget == null ? "" : S.budget)) || !(num(S.budget) > 0))) { msg.textContent = BLANK; return; } // a currency sign or any other non-digit blocks too
     if (tooSmall()) { msg.textContent = tooSmall(); return; }
@@ -61,8 +67,8 @@
       const send = S.picked ? S.tickets : await Z.resolveTickets(); // 1.15.0: the Host's own choice, or the count the game holds now; never a guessed 1
       // The prizes depend on the number of tickets. When that number cannot be read, nothing is saved, so the saved prizes stay as they are.
       if (!send) { msg.textContent = "The number of tickets could not be read, so nothing was saved. Please press Save again, or choose the number of tickets first."; return; }
-      follow(); if (S.tickets !== was) { ctx.redraw(); return; } // the saved count arrived late: show the prizes for it, nothing is sent yet
-      await Z.call("PATCH", `/api/z/${st.eid}/settings`, { tickets: send, ties: "share", rewards: rewardsOf(rows, S.tickets), prizePlan: { mode: S.mode, currency: c, budget, count: rows.length, prizes: rows.map((r) => ({ id: r.id, amount: r.amount, ...(r.gift ? { gift: r.gift } : {}) })) } });
+      follow(); if (S.tickets !== was) { S.note = LATE; ctx.redraw(); return; } // the saved count arrived late: show the prizes for it, nothing is sent yet
+      await Z.call("PATCH", `/api/z/${st.eid}/settings`, { tickets: send, ...(S.tiesPicked ? { ties: S.ties } : {}), rewards: rewardsOf(rows, S.tickets), prizePlan: { mode: S.mode, currency: c, budget, count: rows.length, prizes: rows.map((r) => ({ id: r.id, amount: r.amount, ...(r.gift ? { gift: r.gift } : {}) })) } });
       Z.prizes.plan = { currency: c, rows: rows.map((r) => ({ label: r.label, amount: r.amount, gift: r.gift || "" })) }; // Step 5 shows each prize with its amount
       Z.holdTickets(send); S.picked = false; // the Step 5 preview and read-back show the right tickets and prize names
       { const sel = Z.prizes.sel || (Z.prizes.sel = {}), count = {}; let sb = 0;
@@ -81,7 +87,7 @@
     follow(); // an opened or copied game keeps the number of tickets it holds
     if (S.old && ORIG3) return ORIG3(box, ctx);
     if (!S.count) S.count = P.DEFAULT_COUNT[S.tickets];
-    const msg = el("p", { class: "zf-msg", role: "status", id: "zp-msg", text: S.note });
+    const msg = el("p", { class: "zf-msg", role: "status", id: "zp-msg", text: S.note }); S.note = "";
     box.append(el("h2", { class: "zp-h", text: "Prizes for your team" }));
     // how many tickets each participant holds
     const tx = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Tickets per participant" });
@@ -119,6 +125,10 @@
     box.append(el("div", { class: "zf-tablewrap" }, table));
     if (S.mode === "manual") box.append(el("button", { type: "button", class: "zf-add", id: "zp-add", onclick: () => { const used = new Set(S.manual.map((m) => m.id)), next = catalogue(S.tickets).find((c) => !used.has(c.id)); if (!next || S.manual.length >= P.MAX_MANUAL) return; S.manual.push({ id: next.id, amount: "", gift: "" }); ctx.redraw(); } }, "Add a prize"));
     if (S.mode === "auto") { const h = tooSmall() || P.hint(planNow()); if (h) box.append(el("p", { class: "zf-small zp-hint", id: "zp-hint", text: h })); }
+    readTies(ctx);
+    const tr = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "If two or more people finish on the same number" });
+    for (const [v, label] of [["next", "They take the next prizes, one after the other"], ["share", "They share that prize"]]) { const on = (S.ties || "next") === v; tr.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (on ? " on" : ""), "aria-checked": String(on), "data-ties": v, onclick: () => { S.ties = v; S.tiesPicked = true; ctx.redraw(); } }, label)); }
+    box.append(el("p", { class: "zf-small", text: "If two or more people finish on the same number" }), tr);
     box.append(msg, el("button", { type: "button", class: "zf-go", id: "zp-save", onclick: () => save(ctx, msg) }, "Save and continue"));
     box.append(el("p", { class: "zf-small zp-foot", id: "zp-foot", text: FOOT }));
   };
