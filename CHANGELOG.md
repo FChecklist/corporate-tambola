@@ -6,7 +6,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 Date: 25 Dec 2026. Not deployed. No new migration or secret.
 
-- The Prizes step saves when a prize has a known ticket number.
+- The Prizes step saves only when the number of tickets per participant is known.
 - The partner page says who the payment goes to.
 - The rupee sign, the note about how a game starts and the saved-list heading are corrected.
 - PRs #96, #97 and #98 (REG-S0960, REG-S0963, P1-PAYEE, REG-S1363, REG-S1209, REG-S0209).
