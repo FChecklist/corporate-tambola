@@ -400,7 +400,7 @@ describe("the console confirmations, run in the simulated browser (no tick box; 
 
   test("Delete everyone you have saved: 'This cannot be undone.' in the sheet, its own red Delete everyone button; nothing is sent before it", async () => {
     const { p, sent } = await openConsole({ hash: "", libraryCount: 4 }); open.push(p);
-    await p.waitFor((t) => /My saved list/.test(t));
+    await p.waitFor((t) => /Your saved list/.test(t));
     p.click('[data-a="libEraseAll"]'); await settle();
     expect(sheetOpen(p)).toBe(true);
     expect(sheetText(p)).toContain("Delete everyone you have saved?");
