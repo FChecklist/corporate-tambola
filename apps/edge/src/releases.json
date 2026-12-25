@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.28",
+    "date": "2026-12-25",
+    "commit": "unverified",
+    "title": "Tie rule choice on the Prizes step",
+    "changes": [
+      "The organizer chooses on the Prizes step how people who finish on the same number are handled.",
+      "The Prizes step says why nothing was saved when the ticket count arrives late.",
+      "The report PDF has our mark at the top of its first page.",
+      "For the team: pull request 101, REG-S0323, REG-S0962, REG-S0303, REG-S0550."
+    ]
+  },
+  {
     "version": "1.17.27",
     "date": "2026-12-25",
     "commit": "unverified",
