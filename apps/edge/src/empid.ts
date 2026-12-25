@@ -30,7 +30,7 @@ export function legacyEmpFor(raw: unknown, e: { created_ms?: number | null } | n
 }
 
 /** The plain sentence shown when an ID cannot be used after cleaning. */
-export const EMP_BAD_NEW = "An employee ID has letters and numbers only. The system ignores spaces, dashes and symbols, and the Employee ID may be up to 30 characters once cleaned.";
+export const EMP_BAD_NEW = "An Employee, Associate, Vendor or Member ID has letters and numbers only. The system ignores spaces, dashes and symbols, and the Employee, Associate, Vendor or Member ID may be up to 30 characters once cleaned.";
 
 /**
  * An employee ID as typed, by the rule of the game it is for. "" = nothing typed; null = not a usable ID.
@@ -42,10 +42,10 @@ export const normEmail = (raw: unknown): string => String(raw ?? "").normalize("
 
 /** Does this text look like an email address? (an "@" after NFKC): an employee-ID box never turns one into letters and digits. */
 export const looksLikeEmail = (raw: unknown): boolean => String(raw ?? "").normalize("NFKC").includes("@");
-export const EMP_LOOKS_LIKE_EMAIL = "This looks like an Email ID. This game asks for an employee ID: letters and numbers only.";
+export const EMP_LOOKS_LIKE_EMAIL = "This looks like an Email ID. This game asks for an Employee, Associate, Vendor or Member ID: letters and numbers only.";
 /** The refusal sentence for an ID that cannot be used, by the rule of the game it is for. */
 export const empBadMessage = (raw: unknown, e: { created_ms?: number | null } | null | undefined, oldText: string): string => (!empCleanOn(e) ? oldText : looksLikeEmail(raw) ? EMP_LOOKS_LIKE_EMAIL : hasForeignChars(raw) ? EMP_ENGLISH : cleanEmpId(raw).length > EMP_MAX ? EMP_TOO_LONG : EMP_BAD_NEW);
-export const EMP_TOO_LONG = "This Employee ID is too long. An employee ID may be up to 30 characters once cleaned.";
+export const EMP_TOO_LONG = "This Employee, Associate, Vendor or Member ID is too long. An Employee, Associate, Vendor or Member ID may be up to 30 characters once cleaned.";
 
 export function normEmpFor(raw: unknown, e: { created_ms?: number | null } | null | undefined): string | null {
   if (String(raw ?? "").trim() === "") return "";
@@ -67,7 +67,7 @@ export const EMAIL_ID_BAD = "Please check your Email ID. It looks incomplete.";
 /** The refusal sentence for an ID that cannot be used, by what the game asks for. */
 export const badIdMessageFor = (raw: unknown, kind: IdKind, e: { created_ms?: number | null } | null | undefined, oldText: string): string => (kind === "email" ? EMAIL_ID_BAD : empBadMessage(raw, e, oldText));
 /** The word for the ID in plain sentences. */
-export const idWord = (kind: IdKind): string => (kind === "email" ? "Email ID" : "employee ID");
+export const idWord = (kind: IdKind): string => (kind === "email" ? "Email ID" : "Employee, Associate, Vendor or Member ID");
 
 /** The email of an ACCOUNT or a team member typed by the organizer (sign-up, sign-in code, Host or Co-host to add): NFKC and lower case, trimmed at the ends, but a space INSIDE is kept so the address is refused, never glued into a different address. (A participant's Email ID in a game uses normEmail, which removes inner spaces.) */
 export const normAccountEmail = (raw: unknown): string => { const n = String(raw ?? "").normalize("NFKC"); if (/[\u200b-\u200d\u2060\ufeff\u0085\u2028\u2029]/.test(n)) return ""; const t = n.trim(); return /\s/.test(t) ? "" : t.toLowerCase(); }; // an invisible character or a space INSIDE is refused (empty), never removed

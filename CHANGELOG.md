@@ -9,6 +9,16 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 - The report PDF carries the १३९ mark at the top of its first page (REG-S0303).
 - Releases 0.1.0 to 1.9.0 are listed at the end of this file (REG-S0550).
 
+## 1.17.27 - 2026-12-25 - Full ID name in messages and a tip on the number calling screen
+
+Date: 25 Dec 2026. Not deployed. No new migration or secret.
+
+- Server messages and help about the ID say "Employee, Associate, Vendor or Member ID" (REG-S0449, REG-S1316).
+- The help about a personal link says "Your own link".
+- While numbers are called by a person, the screen suggests keeping the page open and in front (REG-S1201, REG-S1684, REG-S1686).
+- The knowledge map no longer names a variable that is not in the code.
+- Phone cache `ct-game-v62`.
+
 ## 1.17.26 - 2026-12-25 - Prizes saving and screen wording fixes
 
 Date: 25 Dec 2026. Not deployed. No new migration or secret.
@@ -201,7 +211,6 @@ Date: 17 Dec 2026 (the day this version was finished; it is set again on the day
 **Project and change**
 - Project CORP_TAMBOLA (needs_confirmation). Change CHG-CORP-20261214-69.
 - Version 1.17.16: work opened 14 Dec 2026; the release date is 17 Dec 2026 in releases.json and this heading. The release time is set at deploy. Not merged and not deployed.
-
 
 ## 1.17.15 - 2026-12-12 - Housie: a ticket's claims, bogeys, votes and game-over report need the ticket's own phone
 
