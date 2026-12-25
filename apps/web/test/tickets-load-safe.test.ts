@@ -76,15 +76,16 @@ const threeTicketGame = async (w: World) => { const eid = await made(w); const a
 const infoPath = (p: string) => /\/api\/z\/[^/]+\/info/.test(p);
 const settingsBodies = (calls: any[]) => calls.filter((c) => c.method === "PATCH" && /\/settings/.test(c.path)).map((c) => JSON.parse(c.body));
 
-test("the saved count cannot be read: saving the Prizes step does not send tickets and the 3-ticket game stays at 3", async () => {
+test("the saved count cannot be read: the Prizes step saves nothing, so the 3-ticket game keeps its tickets and prizes", async () => {
   const w = await newWorld(); const eid = await threeTicketGame(w);
+  const before = await row(w, eid);
   const down = async (m: string, p: string) => (m === "GET" && infoPath(p) ? new Response(JSON.stringify({ error: "down" }), { status: 503 }) : null);
   const b = open(w, TAMBOLA, eid, down); await wait(150);
-  await pickAndSave(b.win, null); // the Host never touched the ticket choice
-  const sent = settingsBodies(b.calls);
-  expect(sent.length).toBeGreaterThan(0);
-  for (const s of sent) expect("tickets" in s).toBe(false);
-  expect((await row(w, eid)).tickets).toBe(3);
+  const msg = await pickAndSave(b.win, null); // the Host never touched the ticket choice
+  expect(msg).toContain("nothing was saved");
+  expect(settingsBodies(b.calls)).toEqual([]);
+  expect(b.win.ZFLOW.state.done[3]).toBeFalsy();
+  expect(await row(w, eid)).toEqual(before);
 });
 
 test("the saved count cannot be read: saving the Brand step does not send tickets either", async () => {
@@ -177,4 +178,15 @@ test("Brand step: a ticket chip pressed but not saved on the Prizes step does no
   const b = open(w, TAMBOLA, eid, down); await wait(150); await goStep3(b.win); click(b.win, '[data-tix="2"]'); await wait(30); await goStep4(b.win);
   await saveStep4(b.win);
   expect((await row(w, eid)).tickets).toBe(3);
+});
+
+test("a game on the older prize screen: the ticket number chosen on the new screen is the one the older screen saves", async () => {
+  const w = await newWorld(); const eid = await threeTicketGame(w);
+  let first = true; // the first save is answered the way a game made before the prize planner is answered
+  const old = async (m: string, p: string) => (m === "PATCH" && /\/settings/.test(p) && first ? ((first = false), new Response(JSON.stringify({ error: "This game was made before the new prize planner.", code: "prizes-old-game" }), { status: 409 })) : null);
+  const b = open(w, TAMBOLA, eid, old); await wait(150);
+  await pickAndSave(b.win, 2);
+  const chip = b.win.document.querySelector('[data-tix="2"]');
+  expect(chip?.getAttribute("aria-checked")).toBe("true");
+  expect(b.win.ZFLOW.prizes.tix).toBe(2);
 });

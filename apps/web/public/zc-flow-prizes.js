@@ -59,10 +59,12 @@
     const budget = S.mode === "auto" ? bud() : rows.reduce((s, r) => s + r.amount, 0);
     try {
       const send = S.picked ? S.tickets : await Z.resolveTickets(); // 1.15.0: the Host's own choice, or the count the game holds now; never a guessed 1
+      // The prizes depend on the number of tickets. When that number cannot be read, nothing is saved, so the saved prizes stay as they are.
+      if (!send) { msg.textContent = "The number of tickets could not be read, so nothing was saved. Please press Save again, or choose the number of tickets first."; return; }
       follow(); if (S.tickets !== was) { ctx.redraw(); return; } // the saved count arrived late: show the prizes for it, nothing is sent yet
-      await Z.call("PATCH", `/api/z/${st.eid}/settings`, { ...(send ? { tickets: send } : {}), ties: "share", rewards: rewardsOf(rows, S.tickets), prizePlan: { mode: S.mode, currency: c, budget, count: rows.length, prizes: rows.map((r) => ({ id: r.id, amount: r.amount, ...(r.gift ? { gift: r.gift } : {}) })) } });
+      await Z.call("PATCH", `/api/z/${st.eid}/settings`, { tickets: send, ties: "share", rewards: rewardsOf(rows, S.tickets), prizePlan: { mode: S.mode, currency: c, budget, count: rows.length, prizes: rows.map((r) => ({ id: r.id, amount: r.amount, ...(r.gift ? { gift: r.gift } : {}) })) } });
       Z.prizes.plan = { currency: c, rows: rows.map((r) => ({ label: r.label, amount: r.amount, gift: r.gift || "" })) }; // Step 5 shows each prize with its amount
-      if (send) { Z.holdTickets(send); S.picked = false; } // the Step 5 preview and read-back show the right tickets and prize names
+      Z.holdTickets(send); S.picked = false; // the Step 5 preview and read-back show the right tickets and prize names
       { const sel = Z.prizes.sel || (Z.prizes.sel = {}), count = {}; let sb = 0;
         for (const r of rows) { const [, pattern, o] = r.id.split(":"); if (pattern === "full2") sb = Math.max(sb, Number(o)); else count[pattern] = Math.max(count[pattern] || 0, Number(o)); }
         for (const h of Object.keys(sel)) sel[h].on = false;
@@ -83,7 +85,7 @@
     box.append(el("h2", { class: "zp-h", text: "Prizes for your team" }));
     // how many tickets each participant holds
     const tx = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Tickets per participant" });
-    for (const n of [1, 2, 3]) tx.append(el("button", { type: "button", role: "radio", ...(n === 3 ? { hidden: "", style: "display:none" } : {}) /* Hidden by owner order. Do not unhide until the owner approves. (1.17.10: only this pill; kept in the page and the logic, so a game saved with 3 tickets still loads and keeps 3.) */, class: "zf-chip" + (S.tickets === n ? " on" : ""), "aria-checked": String(S.tickets === n), "data-tix": String(n), onclick: () => { S.tickets = n; S.picked = true; Z.prizes.touched = true; S.count = P.DEFAULT_COUNT[n]; S.manual = []; ctx.redraw(); } }, n + (n === 1 ? " ticket" : " tickets") + " for each participant"));
+    for (const n of [1, 2, 3]) tx.append(el("button", { type: "button", role: "radio", ...(n === 3 ? { hidden: "", style: "display:none" } : {}) /* Hidden by owner order. Do not unhide until the owner approves. (1.17.10: only this pill; kept in the page and the logic, so a game saved with 3 tickets still loads and keeps 3.) */, class: "zf-chip" + (S.tickets === n ? " on" : ""), "aria-checked": String(S.tickets === n), "data-tix": String(n), onclick: () => { S.tickets = n; S.picked = true; Z.prizes.tix = n; /* the older prize screen saves this value, so it must hold the chosen number too */ Z.prizes.touched = true; S.count = P.DEFAULT_COUNT[n]; S.manual = []; ctx.redraw(); } }, n + (n === 1 ? " ticket" : " tickets") + " for each participant"));
     box.append(tx);
     // the two cards
     const cards = el("div", { class: "zf-cards", role: "radiogroup", "aria-label": "How to plan the prizes" });
