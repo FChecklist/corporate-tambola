@@ -4,6 +4,8 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 ## Unreleased
 
+## 1.17.28 - 2026-12-25 - Tie rule choice on the Prizes step
+
 - Prizes step: the organizer chooses how people who finish on the same number are handled, and saving prizes keeps the game's own rule (D-22; REG-S0323).
 - Prizes step: a message says why nothing was saved when the game's number of tickets arrives late (REG-S0962).
 - The report PDF carries the १३९ mark at the top of its first page (REG-S0303).
