@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.26",
+    "date": "2026-12-25",
+    "commit": "unverified",
+    "title": "Prizes saving and screen wording fixes",
+    "changes": [
+      "The Prizes step saves when a prize has a known ticket number.",
+      "The partner page says who the payment goes to.",
+      "The rupee sign, the note about how a game starts and the saved-list heading are corrected.",
+      "For the team: pull requests 96, 97 and 98. Not deployed."
+    ]
+  },
+  {
     "version": "1.17.25",
     "date": "2026-12-24",
     "commit": "unverified",

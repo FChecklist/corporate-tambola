@@ -2,6 +2,16 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.26 - 2026-12-25 - Prizes saving and screen wording fixes
+
+Date: 25 Dec 2026. Not deployed. No new migration or secret.
+
+- The Prizes step saves when a prize has a known ticket number.
+- The partner page says who the payment goes to.
+- The rupee sign, the note about how a game starts and the saved-list heading are corrected.
+- PRs #96, #97 and #98 (REG-S0960, REG-S0963, P1-PAYEE, REG-S1363, REG-S1209, REG-S0209).
+- Phone cache `ct-game-v61`.
+
 ## 1.17.25 - The "what do you hold about me" answer, the list-already-deleted message and the page-generator sources say that details of winners are kept 365 days.
 - The report PDF, the report e-mails and the report-link message say that details of winners are kept 365 days.
 - Every page, help, brochure and AI text that says participant details are deleted within 24 hours now states that winners' details are kept 365 days. The certificate note no longer says a winner's name is deleted within 24 hours.
