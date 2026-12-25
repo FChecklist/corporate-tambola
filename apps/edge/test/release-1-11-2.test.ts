@@ -23,7 +23,7 @@ describe("1.11.2: the version rule (a change after a deploy is a new version)", 
     expect(rel.slice(i112, i112 + 3).map((r) => r.version)).toEqual(["1.11.2", "1.11.1", "1.11.0"]);
     const e112 = rel[i112]!; expect(e112.date).toMatch(/^2026-11-2\d$/); expect(e112.changes.length).toBeGreaterThan(3);
     expect(e112.changes.join(" ")).toMatch(/limited four ways a day/); // the 1.11.2 content itself: the data-request mail caps
-    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.25");
+    expect(JSON.parse(read("package.json")).version).toBe(rel[0]!.version); expect(rel[0]!.version).toBe("1.17.26");
     const log = read("CHANGELOG.md");
     expect(log).toMatch(/^## 1\.11\.2 - 2026-11-2\d$/m); expect(log.indexOf("## 1.11.2")).toBeLessThan(log.indexOf("## 1.11.1"));
     expect(existsSync(join(ROOT, "docs/KNOWLEDGE/11-RELEASE-1.11.2.md"))).toBe(true);
