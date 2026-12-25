@@ -1153,7 +1153,7 @@
       ${active.length ? active.map(activeCard).join("") : `<div class="panel center"><p class="muted small" style="margin:0 0 10px">You have no open game. Buy a pack to create a new one, then reuse your past people in it.</p><a class="btn dbtn" href="/#pricing">Create Game</a></div>`}
       <h2 class="dh2" id="dHistory">History of all past games</h2>
       ${past.length ? past.map(pastCard).join("") : `<div class="panel center"><p class="muted small" style="margin:0">No past games yet.</p></div>`}
-      <h2 class="dh2">My saved list</h2>
+      <h2 class="dh2">Your saved list</h2>
       <div class="panel" id="dLib"><div class="row" style="justify-content:space-between;align-items:center"><div><b style="font:600 20px var(--serif)">${d.library.count}</b> <span class="muted">${d.library.count === 1 ? "person saved" : "people saved"}</span></div><button class="btn sm danger dbtn" ${d.library.count ? "" : "disabled"} data-a="libEraseAll">${ic("trash")} Delete everyone</button></div>
         <p class="hint">Kept for up to ${d.retentionDays} days after you last use them, then deleted automatically.${d.library.soonestExpiry ? " The earliest deletion is on " + esc(dDate(d.library.soonestExpiry)) + "." : ""}</p>
         <label class="lb" for="libQ">Search by name or number</label><input class="inp" id="libQ" type="search" value="${esc(D.libQ)}" placeholder="Search your saved list" data-i="libQ">
@@ -1209,7 +1209,7 @@
       return sheet(`<h2>Nothing to reuse yet</h2><p class="muted small">No saved people were found. Details are kept after a game ends.</p><button class="btn line block dbtn" style="margin-top:12px" data-a="closeSheet">Close</button>`);
     }
     const chipHtml = srcs.map((x) => `<button type="button" class="chip ${r.from === x.code ? "on" : ""}" role="radio" aria-checked="${r.from === x.code}" data-a="rvFrom" data-v="${esc(x.code)}"><b>${esc(x.name)}</b><span class="tiny muted">${esc(dDate(x.heldAt))} · ${people(x.peopleCount)}</span></button>`).join("")
-      + (libCount() ? `<button type="button" class="chip ${r.from === "library" ? "on" : ""}" role="radio" aria-checked="${r.from === "library"}" data-a="rvFrom" data-v="library"><b>Everyone in my saved list</b><span class="tiny muted">${people(libCount())}</span></button>` : "");
+      + (libCount() ? `<button type="button" class="chip ${r.from === "library" ? "on" : ""}" role="radio" aria-checked="${r.from === "library"}" data-a="rvFrom" data-v="library"><b>Everyone in your saved list</b><span class="tiny muted">${people(libCount())}</span></button>` : "");
     const cnt = (k) => (p ? ` <b>(${p.counts[k]})</b>` : "");
     const tick = (k, label, extra) => `<label class="cb"><input type="checkbox" ${r[k] ? "checked" : ""} data-c="rvTick" data-k="${k}"><span>${label}${extra || ""}</span></label>`;
     let prev;
@@ -1265,7 +1265,7 @@
   // ---- erase (always behind a confirm sheet)
   function eraseEngagement(code) {
     const x = D.dash.history.find((h) => h.code === code); if (!x) return;
-    confirmSheet({ title: `Delete the kept details of ${x.name}?`, body: `The names, numbers and departments kept from this game are deleted now. The totals stay. People who are also in your saved list stay there until you delete them in My saved list or they expire.`, yes: "Delete kept details", danger: true,
+    confirmSheet({ title: `Delete the kept details of ${x.name}?`, body: `The names, numbers and departments kept from this game are deleted now. The totals stay. People who are also in your saved list stay there until you delete them in Your saved list or they expire.`, yes: "Delete kept details", danger: true,
       onYes: async () => { closeSheet(); const r = await run(api("POST", "/api/orgs/me/erase", { type: "engagement", code }), "Kept details deleted"); if (r) await refreshDash(); } });
   }
   function erasePerson(e164, name) {
