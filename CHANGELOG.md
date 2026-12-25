@@ -2,6 +2,16 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.27 - 2026-12-25 - Full ID name in messages and a tip on the number calling screen
+
+Date: 25 Dec 2026. Not deployed. No new migration or secret.
+
+- Server messages and help about the ID say "Employee, Associate, Vendor or Member ID" (REG-S0449, REG-S1316).
+- The help about a personal link says "Your own link".
+- While numbers are called by a person, the screen suggests keeping the page open and in front (REG-S1201, REG-S1684, REG-S1686).
+- The knowledge map no longer names a variable that is not in the code.
+- Phone cache `ct-game-v62`.
+
 ## 1.17.26 - 2026-12-25 - Prizes saving and screen wording fixes
 
 Date: 25 Dec 2026. Not deployed. No new migration or secret.

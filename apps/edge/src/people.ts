@@ -273,10 +273,10 @@ async function addPeople(c: Ctx, who: Caller, b: any): Promise<Response> {
   for (const x of b.people) {
     const raw = `${cleanName(x?.name)} ${String(x?.phone ?? "")}`.trim().slice(0, 100);
     const empRaw = String(x?.empId ?? x?.employeeId ?? "").trim(), emp = vf.mode === "mobile" ? "" : normIdFor(x?.empId ?? x?.employeeId, vf.idKind, c.e); // "mobile number" games never read the employee ID, so a bad one cannot reject the person
-    if (emp === null) { invalid.push({ raw, why: badIdMessageFor(x?.empId ?? x?.employeeId, vf.idKind, c.e, "An employee ID has letters and numbers only (up to 30).") }); continue; }
+    if (emp === null) { invalid.push({ raw, why: badIdMessageFor(x?.empId ?? x?.employeeId, vf.idKind, c.e, "An Employee, Associate, Vendor or Member ID has letters and numbers only (up to 30).") }); continue; }
     const phoneTyped = String(x?.phone ?? "").trim() !== "";
-    if (vf.mode === "either" && !emp && !phoneTyped) { invalid.push({ raw, why: "Give a mobile number or an employee ID." }); continue; }
-    if (vf.employeesOnly && vf.mode !== "mobile" && vf.mode !== "either" && !emp) { invalid.push({ raw, why: "This game is for employees: the employee ID is missing." }); continue; }
+    if (vf.mode === "either" && !emp && !phoneTyped) { invalid.push({ raw, why: "Give a mobile number or an Employee, Associate, Vendor or Member ID." }); continue; }
+    if (vf.employeesOnly && vf.mode !== "mobile" && vf.mode !== "either" && !emp) { invalid.push({ raw, why: "This game is for employees: the Employee, Associate, Vendor or Member ID is missing." }); continue; }
     if ((vf.mode === "id" || (vf.mode === "either" && !phoneTyped)) && emp) { // known by ID alone: a mobile number is welcome but not needed
       let digits = "";
       if (phoneTyped) { const cl = cleanPhone(x?.phone); if (!cl.ok) { invalid.push({ raw, why: cl.why }); continue; } digits = keptFromClean(cl.digits); }
