@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.17.27",
+    "date": "2026-12-25",
+    "commit": "unverified",
+    "title": "Full ID name in messages and a tip on the number calling screen",
+    "changes": [
+      "Messages and help about the ID say Employee, Associate, Vendor or Member ID.",
+      "While numbers are called by a person, the screen suggests keeping the page open and in front.",
+      "For the team: REG-S0449, REG-S1316, REG-S1201. Not deployed."
+    ]
+  },
+  {
     "version": "1.17.26",
     "date": "2026-12-25",
     "commit": "unverified",

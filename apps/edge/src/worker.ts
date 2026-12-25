@@ -1933,7 +1933,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       try {
         const ipk = (await sha("jip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), k = `idmiss/${eid}/${new Date(now).toISOString().slice(0, 15)}/${ipk}`;
         const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
-        if (n >= ID_MISS_PER_10MIN) return json({ error: "Too many tries with an employee ID that is not on the list. Please ask your organizer for help.", code: "too-many-tries" }, 429);
+        if (n >= ID_MISS_PER_10MIN) return json({ error: "Too many tries with an Employee, Associate, Vendor or Member ID that is not on the list. Please ask your organizer for help.", code: "too-many-tries" }, 429);
         await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(n + 1)).run();
       } catch { /* a counter never blocks */ }
       return json({ known: false });
@@ -1956,7 +1956,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (typedGiven && !typedPh) return json({ error: "Enter a valid mobile number." }, 400);
     // What the organizer asked people to give: a mobile number (default), an employee ID, or both. An outsider (a vendor, a customer, a family member) has no ID and gives a mobile number.
     const vf = verifyOf(e), empNorm = normIdFor(b?.empId, vf.idKind, e);
-    if (empNorm === null) return json({ error: badIdMessageFor(b?.empId, vf.idKind, e, "An employee ID has letters and numbers only."), code: "bad-id" }, 400);
+    if (empNorm === null) return json({ error: badIdMessageFor(b?.empId, vf.idKind, e, "An Employee, Associate, Vendor or Member ID has letters and numbers only."), code: "bad-id" }, 400);
     if (vf.employeesOnly && vf.mode !== "mobile" && vf.mode !== "either" && !empNorm && !tok) return json({ error: vf.mode === "id" ? `Enter your ${idWord(vf.idKind)}.` : `Enter your ${idWord(vf.idKind)} and your mobile number.`, code: "need-id" }, 400);
     if (vf.employeesOnly && vf.mode === "either" && !empNorm && !typedGiven && !tok) return json({ error: `Enter your mobile number or your ${idWord(vf.idKind)}.`, code: "need-id" }, 400);
     let extraDigits: string | null = null, idHit = false; // a mobile number given together with an employee ID that is on the list: kept as the person's contact, never a reason to refuse
@@ -1967,7 +1967,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const idOnly = (vf.mode === "id" || vf.mode === "either") && !!empNorm && !typedGiven && !tok; // known by employee ID alone
     let digits = typedDigits ?? tokPii?.phone ?? (idOnly ? "" : null);
     const ph = idOnly ? await empHashOf(env, empNorm) : typedPh ?? tok?.ph ?? null;
-    if (!ph || (!digits && !idOnly && !((vf.mode === "id" || vf.mode === "either") && tokPii))) return json({ error: vf.mode === "id" ? "Enter your employee ID, or your mobile number if you have no employee ID." : vf.mode === "either" ? "Enter your mobile number or your employee ID." : "Enter a valid mobile number." }, 400);
+    if (!ph || (!digits && !idOnly && !((vf.mode === "id" || vf.mode === "either") && tokPii))) return json({ error: vf.mode === "id" ? "Enter your Employee, Associate, Vendor or Member ID, or your mobile number if you have no employee ID." : vf.mode === "either" ? "Enter your mobile number or your Employee, Associate, Vendor or Member ID." : "Enter a valid mobile number." }, 400);
     const ck = consentMissing(b, "K4"); // K4: both boxes, checked on the server before any name or number is kept
     const k4 = (subject: string) => recordConsent(env.DB, { subject, kind: "K4", ref: eid!, now });
     const otherNumber = !!(tok && typedPh && typedPh !== tok.ph); // somebody else opened this person's link
@@ -1981,7 +1981,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       const hadK4 = !!(await env.DB.prepare("SELECT 1 AS x FROM consent_log WHERE kind='K4' AND ref=? AND subject IN (?,?)").bind(eid, have.pid, await pidOf(ph)).first()); // already ticked when this person first came in
       if (!hadK4 && ck) return ck;
       if (have.seat && have.dev && have.dev !== dev) {
-        if (idHit) return json({ error: "This employee ID already has a ticket on another phone. A ticket plays on one phone only. If it is you on a new phone, ask your organizer to move your ticket to this phone.", code: "id-used" }, 423);
+        if (idHit) return json({ error: "This Employee, Associate, Vendor or Member ID already has a ticket on another phone. A ticket plays on one phone only. If it is you on a new phone, ask your organizer to move your ticket to this phone.", code: "id-used" }, 423);
         if (tok && !typedPh) return json({ error: "This link was already opened on another phone. If you are someone else, type your own mobile number to ask to join. If it is you on a new phone, ask whoever invited you to send the link again.", code: "link-used", needPhone: true }, 423);
         return json({ error: "This ticket was opened in a different browser or app (or on another phone). A ticket plays on one device only. Open your link in the same browser or app you used first. If you cannot, ask your organizer to move your ticket to this phone.", code: "other-phone" }, 423);
       }
@@ -2009,7 +2009,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
         try {
           const ipk = (await sha("jip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), k = `idmiss/${eid}/${new Date(now).toISOString().slice(0, 15)}/${ipk}`;
           const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
-          if (n >= ID_MISS_PER_10MIN) return json({ error: "Too many tries with an employee ID that is not on the list. Please ask your organizer for help.", code: "too-many-tries" }, 429);
+          if (n >= ID_MISS_PER_10MIN) return json({ error: "Too many tries with an Employee, Associate, Vendor or Member ID that is not on the list. Please ask your organizer for help.", code: "too-many-tries" }, 429);
           await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(n + 1)).run();
         } catch { /* a counter never blocks a join */ }
       }
@@ -2017,7 +2017,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (pr?.status === "removed") return removedReply();
     const tickedBefore = !!(await env.DB.prepare("SELECT 1 AS x FROM consent_log WHERE kind='K4' AND ref=? AND subject=?").bind(eid, await pidOf(ph)).first()); // ticked when they asked to come in; the page does not keep it across a reload
     if (ck && !tickedBefore) return ck;
-    if (needIdAfterConsent) return json({ error: "Enter your employee ID.", code: "need-id" }, 400);
+    if (needIdAfterConsent) return json({ error: "Enter your Employee, Associate, Vendor or Member ID.", code: "need-id" }, 400);
     // An open game may also keep an Email ID (1.8.0). Optional here; when it is given it must look right, and one email holds one ticket.
     let joinEmail: string | null = null, emailKey = "";
     if (EMAIL_ENABLED && !e.closed && approvalRulesOn(e) && b?.email !== undefined && b?.email !== null && String(b.email).trim() !== "") {
