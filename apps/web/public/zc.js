@@ -131,10 +131,18 @@
     if (S.coh && typeof S.coh.payment === "string") return { paid: S.coh.payment === "paid", confirming: S.coh.payment === "confirming", paidBy: "", paidMs: 0 };
     return { paid: !!S.info && !S.draft && !S.unpaid, paidBy: "", paidMs: 0 };
   }
-  /** A DEMO GAME: the organizer's free game for up to 10 people (server: config.demo). Published free, never held for payment; "Make this a real game" (step 8, the pay page) turns it into a paid game of a chosen size at any time. */
+  /** A DEMO GAME: the organizer's free game for up to 10 people (server: config.demo). Published free, never held for payment; a published free game stays at up to 10 people: for more, a new game is made in the console. */
   const DEMO_CAP = 10;
   const isFree10 = () => !!((S.info && S.info.demo) || (S.sum && S.sum.demo) || (S.coh && S.coh.demo)); // the Rs 0 game for up to 10 people: a real game, nothing on any screen marks it
   const isDemo = () => false;
+  /** What can really be done when a FREE game is full (never "buy a bigger pack"): a draft can still take a bigger (paid) size; a published one stays at up to 10 people. */
+  const freeRoom = () => {
+    if (S.draft) return "To take more people, choose a bigger size in step 2. A bigger size is paid for.";
+    const make = isOrg() ? "create a new game in the console, choose the size and pay there." : "the Organizer creates a new game in the console, chooses the size and pays there.";
+    const below = Number((S.info && S.info.cap) || (S.f && S.f.cap)) < DEMO_CAP && !lockedGame();
+    return below ? `The number can be raised in step 2, up to ${DEMO_CAP} people. For more than that, ${make}` : `This free game stays at up to ${DEMO_CAP} people. For more people, ${make}`;
+  };
+  window.ctzFreeFull = () => (isFree10() ? ["Remove someone who is not coming to free a place.", freeRoom()] : null); // the guide cards (guide.js) ask this
   const payLabel = (p) => (isFree10() && p.paid ? "Free up to 10 people" : p.paid ? "Paid" : p.confirming ? "Confirming your payment..." : S.draft ? "Draft \u00b7 not published yet" : "Payment pending for this game");
   const isCancelled = () => !!(S.cancelDone || (S.sum && (S.sum.cancelled || S.sum.status === "cancelled")) || (S.coh && S.coh.cancelled) || (S.info && S.info.cancelled));
   const WHO = { organizer: "Organizer", host: "Host", "co-host": "Co-host", cohost: "Co-host" };
@@ -435,8 +443,9 @@
   function openInfo(key) {
     const x = INFOTXT[key]; if (!x) return; closeInfo();
     const li = (a) => a.map((t) => `<li>${esc(t)}</li>`).join("");
+    const qa = (INFOQA[key] || []).map(([q, a]) => [q, key === "step2" && isFree10() && /join than the limit/.test(q) ? "The game stops taking people when it is full. " + freeRoom() : a]); // a free game has no pack to raise the limit to
     const m = document.createElement("div"); m.className = "zc-modal"; m.id = "zcmodal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "zcmt");
-    m.innerHTML = `<div class="zc-mbox"><button type="button" class="zc-mx" data-info-close aria-label="Close">&times;</button><h3 id="zcmt">${esc(x.t)}</h3><div class="zc-mcols"><div><h4>What it does</h4><ul>${li(x.does)}</ul></div><div><h4>What it does not do</h4><ul>${li(x.not)}</ul></div></div>${(INFOQA[key] || []).length ? `<h4 class="zc-qah">Questions and answers</h4><dl class="zc-qa">${INFOQA[key].map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join("")}</dl>` : ""}<div class="zc-foot"><button type="button" class="zc-btn" data-info-close>Got it</button></div></div>`;
+    m.innerHTML = `<div class="zc-mbox"><button type="button" class="zc-mx" data-info-close aria-label="Close">&times;</button><h3 id="zcmt">${esc(x.t)}</h3><div class="zc-mcols"><div><h4>What it does</h4><ul>${li(x.does)}</ul></div><div><h4>What it does not do</h4><ul>${li(x.not)}</ul></div></div>${qa.length ? `<h4 class="zc-qah">Questions and answers</h4><dl class="zc-qa">${qa.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join("")}</dl>` : ""}<div class="zc-foot"><button type="button" class="zc-btn" data-info-close>Got it</button></div></div>`;
     m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-info-close]")) closeInfo(); });
     document.body.appendChild(m); const b = m.querySelector(".zc-btn"); if (b) b.focus();
   }
@@ -1555,7 +1564,7 @@
   function vitalsHtml() {
     const g = S.glog; if (!g || S.draft) return "";
     const log = calledSoFar(), when = (ms) => (ms ? hmIst(ms) : "-");
-    const people = `${g.people.joined} joined` + (g.people.waiting ? `, ${g.people.waiting} waiting for your OK` : ", none waiting") + (g.people.present != null ? `, ${g.people.present} checked in as present` : "") + (nearFull(g.people.joined) ? `. Nearly full (${g.people.joined} of ${S.info.cap}): raise the size in step 2 if more people are coming` : "");
+    const people = `${g.people.joined} joined` + (g.people.waiting ? `, ${g.people.waiting} waiting for your OK` : ", none waiting") + (g.people.present != null ? `, ${g.people.present} checked in as present` : "") + (nearFull(g.people.joined) ? `. Nearly full (${g.people.joined} of ${S.info.cap})` + (isFree10() ? `. ${freeRoom()}` : ": raise the size in step 2 if more people are coming") : "");
     const luckyRows = (g.lucky || []).map((l) => `<div class="zc-rowl"><span><b>Lucky draw: ${esc(l.title)}</b></span><span>${l.drawn ? "Drawn · Ticket number" + (l.tickets.length === 1 ? " " : "s ") + l.tickets.join(", ") : "Not drawn yet · " + l.winners + " picked at random"}</span></div>`).join("");
     const prizes = g.prizes.length || luckyRows ? g.prizes.map((p) => `<div class="zc-rowl"><span><b>${esc(p.prize)}</b>${p.text ? " · " + esc(p.text) : ""}</span><span>Ticket number ${p.ticket} · ${esc(when(p.atMs))}</span></div>`).join("") + luckyRows : '<span class="zc-small zc-nomargin">None yet.</span>';
     const pauses = g.pauses.length ? g.pauses.map((p) => `Paused by ${p.by.replace(/^The /, "the ").replace(/^A /, "a ")} at ${esc(when(p.fromMs))}${p.toMs ? " until " + esc(when(p.toMs)) : ""}`).join("; ") : "Not paused so far.";
@@ -2306,7 +2315,7 @@
       try {
         const r = await call("POST", `/api/z/${eid}/waiting/all`, { decision: d }), n = Number(d === "admit" ? r.admitted : r.declined) || 0, st = Number(r.stillWaiting) || 0;
         S.pp.sum = d === "admit" ? `${n} ${n === 1 ? "person" : "people"} let in.` : `${n} declined.`;
-        if (st) S.pp.still = r.message || `${st} still waiting: the game is full. Remove someone or ask for a bigger pack, then let them in.`;
+        if (st) S.pp.still = r.message || `${st} still waiting: the game is full. ` + (isFree10() ? `Remove someone, then let them in. ${freeRoom()}` : "Remove someone or ask for a bigger pack, then let them in.");
       } catch (e) { S.pp.sum = friendly(e); }
       await loadPeople(); redraw();
     };
