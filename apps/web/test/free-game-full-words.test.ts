@@ -61,10 +61,32 @@ describe("a full free game", () => {
   });
 });
 
+// The watcher rewrites a screen's own error line in place (waiting-list approval, for one): that card must follow the same rule as explain().
+const PAID_LINE = "Your pack allows up to 10 participants. Buy a bigger pack to raise the limit.";
+async function upgraded(p: Page, message: string) {
+  const el = p.win.document.createElement("p");
+  el.className = "zc-err";
+  el.textContent = message;
+  p.win.document.body.appendChild(el);
+  await p.waitFor(() => el.getAttribute("data-ctg-done") === "1");
+  return String(el.textContent);
+}
+
+test("a full free game: upgraded screen messages and pack cards never suggest a bigger pack", async () => {
+  const p = await page("FG-UP", 10, { demo: true, publish: true });
+  const full = await upgraded(p, FULL);
+  expect(full).toContain(STAYS);
+  const pack = await upgraded(p, PAID_LINE);
+  const other = JSON.stringify(p.win.CTG.explain({ status: 402, message: "" }));
+  for (const words of [full, pack, other]) expect(words).not.toMatch(/bigger pack|size of game you paid|paid for a smaller|raise the number/i);
+  expect(p.errors).toEqual([]);
+});
+
 test("a paid-size game keeps the paid wording", async () => {
   const p = await page("PG-100", 100, { publish: true });
   expect(await help(p)).toContain("Raise the limit before the game starts, up to the size you paid for.");
   expect(card(p)).toContain("raise the number in Number of participants (a bigger pack may be needed)");
+  expect(await upgraded(p, "This game is for 100 people and all places are taken.")).toContain("a bigger pack may be needed");
 });
 
 // The "Nearly full" line and the "Let everyone in" fallback need a filled game; both must branch on the free game in the shipped source.

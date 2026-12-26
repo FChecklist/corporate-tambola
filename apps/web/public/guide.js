@@ -82,7 +82,7 @@
     { m: ["That many participants needs a custom arrangement"], k: "blocked", t: "That is bigger than the standard packs", w: "The standard packs go up to 10,000 people. A bigger game is arranged specially.", d: ["Press Message the team and say how many people you expect.", "Or choose 10,000 or fewer."], g: { wa: true, step: 2, field: "#f-cap", label: "Number of participants" } },
     { m: ["A demo game is for up to 10 people"], k: "field", t: "A demo game is for up to 10 people", w: "Free up to 10 people: a demo game holds up to 10 people. For more people, create a new game in the console, choose the size and pay there.", d: ["Keep the number at 10 or fewer for the demo,", "for more people, create a new game in the console, choose the size and pay there."], g: { step: 2, field: "#f-cap", label: "Number of participants" } },
     { m: ["A game of up to 10 people keeps that limit"], k: "blocked", t: "This game stays at up to 10 people", w: "A published game of up to 10 people cannot be made bigger.", d: ["For more people, create a new game in the console,", "choose the size and pay there."], g: { none: true } },
-    { m: ["Your pack allows up to", "Buy a bigger pack to raise the limit", "Your payment covers up to"], k: "blocked", t: "You paid for a smaller game than this", w: "The number of participants is more than the size of game you paid for.", d: ["Choose a number of participants that is not more than you paid for,", "or press Create a new game like this one in Check and publish, and choose the bigger size there."], g: { step: 2, field: "#f-cap", label: "Number of participants" } },
+    { m: ["Your pack allows up to", "Buy a bigger pack to raise the limit", "Your payment covers up to"], k: "blocked", pack: true, t: "You paid for a smaller game than this", w: "The number of participants is more than the size of game you paid for.", d: ["Choose a number of participants that is not more than you paid for,", "or press Create a new game like this one in Check and publish, and choose the bigger size there."], g: { step: 2, field: "#f-cap", label: "Number of participants" } },
     { m: ["The limit cannot be lower than the people already on the list"], k: "field", t: "There are already more people on your list", w: "The number of participants cannot be lower than the people already added.", d: ["Type a number that is at least the size of your list,", "or remove some people from the list first."], g: { step: 2, field: "#f-cap", label: "Number of participants" } },
     { m: ["This game is for", "and all places are taken", "This game is full", "This game is full", "Your list is full"], k: "blocked", free: true, t: "All the places in this game are taken", w: "The number of people this game was made for has been reached, so no more can be added.", d: ["If you are the Organizer, raise the number in Number of participants (a bigger pack may be needed).", "If you are a guest, please ask the Organizer to make room."], g: { step: 2, field: "#f-cap", label: "Number of participants" } },
     { m: ["Pick an earlier game", "That game's people list has already been deleted", "This game is smaller than the earlier roster"], k: "blocked", t: "That earlier list cannot be used", w: "Names and numbers are deleted within 24 hours after a game, as promised, so an old list may be gone or too big for this game. Details of winners are kept longer, for 365 days.", d: ["Add your people again in Invite and share links.", "Upload a PDF or a CSV to add them in one go."], g: { step: 6, label: "Invite and share links" } },
@@ -301,7 +301,7 @@
   var BY_STATUS = {
     0: { k: "wait", t: "The service could not be reached", w: "Your internet connection may have dropped for a moment. Nothing you typed is lost on this screen.", d: ["Check your internet connection.", "Then press Try again."], g: { retry: true } },
     400: { k: "field", t: "One detail needs a look", w: "Something you entered is missing or not in the expected form.", d: ["Look at the boxes on this screen for a highlighted one.", "Correct it and try again."], g: { none: true } },
-    402: { k: "blocked", t: "This needs a payment or a bigger pack", w: "What you asked for is more than the pack covers.", d: ["Open Pay to complete the payment or choose a bigger pack."], g: { step: 8, label: "Pay" } },
+    402: { k: "blocked", pack: true, t: "This needs a payment or a bigger pack", w: "What you asked for is more than the pack covers.", d: ["Open Pay to complete the payment or choose a bigger pack."], g: { step: 8, label: "Pay" } },
     403: { k: "blocked", t: "This is not available from here", w: "Your sign-in or link does not allow this action.", d: ["Please sign in again with the e-mail address you used.", "If you were given a link, open that link again."], g: { href: "/#login", label: "Sign in" } },
     404: { k: "blocked", t: "That could not be found", w: "The link may be old or mistyped, or the item was removed.", d: ["Please open the link from your latest e-mail or message.", "Or ask the person who sent it for a new link."], g: { none: true } },
     409: { k: "blocked", t: "That cannot be done at the moment", w: "The game or the list is in a state that does not allow it right now.", d: ["Please refresh this page to see the latest state, then try again."], g: { retry: true } },
@@ -345,11 +345,18 @@
     if (!(extra > 14 && o.length > 20 && o.length < 360)) return entry.w;
     return entry.k === "wait" || entry.k === "unexpected" ? o + " " + entry.w : o; // a pause or a failure always carries the reassurance as well (nothing is lost, it is not the person's doing)
   }
+  /** A free game has no pack to buy. Every card (explain and the watcher's upgrade) passes through here, so none of them can suggest a bigger one. The console page supplies the free game's own steps. */
+  function forFree(e, o) {
+    var free = (e.free || e.pack) && window.ctzFreeFull ? window.ctzFreeFull() : null;
+    if (!free) return o;
+    if (e.pack) { o.title = "This game has a limit on people"; o.what = "A free game is for up to 10 people."; } // the paid-game heading and the server's own words both speak of packs
+    o.steps = free.slice();
+    return o;
+  }
   /** The guide for an error, ready to show. */
   CTG.explain = function (info) {
     var f = CTG.find(info), e = f.entry;
-    var free = e.free && window.ctzFreeFull ? window.ctzFreeFull() : null; // a free game: there is no pack to buy, so the console page gives its own steps
-    return forRole({ key: (e.t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40), kind: e.k, title: e.t, what: f.matched ? whatFor(e, f, info && info.message) : e.w, steps: (free || e.d).slice(), go: e.g || { none: true }, ref: ref(), matched: f.matched, status: Number(info && info.status) || 0 });
+    return forRole(forFree(e, { key: (e.t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40), kind: e.k, title: e.t, what: f.matched ? whatFor(e, f, info && info.message) : e.w, steps: e.d.slice(), go: e.g || { none: true }, ref: ref(), matched: f.matched, status: Number(info && info.status) || 0 }));
   };
   /** Called by every place that turns a failed call into an Error: the error gets .guide, and the failure is recorded for the owner (never with personal data). */
   CTG.wrap = function (err, ctx) {
@@ -479,7 +486,7 @@
   function upgrade(el, certain) {
     var text = okToUpgrade(el); if (!text) return; var f = CTG.find({ status: -1, message: text });
     if (!f.matched) return; done.add(el); ensureStyle();
-    var e = f.entry, g = forRole({ key: (e.t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40), kind: e.k, title: e.t, what: whatFor(e, f, text), steps: e.d.slice(), go: e.g || { none: true }, ref: ref(), matched: true, status: 400 });
+    var e = f.entry, g = forRole(forFree(e, { key: (e.t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40), kind: e.k, title: e.t, what: whatFor(e, f, text), steps: e.d.slice(), go: e.g || { none: true }, ref: ref(), matched: true, status: 400 }));
     var ctx = { back: backHint(g.go), retry: window.__ctgRetry || null };
     if (el.id === "toast" || g.kind === "wait" || g.kind === "unexpected") { if (el.id === "toast") el.classList.add("hidden"); else el.style.display = "none"; if (SHOWN[text]) return; SHOWN[text] = 1; CTG.dialog(g, ctx); return; } // shown once for each failure: a screen that redraws the same line after Close must not bring the pop-up back // a message that fades is no way to guide: show it as a pop-up that stays
     lastShownAt = Date.now(); el.classList.add("ctg-inline"); el.setAttribute("role", "alert"); el.setAttribute("data-ctg-done", "1");
