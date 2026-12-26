@@ -132,3 +132,13 @@ describe("refund words with the flag on (decided 5 Dec 2026): Moneypenny Credits
     }
   });
 });
+// AUD-HSE-05: no screen, e-mail or AI text may promise that a free game can be made bigger (console-adapter.ts refuses it).
+// FALSIFIED BY: any of these old promises coming back in a shipped source file.
+test("free-game words: no file promises to upgrade a free game", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const banned = /make it a real game (to invite|at any time|whenever|\(before)|make it a real game\b[^.]{0,40}(whenever|any time)|to make it bigger|want more people\?|choose a bigger size (here|in step 8)|the game carries on: |to make this a real game, choose/i;
+  for (const f of ["../../edge/src/worker.ts", "../../edge/src/ai-link.ts", "../public/zc.js", "../public/guide.js", "../public/z.js", "../public/site.js"]) {
+    const hit = (fs.readFileSync(path.join(import.meta.dir, f), "utf8") as string).match(banned);
+    expect(hit ? `${f}: ${hit[0]}` : "").toBe("");
+  }
+});

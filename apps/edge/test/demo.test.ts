@@ -15,7 +15,7 @@ const T = Date.UTC(2026, 9, 1, 10, 0, 0);
 const H = 3_600_000;
 const roundAt = (ms: number) => Math.floor((ms / 1000 - 1692803367) / 3) + 1;
 const START_MS = T + 3 * H, START = roundAt(START_MS);
-const DEMO_MSG = "A demo game is for up to 10 people. Make it a real game to invite more.";
+const DEMO_MSG = "A demo game is for up to 10 people. For more people, create a new game in the console, choose the size and pay there.";
 let env: PayEnv; let raw: ReturnType<typeof makeD1>["raw"];
 const call = (method: string, path: string, body?: unknown, key?: string, now = T) =>
   handle(new Request("http://x" + path, { method, headers: { "content-type": "application/json", ...(key ? { "x-organizer": key } : {}) }, body: withDevice(method, path, body) }), env as Env, now);
@@ -47,7 +47,7 @@ describe("making a demo game", () => {
     expect(one("SELECT COUNT(*) AS c FROM engagement WHERE id='DEMO-2'").c).toBe(0);
     const s = await j(await call("GET", "/api/z/DEMO-1/summary", undefined, master));
     expect(s.demo).toBe(true); expect(s.demoCap).toBe(10); expect(s.status).toMatch(/draft \(DEMO GAME/);
-    expect(s.nextSteps.some((x: any) => /make it a real game/i.test(x.step))).toBe(true);
+    expect(s.nextSteps.some((x: any) => /creates a new game in the console/i.test(x.step))).toBe(true);
     expect(s.nextSteps.some((x: any) => /does not begin until it is paid/.test(x.step))).toBe(false);
   });
   test("a real draft can become a demo and a demo draft can become real, while nothing is published yet", async () => {
@@ -126,7 +126,7 @@ describe("the size of a demo", () => {
     const p = await call("PATCH", "/api/z/DEMO-1/settings", { cap: 11 }, master); expect(p.status).toBe(400); expect((await j(p)).error).toBe(DEMO_MSG);
     const ok = await call("PATCH", "/api/z/DEMO-1/settings", { cap: 9 }, master); expect(ok.status).toBe(200);
     expect(one("SELECT cap, pack FROM engagement WHERE id='DEMO-1'")).toEqual({ cap: 9, pack: 9 });
-    const flip = await call("PATCH", "/api/z/DEMO-1/settings", { demo: false, cap: 100 }, master); expect(flip.status).toBe(402); expect((await j(flip)).error).toMatch(/^To make this a real game, choose the number of people and pay/);
+    const flip = await call("PATCH", "/api/z/DEMO-1/settings", { demo: false, cap: 100 }, master); expect(flip.status).toBe(402); expect((await j(flip)).error).toMatch(/^A game of up to 10 people keeps that limit\. For more people, create a new game in the console/);
     expect(cfgOf("DEMO-1").demo).toBe(true); expect(one("SELECT cap FROM engagement WHERE id='DEMO-1'").cap).toBe(9);
   });
 });
