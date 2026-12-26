@@ -4,6 +4,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 ## Unreleased
 
+- Free game screens (step 7, step 8 and help): the words now say that a free game stays at up to 10 people and that a bigger event needs a new game. Words only. Not deployed.
 - Logo badge (`logo.svg`, `logo-mark.svg`): the title and accessible label now read "Corporate Housie (Tambola)". Artwork unchanged. Not deployed.
 
 ## 1.17.28 - 2026-12-25 - Tie rule choice on the Prizes step

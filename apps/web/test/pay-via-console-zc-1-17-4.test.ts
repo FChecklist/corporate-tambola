@@ -91,7 +91,7 @@ describe("C2: free game, more than 10 people", () => {
     const p = await zc(o, "VC-FREE", o.token); await p.waitFor((x) => /Hello|Your game/i.test(x)); openStep(p, 8);
     await p.waitFor(() => !!p.$("#makereal"));
     expect(!!p.$("#makerealgo")).toBe(false); expect(payButtons(p)).toBe(0); expect(!!p.$("[data-realpack]")).toBe(false);
-    expect(txt(p, "#makereal")).toMatch(/Choose a bigger size and pay in the console\./);
+    expect(txt(p, "#makereal")).toMatch(/For more people, create a new game in the console, choose the size and pay there\./);
     expect(String((p.$("#makereal #payconsole") as any)?.href || "")).toBe("https://console.corporatetambola.com/");
     expect(txt(p, "#makereal")).toContain(MP_CREDIT); expect(txt(p, "#makereal")).not.toContain("Moneypenny");
     expect(p.errors).toEqual([]);
@@ -101,7 +101,7 @@ describe("C2: free game, more than 10 people", () => {
     const p = await zc(o, "VC-FREEH", await hostKey(o)); await p.waitFor((x) => /Last step|Your game|Hello/i.test(x)); openStep(p, 8);
     await p.waitFor(() => !!p.$("#makereal"));
     expect(!!p.$("#makerealgo")).toBe(false); expect(payButtons(p)).toBe(0); expect(!!p.$("#payconsole")).toBe(false);
-    expect(txt(p, "#makereal")).toMatch(/The Organizer chooses a bigger size and pays for this game in the console\./);
+    expect(txt(p, "#makereal")).toMatch(/For more people, the Organizer creates a new game in the console, chooses the size and pays there\./);
     expect(p.errors).toEqual([]);
   });
 });

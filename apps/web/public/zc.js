@@ -1095,7 +1095,7 @@
         + (S.pubNote ? `<p class="zc-small"><b>${esc(S.pubNote)}</b></p>` : "") + `</div>`;
     } else {
       h += rowl(`<b>Published</b><br><span class="zc-small zc-nomargin">${isFree10() ? "Your game is live. Nothing to pay." : "Your link is live."}</span>`, `<span aria-hidden="true">&#10003;</span>`);
-      h += isCancelled() ? "" : isFree10() ? small("Want more than 10 people? Choose a bigger size in step 8, at any time.") : small(viaCon() ? "Next: payment. " + consolePayLine() : "Next: pay in step 8. One payment is enough.");
+      h += isCancelled() ? "" : isFree10() ? small("This free game is for up to 10 people. For more people, create a new game and choose the size there.") : small(viaCon() ? "Next: payment. " + consolePayLine() : "Next: pay in step 8. One payment is enough.");
     }
     // Rehearsal cards, See what guests see and Create a new game like this one: Hidden by owner order. Do not unhide until the owner approves.
     return h + hiddenWrap(rehCards()) + (S.cloneNew === eid && S.draft ? `<div class="zc-box" id="newgamenote2">This is a new game. Nothing is paid or published yet.${unnamedPrizes().length ? " The prizes copied from the first game that have no name are listed above." : ""}</div>` : "") + hiddenWrap(previewButton()) + cancelBlock() + hiddenWrap(S.draft || isCancelled() ? "" : cloneButton()) + (S.draft ? "" : cont(7)); // a draft has one obvious button, Publish
@@ -1149,7 +1149,7 @@
     const head = `<div class="zc-rowl zc-paid"><span><b>Free up to ${DEMO_CAP} people</b><br><span class="zc-small zc-nomargin">Nothing to pay for this game.</span></span><span aria-hidden="true">&#10003;</span></div>`;
     if (ended) return head + `<div class="zc-block" id="makereal"><h3>Create a new game like this one</h3>${small("A new game with the same settings, prizes and brand is made for you: pick the date and time and the number of people, then publish.")}<div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s" data-clonebtn="1" id="makerealclone">Make a real game like this one</button></div></div>`;
     const keep = creditWords("makereal", REFUND);
-    return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(isOrg() ? "Choose a bigger size and pay in the console. The game stays as it is: the same link, the same settings. More people can join, up to the number you choose." : "The Organizer chooses a bigger size and pays for this game in the console. The game stays as it is: the same link, the same settings.")}${isOrg() ? `<div class="zc-foot">${consoleBtn("zc-btn")}</div>` : ""}${keep ? small(esc(keep)) : ""}</div>`; // through the console only the Organizer pays: no pay page, no Pay button for a Host
+    return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(isOrg() ? "This free game stays at up to 10 people. For more people, create a new game in the console, choose the size and pay there." : "This free game stays at up to 10 people. For more people, the Organizer creates a new game in the console, chooses the size and pays there.")}${isOrg() ? `<div class="zc-foot">${consoleBtn("zc-btn")}</div>` : ""}${keep ? small(esc(keep)) : ""}</div>`; // through the console only the Organizer pays: no pay page, no Pay button for a Host
   }
   // ---------- step 9: game day ----------
   const MSGS = ["Welcome! The game starts soon.", "Please take your seats", "Dinner is served", "Rewards at the stage in 10 minutes", "Starting in 5 minutes", "Thank you for joining"];
@@ -1336,7 +1336,7 @@
     ["How is the game stopped?", "Open Game day and tap Pause or End. Organizer and Hosts can do this."],
     ["Who can do what?", "The Organizer can do everything, including the account (keys, e-mail). A Host can do everything in the game except the account and adding Hosts. A Co-host invites people and can pay. Open step 5 to see it."],
     ["What is the big screen link?", "A page for a projector or TV. It shows numbers and winners only, never a guest's name or number. Copy it in step 6 and open it on the laptop connected to the screen."],
-    ["What is the demo game?", "It is a real game for up to 10 people (Free up to 10 people), with every feature of the console. Choose \"Demo game · Free up to 10 people\" in step 2. If you need more people later, choose a bigger size in step 8 and pay: the game carries on."],
+    ["What is the demo game?", "It is a real game for up to 10 people (Free up to 10 people), with every feature of the console. Choose \"Demo game · Free up to 10 people\" in step 2. If you need more people later, create a new game and choose the size there: the demo game stays at 10."],
     ["Is there a refund?", REFUND],
     ["Who to contact?", "Write to the Grievance Officer at hello@corporatetambola.com. The reply comes within 30 days."],
   ];
