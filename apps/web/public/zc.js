@@ -1095,7 +1095,7 @@
         + (S.pubNote ? `<p class="zc-small"><b>${esc(S.pubNote)}</b></p>` : "") + `</div>`;
     } else {
       h += rowl(`<b>Published</b><br><span class="zc-small zc-nomargin">${isFree10() ? "Your game is live. Nothing to pay." : "Your link is live."}</span>`, `<span aria-hidden="true">&#10003;</span>`);
-      h += isCancelled() ? "" : isFree10() ? small("This free game is for up to 10 people. For more people, create a new game and choose the size there.") : small(viaCon() ? "Next: payment. " + consolePayLine() : "Next: pay in step 8. One payment is enough.");
+      h += isCancelled() ? "" : isFree10() ? small("This game is for up to 10 people. For more people, create a new game and choose the size there.") : small(viaCon() ? "Next: payment. " + consolePayLine() : "Next: pay in step 8. One payment is enough.");
     }
     // Rehearsal cards, See what guests see and Create a new game like this one: Hidden by owner order. Do not unhide until the owner approves.
     return h + hiddenWrap(rehCards()) + (S.cloneNew === eid && S.draft ? `<div class="zc-box" id="newgamenote2">This is a new game. Nothing is paid or published yet.${unnamedPrizes().length ? " The prizes copied from the first game that have no name are listed above." : ""}</div>` : "") + hiddenWrap(previewButton()) + cancelBlock() + hiddenWrap(S.draft || isCancelled() ? "" : cloneButton()) + (S.draft ? "" : cont(7)); // a draft has one obvious button, Publish
@@ -1149,7 +1149,7 @@
     const head = `<div class="zc-rowl zc-paid"><span><b>Free up to ${DEMO_CAP} people</b><br><span class="zc-small zc-nomargin">Nothing to pay for this game.</span></span><span aria-hidden="true">&#10003;</span></div>`;
     if (ended) return head + `<div class="zc-block" id="makereal"><h3>Create a new game like this one</h3>${small("A new game with the same settings, prizes and brand is made for you: pick the date and time and the number of people, then publish.")}<div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s" data-clonebtn="1" id="makerealclone">Make a real game like this one</button></div></div>`;
     const keep = creditWords("makereal", REFUND);
-    return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(isOrg() ? "This free game stays at up to 10 people. For more people, create a new game in the console, choose the size and pay there." : "This free game stays at up to 10 people. For more people, the Organizer creates a new game in the console, chooses the size and pays there.")}${isOrg() ? `<div class="zc-foot">${consoleBtn("zc-btn")}</div>` : ""}${keep ? small(esc(keep)) : ""}</div>`; // through the console only the Organizer pays: no pay page, no Pay button for a Host
+    return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(isOrg() ? "This game stays at up to 10 people. For more people, create a new game in the console, choose the size and pay there." : "This game stays at up to 10 people. For more people, the Organizer creates a new game in the console, chooses the size and pays there.")}${isOrg() ? `<div class="zc-foot">${consoleBtn("zc-btn")}</div>` : ""}${keep ? small(esc(keep)) : ""}</div>`; // through the console only the Organizer pays: no pay page, no Pay button for a Host
   }
   // ---------- step 9: game day ----------
   const MSGS = ["Welcome! The game starts soon.", "Please take your seats", "Dinner is served", "Rewards at the stage in 10 minutes", "Starting in 5 minutes", "Thank you for joining"];
