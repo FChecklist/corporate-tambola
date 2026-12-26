@@ -53,17 +53,18 @@ describe("the top menu: exactly six items, in the owner's order, on every page t
 
 describe("the logo: the red Corporate Housie (Tambola) badge (ticket on a red rounded square) in every file", () => {
   test("logo-mark.svg and logo.svg are the badge: red square, ticket with the numbers, no old blue 'T' artwork", () => {
-    for (const f of ["logo-mark.svg", "logo.svg"]) { const s = read(f); expect(s).toContain('fill="#E23E57"'); expect(s).toContain("rotate(-7 32 32)"); expect(s).toContain(">45</text>"); expect(s).not.toContain("E8284F"); expect(s).not.toContain("linearGradient"); expect(s).toContain("<title>Corporate Tambola</title>"); /* the logo files are the brand kit's files, pinned by hash: they keep the short name */ }
+    for (const f of ["logo-mark.svg", "logo.svg"]) { const s = read(f); expect(s).toContain('fill="#E23E57"'); expect(s).toContain("rotate(-7 32 32)"); expect(s).toContain(">45</text>"); expect(s).not.toContain("E8284F"); expect(s).not.toContain("linearGradient"); expect(s).toContain("<title>Corporate Housie (Tambola)</title>"); expect(s).toContain('aria-label="Corporate Housie (Tambola)"'); /* screen readers and hover text use the full product name (REG-S0637) */ }
   });
   test("it is the same artwork as the badge in the games row of the landing page", () => {
     const sym = /<symbol id="i-tambola" viewBox="0 0 64 64">([\s\S]*?)<\/symbol>/.exec(read("index.html"))![1]!;
     expect(read("logo-mark.svg")).toContain(sym); expect(read("logo-lockup.svg")).toContain(sym);
   });
   test("the lock-up (badge + CORPORATE small above Tambola large, text drawn as outlines so no font is needed) never says Housie", () => { const s = read("logo-lockup.svg"); expect(s).toMatch(/viewBox="0 0 [0-9]+ 72"/); expect(s).toContain('aria-label="Corporate Tambola"'); expect(s).toContain("<path d="); expect(s).not.toMatch(/housie/i); });
+  // logo.svg and logo-mark.svg differ from the kit copy only in their <title> and aria-label (REG-S0637)
   // the sha256 of each file as copied from the shared brand kit (C:\ct\test-sites\corporate-brand-kit\logos); .svg compared with line ends as LF
   const KIT: Record<string, [string, string]> = {
-    "logo-mark.svg": ["9f52e24c3e17519035e6be6a79ccc64e589cd5e05405725477fc46bc96624174", "tambola.svg"],
-    "logo.svg": ["9f52e24c3e17519035e6be6a79ccc64e589cd5e05405725477fc46bc96624174", "tambola.svg"],
+    "logo-mark.svg": ["1fe1f5e30b016890ca7e8edc81aefcd8bea076bdc1dd784a760ca50a6dfaa977", "tambola.svg"],
+    "logo.svg": ["1fe1f5e30b016890ca7e8edc81aefcd8bea076bdc1dd784a760ca50a6dfaa977", "tambola.svg"],
     "logo-lockup.svg": ["a8767bd668e7d42f73275776cc46b92c1a1eccebd93ed821548069af52b3af10", "lockups/tambola-lockup-light.svg"],
     "logo-512.png": ["f3cfd8f404c4db01cbf94901b99fb575d6b5d2c113cdb4b08ac480bc283511df", "png/tambola-512.png"],
     "icon-512.png": ["f3cfd8f404c4db01cbf94901b99fb575d6b5d2c113cdb4b08ac480bc283511df", "png/tambola-512.png"],
