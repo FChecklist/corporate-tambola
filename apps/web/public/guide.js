@@ -349,7 +349,7 @@
   function forFree(e, o) {
     var free = (e.free || e.pack) && window.ctzFreeFull ? window.ctzFreeFull() : null;
     if (!free) return o;
-    if (e.pack) { o.title = "This game has a limit on people"; o.what = "A free game is for up to 10 people."; } // the paid-game heading and the server's own words both speak of packs
+    if (e.pack) { o.title = "This game has a limit on people"; o.what = "Free up to 10 people."; } // the paid-game heading and the server's own words both speak of packs
     o.steps = free.slice();
     return o;
   }
