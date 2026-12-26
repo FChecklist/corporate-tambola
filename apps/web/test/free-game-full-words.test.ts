@@ -11,7 +11,7 @@ let open: Page[] = [];
 afterEach(async () => { for (const p of open) await p.close(); open = []; });
 
 const FULL = "This game is for 10 people and all places are taken.";
-const STAYS = "This free game stays at up to 10 people. For more people, create a new game in the console, choose the size and pay there.";
+const STAYS = "This game stays at up to 10 people. For more people, create a new game in the console, choose the size and pay there.";
 
 async function page(id: string, cap: number, o: { demo?: boolean; publish?: boolean }) {
   const w = newWorld({ PAY_VIA_CONSOLE: "1" });

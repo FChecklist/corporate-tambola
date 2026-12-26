@@ -140,7 +140,7 @@
     if (S.draft) return "To take more people, choose a bigger size in step 2. A bigger size is paid for.";
     const make = isOrg() ? "create a new game in the console, choose the size and pay there." : "the Organizer creates a new game in the console, chooses the size and pays there.";
     const below = Number((S.info && S.info.cap) || (S.f && S.f.cap)) < DEMO_CAP && !lockedGame();
-    return below ? `The number can be raised in step 2, up to ${DEMO_CAP} people. For more than that, ${make}` : `This free game stays at up to ${DEMO_CAP} people. For more people, ${make}`;
+    return below ? `The number can be raised in step 2, up to ${DEMO_CAP} people. For more than that, ${make}` : `This game stays at up to ${DEMO_CAP} people. For more people, ${make}`;
   };
   window.ctzFreeFull = () => (isFree10() ? ["Remove someone who is not coming to free a place.", freeRoom()] : null); // the guide cards (guide.js) ask this
   const payLabel = (p) => (isFree10() && p.paid ? "Free up to 10 people" : p.paid ? "Paid" : p.confirming ? "Confirming your payment..." : S.draft ? "Draft \u00b7 not published yet" : "Payment pending for this game");
