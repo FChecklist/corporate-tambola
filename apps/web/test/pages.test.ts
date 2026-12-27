@@ -1753,7 +1753,7 @@ describe("console: no refunds (credit), games that wait or did not start, 'Creat
 
   test("Terms: the one document carries the guest-list line, the report line and the retention lines", () => {
     const t = readFileSync(join(import.meta.dir, "../public/terms.html"), "utf8");
-    expect(t).toMatch(/people listed by employee ID/); expect(t).toMatch(/The Organizer is responsible for that choice and for the prizes/);
+    expect(t).toMatch(/people listed by Employee, Associate, Vendor or Member ID/); expect(t).toMatch(/The Organizer is responsible for that choice and for the prizes/);
     expect(t).toMatch(/The game report is e-mailed to the Organizer and the Hosts within 3 hours after the game and is not stored/); expect(t).toMatch(/Details a winner confirms to receive a prize/); expect(t).toMatch(/365 days/);
   });
 

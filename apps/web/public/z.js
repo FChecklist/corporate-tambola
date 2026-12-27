@@ -361,6 +361,19 @@
     const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Corporate Housie (Tambola)//EN", "BEGIN:VEVENT", "UID:" + EID + "@corporate-tambola", "DTSTAMP:" + f(Date.now()), "DTSTART:" + f(ms), "DTEND:" + f(ms + 45 * 60000), "SUMMARY:Corporate Housie (Tambola) game", "DESCRIPTION:Open " + location.origin + "/z?e=" + EID + " a few minutes early.", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     return "data:text/calendar;charset=utf-8," + encodeURIComponent(text);
   }
+  // The optional name can be added or changed until the first number is called (the server refuses it after that).
+  const NM = { value: "", note: "" };
+  const nameCard = (v) => (DEMO || !v.pid || (INFO.verify || "mobile") === "id" ? "" : `<div class="zform"><label for="my-name">Your name <span class="zopt">(optional)</span></label><input id="my-name" autocomplete="name" maxlength="60" value="${esc(NM.value || J.name || "")}"><p class="zsmall" style="margin:2px 0 6px">Shown only to the organizer. It can be changed until the first number is called.</p><button type="button" class="zbtn s alt" id="my-name-save">Save my name</button><p class="zsmall" role="status" id="my-name-note">${esc(NM.note)}</p></div>`);
+  function bindName(v) {
+    const nm = document.getElementById("my-name"), go = document.getElementById("my-name-save"); if (!nm || !go) return;
+    nm.oninput = () => { NM.value = nm.value; };
+    go.onclick = async () => {
+      go.disabled = true;
+      try { const r = await api("POST", `/api/z/${EID}/myname`, { pid: v.pid, name: nm.value, device: myDevice() }); NM.value = r.name; J.name = r.name; NM.note = "Saved."; }
+      catch (e) { NM.note = e && e.message ? e.message : "Your name could not be saved."; }
+      nm.blur(); paint();
+    };
+  }
   /** Before the first number: what to expect, what can be won, a sound check and a calendar entry. Everything here is known at boot, so it costs no extra requests. */
   function waitingRoom(v) {
     if (v.phase === "play" && !v.locked && !v.late && !v.log.length && v.round <= 1 && v.startMode === "manual" && !DEMO) { // a game that begins when the Host or Organizer presses Start: what is happening, in plain words
@@ -369,7 +382,7 @@
       const top0 = v.waitingForStart ? `<h2>Waiting for the host to begin the game</h2><div class="zsetup">The host will press Start soon. Keep this page open: the game begins by itself on your phone the moment they do.</div>`
         : v.startingInSec !== null ? `<h2>The game is starting</h2><div class="zcount" aria-live="off" id="cd2">${clock(v.startingInSec)}</div><p class="zsmall" style="margin-top:0">until the first number. Keep this page open and your screen on: the numbers appear on their own.</p>`
         : `<h2>You are in. The game starts at ${esc(when0)}</h2>${sec0 !== null ? `<div class="zsmall" style="margin:0">Starting in</div><div class="zcount" aria-live="off" id="cd2">${clock(sec0)}</div>` : ""}<p class="zsmall" style="margin-top:0">At that time the host presses Start. Keep this page open and your screen on.</p>`;
-      return `<div class="zcard zwait">${top0}<div class="zdo"><b>What to do:</b> nothing yet. Keep this page open. When the numbers start, tap each one on your ticket as it is called.</div></div>`;
+      return `<div class="zcard zwait">${top0}<div class="zdo"><b>What to do:</b> nothing yet. Keep this page open. When the numbers start, tap each one on your ticket as it is called.</div>${nameCard(v)}</div>`;
     }
     if (v.phase !== "play" || v.locked || v.late || v.log.length || v.nextCallInSec === null || v.nextCallInSec <= 0 || v.round > 1) return "";
     if (DEMO) return DEMO.running ? `<div class="zcard zwait"><h2>Starting in <span id="cd">${Math.max(0, v.nextCallInSec)}</span> seconds</h2><p class="zsmall" style="margin:0">Tap each number on your ticket as it is called. When the four corners are marked, press Claim.</p></div>` : "";
@@ -382,6 +395,7 @@
       : `<h2>You are in. See you at ${esc(when)}</h2><div class="zsmall" style="margin:0">Starting in</div><div class="zcount" aria-live="off" id="cd">${clock(toFirst - GRACE_SECS)}</div><p class="zsmall" style="margin-top:0">hours : minutes : seconds. Keep this page open and your screen on: the numbers appear on their own.</p>`;
     return `<div class="zcard zwait">${top}
       <div class="zdo"><b>What to do:</b> nothing yet. Keep this page open. When the numbers start, tap each one on your ticket as it is called.</div>
+      ${nameCard(v)}
       ${prizes ? `<h3>What you can win</h3><ul class="zlist">${prizes}</ul>` : ""}
       <h3>How it works</h3><ol class="zlist"><li>Your ticket is below. Numbers are called one by one. You see only the number just called, so stay alert.</li><li>Tap each number on your ticket as it is called. The ticket does not mark itself.</li><li>When a row or the whole ticket is complete, press <b>Claim</b> ${claimBy(" is called")}. The software checks it against the called numbers, you do not need to shout.</li><li>A wrong claim is a <b>Bogey</b>: it does not count. Two Bogeys on the same prize and your ticket is out of that prize.</li><li>The organizer hands over the rewards.</li></ol><p class="zsmall zfairlink"><a href="/fair.html" target="_blank" rel="noopener">How it is kept fair</a></p>
       <button class="zbtn s alt" id="soundtest">Check my sound</button><a class="zbtn s alt" id="addcal" download="game.ics" href="${icsFor(v)}">Add to my calendar</a></div>`;
@@ -610,8 +624,8 @@
   /** The phone would not copy: a small panel outside the redrawn page holds the link in a box, so a press-and-hold selection survives and Copy can be chosen. */
   function invSheet(link) {
     const old = document.getElementById("invsheet"); if (old) old.remove();
-    const s = document.createElement("div"); s.id = "invsheet"; s.className = "zinvsheet"; s.setAttribute("role", "dialog"); s.setAttribute("aria-label", "Copy your invitation link");
-    s.innerHTML = `<p class="zsmall" style="margin:0 0 6px">Your phone would not copy it for you. Press and hold the link, choose Select all, then Copy.</p><input id="invfield" class="zlinkin" readonly value="${esc(link)}" aria-label="Your invitation link"><button type="button" class="zbtn s alt" id="invclose">Done</button>`;
+    const s = document.createElement("div"); s.id = "invsheet"; s.className = "zinvsheet"; s.setAttribute("role", "dialog"); s.setAttribute("aria-label", "Copy your game link");
+    s.innerHTML = `<p class="zsmall" style="margin:0 0 6px">Your phone would not copy it for you. Press and hold the link, choose Select all, then Copy.</p><input id="invfield" class="zlinkin" readonly value="${esc(link)}" aria-label="Your game link"><button type="button" class="zbtn s alt" id="invclose">Done</button>`;
     document.body.appendChild(s);
     s.querySelector("#invclose").onclick = () => s.remove(); setTimeout(() => { if (s.isConnected) s.remove(); }, 90000);
     const f = s.querySelector("#invfield"); try { f.focus(); f.select(); f.setSelectionRange(0, 9999); } catch {}
@@ -993,7 +1007,7 @@
   const KEEPON = "Tip: keep this screen on, and turn on Do Not Disturb, so a call or message does not make you miss a number."; // TA08 / A18: one plain line, the same on the check-in, the ticket and the pause
   const ckTime = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).replace(/\b([AP])M\b/g, (m) => m.toLowerCase()); // the time on THIS phone, with its own time zone named: people play from all over the world
   function checkinView() {
-    const ids = CK.ids ? `<div class="zckids"><div><span>Game ID</span><b>${esc(CK.ids.game)}</b></div><div><span>Participant ID</span><b>${esc(CK.ids.participant)}</b></div><div><span>Ticket ID</span><b>${esc(CK.ids.ticket)}</b></div></div>` : "";
+    const ids = CK.ids ? `<div class="zckids"><div><span>Game ID</span><b>${esc(CK.ids.game)}</b></div><div><span>Participant ID</span><b>${esc(CK.ids.participant)}</b></div><div><span>Ticket number</span><b>${esc(CK.ids.ticket)}</b></div></div>` : "";
     if (CK.fatal) return `${brandStrip()}${demoGameCard()}<div class="zcard" role="status"><h2>Your check-in could not be opened</h2><p class="zsmall" style="margin:0">${esc(CK.fatal)}</p></div>`;
     if (!CK.loaded) return `${brandStrip()}${demoGameCard()}<div class="zcard"><p class="zmsg">Loading your check-in…</p></div>`;
     if (!CK.open) {
@@ -1072,11 +1086,11 @@
     }
     CK.html = "";
     const fresh = syncPrizes(v); reportToStore(v); loadCf(v); pollMe(v);
-    { const af = document.activeElement; if (af && (af.id === "cfnm" || af.id === "cfph" || af.id === "mi-name" || af.id === "mi-phone")) return; } // never wipe a form someone is typing in
+    { const af = document.activeElement; if (af && (af.id === "cfnm" || af.id === "cfph" || af.id === "mi-name" || af.id === "mi-phone" || af.id === "my-name")) return; } // never wipe a form someone is typing in
     NEWCALL = v.log.length > lastLen && !firstPaint && MOTION() ? v.log[v.log.length - 1] : 0;
     KEEP($app, () => { $app.innerHTML = playView(v); });
     countUps(); showTapNote(); bindTicket(v);
-    paintBrand(); syncMedia(v); bindShare(); bindDemo(); bindConfirm(v); loadInvites(v); bindInvite(v); loadMine(v); bindMine(v);
+    paintBrand(); syncMedia(v); bindShare(); bindDemo(); bindName(v); bindConfirm(v); loadInvites(v); bindInvite(v); loadMine(v); bindMine(v);
     if (fresh.length) showHurray(fresh);
     const s = document.getElementById("snd");
     if (s) s.onclick = async () => { if (sound && window.TBAudio && !TBAudio.unlocked) { TBAudio.enabled = true; await TBAudio.unlock(); try { TBAudio.say("Sound is on.", ""); } catch {} paint(); return; } sound = !sound; store.set("ctz-sound", sound ? "on" : "off"); if (window.TBAudio) { TBAudio.enabled = sound; if (sound) await TBAudio.unlock(); } paint(); };

@@ -413,7 +413,7 @@
     const g3 = `<div class="grid">
       ${hasMoments ? `<div><label class="lb">When surprise moments happen</label>${cp("sx", "momentsMode", "s", [["auto", "Automatically at natural pauses"], ["manual", "When I press the button"]], c.momentsMode)}<p class="hint">${c.momentsMode === "manual" ? "You or a Host start each lucky draw or scratch card from the Live step." : "The system starts them at natural pauses, spread across the event."}</p></div>
       <div><label class="lb">Allow boosters</label>${yn("boostersAllowed", "Yes", "No, keep it pure")}<p class="hint">${noBoost ? "Boosters are off. Every lucky draw and scratch card reward is set to Gift." : "A Joker marks a missed number, an Extra ticket gives a second ticket next round, a Lucky draw pass gives one more entry in the next draw."}</p></div>` : ""}
-      <div><label class="lb">Show winners’ first name, department and last 4 digits</label>${yn("revealNames", "Yes", "No, ticket id only")}<p class="hint">Only people who joined after you switch this on will be shown by name; everyone else stays a ticket id.</p></div></div>`;
+      <div><label class="lb">Show winners’ first name, department and last 4 digits</label>${yn("revealNames", "Yes", "No, ticket number only")}<p class="hint">Only people who joined after you switch this on will be shown by name; everyone else stays a ticket id.</p></div></div>`;
     const p = planOf(), R = c.rounds, P = S.data.rewards.length;
     const line = [R > 1 ? `${R} × ${P} = ${nOf(p.tambolaPrizes, "reward", "rewards")}` : nOf(p.tambolaPrizes, "reward", "rewards")];
     if (c.luckyDraws > 0) line.push(`${nOf(c.luckyDraws, "lucky draw", "lucky draws")} (${nOf(p.luckyWinners, "winner", "winners")})`);
@@ -716,18 +716,18 @@
   function reportTSV(r) {
     const e = eng(), L = [], t = (a) => a.map((x) => String(x ?? "").replace(/[\t\r\n]+/g, " ")).join("\t");
     L.push(t(["Game", r.engagement, "Organizer", e.orgName, "Started", r.startedAt ? TB.fmtDT(r.startedAt) : "", "Ended", r.endedAt ? TB.fmtDT(r.endedAt) : ""]), "", "WINNERS");
-    L.push(t(["Reward", "Reward text", "Winner", "Ticket ID", "Mobile", "Winners sharing", "Won on number", "Call no.", "Time", "Round"]));
+    L.push(t(["Reward", "Reward text", "Winner", "Ticket number", "Mobile", "Winners sharing", "Won on number", "Call no.", "Time", "Round"]));
     r.winners.forEach((w) => L.push(t([w.reward, w.rewardText, w.name, w.ticketId, w.e164, w.winners, w.wonOnNumber, w.callNo, fmtTs(w.at), w.round || 1])));
     L.push("", "NOT AWARDED", t(["Reward", "Reward text", "Round"]), ...nameNotAwarded(r).map((x) => t([x.name, x.text, x.round])));
     const mo = r.moments || [];
     if (mo.length || r.boosterUses) {
-      L.push("", "LUCKY DRAWS AND SCRATCH CARDS", t(["Moment", "Round", "Winning cards", "Replacement draws", "Ticket ID", "Name", "Reward"]));
+      L.push("", "LUCKY DRAWS AND SCRATCH CARDS", t(["Moment", "Round", "Winning cards", "Replacement draws", "Ticket number", "Name", "Reward"]));
       mo.forEach((m) => { const ws = m.winners.length ? m.winners : [{}]; ws.forEach((w) => L.push(t([momentName(m, mo), m.round, m.winningCards ?? "", m.redraws || 0, w.ticketId || "", w.name || "", w.ticketId ? prizeName(w.prize) : ""]))); });
       L.push(t(["Boosters used", r.boosterUses || 0]));
     }
-    L.push("", "NOT VALID CLAIMS", t(["Ticket ID", "Reward claimed", "Reason", "Time"]));
+    L.push("", "NOT VALID CLAIMS", t(["Ticket number", "Reward claimed", "Reason", "Time"]));
     r.notValid.forEach((n) => L.push(t([n.ticketId, PN[n.pattern] || n.pattern, n.why, fmtTs(n.at)])));
-    L.push("", "PARTICIPANTS", t(["Ticket ID", "Name", "Mobile", "Role", "Kind", "Status", "Not valid claims"]));
+    L.push("", "PARTICIPANTS", t(["Ticket number", "Name", "Mobile", "Role", "Kind", "Status", "Not valid claims"]));
     r.participants.forEach((p) => L.push(t([p.ticketId, p.name, p.e164, p.kind === "family" ? "Family" : roleName(p.role), p.kind || "", p.joined ? "Joined" : "Did not join", p.notValid])));
     L.push("", "NUMBERS IN THE ORDER CALLED", r.callOrder.join(", "));
     return L.join("\n");
@@ -755,7 +755,7 @@
   }
   function winnersHtml(r, na) {
     const wrow = (w) => `<tr><td><b>${esc(w.reward)}</b><div class="sub">${esc(w.rewardText)}${w.winners > 1 ? " · shared equally" : ""}</div></td><td>${esc(w.name)}<div class="sub mono">${esc(w.e164)}</div></td><td class="mono" style="font-size:12px">${esc(w.ticketId)}</td><td>${w.winners}</td><td>Number ${w.wonOnNumber} (call ${w.callNo})</td></tr>`;
-    const table = (ws) => `<div class="tscroll"><table class="t"><thead><tr><th>Reward</th><th>Winner</th><th>Ticket ID</th><th>Winners</th><th>Won on</th></tr></thead><tbody>${ws.length ? ws.map(wrow).join("") : `<tr><td colspan="5" class="muted">No rewards were won.</td></tr>`}</tbody></table></div>`;
+    const table = (ws) => `<div class="tscroll"><table class="t"><thead><tr><th>Reward</th><th>Winner</th><th>Ticket number</th><th>Winners</th><th>Won on</th></tr></thead><tbody>${ws.length ? ws.map(wrow).join("") : `<tr><td colspan="5" class="muted">No rewards were won.</td></tr>`}</tbody></table></div>`;
     const naTxt = (l) => (l.length ? l.map((x) => `${esc(x.name)} <span class="muted">(${esc(x.text)})</span>`).join(", ") : "All rewards were won.");
     const R = r.rounds || 1;
     if (R <= 1) return `<label class="lb">Winners</label>${table(r.winners)}
@@ -781,7 +781,7 @@
       ${winnersHtml(r, na)}
       ${momentsHtml(r)}
       <label class="lb">Not valid claims (${r.notValid.length})</label><div class="small">${r.notValid.length ? r.notValid.map((n) => `<div>${esc(n.ticketId)} – ${esc(PN[n.pattern] || n.pattern)} <span class="tiny muted">${esc(n.why)}</span></div>`).join("") : `<span class="muted">None.</span>`}</div>
-      <label class="lb">Participants (${r.participants.length})</label><div class="tscroll" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>Ticket ID</th><th>Name</th><th>Mobile</th><th>Role</th><th>Status</th></tr></thead><tbody>${r.participants.map((p) => `<tr><td class="mono" style="font-size:12px">${esc(p.ticketId)}</td><td>${esc(p.name)}</td><td class="mono">${esc(p.e164)}</td><td>${esc(p.kind === "family" ? "Family" : roleName(p.role))}</td><td>${p.joined ? "Joined" : "Did not join"}${p.blocked ? " · blocked" : ""}</td></tr>`).join("")}</tbody></table></div>
+      <label class="lb">Participants (${r.participants.length})</label><div class="tscroll" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>Ticket number</th><th>Name</th><th>Mobile</th><th>Role</th><th>Status</th></tr></thead><tbody>${r.participants.map((p) => `<tr><td class="mono" style="font-size:12px">${esc(p.ticketId)}</td><td>${esc(p.name)}</td><td class="mono">${esc(p.e164)}</td><td>${esc(p.kind === "family" ? "Family" : roleName(p.role))}</td><td>${p.joined ? "Joined" : "Did not join"}${p.blocked ? " · blocked" : ""}</td></tr>`).join("")}</tbody></table></div>
       <label class="lb">Numbers in the order they were called (${r.callOrder.length})</label><div class="linkbox" style="border-style:solid">${r.callOrder.join(", ") || "—"}</div></div>`]];
   }
 

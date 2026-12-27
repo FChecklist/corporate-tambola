@@ -190,3 +190,13 @@ test("a game on the older prize screen: the ticket number chosen on the new scre
   expect(chip?.getAttribute("aria-checked")).toBe("true");
   expect(b.win.ZFLOW.prizes.tix).toBe(2);
 });
+
+// REG-S0960 / REG-S0963: a game made before the prize planner falls back to the older prize screen. That screen must open at the chosen number of tickets and save it.
+test("older game: the fallback prize screen keeps the chosen number of tickets", async () => {
+  const w = await newWorld(); const eid = await made(w);
+  await w.env.DB.prepare("UPDATE engagement SET created_ms=1 WHERE id=?").bind(eid).run();
+  const b = open(w, TAMBOLA, eid); await wait(150);
+  await pickAndSave(b.win, 2);
+  expect(b.win.ZFLOW.prizes.tix).toBe(2);
+  expect(b.win.ZFLOW.prizes.touched).toBe(true);
+});

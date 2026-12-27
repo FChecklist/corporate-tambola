@@ -63,8 +63,9 @@
     if (!st.eid) { msg.textContent = "Please save step 1 first."; return; }
     msg.textContent = "Saving…";
     const budget = S.mode === "auto" ? bud() : rows.reduce((s, r) => s + r.amount, 0);
+    let send = null;
     try {
-      const send = S.picked ? S.tickets : await Z.resolveTickets(); // 1.15.0: the Host's own choice, or the count the game holds now; never a guessed 1
+      send = S.picked ? S.tickets : await Z.resolveTickets(); // 1.15.0: the Host's own choice, or the count the game holds now; never a guessed 1
       // The prizes depend on the number of tickets. When that number cannot be read, nothing is saved, so the saved prizes stay as they are.
       if (!send) { msg.textContent = "The number of tickets could not be read, so nothing was saved. Please press Save again, or choose the number of tickets first."; return; }
       follow(); if (S.tickets !== was) { S.note = LATE; ctx.redraw(); return; } // the saved count arrived late: show the prizes for it, nothing is sent yet
@@ -78,7 +79,7 @@
         if (Z.prizes.bumper) { Z.prizes.bumper.on = sb > 0; if (sb > 0) Z.prizes.bumper.n = sb; } }
       ctx.done(3);
     } catch (e) {
-      if (e && (e.code === "prizes-old-game" || /made before the new prize planner/.test(String(e.message)))) { S.old = true; ctx.redraw(); return; }
+      if (e && (e.code === "prizes-old-game" || /made before the new prize planner/.test(String(e.message)))) { if (send) { Z.prizes.tix = send; Z.prizes.touched = true; /* the older screen opens at this number of tickets and saves it, never a guessed 1 */ } S.old = true; ctx.redraw(); return; }
       msg.textContent = e && e.message ? e.message : "The prizes could not be saved.";
     }
   };

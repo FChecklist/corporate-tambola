@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.17.29",
+    "date": "2026-12-27",
+    "commit": "unverified",
+    "title": "Name edit before the game, What's new page, one legal document",
+    "changes": [
+      "A participant can add or change the optional name until the first number is called.",
+      "The footer of each page links to the new What's new page.",
+      "Terms and privacy links open the one legal document for all Corporate Games sites.",
+      "Screens, mails and reports say participant and game link.",
+      "For the team: Phase 1 batch 1 (REG-S0303, S0449, S0465, S0494, S0513, S0639, S0944, S0957, S0960, S1316, S1416, S0486)."
+    ]
+  },
+  {
     "version": "1.17.28",
     "date": "2026-12-25",
     "commit": "unverified",

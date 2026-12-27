@@ -358,7 +358,7 @@
     cats: { t: "Who can they invite", does: ["The kinds of people a guest may bring: family, colleagues, friends and so on. It is recorded so you can see how each person came in."], not: ["It does not check who the invited person really is."] },
     ties: { t: "If two or more people finish on the same number", does: ["Share: all of them win that prize together.", "Next: the first gets the prize, the next one gets the next position of that prize if there is one."], not: ["It does not decide anything by luck: the order is fixed from the public numbers so every phone agrees."] },
     bundle: { t: "Start from", does: ["Starts the game from a ready set of prizes, so you do not have to type them."], not: ["You can change every prize afterwards."] },
-    play: { t: "Play the game yourself", does: ["The Organizer, Hosts and Co-hosts can play too. Press Play now to open your own ticket, or send the play link to your own WhatsApp.", "You keep your console open to run the game, and your ticket on your phone or in another tab.", "You tap numbers and press Claim like every other participant."], not: ["Your seat is marked as the team's, so you cannot win the Unlucky prize or lucky draws: the people running the game are never picked.", "A ticket plays on one phone only: do not open your play link on two phones."] },
+    play: { t: "Play the game yourself", does: ["The Organizer, Hosts and Co-hosts can play too. Press Play now to open your own ticket, or send the play link to your own WhatsApp.", "You keep your console open to run the game, and your ticket on your phone or in another tab.", "You tap numbers and press Claim like every other participant."], not: ["Your ticket is marked as the team's, so you cannot win the Unlucky prize or lucky draws: the people running the game are never picked.", "A ticket plays on one phone only: do not open your play link on two phones."] },
   };
 
   // ---------- the questions an organizer has about each option: why, how, what if ----------
@@ -550,7 +550,7 @@
   // The screen text below is the owner's, word for word: do not reword it. One ID per line; PDF and CSV uploads stay; a visible "Paste a list" button.
   // IDs are cleaned the same way everywhere (upload, join, approval, matching): every character that is not a letter or a number is dropped, then capitals. A-1101, A 1101 and A/1101 are ONE ID.
   // An ID that is not on the list waits for the organizer's yes or no. The list and all IDs are deleted within 24 hours after the game ends. A winner's ID is kept 365 days in the winners' record. Notes: marketing-ledger plans/ID-INVITE-AND-ARCHITECTURE-RULES-2026-11-20.md
-  const ID_INVITE = () => `<div class="zc-box" id="idinvite"><b class="zc-bt">Invite people with just an ID</b><p class="zc-small">No names or personal details are needed.</p><p class="zc-small">Just upload or paste the IDs of the people you want to invite: employee ID, associate ID, vendor ID or customer ID, whichever you use.</p><p class="zc-small">Your invitee opens the game link and enters their ID. If it is on your list, they join and play. If it is not, you get a request to approve or decline.</p><p class="zc-small">The list and all IDs are deleted within 24 hours after the game ends. A winner's ID is kept 365 days in the winners' record.</p></div>`;
+  const ID_INVITE = () => `<div class="zc-box" id="idinvite"><b class="zc-bt">Invite people with just an ID</b><p class="zc-small">No names or personal details are needed.</p><p class="zc-small">Just upload or paste the IDs of the people you want to invite: Employee, Associate, Vendor or Member ID, whichever you use.</p><p class="zc-small">Your invitee opens the game link and enters their ID. If it is on your list, they join and play. If it is not, you get a request to approve or decline.</p><p class="zc-small">The list and all IDs are deleted within 24 hours after the game ends. A winner's ID is kept 365 days in the winners' record.</p></div>`;
   function whoPanel(f) {
     f.aud = f.aud || audOf(f);
     return `<div id="whoplaying">${ID_INVITE()}</div>`;
@@ -868,7 +868,7 @@
   }
   function personRow(p) {
     const id = esc(p.id), st = stLabel(p.status), gone = st === "Removed", sent = !!S.pp.sent[p.id], href = waHref(p);
-    const extra = [p.role ? "This is your own seat (" + (WHO[p.role] || p.role) + ")" : "", p.inviter && canRun() && !p.role ? "Invited through " + p.inviter : "", p.approvedBy ? "Let in by " + p.approvedBy : "", sent && !gone ? "Sent on WhatsApp" : "", !sent && !gone && S.pp.fresh && S.pp.fresh[p.id] ? "New link ready, the old one has stopped" : ""].filter(Boolean).map(esc).join(" &middot; ");
+    const extra = [p.role ? "This is your own ticket (" + (WHO[p.role] || p.role) + ")" : "", p.inviter && canRun() && !p.role ? "Invited through " + p.inviter : "", p.approvedBy ? "Let in by " + p.approvedBy : "", sent && !gone ? "Sent on WhatsApp" : "", !sent && !gone && S.pp.fresh && S.pp.fresh[p.id] ? "New link ready, the old one has stopped" : ""].filter(Boolean).map(esc).join(" &middot; ");
     let btns = "";
     if (!gone) {
       btns += S.draft ? `<button type="button" class="zc-mini" data-open="7">Publish first</button>` : sent ? `<button type="button" class="zc-mini" data-resend="${id}">Send a new link</button>` : href ? `<a class="zc-mini" data-wa="${id}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>` : "";
@@ -948,7 +948,7 @@
   function playBlock() {
     if (S.shield || !canRun()) return "";
     const ph = S.myPhone !== undefined ? S.myPhone : isOrg() ? S.contact.phone || "" : "";
-    return `<div class="zc-block" id="playalong"><h3>Play the game yourself ${iBtn("play")}</h3>${draftStop()}${small("The Organizer, Hosts and Co-hosts can play too. Press Play now to open your own ticket, or send your play link to your phone. You keep this console open to run the game. Your seat is marked as the team's, so you stay out of the Unlucky prize and lucky draws. Nobody has an advantage: you tap and claim like everyone else.")}
+    return `<div class="zc-block" id="playalong"><h3>Play the game yourself ${iBtn("play")}</h3>${draftStop()}${small("The Organizer, Hosts and Co-hosts can play too. Press Play now to open your own ticket, or send your play link to your phone. You keep this console open to run the game. Your ticket is marked as the team's, so you stay out of the Unlucky prize and lucky draws. Nobody has an advantage: you tap and claim like everyone else.")}
       <div class="zc-chips zc-gap"><button type="button" class="zc-chip" id="playnow"${S.draft ? " disabled aria-disabled=\"true\"" : ""}>Play now</button></div>
       ${S.pp.meNeed ? `${lbl("myph", "Your own mobile number")}<input id="myph" class="zc-in" inputmode="tel" placeholder="98765 43210" autocomplete="off" value="${esc(ph)}">` : ""}
       <div class="zc-foot"><button type="button" class="zc-btn zc-btn-s" id="sendmine"${S.draft ? " disabled aria-disabled=\"true\"" : ""}>Send your play link to your WhatsApp</button></div>${S.pp.mineNote ? `<p class="zc-small" id="minenote" role="status">${esc(S.pp.mineNote)}</p>` : ""}</div>`;
@@ -1160,7 +1160,7 @@
     return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(how)}${pick}${isOrg() && !S.paymentsOff ? `<div class="zc-foot">${toConsole}</div>` : ""}${keep ? small(esc(keep)) : ""}</div>`; // through the console only the Organizer pays: no pay page, no Pay button for a Host
   }
   // ---------- step 9: game day ----------
-  const MSGS = ["Welcome! The game starts soon.", "Please take your seats", "Dinner is served", "Rewards at the stage in 10 minutes", "Starting in 5 minutes", "Thank you for joining"];
+  const MSGS = ["Welcome! The game starts soon.", "Please get ready", "Dinner is served", "Rewards at the stage in 10 minutes", "Starting in 5 minutes", "Thank you for joining"];
   function announceBlock() {
     const avail = !!S.cf;
     return `<div class="zc-block"><h3>Message to everyone</h3>${small(avail ? "Shown and spoken on every phone and on the big screen. It reaches phones within about a minute. Tap a ready message or write your own, then press Send to everyone." : (S.info && S.info.cap > 2000 ? "Messages are available for games of up to 2,000 people." : "Messages become available once this game is set up."))}
@@ -1189,7 +1189,7 @@
     const label = (id) => ((ZG.INVITE_CATEGORIES || []).find((k) => k.id === id) || { label: id }).label;
     const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="zc-rowl"><span>${esc(label(k))}</span><b>${n}</b></div>`).join("");
     return `<div class="zc-block"><h3>The game has begun</h3><div class="zc-stats"><div><div class="zc-stat">${ps.length}</div><div class="zc-small zc-nomargin">people in the game</div></div><div><div class="zc-stat">${late}</div><div class="zc-small zc-nomargin">joined after the first number</div></div><div><div class="zc-stat">${viaInv}</div><div class="zc-small zc-nomargin">came through an invitation</div></div><div><div class="zc-stat">${S.settledPreview.length}</div><div class="zc-small zc-nomargin">prizes won so far</div></div></div>
-      ${cats ? `<h4>Invitations by kind of guest</h4>${cats}` : ""}${roles ? small(roles + " Organizer / Host / Co-host " + (roles === 1 ? "seat" : "seats") + " playing along.") : ""}
+      ${cats ? `<h4>Invitations by kind of guest</h4>${cats}` : ""}${roles ? small(roles + " Organizer / Host / Co-host " + (roles === 1 ? "ticket" : "tickets") + " playing along.") : ""}
       ${small("When the game ends the complete report is e-mailed to you as a PDF: when it started, how many people at each stage, every prize and winner, who invited whom, all statistics, and every name and mobile number.")}</div>`;
   }
   function luckyBlock() {
@@ -1285,7 +1285,7 @@
   const afterClone = () => (didNotStart() || isCancelled() || (S.life && (S.life.purged || S.life.reportSent)) ? cloneButton() : "");
   function stepAfter() {
     const l = S.life;
-    const when2 = l ? `${rowl("Names, mobile numbers, seats and invitations of participants and Co-hosts", `<b>deleted by ${esc(ist(l.personalDeleteAtMs))}${l.purged ? " (done)" : ""}</b>`)}
+    const when2 = l ? `${rowl("Names, mobile numbers, tickets and invitations of participants and Co-hosts", `<b>deleted by ${esc(ist(l.personalDeleteAtMs))}${l.purged ? " (done)" : ""}</b>`)}
       ${rowl("Complete report: a link is e-mailed to you, and the PDF is built on your own device", `<b>${l.reportSent ? "link sent" : l.purged ? "not sent" : "after the game ends"}</b>`)}
       ${rowl("Your details as Organizer and Host, and the winners record", `<b>kept until ${esc(dayIst(l.fullDeleteAtMs))}</b>`)}` : "";
     const rpt = !S.shield && S.life && S.life.reportSent && !S.life.purged ? `<div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s" id="rptopen">Open the report now</button><button type="button" class="zc-btn zc-btn-s zc-btn-alt" id="rptnew">New report link</button></div>${nearMsg("rpt")}` : "";
@@ -1322,7 +1322,7 @@
     const c = S.coh;
     if (!c) return `<p class="zc-small zc-warnt" role="status">${esc(S.cohErr || "Loading your game…")}</p>`;
     if (n === 1) return rowl(`<b>${esc(c.name || "Your game")}</b>, ${esc(c.startMs ? when(c.startMs) : "")}`, `<span class="zc-small zc-nomargin">read only</span>`) + rowl(`${Number(c.joined) || 0} ${Number(c.joined) === 1 ? "person" : "people"} joined of ${Number(c.cap) || 0}`, "") + small("You cannot change the game.") + `<span class="zc-lbl">What you can do</span>` + roleCards("cohost") + `${cont(1)}`;
-    if (n === 2) return `<span class="zc-lbl">Your own invite link</span>` + (c.inviteLink ? `<div class="zc-linkrow"><span class="zlink">${esc(cohInvite())}</span><button type="button" class="zc-mini" id="copy">Copy link</button></div>
+    if (n === 2) return `<span class="zc-lbl">Your personal game link</span>` + (c.inviteLink ? `<div class="zc-linkrow"><span class="zlink">${esc(cohInvite())}</span><button type="button" class="zc-mini" id="copy">Copy link</button></div>
       <div class="zc-chips zc-gap"><a class="zc-chip" href="${esc("https://wa.me/?text=" + encodeURIComponent(rehShare() + "You are invited to play Corporate Housie (Tambola). Join here: " + cohInvite()))}" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a></div>` : small("Your link appears once the game is published."))
       + `
       ${rowl("People you brought", `<b>${Number(c.brought) || 0}</b>`)}${small("You can invite people up to your limit.")}
@@ -2405,7 +2405,7 @@
     if ($("rptopen")) $("rptopen").onclick = async () => { const w = reportOpener(); S.reportUrl = ""; S.rptNote = ""; try { const r = await call("GET", `/api/z/${eid}/reportlink`); if (r.url) reportShow(w, r.url, false); else reportFail(w, new Error("The report is not ready yet. Please try again in a few minutes.")); } catch (e) { reportFail(w, e); } redraw(); };
     if ($("erase")) $("erase").onclick = async () => {
       const startMs = (S.info && S.info.startMs) || 0, endMs = S.life && S.life.personalDeleteAtMs ? S.life.personalDeleteAtMs - 20 * 3600000 : 0, nowMs = Date.now();
-      const warn = startMs && nowMs < startMs + 120000 ? "YOUR GAME HAS NOT STARTED YET.\n\nIf you delete the participant data now, everyone who has already joined loses their ticket, seat and invitation, the people you added are removed, and anyone waiting is dropped. They will have to join again and get new tickets. The report of this game will have no guest details.\n\nOnly do this if you want to start the guest list again. This cannot be undone. The winners record stays.\n\nDelete all participant data now?"
+      const warn = startMs && nowMs < startMs + 120000 ? "YOUR GAME HAS NOT STARTED YET.\n\nIf you delete the participant data now, everyone who has already joined loses their ticket and invitation, the people you added are removed, and anyone waiting is dropped. They will have to join again and get new tickets. The report of this game will have no guest details.\n\nOnly do this if you want to start the guest list again. This cannot be undone. The winners record stays.\n\nDelete all participant data now?"
         : endMs && nowMs < endMs && !(S.info && Number(S.info.endedAtMs) > 0) ? "YOUR GAME IS STILL RUNNING.\n\nIf you delete the participant data now, participants lose their tickets in the middle of the game, claims and prizes can no longer be settled for them, and the report will have no guest details.\n\nOnly do this if you are stopping the game for good. This cannot be undone. The winners record stays.\n\nDelete all participant data now?"
         : "Every participant's name and mobile number will be deleted. This cannot be undone. The winners record stays.";
       if (!(await askSure("Delete all participant data now?", warn.replace(/\n\nDelete all participant data now\?$/, ""), "Yes, delete the names and numbers", "No, keep them"))) return; try { const r = await call("POST", `/api/z/${eid}/erase`, {}); S.near = { id: "erase", t: r.erased === 1 ? "1 participant deleted." : r.erased + " participants deleted." }; } catch (e) { S.near = { id: "erase", t: friendly(e) }; } refreshEng(); };

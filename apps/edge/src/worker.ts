@@ -325,6 +325,7 @@ const MAX_BODY = 4096;
 /** The gap between two numbers: 6, 9, 12 or 15 seconds (the console offers these; the server holds every caller, an AI included, to them). */
 const GAPS = [6, 9, 12, 15];
 const GAP_MSG = "The gap between numbers can be 6, 9, 12 or 15 seconds.";
+const TICKETS_LOCKED_MSG = "People have already joined, so the number of tickets cannot be changed to or from 3. Make a new game for 3 tickets each.";
 /** NEW games use one speed, a new number every 12 seconds (the live site sets ONLY_12S="1"). Older games keep the speed they have; copying a game gives the copy 12. */
 export const ONLY_12S_MSG = "When the game calls the numbers itself, new games use one speed: a new number every 12 seconds.";
 export const only12 = (env: any): boolean => String(env?.ONLY_12S ?? "") === "1";
@@ -778,7 +779,7 @@ const counted = new WeakSet<Request>();
 /** Retry settings of a join; the tests set baseMs to 0 so they do not wait. */
 export const joinRetry = { tries: 3, baseMs: 250, sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) };
 /** What the server may do when the database has a passing hiccup. read: ask again. write: ask again (the route is idempotent: the same request twice changes nothing more than once). once: never ask again, answer "busy" (503) so nothing can be written twice. */
-export const SAFE_WRITE = /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/(?:join|checkin|claims|mark|unbind|erase|discard|reuse|roster|settings|over|prizegiven|confirm|person|forget|who|presence|throw|rxmode|drawset|control|publish|leave|luck\/(?:press|vote|end|tick)|ttt\/(?:result|settle|finish|pause|resume|open|stagelog))$/;
+export const SAFE_WRITE = /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/(?:join|checkin|claims|mark|unbind|erase|discard|reuse|roster|settings|over|prizegiven|confirm|person|forget|who|presence|throw|rxmode|drawset|control|publish|leave|myname|luck\/(?:press|vote|end|tick)|ttt\/(?:result|settle|finish|pause|resume|open|stagelog))$/;
 /** Exact POST addresses that are also safe to ask twice on a passing database hiccup (8 Nov 2026, after the cloud test of 12 games starting in the same second: D1 "overloaded, 10 second window" answered 9 sign-ins, publishes and joins with 503 "busy"):
  *  /api/auth/verify  - signing in mints a key (older keys are trimmed to 6) and counts the try before it compares the code, so a repeat can only count one try more, never let anybody in twice or the wrong person in;
  *  /api/z            - creating a game: "creating twice never overwrites" (INSERT OR IGNORE and an existing-id answer), so a repeat answers the same game;
@@ -790,7 +791,7 @@ export const RETRY_POST_EXACT: ReadonlySet<string> = new Set(["/api/auth/verify"
 export const setupRetry = { delaysMs: [400, 1200, 2500, 4000, 5000], scale: 1, sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) };
 export const isSetupStep = (method: string, pathname: string): boolean => method === "POST" && (pathname === "/api/auth/verify" || pathname === "/api/z" || /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/publish$/.test(pathname));
 export const retryKind = (method: string, pathname: string): "read" | "write" | "once" => method === "GET" || method === "HEAD" ? "read" : method !== "OPTIONS" && (SAFE_WRITE.test(pathname) || (method === "POST" && RETRY_POST_EXACT.has(pathname))) ? "write" : "once";
-const busyReply = (read = false): Response => new Response(JSON.stringify({ error: read ? "The doors are very busy just now. Please wait a few seconds; nothing is lost, and the page will try again by itself." : "The doors are very busy just now, with many guests arriving at the very same moment. Please wait a few seconds; the seat is still waiting, and the page will try again by itself.", code: "busy", retryAfter: 3 }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": "3" } });
+const busyReply = (read = false): Response => new Response(JSON.stringify({ error: read ? "The doors are very busy just now. Please wait a few seconds; nothing is lost, and the page will try again by itself." : "The doors are very busy just now, with many guests arriving at the very same moment. Please wait a few seconds; the ticket is still waiting, and the page will try again by itself.", code: "busy", retryAfter: 3 }), { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": "3" } });
 export async function handle(req: Request, env: Env, now = Date.now(), waitUntil?: (p: Promise<unknown>) => void): Promise<Response> {
   if (req.method === "GET") { const cm = /^\/api\/z\/([A-Za-z0-9_-]{4,40})\/cv$/.exec(new URL(req.url).pathname); if (cm) return cvFast(env, cm[1]!, now); }
   const off = await maintenanceGate(req, env, now).catch(() => null);
@@ -1771,7 +1772,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       await sendMail(env as PayEnv, env.DB, registered, `Confirm the deletion of participant data: ${tok}`, `A request was received to delete all participant data for ${tok}. Nothing is deleted yet.\n\nTo confirm, reply to the e-mail you sent with this code: ${code}\n\nIt works for 30 minutes. Not you? Ignore this e-mail.`, now);
       asked.push(tok);
     }
-    if (done.length) await sendMail(env as PayEnv, env.DB, from, `Deleted: participant data of ${done.join(", ")}`, `Done. All participant data was deleted for: ${done.join(", ")}.\n\nThe winners record (seat, prize, round, time) and winners' prize hand-over details are kept for up to 365 days. Your organizer details are also kept.`, now);
+    if (done.length) await sendMail(env as PayEnv, env.DB, from, `Deleted: participant data of ${done.join(", ")}`, `Done. All participant data was deleted for: ${done.join(", ")}.\n\nThe winners record (ticket, prize, round, time) and winners' prize hand-over details are kept for up to 365 days. Your organizer details are also kept.`, now);
     return json({ ok: true, action: done.length ? "deleted" : asked.length ? "confirm-sent" : "no-match", engagements: done });
   }
   if (req.method === "GET" && p === "/api/notices") { // our public news list: the same for everyone, nothing about the reader is stored or asked
@@ -1812,7 +1813,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       });
     }
   }
-  const m = p.match(/^\/api\/z\/([A-Za-z0-9_-]{4,40})\/(join|logo|rehearsals|rehearsal|rehearsalclose|gamelog|changes|claims|bogey|settle|results|info|participants|erase|discard|reuse|roster|settings|publish|summary|announce|unbind|seats|names|mark|won|over|invites|life|vote|confirm|prizes|prizegiven|myprizes|reportlink|person|forget|cohost|cancel-preview|cancel|reopen|clone|leave|datareq|checkin|checkins|presence|who|override)$/);
+  const m = p.match(/^\/api\/z\/([A-Za-z0-9_-]{4,40})\/(join|logo|rehearsals|rehearsal|rehearsalclose|gamelog|changes|claims|bogey|settle|results|info|participants|erase|discard|reuse|roster|settings|publish|summary|announce|unbind|seats|names|mark|won|over|invites|life|vote|confirm|myname|prizes|prizegiven|myprizes|reportlink|person|forget|cohost|cancel-preview|cancel|reopen|clone|leave|datareq|checkin|checkins|presence|who|override)$/);
   if (!m) return json({ error: "Not found", hint: "Read the list of what you can do at /api/z/ai-manifest. Game routes look like /api/z/{id}/summary, /settings, /roster, /participants, /results, /publish." }, 404);
   const [, eid, action] = m;
   const e = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(eid).first<any>();
@@ -1968,7 +1969,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const idOnly = (vf.mode === "id" || vf.mode === "either") && !!empNorm && !typedGiven && !tok; // known by employee ID alone
     let digits = typedDigits ?? tokPii?.phone ?? (idOnly ? "" : null);
     const ph = idOnly ? await empHashOf(env, empNorm) : typedPh ?? tok?.ph ?? null;
-    if (!ph || (!digits && !idOnly && !((vf.mode === "id" || vf.mode === "either") && tokPii))) return json({ error: vf.mode === "id" ? "Enter your Employee, Associate, Vendor or Member ID, or your mobile number if you have no employee ID." : vf.mode === "either" ? "Enter your mobile number or your Employee, Associate, Vendor or Member ID." : "Enter a valid mobile number." }, 400);
+    if (!ph || (!digits && !idOnly && !((vf.mode === "id" || vf.mode === "either") && tokPii))) return json({ error: vf.mode === "id" ? "Enter your Employee, Associate, Vendor or Member ID, or your mobile number if you have no Employee, Associate, Vendor or Member ID." : vf.mode === "either" ? "Enter your mobile number or your Employee, Associate, Vendor or Member ID." : "Enter a valid mobile number." }, 400);
     const ck = consentMissing(b, "K4"); // K4: both boxes, checked on the server before any name or number is kept
     const k4 = (subject: string) => recordConsent(env.DB, { subject, kind: "K4", ref: eid!, now });
     const otherNumber = !!(tok && typedPh && typedPh !== tok.ph); // somebody else opened this person's link
@@ -2428,6 +2429,19 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (await writeOverFull(env, req, now, "vote", Math.max((await floorOf(env, e)) * 60, 40 * (Number(e.cap) || 0)))) return dayLimit429(now, DAY_LIMIT_MSG + " Your vote was NOT counted."); // 17 Dec 2026 (PM decision, audit P05-A2 F2): every game gets 40 vote rows a seat a UTC day, so a 100-seat free game has 4000
     return chargedWhenOk(acceptVotes(env as any, e, eid!, await body(req, 65_536), now, json, spend), env, req, now, "vote");
   }
+  // A participant may add or change the optional name until the first number is called; after that it is refused.
+  if (action === "myname" && req.method === "POST") {
+    const b = await body(req);
+    if ((cfgOf(e).verify ?? "mobile") === "id") return json({ error: "This game does not ask for a name." }, 400);
+    if (!b || typeof b.pid !== "string" || !(await ticketDeviceOk(env, e, eid!, b.pid, b.device))) return json({ error: "This ticket belongs to another phone.", code: "other-phone" }, 403);
+    if ((await lateNow()) > 0) return json({ error: "The first number has been called, so the name can no longer be changed.", code: "name-locked" }, 409);
+    const row = await env.DB.prepare("SELECT pii FROM participant WHERE eid=? AND pid=?").bind(eid, b.pid).first<{ pii: string | null }>();
+    const old = await openPii(env, row?.pii);
+    if (!old) return json({ error: "Your name could not be saved." }, 404);
+    if (!(await spend(env, now))) return BUSY();
+    await env.DB.prepare("UPDATE participant SET pii=?, name=NULL WHERE eid=? AND pid=?").bind(await sealPii(env, { ...old, name: cleanName(b.name) }), eid, b.pid).run();
+    return json({ ok: true, name: cleanName(b.name) ?? "" });
+  }
   if (action === "confirm" && req.method === "POST") return confirmPrize(env as any, eid!, await body(req), now, json, spend);
   if (action === "myprizes" && req.method === "GET") return myPrizes(env as any, eid!, url, json);
   if (action === "prizes" && req.method === "GET") { if (!can(a, e)) return deny(a); const outside = a.kind === "ai" || a.scopeKind === "lh" || (a.kind === "host" && req.headers.get("x-ct-link") === "1"); return listPrizes(env as any, eid!, json, outside, !outside && (a.plat || a.kind === "master" || a.kind === "host")); } // an AI (or a co-host's AI link) sees ticket numbers only
@@ -2527,12 +2541,12 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       if (roundMs(next.start_round) > cap) return json({ error: end ? AFTER_PAID_WINDOW(cap + 1) : TOO_FAR, code: end ? "after-paid-window" : "too-far" }, 400);
     }
     const have = await env.DB.prepare("SELECT COUNT(*) AS c FROM participant WHERE eid=?").bind(eid).first<{ c: number }>();
-    if ((vc.cfg.tickets === 3) !== (cfgNow.tickets === 3) && (have?.c ?? 0) > 0) return json({ error: "People have already joined, so the number of tickets cannot be changed to or from 3. Make a new game for 3 tickets each.", code: "tickets-locked" }, 409); // 1.14.0: a 3-ticket game lays its tickets out three to a seat; changing it after seats exist would change everybody's tickets
+    if ((vc.cfg.tickets === 3) !== (cfgNow.tickets === 3) && (have?.c ?? 0) > 0) return json({ error: TICKETS_LOCKED_MSG, code: "tickets-locked" }, 409); // 1.14.0: a 3-ticket game lays its tickets out three to a seat; changing it after seats exist would change everybody's tickets
     const kindChanged = (vc.cfg.idKind === "email") !== (cfgNow.idKind === "email"), verifyChanged = (vc.cfg.verify ?? "mobile") !== (cfgNow.verify ?? "mobile");
     if (kindChanged || verifyChanged) { // D: a changed kind of Employee or Email ID (or way of checking it) would orphan the stored hashes of everybody listed or joined
       const listed = (await env.DB.prepare("SELECT COUNT(*) AS c FROM person WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0;
       const idxRows = (await env.DB.prepare("SELECT COUNT(*) AS c FROM kv WHERE k LIKE ?").bind(`idx/${eid}/%`).first<{ c: number }>())?.c ?? 0, holdsId = ["id", "both"].includes(vc.cfg.verify ?? "mobile") && (have?.c ?? 0) + listed > 0; // in an ID-only game everybody holds an ID hash; in "either" and "mobile" games only the idx rows prove one. Only people who hold an ID hash are orphaned: a mobile-number game with people but no ID hash can still change
-      if (holdsId || idxRows > 0) return json({ error: kindChanged ? "You already have people listed. Start a new game to use a different kind of Employee or Email ID." : "You already have people listed. Start a new game to use a different way of asking for Employee IDs.", code: "id-kind-locked" }, 409);
+      if (holdsId || idxRows > 0) return json({ error: kindChanged ? "You already have people listed. Start a new game to use a different kind of ID." : "You already have people listed. Start a new game to use a different way of asking for Employee IDs.", code: "id-kind-locked" }, 409);
     }
     if (vc.cfg.demo && next.cap > DEMO_CAP) return json({ error: DEMO_CAP_MSG, code: "demo-cap" }, 400); // the one size rule of a demo game, before and after publishing
     if (!a.plat && e.pack !== 0 && !vc.cfg.demo && next.cap > (e.pack ?? e.cap)) return json({ error: `Your pack allows up to ${e.pack ?? e.cap} people. For more people, make a new game like this one.` }, 402);
@@ -2541,7 +2555,10 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (!(await spend(env, now))) return BUSY();
     const before = { start_round: e.start_round, call_seconds: e.call_seconds, cap: e.cap, closed: e.closed, cfg: cfgNow };
     // a published demo game is "paid" with its own size (pack = cap, nothing bought): a new size within the demo limit moves the pack with it
-    await env.DB.prepare("UPDATE engagement SET start_round=?, call_seconds=?, cap=?, closed=?, tickets=?, config=?, cohost_limit=?, pack=CASE WHEN pack<>0 AND ? THEN ? ELSE pack END WHERE id=?").bind(next.start_round, next.call_seconds, next.cap, next.closed, vc.cfg.tickets, cfgJson(vc.cfg), next.cohost_limit, vc.cfg.demo ? 1 : 0, next.cap, eid).run();
+    // A change to or from 3 tickets is saved only while nobody has joined: the check and the write are one statement, so a join that lands after the count above still stops it.
+    const threeFlips = (vc.cfg.tickets === 3) !== (cfgNow.tickets === 3);
+    const saved = await env.DB.prepare("UPDATE engagement SET start_round=?, call_seconds=?, cap=?, closed=?, tickets=?, config=?, cohost_limit=?, pack=CASE WHEN pack<>0 AND ? THEN ? ELSE pack END WHERE id=?" + (threeFlips ? " AND NOT EXISTS (SELECT 1 FROM participant WHERE eid=engagement.id)" : "")).bind(next.start_round, next.call_seconds, next.cap, next.closed, vc.cfg.tickets, cfgJson(vc.cfg), next.cohost_limit, vc.cfg.demo ? 1 : 0, next.cap, eid).run();
+    if (threeFlips && !saved.meta?.changes) return json({ error: TICKETS_LOCKED_MSG, code: "tickets-locked" }, 409);
     if (next.start_round !== e.start_round) { // a new time: for a game nobody paid for, the auto-deletion clock follows it (the lifecycle tick re-reads the schedule), and the date has been chosen
       await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`startpending/${eid}`).run();
       if (unpaid) await env.DB.prepare("DELETE FROM life WHERE eid=? AND report_ms IS NULL").bind(eid).run();
