@@ -37,7 +37,7 @@ describe("the house table", () => {
     expect(houseLabel("frame")).toBe("Frame"); expect(houseLabel("topbottom")).toBe("Top and Bottom"); expect(houseLabel("midcorners")).toBe("Middle and Corners"); expect(houseLabel("odd5")).toBe("Odd Five");
     expect(houseLabel("even5")).toBe("Even Five"); expect(houseLabel("low5")).toBe("Low Five"); expect(houseLabel("high5")).toBe("High Five"); expect(houseLabel("unlucky")).toBe("Unlucky");
     for (const h of PRIZE_HOUSES) { expect(h.how.length).toBeGreaterThan(10); expect(maxWinnersFor(h.id)).toBe(h.max); }
-    expect(HOUSES_LINE).toContain("unlucky = Unlucky (1 winner)"); expect(HOUSES_LINE).toContain(`full = Full House (up to ${MAX_WINNERS_PER_HOUSE} winners)`);
+    expect(HOUSES_LINE).not.toContain("unlucky"); // REG-S1437: not offered to a new game expect(HOUSES_LINE).toContain(`full = Full House (up to ${MAX_WINNERS_PER_HOUSE} winners)`);
   });
   test("the game still starts with the original seven houses only, and the new ones follow the same display order", () => {
     expect(PATTERN_ORDER).toEqual(["early5", "top", "mid", "bot", "corners", "star", "full"]);

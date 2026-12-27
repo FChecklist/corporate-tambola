@@ -1986,7 +1986,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       if (have.seat && have.dev && have.dev !== dev) {
         if (idHit) return json({ error: "This Employee, Associate, Vendor or Member ID already has a ticket on another phone. A ticket plays on one phone only. If this is you, ask the Organizer to confirm: they press Move to this phone.", code: "id-used" }, 423);
         if (tok && !typedPh) return json({ error: "This link is already open on another phone. If this is you, ask the Organizer to confirm: they press Move to this phone. If you are someone else, type your own mobile number to ask to join.", code: "link-used", needPhone: true }, 423);
-        return json({ error: "This ticket is already open on another phone, browser or app. A ticket plays on one device only. Open your link where you used it first. If this is you, ask the Organizer to confirm: they press Move to this phone.", code: "other-phone" }, 423);
+        return json({ error: "This ticket is already open on another phone, or in a different browser or app. A ticket plays on one device only. Open your link in the same browser or app you used first. If this is you, ask the Organizer to confirm: they press Move to this phone.", code: "other-phone" }, 423);
       }
       if (have.seat && !have.dev && dev && (await env.DB.prepare("SELECT 1 AS x FROM seat WHERE eid=? AND dev=?").bind(eid, dev).first())) return json({ error: "This phone already holds a ticket in this game. One phone, one ticket. Ask the person to open the link on their own phone.", code: "device-used" }, 409);
       if (have.seat && !have.dev && !dev) return json({ error: "Please refresh this page and try again." }, 400); // an unbound ticket is handed over only to a phone that proves its device, like a new person
@@ -2096,7 +2096,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       return json({ error: EMAIL_UNUSABLE_MESSAGE, code: "email-unusable" }, 409);
     }
     if (!row) return (await env.DB.prepare("SELECT 1 AS x FROM seat WHERE eid=? AND dev=?").bind(eid, dev).first()) ? json({ error: "This phone already holds a ticket in this game. One phone, one ticket.", code: "device-used" }, 409) : guardId !== null ? wait(true, guardLimit) : json({ error: GAME_FULL_MSG }, 409); // lost a race for the last place
-    if (row.dev && row.dev !== dev) return json({ error: "This ticket is already open on another phone, browser or app. A ticket plays on one device only. Open your link where you used it first. If this is you, ask the Organizer to confirm: they press Move to this phone.", code: "other-phone" }, 423);
+    if (row.dev && row.dev !== dev) return json({ error: "This ticket is already open on another phone, or in a different browser or app. A ticket plays on one device only. Open your link in the same browser or app you used first. If this is you, ask the Organizer to confirm: they press Move to this phone.", code: "other-phone" }, 423);
     return reply(row.pid, { jr: row.jr ?? 0, ...(row.role ? { role: row.role } : {}) }); // (the K4 consent record went in with the seat, in the same batch)
   }
   if ((action === "leave" || action === "datareq") && req.method === "POST") { // a player's own rights (rights.ts): leave at any time, and "what do you hold about me / correct / delete me"; the player's card id AND their phone's own device id are the proof

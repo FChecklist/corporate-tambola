@@ -18,5 +18,5 @@ describe("claim time wording", () => {
     expect(zc).toContain('["1", "Right away"');
     expect(zc).toContain('cw: String(c.claimWindow || inf.claimWindow || 1)');
   });
-  test("gamelog.js passes the game's claim time to the rule line", () => { expect(pub("gamelog.js")).toContain("ZG.claimRuleText(log.ties, log.claimWindow)"); });
+  test("gamelog.js passes the game's claim time to the rule line", () => { expect(pub("gamelog.js")).toContain("ZG.claimRuleText(log.ties, log.claimWindow, log.noUnlucky)"); });
 });

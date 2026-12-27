@@ -46,8 +46,10 @@ beforeEach(async () => {
   const d = makeD1();
   env = { DB: d.db, DATA_KEY: "a-test-only-key", ORGANIZER_SECRET: SECRET, DAILY_WRITE_BUDGET: "1000000" };
   T0 = roundTimeMs(START - 3); t = 0;
-  const r = await call("POST", "/api/z", { id: EID, startRound: START - GRACE_ROUNDS, callSeconds: CALL_SECONDS, cap: 200, rewards: REWARDS }, { "x-organizer": SECRET });
+  const r = await call("POST", "/api/z", { id: EID, startRound: START - GRACE_ROUNDS, callSeconds: CALL_SECONDS, cap: 200, rewards: REWARDS.filter((x) => x.pattern !== "unlucky") }, { "x-organizer": SECRET });
   expect(r.status).toBe(200);
+  // REG-S1437: a new game cannot take Unlucky; these tests play a game made before that rule, so it is stored directly
+  await d.db.prepare("UPDATE engagement SET config=json_set(config,'$.rewards',json(?)) WHERE id=?").bind(JSON.stringify(REWARDS.map((x) => ({ ...x, scope: "ticket" }))), EID).run();
 });
 
 const play = async (ps: ReturnType<typeof mkPhone>[]) => { for (const p of ps) { await p.rt.boot(); expect(await p.rt.join(p.phone)).toBe(true); } for (let i = 0; i < 215; i++) await step(ps); for (let i = 0; i < 6; i++) await step(ps, 5000); };
@@ -99,13 +101,13 @@ describe("phones playing the new houses", () => {
 
 describe("the store enforces the maximum winners per house", () => {
   test("settings accept as many winners as the organizer wants, refuse more than the safety ceiling with a calm message and keep what was saved", async () => {
-    expect((await call("POST", "/api/z", { id: "FUT-1", startRound: START + 10_000, callSeconds: CALL_SECONDS, cap: 50, rewards: REWARDS }, { "x-organizer": SECRET })).status).toBe(200);
+    expect((await call("POST", "/api/z", { id: "FUT-1", startRound: START + 10_000, callSeconds: CALL_SECONDS, cap: 50, rewards: REWARDS.filter((x) => x.pattern !== "unlucky") }, { "x-organizer": SECRET })).status).toBe(200);
     const bad = await call("PATCH", `/api/z/FUT-1/settings`, { rewards: Array.from({ length: 101 }, (_, i) => ({ pattern: "early7", ordinal: i + 1, text: "" })) }, { "x-organizer": SECRET });
     expect(bad.status).toBe(400);
     const j = (await bad.json()) as any; expect(j.error).toContain("Early Seven"); expect(j.error).toMatch(/at most 100 winners/);
     const info = (await (await call("GET", `/api/z/FUT-1/info`)).json()) as any;
-    expect(info.rewards.length).toBe(REWARDS.length); // unchanged
-    const ok = await call("PATCH", `/api/z/FUT-1/settings`, { rewards: [{ pattern: "full", ordinal: 1, text: "" }, { pattern: "full", ordinal: 2, text: "" }, { pattern: "full", ordinal: 3, text: "" }, { pattern: "unlucky", ordinal: 1, text: "Torch" }] }, { "x-organizer": SECRET });
+    expect(info.rewards.length).toBe(REWARDS.length - 1); // unchanged
+    const ok = await call("PATCH", `/api/z/FUT-1/settings`, { rewards: [{ pattern: "full", ordinal: 1, text: "" }, { pattern: "full", ordinal: 2, text: "" }, { pattern: "full", ordinal: 3, text: "" }, { pattern: "top", ordinal: 1, text: "Torch" }] }, { "x-organizer": SECRET });
     expect(ok.status).toBe(200);
     expect(((await (await call("GET", `/api/z/FUT-1/info`)).json()) as any).rewards.length).toBe(4);
   });
