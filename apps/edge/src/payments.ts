@@ -148,7 +148,7 @@ async function fulfilInner(env: PayEnv, paymentId: string, now: number, spend: (
       const up = await db.prepare("UPDATE engagement SET pack=?, cap=?, config=? WHERE id=? AND org=? AND config=? AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(p.pack, p.pack, JSON.stringify(c), meta.eid, org, g.config).run();
       if ((up.meta?.changes ?? 0) > 0) {
         converted = true; published = meta.eid;
-        await startFitsSize(env as any, meta.eid, now); // REG-S0239
+        restart = await startFitsSize(env as any, meta.eid, now, LATE_PAY_LEAD_ROUNDS); // REG-S0239: a Start-button game grown too large starts by itself, never in the past
         await db.prepare("UPDATE entitlement SET eid=? WHERE id=? AND eid IS NULL").bind(meta.eid, "ent_" + p.id).run();
         await db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`pub/${meta.eid}`, String(now)).run(); // a demo draft paid for before publishing is published by the payment, like any draft
         if (meta.paidBy) await db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`paidby/${meta.eid}`, JSON.stringify({ by: meta.paidBy, ms: now, converted: true })).run();

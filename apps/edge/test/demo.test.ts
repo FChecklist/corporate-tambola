@@ -192,6 +192,19 @@ describe("after the demo", () => {
 });
 
 describe("REG-S0239: 'Make this a real game' above 2,000 people", () => {
+  test("paid after its start time: the start moves forward and the control file open phones poll says so", async () => {
+    const master = await start("late@acme.com");
+    expect((await mk(master, "DEMO-LT", { startMode: "manual" })).status).toBe(200);
+    expect((await publish(master, "DEMO-LT")).status).toBe(200);
+    const late = START_MS + 20 * 60_000; // the start time passed 20 minutes ago and nobody pressed Start
+    expect((await convert(master, "DEMO-LT", 2500, late)).status).toBe(200);
+    const g = one("SELECT start_round, config FROM engagement WHERE id=?", "DEMO-LT");
+    expect(JSON.parse(g.config).startMode).toBeUndefined();
+    const firstNumberMs = (1692803367 + (g.start_round + 40 - 1) * 3) * 1000;
+    expect(firstNumberMs).toBeGreaterThan(late + 60_000); expect(firstNumberMs).toBeLessThan(late + 5 * 60_000);
+    const f = await j(await call("GET", "/api/z/DEMO-LT/control", undefined, undefined, late));
+    expect(f.live.startMode).toBe("auto"); expect(f.live.startRound).toBe(g.start_round); expect(f.startOnly).toBe(true); expect(typeof f.pubKey).toBe("string");
+  });
   test("a demo with a Start button starts by itself after it grows; at 1,000 it keeps the button", async () => {
     for (const [email, id, pack, mode] of [["grow1@acme.com", "DEMO-G1", 2500, undefined], ["grow2@acme.com", "DEMO-G2", 1000, "manual"]] as const) {
       const master = await start(email);

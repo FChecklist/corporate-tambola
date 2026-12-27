@@ -11,6 +11,7 @@ Not deployed by this change. No switch, price, key or payment setting change. No
 - A new game made from an old one copies the settings. Co-hosts the old game still holds come with new links. It no longer copies the people list.
 - On a second phone the message asks you to check with the Organizer, who has a Move to this phone button.
 - You can change your name between joining and the opening of check-in.
+- A free game paid up to more than 2,000 people starts by itself; if its start time has passed, it starts about two minutes after the payment.
 - For the team: Phase 1 batch 2 (REG-S0239, S0449, S0639, S1303, S1316, S1320, S1416, S1437).
 
 ## 1.17.29 - 28 Dec 2026

@@ -2,10 +2,10 @@
 //   1. Auto start, auto play    2. Auto start, manual play    3. Manual start, auto play    4. Manual start, manual play
 // Plus the plain-words list of "what changed, who, when" that the Organizer and the Host can read, and that is kept in the game record.
 // Nothing here ever holds a player's name, number, ticket or seat: only the rule that changed and the role of whoever changed it.
-import { cfgOf as controlCfg, readPublished, resolveControl, type KV } from "../../../packages/beacon/src/control";
+import { cfgOf as controlCfg, readPublished, registerKey, resolveControl, startSafetyForCap, type KV } from "../../../packages/beacon/src/control";
 import { hostGameOf } from "../../../packages/beacon/src/game";
 import { MANUAL_MAX_PARTICIPANTS, PAUSE_MAX_PARTICIPANTS } from "../../../packages/beacon/src/control";
-import { CLAIM_LATE_TEXT, type EngagementCfg } from "../../../packages/beacon/src/config";
+import { CLAIM_LATE_TEXT, GRACE_ROUNDS, type EngagementCfg } from "../../../packages/beacon/src/config";
 import type { D1 } from "./worker";
 import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
 
@@ -112,22 +112,38 @@ export const CLAIM_LATE_MSG = CLAIM_LATE_TEXT;
 
 /**
  * REG-S0239: a demo or free game can grow when it is paid for. If the new size is above the Start-button limit and Start has not been pressed, the game is set to start by itself.
- * Only the start choice changes: never the size, the price, the pack or anything about the payment. Best effort: it must never undo or fail a payment.
+ * It was waiting for a press, so its start time may be long past: then the start is moved forward exactly as for a late payment (the first number about `leadRounds` from now), or it would show as ended at once.
+ * Phones that are already open learn of both changes from the control file they poll, so that file is kept (or made) and given the profile of a large game.
+ * Only the start choice and the start time change: never the size, the price, the pack or anything about the payment. Best effort: it must never undo or fail a payment.
+ * Returns the new start round when it moved, else null.
  */
-export async function startFitsSize(env: { DB: D1; CONTROL_R2?: { delete: (k: string) => Promise<unknown> } }, eid: string, now: number): Promise<void> {
+export async function startFitsSize(env: { DB: D1; CONTROL_R2?: any }, eid: string, now: number, leadRounds: number): Promise<number | null> {
   try {
-    const g = await env.DB.prepare("SELECT cap, start_round, config FROM engagement WHERE id=?").bind(eid).first<{ cap: number; start_round: number; config: string | null }>();
-    if (!g || g.cap <= PAUSE_MAX_PARTICIPANTS) return;
-    let c: any = {}; try { c = g.config ? JSON.parse(g.config) : {}; } catch { return; }
-    if (c.startMode !== "manual") return;
-    const kv: KV = { get: async (k) => (await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? null, put: async () => {} };
-    const f = await readPublished(kv, eid);
-    if (f && f.messages.some((x) => x.action === "go")) return; // already started: it runs on as it is
-    await env.DB.prepare("UPDATE engagement SET config=json_remove(config,'$.startMode') WHERE id=?").bind(eid).run();
-    if (f) { // the key was made for a Start button: forget it, exactly as a size change in the settings does
-      await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`control/${eid}.json`).run();
-      try { await env.CONTROL_R2?.delete(`c/${eid}.json`); } catch { /* the object expires with its game */ }
+    const g = await env.DB.prepare("SELECT cap, start_round, call_seconds, config FROM engagement WHERE id=?").bind(eid).first<{ cap: number; start_round: number; call_seconds: number; config: string | null }>();
+    if (!g || g.cap <= PAUSE_MAX_PARTICIPANTS) return null;
+    let c: any = {}; try { c = g.config ? JSON.parse(g.config) : {}; } catch { return null; }
+    if (c.startMode !== "manual") return null;
+    const kv: KV = {
+      get: async (k) => (await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? null,
+      put: async (k, v) => { await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, v).run(); },
+    };
+    let f = await readPublished(kv, eid);
+    if (f && f.messages.some((x) => x.action === "go")) return null; // already started: it runs on as it is
+    const soonest = Math.floor((now / 1000 - GENESIS_S) / 3) + 2 + leadRounds - GRACE_ROUNDS; // the late-payment rule of payments.ts and console-adapter.ts
+    const start = Math.max(g.start_round, soonest);
+    delete c.startMode;
+    await env.DB.prepare("UPDATE engagement SET config=json_remove(config,'$.startMode'), start_round=? WHERE id=?").bind(start, eid).run();
+    // the file every phone polls: without one, an open phone would wait for a Start press for ever. A game that never had a key gets one nobody holds (nothing can be signed with it).
+    const big = startSafetyForCap(g.cap);
+    if (!f) { await registerKey(kv, eid, Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join(""), big.safety, 600, { startOnly: true }); f = await readPublished(kv, eid); }
+    else { f = { ...f, leadRounds: big.safety.leadRounds, startOnly: true }; await kv.put(`control/${eid}.json`, JSON.stringify(f)); }
+    if (f) {
+      try { await env.CONTROL_R2?.put(`c/${eid}.json`, JSON.stringify({ ...f, live: liveOf({ start_round: start, call_seconds: g.call_seconds }, c) }), { httpMetadata: { contentType: "application/json", cacheControl: "public, max-age=3" } }); } catch { /* the Worker route still serves it */ }
     }
-    await logChanges(env.DB, eid, now, "The system", [`How it starts: now by itself at the time, because the game has more than ${PAUSE_MAX_PARTICIPANTS.toLocaleString("en-IN")} people`]);
-  } catch { /* the payment stands whatever happens here */ }
+    await logChanges(env.DB, eid, now, "The system", [
+      `How it starts: now by itself at the time, because the game has more than ${PAUSE_MAX_PARTICIPANTS.toLocaleString("en-IN")} people`,
+      ...(start !== g.start_round ? [`Start time changed to ${istTime(roundMs(start))}, because the earlier time had passed`] : []),
+    ]);
+    return start !== g.start_round ? start : null;
+  } catch { return null; /* the payment stands whatever happens here */ }
 }
