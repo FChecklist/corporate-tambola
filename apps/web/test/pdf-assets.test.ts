@@ -36,9 +36,9 @@ describe("organizer-manual.pdf: the ten steps and a page of real screens, the ne
   test("two pages: the manual, then 'What the screens look like'", async () => {
     const p = await pages("organizer-manual.pdf"); expect(p.length).toBe(2);
     expect(p[0]!).toContain("ORGANIZER'S ONE-PAGE MANUAL"); expect(p[0]!).toContain("Set up your game in 10 small steps."); expect(p[1]!).toContain("WHAT THE SCREENS LOOK LIKE");
-    for (const w of ["Date and time", "Number of participants", "Prizes", "Brand moments", "Invite and share links", "Check and publish", "Rehearsals", "Players check in", "The live ticket", "Game day", "After the game", "The website menu on a phone"]) expect([w, p[1]!.includes(w)]).toEqual([w, true]);
+    for (const w of ["Date and time", "Number of participants", "Prizes", "Brand moments", "Invite and share links", "Check and publish", "Rehearsals", "Participants check in", "The live ticket", "Game day", "After the game", "The website menu on a phone"]) expect([w, p[1]!.includes(w)]).toEqual([w, true]);
   });
-  test("the new badge is drawn at the top (its ticket numbers 4 23 45 61 82 ... 79 come first) and the old letter-T box is gone", async () => { const t = (await pages("organizer-manual.pdf"))[0]!; expect(t).toMatch(/^4 23 45 61 82 12 37 49 76 88 9 28 53 67 79 CORPORATE TAMBOLA/); expect(/^\s*T\s+CORPORATE TAMBOLA/.test(t)).toBe(false); });
+  test("the new badge is drawn at the top (its ticket numbers 4 23 45 61 82 ... 79 come first) and the old letter-T box is gone", async () => { const t = (await pages("organizer-manual.pdf"))[0]!; expect(t).toMatch(/^4 23 45 61 82 12 37 49 76 88 9 28 53 67 79 CORPORATE HOUSIE \(TAMBOLA\)/); expect(/^\s*T\s+CORPORATE TAMBOLA/.test(t)).toBe(false); });
   test("twelve real screens are in it (the old PDF had none); no 'private'; the contact line is there", async () => {
     expect(images("organizer-manual.pdf")).toBeGreaterThanOrEqual(12); const all = (await pages("organizer-manual.pdf")).join(" ");
     expect(/private/i.test(all)).toBe(false); expect(all).toContain("hello@corporatetambola.com"); expect(all).toContain("IT Services by Rajat Agarwal");

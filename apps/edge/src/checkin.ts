@@ -67,7 +67,18 @@ export async function presentCount(db: D1, eid: string): Promise<number> {
   return (await db.prepare("SELECT COUNT(*) AS c FROM kv WHERE k >= ? AND k < ?").bind(`present/${eid}/`, prefixEnd(`present/${eid}/`)).first<{ c: number }>())?.c ?? 0;
 }
 
-interface Ctx { env: Env; e: any; eid: string; now: number; startMs: number; json: (o: unknown, s?: number) => Response; spend: (n?: number) => Promise<boolean>; busy: () => Response; body: (req: Request) => Promise<any>; req: Request; url: URL }
+interface Ctx { env: Env; e: any; eid: string; now: number; startMs: number; json: (o: unknown, s?: number) => Response; spend: (n?: number) => Promise<boolean>; busy: () => Response; body: (req: Request) => Promise<any>; req: Request; url: URL; called: () => Promise<boolean> }
+
+/** A stored name is "Name" or, where the join page also asked for a location, "Name · Location". */
+export function splitPlace(stored: unknown): { name: string; place: string } {
+  const s = String(stored ?? ""), i = s.lastIndexOf("·");
+  return i < 0 ? { name: s.trim(), place: "" } : { name: s.slice(0, i).trim(), place: s.slice(i + 1).trim() };
+}
+/** The new name with the location kept (a name typed with its own location keeps what was typed). */
+export function withPlace(typed: string, stored: unknown): string {
+  const { place } = splitPlace(stored);
+  return place && !typed.includes("·") ? `${typed.slice(0, Math.max(1, 57 - place.length)).trim()} · ${place}` : typed;
+}
 
 /** GET /checkin?pid=  and  POST /checkin  (the participant's own pid is the key, like every other call a phone makes). */
 export async function checkinRoute(c: Ctx): Promise<Response> {
@@ -112,7 +123,8 @@ export async function checkinRoute(c: Ctx): Promise<Response> {
   // optional edits: the name and the mobile number kept for the prize hand-over (the identity of the ticket itself never changes)
   let name = pii?.name ?? who.name ?? null, phone = pii?.phone ?? null, editedName = false, editedMobile = false;
   const nn = typeof b?.name === "string" ? Array.from(String(b.name)).filter((ch: string) => { const c = ch.charCodeAt(0); return !(c < 32 || c === 127 || (c >= 0x200b && c <= 0x200f) || c === 0x2028 || c === 0x2029 || c === 0xfeff || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069)); }).join("").replace(/[<>`]/g, "").replace(/^[=+\-@\s]+/, "").trim().slice(0, 60) : "";
-  if (nn && nn !== name) { name = nn; editedName = true; }
+  // Once the first number has been called a late check-in still counts, but the name stays as it was.
+  if (nn && nn !== name && !(await c.called())) { const kept = withPlace(nn, name); if (kept !== name) { name = kept; editedName = true; } }
   const rawMob = typeof b?.mobile === "string" ? b.mobile.trim() : ""; // from any country: the page sends +<country code><number>
   if (rawMob) { const cl = cleanPhone(rawMob); if (!cl.ok) return json({ error: cl.why, code: "bad-mobile" }, 400); const kept = keptFromClean(cl.digits); if (kept !== keptPhone(phone ?? "")) { phone = kept; editedMobile = true; } }
   if (!(await c.spend(2))) return c.busy();

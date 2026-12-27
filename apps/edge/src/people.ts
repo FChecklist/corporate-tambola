@@ -137,7 +137,7 @@ async function callerOf(c: Ctx, bodyMe?: unknown, bodyDevice?: unknown): Promise
   // the ticket id is public (the seat list shows it): acting for a ticket also needs the phone's own device id, like check-in, prizes and leaving do
   if (!(await deviceMatches(c.env, c.eid, pid, c.req.headers.get("x-ct-dev") || c.url.searchParams.get("device") || (typeof bodyDevice === "string" ? bodyDevice : "")))) return { res: c.json({ error: "Open this ticket on the phone you joined with to invite people.", code: "device" }, 403) };
   if (seat.blocked) return { res: c.json({ error: "You were removed from this game.", code: "removed" }, 403) };
-  if (seat.role) return { res: c.json({ error: "Your team seat invites through the console, not through the ticket." }, 403) };
+  if (seat.role) return { res: c.json({ error: "Your team ticket invites through the console, not through the ticket." }, 403) };
   if (seat.inv !== null) return { res: c.json({ error: "Guests invited by a guest can play but cannot invite more people." }, 403) };
   if (!c.invites.on) return { res: c.json({ error: "The organizer has not switched on guest invitations for this game." }, 403) };
   return { who: { id: "s:" + seat.seq, kind: "guest", all: false, limit: c.invites.per, label: "Guest", seat: seat.seq } };
@@ -362,7 +362,7 @@ async function exportPeople(c: Ctx, who: Caller): Promise<Response> {
     : c.env.DB.prepare(`SELECT ${PERSON_COLS} FROM person WHERE eid=? AND inviter=? ORDER BY added_ms, id`).bind(c.eid, who.id)).all<PersonRow>();
   const label = await labelsOf(c);
   const withId = verifyOf(c.e).mode !== "mobile"; // the Employee ID column only when the organizer asked for IDs
-  const lines = [["Name", "Mobile", ...(withId ? ["Employee ID"] : []), "Personal link", "WhatsApp link", "Status", ...(whole ? ["Invited by"] : [])].join(",")];
+  const lines = [["Name", "Mobile", ...(withId ? ['"Employee, Associate, Vendor or Member ID"'] : []), "Personal link", "WhatsApp link", "Status", ...(whole ? ["Invited by"] : [])].join(",")];
   for (const r of rows.results ?? []) {
     const v = await viewOf(c, r, label, true), pii = await openPii(c.env, r.pii);
     lines.push([v.name, pii?.phone ?? "", ...(withId ? [pii?.empId ?? ""] : []), v.link ?? "", v.waLink ?? "", r.status === "invited" ? "Invited" : r.status === "joined" ? "Joined" : "Removed", ...(whole ? [v.inviter ?? ""] : [])].map(csvCell).join(","));
@@ -382,7 +382,7 @@ async function removePerson(c: Ctx, who: Caller, id: string, b: any): Promise<Re
   if ("res" in got) return got.res;
   const row = got.row, db = c.env.DB;
   if (c.started && !who.all) return c.json({ error: "Once the game has started only the Organizer or a Host can remove people." }, 403);
-  if (row.role) return c.json({ error: "That is a team member's own seat. Retire the team member instead." }, 409);
+  if (row.role) return c.json({ error: "That is a team member's own ticket. Retire the team member instead." }, 409);
   if (row.status === "removed") return c.json({ ok: true, removed: 0 });
   // this person, and (when asked) everyone they invited, and everyone those people invited
   const targets: PersonRow[] = [row];
@@ -545,7 +545,7 @@ async function decideWaiting(c: Ctx, who: Caller, wid: string, b: any): Promise<
   let inviter: string = w.overlimit ? who.id : w.inviter;
   const lim = await limitOfInviter({ env: c.env, eid: c.eid, e: c.e, invites: c.invites }, inviter);
   if (lim !== null && (await listCount(db, c.eid, inviter)) >= lim) { if (!who.all) return c.json({ error: `Your list is full (${lim} people). Remove someone first.`, code: "over-limit" }, 409); inviter = who.id; }
-  if ((await totalCount(db, c.eid)) >= c.e.cap && !(await db.prepare("SELECT 1 AS x FROM person WHERE eid=? AND ph=? AND status<>'removed'").bind(c.eid, w.ph).first())) return c.json({ error: `This game is for ${c.e.cap} people and all places are taken.`, code: "over-cap" }, 409);
+  if ((await totalCount(db, c.eid)) >= c.e.cap && !(await db.prepare("SELECT 1 AS x FROM person WHERE eid=? AND ph=? AND status<>'removed'").bind(c.eid, w.ph).first())) return c.json({ error: `This game is for ${c.e.cap} people and is already full.`, code: "over-cap" }, 409);
   const token = newToken();
   const existing = await db.prepare("SELECT id, status FROM person WHERE eid=? AND ph=?").bind(c.eid, w.ph).first<{ id: string; status: string }>();
   // The person goes in only while this request is still "waiting" (checked inside the same batch, before the request is marked admitted), so a decline that lands at the same instant can never leave a declined request with the person inside.
@@ -600,7 +600,7 @@ async function decideAll(c: Ctx, who: Caller, b: any): Promise<Response> {
     admitted++;
   }
   await batched(db, stmts);
-  return c.json({ admitted, declined: 0, stillWaiting: notAdmitted, ...(familySkipped ? { code: "family-closed", message: FAMILY_CLOSED_MESSAGE } : skippedFull ? { message: `The game is full (${c.e.cap} places). The rest are still waiting.` } : notAdmitted ? { message: "Some lists are full, so those requests are still waiting." } : {}) });
+  return c.json({ admitted, declined: 0, stillWaiting: notAdmitted, ...(familySkipped ? { code: "family-closed", message: FAMILY_CLOSED_MESSAGE } : skippedFull ? { message: `The game is full (${c.e.cap} participants). The rest are still waiting.` } : notAdmitted ? { message: "Some lists are full, so those requests are still waiting." } : {}) });
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------- the phone's own status (public)

@@ -299,7 +299,7 @@
   }
   /** What the winner of a prize is shown with: the ticket number first, then only the details that are held. */
   function winnerDetails(p) {
-    const parts = [["Name", p.name], ["Employee ID", p.empId || p.employeeId], ["Email ID", p.email], ["Mobile", p.phone || p.mobile], ["Referred by", p.via || p.referredBy]].filter(([, v]) => v && String(v).trim());
+    const parts = [["Name", p.name], ["Employee, Associate, Vendor or Member ID", p.empId || p.employeeId], ["Email ID", p.email], ["Mobile", p.phone || p.mobile], ["Referred by", p.via || p.referredBy]].filter(([, v]) => v && String(v).trim());
     return parts.length ? parts.map(([k, v]) => k + ": " + v).join(" · ") : "No other details were given";
   }
   const prizeKey = (p) => [p.round || 1, p.pattern, p.ordinal || 1, p.seat].join("|");

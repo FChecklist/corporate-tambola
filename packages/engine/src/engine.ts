@@ -98,7 +98,7 @@ export class EngagementEngine {
     this.present = deps.present;
     this.settings = {
       id: this.code(4), code: this.code(7), screenKey: this.code(14), name: "My game", orgName: "My organization", limit: 100,
-      familyLimit: 2, familyCanWin: true, participantInvites: 0, ticketMode: "single", callMode: "ai",
+      familyLimit: 4, familyCanWin: true, participantInvites: 0, ticketMode: "single", callMode: "ai",
       defaultCountry: "IN", startsAt: null, tz: "Asia/Kolkata", rewards: DEFAULT_REWARDS(), breaks: [], ...init,
     } as Settings;
     this.settings.surprise = { ...DEFAULT_SURPRISE, ...(init.surprise ?? {}) };

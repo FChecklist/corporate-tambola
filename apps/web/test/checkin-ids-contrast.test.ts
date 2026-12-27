@@ -23,7 +23,7 @@ const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sor
 
 describe("D2: the Game ID, Participant ID and Ticket ID on the Before the game card are dark and readable", () => {
   test("the card's markup: each label is a <span>, each value a <b>, inside .zckids", () => {
-    expect(z).toContain('<div class="zckids"><div><span>Game ID</span><b>${esc(CK.ids.game)}</b></div><div><span>Participant ID</span><b>${esc(CK.ids.participant)}</b></div><div><span>Ticket ID</span><b>${esc(CK.ids.ticket)}</b></div></div>');
+    expect(z).toContain('<div class="zckids"><div><span>Game ID</span><b>${esc(CK.ids.game)}</b></div><div><span>Participant ID</span><b>${esc(CK.ids.participant)}</b></div><div><span>Ticket number</span><b>${esc(CK.ids.ticket)}</b></div></div>');
   });
   test("the box is cream, and the labels and the values each carry their own colour with at least 4.5:1 on it", () => {
     const bg = prop(rule(".zckids"), "background");

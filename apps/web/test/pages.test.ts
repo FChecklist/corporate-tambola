@@ -244,7 +244,7 @@ describe("console (organizer page)", () => {
     expect(sections(p)).toEqual(["Today's game", "Invite people", "Payment"]);
     expect(p.$("#rolepill")!.textContent).toBe("Signed in as Co-host"); expect(p.$("#paypill")!.textContent).toBe("Payment pending for this game"); expect(p.$("#paynote")).toBeTruthy(); expect(p.$("#aistrip")).toBeNull();
     expect(p.text()).toMatch(/1 person joined of 100/); expect(p.text()).toMatch(/You cannot change the game/); expect(p.text()).toMatch(/What you can do/); expect(p.text()).toMatch(/Invite people with their own link/); expect(p.text()).not.toMatch(/Add Hosts and Co-hosts/);
-    openStep(p, 2); const t2 = await p.waitFor((x) => /Your own invite link/.test(x));
+    openStep(p, 2); const t2 = await p.waitFor((x) => /Your personal game link/.test(x));
     expect(t2).toMatch(/localhost\/z\.html\?e=UI-COH&from=\d+/); expect(t2).toMatch(/People you brought\s*1(?!\d)/); expect(t2).toMatch(/You can invite people up to your limit/);
     expect(t2).toContain("Want your guests to invite their own friends? Ask the Organizer or a Host to switch it on. You cannot switch it on yourself.");
     openStep(p, 3); const t3 = await p.waitFor((x) => /Status: Payment pending for this game/.test(x)); expect(p.$('a[href^="/pay.html"]')).toBeNull(); expect(p.$("#payconsole")).toBeNull(); expect(t3).toMatch(/The Organizer pays for this game in the console\./);
@@ -1368,7 +1368,7 @@ describe("console phase 2: wording fixes, My people, waiting room, remove, play 
     p.click("#playnow"); await p.waitFor(() => !!win.location.href); expect(win.location.href).toMatch(/^http:\/\/localhost\/j\/[a-z0-9]+$/);
     const mine = (await listOf(o, "UI-PLAYN")).people; expect(mine.length).toBe(1); expect(mine[0].role).toBe("organizer");
     p.click("#sendmine"); await p.waitFor(() => !!opened); expect(opened.startsWith("https://wa.me/919876543210?text=")).toBe(true); expect(decodeURIComponent(opened)).toContain(win.location.href);
-    await p.waitFor((x) => /This is your own seat \(Organizer\)/.test(x)); expect(p.$(`[data-rmask="${mine[0].id}"]`)).toBeNull();
+    await p.waitFor((x) => /This is your own ticket \(Organizer\)/.test(x)); expect(p.$(`[data-rmask="${mine[0].id}"]`)).toBeNull();
     const c = await ready(o, "UI-PLAYN", spy(), await cohostKey(o, "UI-PLAYN")); openStep(c, 2); await c.waitFor((x) => /Your people/.test(x)); expect(c.$("#playnow")).toBeNull(); expect(c.$("#sendmine")).toBeNull();
   });
 
@@ -1753,7 +1753,7 @@ describe("console: no refunds (credit), games that wait or did not start, 'Creat
 
   test("Terms: the one document carries the guest-list line, the report line and the retention lines", () => {
     const t = readFileSync(join(import.meta.dir, "../public/terms.html"), "utf8");
-    expect(t).toMatch(/people listed by employee ID/); expect(t).toMatch(/The Organizer is responsible for that choice and for the prizes/);
+    expect(t).toMatch(/people listed by Employee, Associate, Vendor or Member ID/); expect(t).toMatch(/The Organizer is responsible for that choice and for the prizes/);
     expect(t).toMatch(/The game report is e-mailed to the Organizer and the Hosts within 3 hours after the game and is not stored/); expect(t).toMatch(/Details a winner confirms to receive a prize/); expect(t).toMatch(/365 days/);
   });
 

@@ -2,12 +2,25 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## Unreleased - 2026-12-27
+## 1.17.29 - 28 Dec 2026
+
+Not deployed by this change. No switch, price, key or payment setting change.
+
+- After audit: the Trust and partner terms pages stay on this site; every public page shows the version and the What's new link; /changes carries the mark.
+- A late check-in cannot change the name after the first number; the name box shows the saved name and saving keeps the location.
+- The footer links to the ₹1 test payment on the IT Services page. A link only: no price, key or payment setting changed.
+- A participant can add or change the optional name until the first number is called.
+- The footer of each page links to the new What's new page.
+- Terms and privacy links open the one legal document for all Corporate Games sites.
+- Screens, mails and reports say participant and game link.
+- For the team: Phase 1 batch 1 (REG-S0303, S0449, S0465, S0494, S0513, S0639, S0944, S0957, S0960, S1316, S1416, S0486).
+
+### Also in 1.17.29 (merged earlier)
 - When a payment for a free game's bigger size cannot be applied, the owner is e-mailed once and the order is kept for review. A game ended early takes no upgrade payment from that moment. No schema, secret or price change.
 - A game that has ended takes no payment, and the screens say only what is true now about bigger sizes.
 - A published free game (up to 10 people) can now be made bigger with any paid size from the price list (100 up). The Organizer picks the size in step 8 and pays in the console; the size changes only after the payment is confirmed. Needs the console change on branch `fix/CORP_TAMBOLA-free-game-upgrade`. No price, payment switch or database schema change.
 
-## Unreleased
+### Also in 1.17.29 (logo title)
 
 - Logo badge (`logo.svg`, `logo-mark.svg`): the title and accessible label now read "Corporate Housie (Tambola)". Artwork unchanged. Not deployed.
 

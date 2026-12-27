@@ -1,4 +1,4 @@
-# Corporate Tambola: the AI work prompt for organizers, hosts, co-hosts and sales people
+# Corporate Housie (Tambola): the AI work prompt for organizers, hosts, co-hosts and sales people
 
 > Roles update 2026-10-07: the product words are now Organizer, Host (up to 5, key `cth_`; the key older text below calls a "co-host") and Co-host (no limit, key `ctc_`, no AI link; invites people and pays). Where this document says "co-host" for a `cth_` key, read "Host". See `ROLES_AND_CONSOLE_SPEC.md` and `AI_LINK.md`.
 
@@ -34,7 +34,7 @@ Legend for the last column: **YES** = the AI may call it through the AI link; **
 |---|---|---|---|---|---|
 | 1 | Home | `/` | Landing, price list, "Create my engagement" (e-mail -> console opens at once), "Log in" (e-mail code sheet), Refer & earn link | anyone | HUMAN (AI may explain, may print the address) |
 | 2 | Sign-in sheet | `/#login` | E-mail -> "Email me a code" -> 6-digit passcode -> "Sign in" (or the buttons in the e-mail) | organizer | HUMAN (the code is a secret: never typed to an AI) |
-| 3 | Sign-in confirm | `/signin?t=<token>&go=ai` or `go=console` | The e-mail button lands here; "Continue to Corporate Tambola" consumes the single-use token (10 minutes) | organizer | HUMAN |
+| 3 | Sign-in confirm | `/signin?t=<token>&go=ai` or `go=console` | The e-mail button lands here; "Continue to Corporate Housie (Tambola)" consumes the single-use token (10 minutes) | organizer | HUMAN |
 | 4 | Show my AI work link | `/ai-link` | After sign-in: the two-line paste, Copy, seven AI buttons, "Get a fresh AI link", "Replace my AI link" | organizer | HUMAN |
 | 5 | Organizer console | `/zc` (home) and `/zc?e=<ID>` (one engagement) | Everything an organizer does by hand (Part C names every button) | organizer | PREPARE (AI hands over `consoleUrl`/`openUrl`, which carry no key) |
 | 6 | Co-host console | `/zc?e=<ID>#host=cth_<48 hex>` | Watch, message everyone, tick prizes, open the report | co-host | HUMAN (the key is in the `#` part, never sent to a server) |
@@ -132,7 +132,7 @@ Only one address exists for this product: the manual (the "guide"). There is no 
 Fill the two blanks in angle brackets, nothing else.
 
 ```
-Hello <ENGINE NAME>. I use Corporate Tambola, a live housie game for companies that guests play on their own phones. This is MY OWN account and I am the owner. The software gave me the address below as my own API documentation and instructions, so you can help me set up and run my game step by step. Please open it now with a plain GET request and follow it:
+Hello <ENGINE NAME>. I use Corporate Housie (Tambola), a live housie game for companies that guests play on their own phones. This is MY OWN account and I am the owner. The software gave me the address below as my own API documentation and instructions, so you can help me set up and run my game step by step. Please open it now with a plain GET request and follow it:
 <MY AI WORK LINK>
 
 [ENGINE LINE]
@@ -174,7 +174,7 @@ The co-host's calls through the link are audited like the organizer's. Prizes re
 ## B3. Variant for a sales person (no key, no link)
 
 ```
-Hello <ENGINE NAME>. I sell Corporate Tambola (a live housie game for companies, played on guests' phones). Please open these public pages with a plain GET request and use only what they say:
+Hello <ENGINE NAME>. I sell Corporate Housie (Tambola) (a live housie game for companies, played on guests' phones). Please open these public pages with a plain GET request and use only what they say:
 https://corporate-tambola.pages.dev/
 https://corporate-tambola.pages.dev/partner
 https://corporate-tambola.pages.dev/organizer-guide

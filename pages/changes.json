@@ -1,0 +1,13 @@
+[
+  {
+    "version": "1.17.29",
+    "date": "28 Dec 2026",
+    "changes": [
+      "The footer has a link for a ₹1 test payment.",
+      "A participant can add or change the optional name until the first number is called.",
+      "Terms and privacy links now open the one legal document for all Corporate Games sites.",
+      "The footer of each page shows the version and release date and opens this list.",
+      "Screens, mails and reports now say participant and game link."
+    ]
+  }
+]

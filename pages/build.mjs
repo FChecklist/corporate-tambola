@@ -2,8 +2,11 @@
 import { cpSync, mkdirSync, rmSync, existsSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
-import { versionStamp, versionLine } from "./version.mjs";
+import { versionStamp } from "./version.mjs";
 import { versionRefs } from "./cache-bust.mjs";
+import { writeChanges } from "./changes.mjs";
+import { addFooters, footerLine } from "./version-footer.mjs";
+import { legalRedirects } from "./legal-redirects.mjs";
 import { hideFromSearch, PRIVATE_ROBOTS_HEADER } from "./private-site.mjs";
 const SRC = join(import.meta.dir, "../apps/web/public"), OUT = join(import.meta.dir, "public");
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true }); const STAMP = versionStamp({ root: join(import.meta.dir, ".."), game: JSON.parse(readFileSync(join(import.meta.dir, "../package.json"), "utf8")).name }), BUILT_SIG = [STAMP.commit, STAMP.builtAt, ""].join("|"); /* what this build calls itself: written to version.json and baked into autoupdate.js (the same text autoupdate.js builds from /version.json) */
@@ -33,8 +36,9 @@ const hdr = (csp, extra = "") => `\n  Content-Security-Policy: ${csp}\n  X-Conte
 const NOINDEX = "\n  X-Robots-Tag: noindex, noai, noimageai";
 const PAGES = [ // [clean path, csp, noindex]
   ["/z", GAMECSP, true], ["/preview", GAMECSP, true], ["/demo", GAMECSP, true], ["/verify", PLAINCSP, true], ["/trust", PLAINCSP, false], ["/fair", PLAINCSP, false], ["/zc", GOOGLECSP, true], ["/big", PLAINCSP, true], ["/board", PLAINCSP, true], ["/gamelog", PLAINCSP, true], ["/report", PLAINCSP, true], ["/signin", GOOGLECSP, true], ["/owner-visits", PLAINCSP, true], ["/owner-versions", PLAINCSP, true], ["/ai-link", PLAINCSP, true], ["/ai-prompt", PLAINCSP, false], /* 1.17.11 UAT: ai-prompt had no CSP header */
-  ["/partner", PLAINCSP, true], ["/helpdesk", PLAINCSP, false], ["/helpdesk-accept", PLAINCSP, true], ["/helpdesk-approve", PLAINCSP, true], ["/legal", PLAINCSP, false], ["/terms", PLAINCSP, false], ["/privacy", PLAINCSP, false], ["/legal-position", PLAINCSP, false], ["/about", PLAINCSP, false], ["/contact", PLAINCSP, false], ["/pricing", PLAINCSP, false], ["/refund-policy", PLAINCSP, false], ["/dpa", PLAINCSP, false], ["/subprocessors", PLAINCSP, false], ["/partner-terms", PLAINCSP, false], ["/organizer-guide", PLAINCSP, false], ["/brochure", PLAINCSP, false], ["/404", PLAINCSP, true], ["/index", GOOGLECSP, false],
+  ["/changes", PLAINCSP, false], ["/partner", PLAINCSP, true], ["/helpdesk", PLAINCSP, false], ["/helpdesk-accept", PLAINCSP, true], ["/helpdesk-approve", PLAINCSP, true], ["/legal", PLAINCSP, false], ["/terms", PLAINCSP, false], ["/privacy", PLAINCSP, false], ["/legal-position", PLAINCSP, false], ["/about", PLAINCSP, false], ["/contact", PLAINCSP, false], ["/pricing", PLAINCSP, false], ["/refund-policy", PLAINCSP, false], ["/dpa", PLAINCSP, false], ["/subprocessors", PLAINCSP, false], ["/partner-terms", PLAINCSP, false], ["/organizer-guide", PLAINCSP, false], ["/brochure", PLAINCSP, false], ["/404", PLAINCSP, true], ["/index", GOOGLECSP, false],
 ];
+writeChanges(OUT, "Corporate Housie (Tambola)", import.meta.dir); // /changes: what is new, in plain words
 let rules = "";
 for (const [path, csp, noindex] of PAGES) { const h = hdr(csp, noindex ? NOINDEX : ""); rules += `${path}.html${h}${path}${h}`; }
 rules += "/" + hdr(GOOGLECSP);
@@ -42,9 +46,10 @@ rules += "/*\n  Strict-Transport-Security: max-age=31536000" + PRIVATE_ROBOTS_HE
 rules += "/version.json\n  Cache-Control: no-store\n";
 rules += "/*.js\n  Cache-Control: no-cache\n  X-Robots-Tag: noindex, noai, noimageai\n/img/*\n  Cache-Control: public, max-age=604800\n/*.css\n  Cache-Control: no-cache\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n";
 hideFromSearch(OUT); versionRefs(OUT, STAMP.commit); // every local script and stylesheet address in the pages carries ?v=<commit> (pages/cache-bust.mjs): a returning visitor never runs an old script on a new page, whatever cache time the zone adds (the zone setting Browser Cache TTL replaces a no-cache header on the custom domain, so the address itself must change)
+writeFileSync(join(OUT, "_redirects"), legalRedirects()); // one legal document (owner, 1 Nov 2026)
 writeFileSync(join(OUT, "_headers"), rules);
 writeFileSync(join(OUT, "version.json"), JSON.stringify(STAMP) + "\n"); // what is live (P12): served at /version.json
 // every page with the site footer prints the version and the release time (owner rule 2026-10-29): added at build time, so the sources carry no number that changes with each release
-for (const f of readdirSync(OUT).filter((x) => x.endsWith(".html"))) { const p2 = join(OUT, f), h = readFileSync(p2, "utf8"); if (!/<footer class="uf"/.test(h)) continue; const line = `<p class="ufv" style="margin:10px 0 0;font:600 12px/1.4 Inter,system-ui,sans-serif;color:#43566B">${versionLine(STAMP)}</p>`; writeFileSync(p2, h.replace(/<\/footer>/, line + "</footer>")); }
+addFooters(OUT, (h) => footerLine(STAMP.version, STAMP.releasedAtIST, /<footer class="uf"/.test(h) ? ' &middot; <a href="https://itservices-rajat-agarwal.pages.dev/paytest/" style="display:inline-block;min-height:44px;line-height:44px;color:inherit">&#8377;1 test payment</a>' : "")); // the test payment link only where the site footer is
 writeFileSync(join(OUT, "_routes.json"), JSON.stringify({ version: 1, include: ["/*"], exclude: ["/img/*", "/fonts/*", "/*.js", "/*.css", "/*.png", "/*.svg", "/*.webmanifest", "/*.txt", "/*.xml", "/*.pdf", "/*.mp4", "/*.ico", "/*.woff2"] }));
 console.log("pages/public ready");

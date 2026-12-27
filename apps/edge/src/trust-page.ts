@@ -19,7 +19,7 @@ export const IT_NUMBERS: ItNumbers = { purgeHours: PURGE_AFTER_MS / HOUR_MS, rep
 /** [address(es), what it is for]. Every host in the CSP of pages/build.mjs appears in exactly one row. */
 const IT_ADDRESSES: { head: string; rows: [string, string][] }[] = [
   { head: "A guest's phone contacts", rows: [
-    ["housie.corporatetambola.com", "The game, the ticket and the invitation links. This is the one address every guest needs."],
+    ["housie.corporatetambola.com", "The game, the ticket and the game links. This is the one address every guest needs."],
     ["api.drand.sh, api2.drand.sh, api3.drand.sh, drand.cloudflare.com", "Public random numbers that every phone uses to check the winners. No personal data is sent to them."],
     ["cloudflareinsights.com, static.cloudflareinsights.com", "Cloudflare's visit statistics."],
   ] },

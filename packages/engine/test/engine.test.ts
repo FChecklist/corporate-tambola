@@ -507,3 +507,9 @@ describe("60-second window before the first number", () => {
     } finally { CFG.PRE_START_MS = 0; }
   });
 });
+
+test("family default is 4 (owner answer, 27 Dec 2026); the maximum stays 4", () => {
+  const { eng } = make();
+  expect(eng.settings.familyLimit).toBe(4);
+  expect(eng.updateSettings("org", { familyLimit: 5 })).toBe("Family limit is 0 to 4.");
+});
