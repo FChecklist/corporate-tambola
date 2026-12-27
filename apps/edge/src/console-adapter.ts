@@ -77,7 +77,7 @@ async function flagLateUpgrade(env: Env, o: { eid: string; item: string; orderRe
     if (!(await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind("upsize/" + o.eid).first())) return; // not a free-game upgrade
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`review/upgrade/${o.orderRef}`, JSON.stringify({ eid: o.eid, item: o.item, reason, ms: o.nowMs })).run();
     if ((claim.meta?.changes ?? 0) === 0) return;
-    const text = [`A payment arrived for a bigger size of a free game, and the size was not applied. Please review it.`, "", `Game ID: ${o.eid}`, `Size paid for: ${o.item}`, `Order: ${o.orderRef}`, `Why: ${reason}`].join("\n");
+    const text = [`A payment to make a game bigger arrived, and the new size was not applied. Please review it.`, "", `Game ID: ${o.eid}`, `Size paid for: ${o.item}`, `Order: ${o.orderRef}`, `Why: ${reason}`].join("\n");
     await sendMail(env as PayEnv, env.DB, ownerAddress(env), `Review needed: game payment not applied (${o.eid})`, text, o.nowMs, { owner: true });
   } catch (err) { console.error("[upgrade-review] could not flag or tell the owner", o.orderRef, err); }
 }
