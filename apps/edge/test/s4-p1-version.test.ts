@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import RELEASES from "../src/releases.json";
+// @ts-ignore: a plain JS build helper without type declarations
 import { changesHtml } from "../../../pages/changes.mjs";
 
 const root = (f: string) => readFileSync(new URL("../../../" + f, import.meta.url), "utf8");

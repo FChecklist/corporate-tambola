@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { versionStamp, versionLine } from "./version.mjs";
 import { versionRefs } from "./cache-bust.mjs";
 import { writeChanges } from "./changes.mjs";
+import { legalRedirects } from "./legal-redirects.mjs";
 import { hideFromSearch, PRIVATE_ROBOTS_HEADER } from "./private-site.mjs";
 const SRC = join(import.meta.dir, "../apps/web/public"), OUT = join(import.meta.dir, "public");
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true }); const STAMP = versionStamp({ root: join(import.meta.dir, ".."), game: JSON.parse(readFileSync(join(import.meta.dir, "../package.json"), "utf8")).name }), BUILT_SIG = [STAMP.commit, STAMP.builtAt, ""].join("|"); /* what this build calls itself: written to version.json and baked into autoupdate.js (the same text autoupdate.js builds from /version.json) */
@@ -44,12 +45,7 @@ rules += "/*\n  Strict-Transport-Security: max-age=31536000" + PRIVATE_ROBOTS_HE
 rules += "/version.json\n  Cache-Control: no-store\n";
 rules += "/*.js\n  Cache-Control: no-cache\n  X-Robots-Tag: noindex, noai, noimageai\n/img/*\n  Cache-Control: public, max-age=604800\n/*.css\n  Cache-Control: no-cache\n/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n";
 hideFromSearch(OUT); versionRefs(OUT, STAMP.commit); // every local script and stylesheet address in the pages carries ?v=<commit> (pages/cache-bust.mjs): a returning visitor never runs an old script on a new page, whatever cache time the zone adds (the zone setting Browser Cache TTL replaces a no-cache header on the custom domain, so the address itself must change)
-// One legal document (owner, 1 Nov 2026): the separate legal pages answer a permanent redirect to their section of the document on home.corporatetambola.com (nothing is deleted without a redirect). Both spellings, as for the headers.
-const DOC = "https://home.corporatetambola.com/terms", MOVED = { "/terms": "terms", "/legal": "terms", "/legal-position": "acceptable-use", "/privacy": "privacy", "/refund-policy": "payments", "/dpa": "processors", "/subprocessors": "processors", "/trust": "terms", "/partner-terms": "terms" };
-let redirects = ""; for (const [p, sec] of Object.entries(MOVED)) redirects += `${p}.html ${DOC}#${sec} 301
-${p} ${DOC}#${sec} 301
-`;
-writeFileSync(join(OUT, "_redirects"), redirects);
+writeFileSync(join(OUT, "_redirects"), legalRedirects()); // one legal document (owner, 1 Nov 2026)
 writeFileSync(join(OUT, "_headers"), rules);
 writeFileSync(join(OUT, "version.json"), JSON.stringify(STAMP) + "\n"); // what is live (P12): served at /version.json
 // every page with the site footer prints the version and the release time (owner rule 2026-10-29): added at build time, so the sources carry no number that changes with each release
