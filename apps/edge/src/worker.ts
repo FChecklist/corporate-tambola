@@ -2260,7 +2260,8 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const c = cfgOf(e), origin = (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin;
     const demoGame = !!c.demo;
     const upgradeOpen = demoGame && !cancelled && !didNotStart && (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE !== "0"
-      && !(await env.DB.prepare("SELECT 1 AS x FROM life WHERE eid=? AND end_ms IS NOT NULL AND end_ms<=?").bind(e.id, now).first());
+      && !(await env.DB.prepare("SELECT 1 AS x FROM life WHERE eid=? AND end_ms IS NOT NULL AND end_ms<=?").bind(e.id, now).first())
+      && (await realEndMs(env as any, e, now)) === null; // ended early (Stop, all prizes awarded): no upgrade from that moment
     // the pay link is given already for a draft (the organizer pays after publishing, but the AI must be able to hand it over now); the game link and the number screen only exist once published
     const links = { console: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? { publishHandover: `${origin}/zc.html?e=${e.id}&do=publish` } : { guest: `${origin}/z.html?e=${e.id}`, bigScreen: `${origin}/big.html?e=${e.id}` }), ...(unpaid || demoGame ? { pay: consolePayUrl(env) } : {}), ...(demoGame && !isDraft ? { makeRealGame: consolePayUrl(env) } : {}), testBrandMoment: `${origin}/preview.html`, demo: `${origin}/demo.html` };
     const nextSteps = [

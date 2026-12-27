@@ -11,7 +11,8 @@ import { GRACE_ROUNDS } from "../../../packages/beacon/src/config";
 import { pendingEmail } from "./payfirst";
 import { openText, sealText } from "./pii";
 import { testFlag } from "./mode";
-import { REPORT_LINK_MS } from "./lifecycle";
+import { REPORT_LINK_MS, realEndMs } from "./lifecycle";
+import { ownerAddress } from "./owner-mail";
 import { activeCreditSummary } from "./credit";
 import RELEASES from "./releases.json";
 import { BRAND } from "./brand";
@@ -56,8 +57,29 @@ export function statusOf(r: { cancelled_ms: number | null; end_ms: number | null
 async function freeUpgrade(env: Env, eid: string, now: number): Promise<{ org: string | null; cap: number; chosen: number | null } | null> {
   const r = await env.DB.prepare(GAME_ROWS + " WHERE e.id=?").bind(eid).first<any>();
   if (!r || !r.pub || r.paid || r.cancelled_ms || r.unplayed_ms || (r.end_ms && Number(r.end_ms) <= now) || Number(r.cap) > FREE_DEMO || Number(r.pack ?? 0) > FREE_DEMO) return null;
+  if (await endedEarly(env, eid, now)) return null; // ended before the scheduled time: no upgrade from that moment
   const c = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind("upsize/" + eid).first<{ v: string }>();
   return { org: r.org, cap: Number(r.cap), chosen: PACKS.find((p) => p[0] === Number(c?.v))?.[0] ?? null };
+}
+
+/** true once the game is really over (Stop, every prize awarded, or the schedule), even while the stored end is still later. */
+async function endedEarly(env: Env, eid: string, now: number): Promise<boolean> {
+  const e = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(eid).first<any>();
+  return !!e && (await realEndMs(env, e, now)) !== null;
+}
+
+/**
+ * Money arrived for a free game's bigger size and the game cannot take it: keep a review flag (kv `review/upgrade/<order id>`) and e-mail the owner.
+ * The flag is claimed with INSERT OR IGNORE, so repeated notices send one e-mail. A failure here never changes the refusal given to the console.
+ */
+async function flagLateUpgrade(env: Env, o: { eid: string; item: string; orderRef: string; nowMs: number }, reason: string): Promise<void> {
+  try {
+    if (!(await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind("upsize/" + o.eid).first())) return; // not a free-game upgrade
+    const claim = await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`review/upgrade/${o.orderRef}`, JSON.stringify({ eid: o.eid, item: o.item, reason, ms: o.nowMs })).run();
+    if ((claim.meta?.changes ?? 0) === 0) return;
+    const text = [`A payment to make a game bigger arrived, and the new size was not applied. Please review it.`, "", `Game ID: ${o.eid}`, `Size paid for: ${o.item}`, `Order: ${o.orderRef}`, `Why: ${reason}`].join("\n");
+    await sendMail(env as PayEnv, env.DB, ownerAddress(env), `Review needed: game payment not applied (${o.eid})`, text, o.nowMs, { owner: true });
+  } catch (err) { console.error("[upgrade-review] could not flag or tell the owner", o.orderRef, err); }
 }
 
 /** POST /api/z/:id/upsize {pack}: the Organizer of a published free game notes the paid size wanted. Nothing is unlocked and no price is taken from the request: the console's payment does that. */
@@ -215,15 +237,17 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
       const who = await db.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(o.sub).first<{ org: string }>();
       if (!g || !who || !g.org || who.org !== g.org) throw refuse("This game does not belong to the person who paid.");
       if (await db.prepare("SELECT 1 AS x FROM payment WHERE id=? AND status='paid'").bind(o.orderRef).first()) return; // this order already marked it: repeat
-      if (g.cancelled_ms || g.unplayed_ms) throw refuse("This game was cancelled or closed.");
+      const late = async (m: string) => { await flagLateUpgrade(env, o, m); return refuse(m); };
+      if (g.cancelled_ms || g.unplayed_ms) throw await late("This game was cancelled or closed.");
       // money for a game that has ended is never turned into a bigger or paid game: the console keeps it for a person to review
-      if (g.end_ms && Number(g.end_ms) <= now) throw refuse("This game has ended.");
+      if (g.end_ms && Number(g.end_ms) <= now) throw await late("This game has ended.");
+      if (Number(g.cap) <= FREE_DEMO && (await db.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind(`pub/${o.eid}`).first()) && (await endedEarly(env, o.eid, now))) throw await late("This game has ended.");
       const up = await freeUpgrade(env, o.eid, now);
-      if (!up && Number(g.pack ?? 0) > 0) throw refuse("This game is already paid by another payment.");
+      if (!up && Number(g.pack ?? 0) > 0) throw await late("This game is already paid by another payment.");
       const pack = Number(o.item);
       const size = PACKS.find((p) => p[0] >= Number(g.cap));
       // a free game takes whichever paid size was really paid for (the choice may have changed since the payment opened); any other game only its own size
-      if (up ? !PACKS.some((p) => p[0] === pack) : !size || size[0] !== pack) throw refuse("The size paid for is not the size of this game.");
+      if (up ? !PACKS.some((p) => p[0] === pack) : !size || size[0] !== pack) throw await late("The size paid for is not the size of this game.");
       const test = await testFlag(env);
       // the pack record: no money in this game's books (amount 0, no Razorpay ids); the order id of Moneypenny is the payment id. No invoice, no commission here: those belong to IT Services and Moneypenny.
       // ONE batch (D1 runs it as one transaction): a write that fails leaves no payment row behind, so the console's repeat does the whole thing again
