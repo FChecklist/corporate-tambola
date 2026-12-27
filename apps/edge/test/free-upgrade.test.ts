@@ -110,6 +110,37 @@ describe("a published free game is made bigger with a paid size", () => {
     expect(s.nextSteps.some((x: any) => /make it a real game/i.test(x.step))).toBe(false);
   });
 
+  const flags = () => rows("SELECT k FROM kv WHERE k LIKE 'review/upgrade/%'").map((r: any) => r.k);
+  const ownerMails = () => rows("SELECT * FROM outbox WHERE subject LIKE '%Review needed%'");
+
+  test("a payment that can no longer be applied: one review flag and one owner e-mail, repeats add nothing", async () => {
+    const a = await organizer("free6@acme.com"); await freeGame(a.key, "free0006");
+    await upsize(a.key, "free0006", 250);
+    raw.prepare("INSERT INTO life(eid,end_ms,end_src) VALUES('free0006',?,'test') ON CONFLICT(eid) DO UPDATE SET end_ms=excluded.end_ms").run(T - 1000);
+    for (let i = 0; i < 2; i++) expect(await j(await paid(a.who, "free0006", "250", "free0006"))).toMatchObject({ error: "game_refused" });
+    expect(flags()).toEqual(["review/upgrade/free0006"]);
+    expect(ownerMails().length).toBe(1);
+    expect(ownerMails()[0].to_addr).toBe("hello@corporatetambola.com");
+  });
+
+  test("an applied payment raises no flag", async () => {
+    const a = await organizer("free7@acme.com"); await freeGame(a.key, "free0007");
+    await upsize(a.key, "free0007", 100);
+    expect((await paid(a.who, "free0007", "100", "free0007")).status).toBe(200);
+    expect(flags()).toEqual([]);
+    expect(ownerMails().length).toBe(0);
+  });
+
+  test("a game ended early (before its scheduled end) takes no upgrade payment from that moment", async () => {
+    const a = await organizer("free8@acme.com"); await freeGame(a.key, "free0008");
+    await upsize(a.key, "free0008", 100);
+    raw.prepare("UPDATE engagement SET start_round=? WHERE id='free0008'").run(roundOf(T) - 50);
+    raw.prepare("INSERT INTO life(eid,end_ms,end_src) VALUES('free0008',?,'phones') ON CONFLICT(eid) DO UPDATE SET end_ms=excluded.end_ms, end_src=excluded.end_src").run(T + 3_600_000);
+    expect(await j(await payable(a.who, "free0008"))).toMatchObject({ item: "100" });
+    raw.prepare("UPDATE life SET end_ms=?, end_src='phones' WHERE eid='free0008'").run(T - 1000);
+    expect(await j(await payable(a.who, "free0008"))).toMatchObject({ item: null, paid: false });
+  });
+
   test("the screens are told when payments are off", async () => {
     expect((await j(await call("GET", "/api/payments/status"))).paymentsOff).toBe(false);
     (env as any).PAY_VIA_CONSOLE = "0";
