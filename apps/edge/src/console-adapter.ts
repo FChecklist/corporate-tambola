@@ -52,6 +52,31 @@ export function statusOf(r: { cancelled_ms: number | null; end_ms: number | null
   return { status, nextAction, payment, startMs };
 }
 
+/** A published free game (up to FREE_DEMO people, nothing paid) that may still be made bigger with a paid size (owner rule, 27 Dec 2026). null: not such a game. */
+async function freeUpgrade(env: Env, eid: string, now: number): Promise<{ org: string | null; cap: number; chosen: number | null } | null> {
+  const r = await env.DB.prepare(GAME_ROWS + " WHERE e.id=?").bind(eid).first<any>();
+  if (!r || !r.pub || r.paid || r.cancelled_ms || r.unplayed_ms || (r.end_ms && Number(r.end_ms) <= now) || Number(r.cap) > FREE_DEMO || Number(r.pack ?? 0) > FREE_DEMO) return null;
+  const c = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind("upsize/" + eid).first<{ v: string }>();
+  return { org: r.org, cap: Number(r.cap), chosen: PACKS.find((p) => p[0] === Number(c?.v))?.[0] ?? null };
+}
+
+/** POST /api/z/:id/upsize {pack}: the Organizer of a published free game notes the paid size wanted. Nothing is unlocked and no price is taken from the request: the console's payment does that. */
+export async function upsizeRoute(req: Request, env: Env, now: number, a: { org?: string | null; kind: string | null; eid?: string | null }): Promise<Response | null> {
+  const m = /^\/api\/z\/([A-Za-z0-9_-]{4,40})\/upsize$/.exec(new URL(req.url).pathname);
+  if (!m || req.method !== "POST") return null;
+  const say = (body: object, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  const eid = m[1] as string, g = await env.DB.prepare("SELECT org FROM engagement WHERE id=?").bind(eid).first<{ org: string | null }>();
+  if (!g || !a.org || g.org !== a.org) return say({ error: "This game cannot be made bigger." }, 404);
+  if (a.kind !== "master" || (a.eid && a.eid !== eid)) return say({ error: "Only the Organizer can choose a bigger size." }, 403);
+  if (!payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string })) return say({ error: "Bigger sizes cannot be paid for just now. This game carries on as it is.", code: "payments-off" }, 409);
+  if (!(await freeUpgrade(env, eid, now))) return say({ error: "This game cannot be made bigger." }, 409);
+  let pack = 0;
+  try { pack = Number(((await req.json()) as { pack?: unknown })?.pack); } catch { /* refused below */ }
+  if (!PACKS.some((p) => p[0] === pack)) return say({ error: "Choose a size from the list." }, 400);
+  await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind("upsize/" + eid, String(pack)).run();
+  return say({ ok: true, pack });
+}
+
 export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
   const db = (env: Env) => env.DB as unknown as BridgeD1;
   const ad: Adapter<Env> = {
@@ -103,7 +128,10 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
         if (s.payment.state === "paid" && r.amount != null && (role === "organizer" || role === "host")) { payment.amountMinor = Math.round(Number(r.amount) * 100); payment.currency = r.currency === "USD" ? "USD" : "INR"; }
         return { game: "tambola", eid: r.id, role, status: s.status, startMs: s.startMs, cap: Number(r.cap), pack: Number(r.pack ?? 0), name: nameOf(r.config, r.id), payment, invitedBy: role === "organizer" ? null : (brandOf(r.config) ?? invitedBy ?? null), liveNow: s.status === "playing", nextAction: state === "invited" ? "accept" : s.nextAction, createdMs: Number(r.created_ms) };
       };
-      if (a.org) for (const r of (await env.DB.prepare(GAME_ROWS + " WHERE e.org=? ORDER BY e.created_ms DESC LIMIT 500").bind(a.org).all<any>()).results ?? []) rows.push(toRow(r, "organizer"));
+      if (a.org) for (const r of (await env.DB.prepare(GAME_ROWS + " WHERE e.org=? ORDER BY e.created_ms DESC LIMIT 500").bind(a.org).all<any>()).results ?? []) {
+        const up = payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }) ? await freeUpgrade(env, r.id, now) : null; // tells the console which size to take payment for
+        rows.push({ ...toRow(r, "organizer"), ...(up?.chosen ? { upgradeTo: up.chosen } : {}) });
+      }
       for (const ro of a.roles) {
         if (ro.state === "ended") continue;
         const r = await env.DB.prepare(GAME_ROWS + " WHERE e.id=?").bind(ro.eid).first<any>();
@@ -171,6 +199,8 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
       const who = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(o.sub).first<{ org: string }>();
       const owner = !!(g && who && g.org && who.org === g.org);
       if (!owner || !g) return { owner: false, item: null, paid: false };
+      const up = await freeUpgrade(env, o.eid, clock);
+      if (up) return { owner: true, item: payOff(env) || !up.chosen ? null : String(up.chosen), paid: false };
       const paid = Number(g.pack ?? 0) > 0 && !!(await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind(`pub/${o.eid}`).first());
       const size = PACKS.find((p) => p[0] >= Number(g.cap));
       return { owner: true, item: payOff(env) ? null : paid ? String(g.pack) : size && Number(g.cap) > FREE_DEMO ? String(size[0]) : null, paid };
@@ -184,21 +214,25 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
       if (!g || !who || !g.org || who.org !== g.org) throw refuse("This game does not belong to the person who paid.");
       if (await db.prepare("SELECT 1 AS x FROM payment WHERE id=? AND status='paid'").bind(o.orderRef).first()) return; // this order already marked it: repeat
       if (g.cancelled_ms || g.unplayed_ms) throw refuse("This game was cancelled or closed.");
-      if (Number(g.pack ?? 0) > 0) throw refuse("This game is already paid by another payment.");
+      const up = await freeUpgrade(env, o.eid, now);
+      if (!up && Number(g.pack ?? 0) > 0) throw refuse("This game is already paid by another payment.");
       const pack = Number(o.item);
       const size = PACKS.find((p) => p[0] >= Number(g.cap));
-      if (!Number.isInteger(pack) || !size || size[0] !== pack) throw refuse("The size paid for is not the size of this game.");
+      // a free game takes whichever paid size was really paid for (the choice may have changed since the payment opened); any other game only its own size
+      if (up ? !PACKS.some((p) => p[0] === pack) : !size || size[0] !== pack) throw refuse("The size paid for is not the size of this game.");
       const test = await testFlag(env);
       // the pack record: no money in this game's books (amount 0, no Razorpay ids); the order id of Moneypenny is the payment id. No invoice, no commission here: those belong to IT Services and Moneypenny.
       // ONE batch (D1 runs it as one transaction): a write that fails leaves no payment row behind, so the console's repeat does the whole thing again
       const writes = [
         db.prepare("INSERT OR IGNORE INTO payment(id,org,email,pack,currency,amount,tax,status,created_ms,paid_ms,meta,result,is_test) VALUES(?,?,?,?,?,0,0,'paid',?,?,?,?,?)").bind(o.orderRef, g.org, pendingEmail(o.orderRef), pack, "INR", now, now, JSON.stringify({ eid: o.eid, via: "console", orderRef: o.orderRef }), JSON.stringify({ ok: true, orderId: o.orderRef, pack, published: true, eid: o.eid, via: "console" }), test),
         db.prepare("INSERT OR IGNORE INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,?,?)").bind("ent_" + o.orderRef, g.org, pack, o.orderRef, o.eid, now),
-        db.prepare("UPDATE engagement SET pack=?, cap=MIN(cap, ?) WHERE id=? AND org=? AND pack=0 AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(pack, pack, o.eid, g.org),
+        up // the free game keeps its id, ticket numbers and joined people: only the size rises and the demo mark goes
+          ? db.prepare("UPDATE engagement SET pack=?, cap=?, config=json_remove(config,'$.demo') WHERE id=? AND org=? AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(pack, pack, o.eid, g.org)
+          : db.prepare("UPDATE engagement SET pack=?, cap=MIN(cap, ?) WHERE id=? AND org=? AND pack=0 AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(pack, pack, o.eid, g.org),
         db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`pub/${o.eid}`, String(now)),
         db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`paidby/${o.eid}`, JSON.stringify({ by: "organizer", ms: now, via: "console" })),
       ];
-      if ((1692803367 + (Number(g.start_round) - 1) * 3) * 1000 <= now) { // it was held because it was not paid at its start time: the first number comes 2 minutes after the payment, as for any late payment (pay.ts)
+      if (!up && (1692803367 + (Number(g.start_round) - 1) * 3) * 1000 <= now) { // a free game was never held: its numbers are not moved // it was held because it was not paid at its start time: the first number comes 2 minutes after the payment, as for any late payment (pay.ts)
         const restart = Math.floor((now / 1000 - 1692803367) / 3) + 2 + LATE_PAY_LEAD_ROUNDS - GRACE_ROUNDS;
         writes.push(db.prepare("UPDATE engagement SET start_round=? WHERE id=?").bind(restart, o.eid));
       }

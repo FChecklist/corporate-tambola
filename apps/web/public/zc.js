@@ -1149,7 +1149,11 @@
     const head = `<div class="zc-rowl zc-paid"><span><b>Free up to ${DEMO_CAP} people</b><br><span class="zc-small zc-nomargin">Nothing to pay for this game.</span></span><span aria-hidden="true">&#10003;</span></div>`;
     if (ended) return head + `<div class="zc-block" id="makereal"><h3>Create a new game like this one</h3>${small("A new game with the same settings, prizes and brand is made for you: pick the date and time and the number of people, then publish.")}<div class="zc-chips zc-gap"><button type="button" class="zc-btn zc-btn-s" data-clonebtn="1" id="makerealclone">Make a real game like this one</button></div></div>`;
     const keep = creditWords("makereal", REFUND);
-    return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(isOrg() ? "Choose a bigger size and pay in the console. The game stays as it is: the same link, the same settings. More people can join, up to the number you choose." : "The Organizer chooses a bigger size and pays for this game in the console. The game stays as it is: the same link, the same settings.")}${isOrg() ? `<div class="zc-foot">${consoleBtn("zc-btn")}</div>` : ""}${keep ? small(esc(keep)) : ""}</div>`; // through the console only the Organizer pays: no pay page, no Pay button for a Host
+    // the Organizer picks the paid size here, then pays for it in the console. The sizes are the game's own price list.
+    const pick = isOrg() && S.viaConsole === true ? `<div class="zc-chips zc-gap" id="upsize">${(S.packs || []).map((k) => `<button type="button" class="zc-btn zc-btn-s${S.upsize === k.upTo ? " on" : ""}" data-upsize="${k.upTo}" aria-pressed="${S.upsize === k.upTo}">Up to ${k.upTo.toLocaleString("en-IN")}</button>`).join("")}</div>${S.upsize ? small(`Up to ${S.upsize.toLocaleString("en-IN")} people chosen. Press Pay now for this game in your console. The size changes only after the payment is confirmed.`) : ""}${S.upsizeErr ? small(esc(S.upsizeErr)) : ""}` : "";
+    const how = S.paymentsOff ? "Bigger sizes cannot be paid for just now. This game carries on as it is." : isOrg() ? "Choose a bigger size and pay in the console. The game stays as it is: the same link, the same settings. More people can join, up to the number you choose." : "The Organizer chooses a bigger size and pays for this game in the console. The game stays as it is: the same link, the same settings.";
+    const toConsole = S.upsize ? consoleBtn("zc-btn").replace(/href="[^"]*"/, `href="${esc(consoleUrl() + "?game=tambola&eid=" + encodeURIComponent(eid))}"`) : consoleBtn("zc-btn");
+    return head + `<div class="zc-block" id="makereal"><h3>Need more than 10 people?</h3>${small(how)}${pick}${isOrg() && !S.paymentsOff ? `<div class="zc-foot">${toConsole}</div>` : ""}${keep ? small(esc(keep)) : ""}</div>`; // through the console only the Organizer pays: no pay page, no Pay button for a Host
   }
   // ---------- step 9: game day ----------
   const MSGS = ["Welcome! The game starts soon.", "Please take your seats", "Dinner is served", "Rewards at the stage in 10 minutes", "Starting in 5 minutes", "Thank you for joining"];
@@ -2414,6 +2418,11 @@
     if ($("reqno")) $("reqno").onclick = async () => { try { await call("POST", `/api/z/${eid}/control/request/clear`, {}); } catch {} refreshEng(); };
     // history and the account
     all("[data-hist]", (b) => (b.onclick = () => { S.showHist = !S.showHist; redraw(); }));
+    all("[data-upsize]", (b) => (b.onclick = async () => {
+      const pack = Number(b.dataset.upsize);
+      try { await call("POST", `/api/z/${eid}/upsize`, { pack }); S.upsize = pack; S.upsizeErr = ""; } catch (e) { S.upsizeErr = e.message; }
+      redraw();
+    }));
     all("[data-clonebtn]", (b) => (b.onclick = async () => { if (b.dataset.people === undefined && !S.pp.list && !(S.people || []).length) { try { await loadPeople(); } catch { /* the panel then asks the old way */ } } const from = b.dataset.from || eid; S.clone = { from, hasPeople: b.dataset.people !== undefined ? b.dataset.people === "1" : hasOldPeople(), withPeople: false, err: "" }; redraw(); go("clonepanel"); }));
     if ($("clonepeople")) $("clonepeople").onchange = () => { S.clone.withPeople = $("clonepeople").checked; redraw(); };
     if ($("cloneno")) $("cloneno").onclick = () => { S.clone = null; redraw(); };
@@ -2481,7 +2490,7 @@
     inited = true;
     if (secret) { try { const wh = await call("GET", "/api/whoami"); S.kind = wh.kind || ""; const conTab = (() => { try { return sessionStorage.getItem("ctz-tab") === "1"; } catch { return false; } })(); S.email = conTab ? (wh.email || "") : (wh.email || ss.get("ctz-login-email") || ss.get("ctz-email") || ""); if (conTab && !S.contact.email && wh.email) S.contact.email = wh.email; /* 1.17.8: a console tab shows and prefills only the e-mail the server verified, never one kept on this device */  } catch { /* an old or wrong key is handled by the screens below */ } if (!isOrg()) S.shield = false; } // only the Organizer has the AI helper switch
     loadPacks(); loadAuthConfig();
-    try { const st = await Promise.race([fetch(BASE + "/api/payments/status").then((x) => { if (!x.ok) throw new Error("status " + x.status); return x.json(); }), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); /* audit E5: a hung call counts as no answer after 8 seconds */ S.viaConsole = st.viaConsole === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = null; } // the console switch; an older server says nothing and everything stays as it was; no answer at all: fail closed (payUnknown)
+    try { const st = await Promise.race([fetch(BASE + "/api/payments/status").then((x) => { if (!x.ok) throw new Error("status " + x.status); return x.json(); }), new Promise((_, no) => setTimeout(() => no(new Error("status: no answer in time")), Number(window.ZC_STATUS_MS) || 8000))]); /* audit E5: a hung call counts as no answer after 8 seconds */ S.viaConsole = st.viaConsole === true; S.paymentsOff = st.paymentsOff === true; S.consoleOrigin = String(st.consoleOrigin || ""); } catch { S.viaConsole = null; } // the console switch; an older server says nothing and everything stays as it was; no answer at all: fail closed (payUnknown)
     consoleWords(); unknownWords();
     if (!secret) return redraw();
     const r = role();
