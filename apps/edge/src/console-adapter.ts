@@ -195,25 +195,29 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
     },
     // ---- the pay step (console drives; docs/PAY_STEP.md in the console repo). Tambola holds NO wallet and takes NO money here: Moneypenny charged the credits, the console says "paid", this game unlocks the game. ----
     payInfo: async (env, o) => { // read-only
-      const g = await env.DB.prepare("SELECT org, cap, pack, config FROM engagement WHERE id=?").bind(o.eid).first<{ org: string | null; cap: number; pack: number | null; config: string | null }>();
+      const g = await env.DB.prepare("SELECT org, cap, pack, config, cancelled_ms, unplayed_ms, (SELECT end_ms FROM life WHERE eid=engagement.id) AS end_ms FROM engagement WHERE id=?").bind(o.eid).first<{ org: string | null; cap: number; pack: number | null; config: string | null; cancelled_ms: number | null; unplayed_ms: number | null; end_ms: number | null }>();
       const who = await env.DB.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(o.sub).first<{ org: string }>();
       const owner = !!(g && who && g.org && who.org === g.org);
       if (!owner || !g) return { owner: false, item: null, paid: false };
       const up = await freeUpgrade(env, o.eid, clock);
       if (up) return { owner: true, item: payOff(env) || !up.chosen ? null : String(up.chosen), paid: false };
-      const paid = Number(g.pack ?? 0) > 0 && !!(await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind(`pub/${o.eid}`).first());
+      const paid = Number(g.pack ?? 0) > FREE_DEMO && !!(await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind(`pub/${o.eid}`).first());
       const size = PACKS.find((p) => p[0] >= Number(g.cap));
-      return { owner: true, item: payOff(env) ? null : paid ? String(g.pack) : size && Number(g.cap) > FREE_DEMO ? String(size[0]) : null, paid };
+      // a game that is over (ended, cancelled or closed) with nothing paid has nothing to pay: no payment may start for it
+      const over = !!g.cancelled_ms || !!g.unplayed_ms || (!!g.end_ms && Number(g.end_ms) <= clock);
+      return { owner: true, item: payOff(env) || (over && !paid) ? null : paid ? String(g.pack) : size && Number(g.cap) > FREE_DEMO ? String(size[0]) : null, paid };
     },
     markPaid: async (env, o) => { // repeatable by orderRef; a definite refusal means NOTHING was changed
       const refuse = (m: string) => Object.assign(new Error(m), { definite: true });
       const db = env.DB, now = o.nowMs;
       if (payOff(env)) throw refuse("This game does not take payment through the console yet.");
-      const g = await db.prepare("SELECT org, cap, pack, start_round, cancelled_ms, unplayed_ms FROM engagement WHERE id=?").bind(o.eid).first<any>();
+      const g = await db.prepare("SELECT org, cap, pack, start_round, cancelled_ms, unplayed_ms, (SELECT end_ms FROM life WHERE eid=engagement.id) AS end_ms FROM engagement WHERE id=?").bind(o.eid).first<any>();
       const who = await db.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(o.sub).first<{ org: string }>();
       if (!g || !who || !g.org || who.org !== g.org) throw refuse("This game does not belong to the person who paid.");
       if (await db.prepare("SELECT 1 AS x FROM payment WHERE id=? AND status='paid'").bind(o.orderRef).first()) return; // this order already marked it: repeat
       if (g.cancelled_ms || g.unplayed_ms) throw refuse("This game was cancelled or closed.");
+      // money for a game that has ended is never turned into a bigger or paid game: the console keeps it for a person to review
+      if (g.end_ms && Number(g.end_ms) <= now) throw refuse("This game has ended.");
       const up = await freeUpgrade(env, o.eid, now);
       if (!up && Number(g.pack ?? 0) > 0) throw refuse("This game is already paid by another payment.");
       const pack = Number(o.item);

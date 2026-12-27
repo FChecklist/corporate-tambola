@@ -131,10 +131,14 @@
     if (S.coh && typeof S.coh.payment === "string") return { paid: S.coh.payment === "paid", confirming: S.coh.payment === "confirming", paidBy: "", paidMs: 0 };
     return { paid: !!S.info && !S.draft && !S.unpaid, paidBy: "", paidMs: 0 };
   }
-  /** A DEMO GAME: the organizer's free game for up to 10 people (server: config.demo). Published free, never held for payment; "Make this a real game" (step 8, the pay page) turns it into a paid game of a chosen size at any time. */
+  /** A DEMO GAME: the organizer's free game for up to 10 people (server: config.demo). Published free, never held for payment; "Make this a real game" (step 8, the pay page) turns it into a paid game of a chosen size until the game ends. */
   const DEMO_CAP = 10;
   const isFree10 = () => !!((S.info && S.info.demo) || (S.sum && S.sum.demo) || (S.coh && S.coh.demo)); // the Rs 0 game for up to 10 people: a real game, nothing on any screen marks it
   const isDemo = () => false;
+  /** what to say about more than 10 people on a free game: only what is true now (payments open or not, game ended or not, who pays) */
+  const moreWords = () => (S.paymentsOff ? "Bigger sizes cannot be paid for just now."
+    : gameEnded() ? "This game has ended. For more people, make a new game like this one in step 8."
+    : "To invite more, " + (viaCon() && !isOrg() ? "the Organizer chooses a bigger size in step 8 and pays" : "choose a bigger size in step 8 and pay") + " before the game ends: the game carries on.");
   const payLabel = (p) => (isFree10() && p.paid ? "Free up to 10 people" : p.paid ? "Paid" : p.confirming ? "Confirming your payment..." : S.draft ? "Draft \u00b7 not published yet" : "Payment pending for this game");
   const isCancelled = () => !!(S.cancelDone || (S.sum && (S.sum.cancelled || S.sum.status === "cancelled")) || (S.coh && S.coh.cancelled) || (S.info && S.info.cancelled));
   const WHO = { organizer: "Organizer", host: "Host", "co-host": "Co-host", cohost: "Co-host" };
@@ -517,7 +521,7 @@
     const demoNow = Number(f.cap) > 0 && Number(f.cap) <= DEMO_CAP; f.demo = demoNow ? "1" : "0"; // a game of 10 people or fewer costs Rs 0; it is a real game in every other way
     const custom = !!f.capOther || !capOptions().some((p) => String(p.n) === String(f.cap)); // the sizes above are the choices; a different number is only for a crowd that fits none of them
     const own = `<div class="zc-gap"${custom ? "" : " hidden"}>${lbl("f-cap", "Your own number of participants")}${inp("cap", { type: "number", ph: "For example 180", attrs: `inputmode="numeric" min="1" max="10000" step="1"` })}</div>` + (custom ? "" : `<div class="zc-chips zc-gap"><button type="button" class="zc-mini" data-bool="capOther">Your crowd is a different size</button></div>`);
-    return `<span class="zc-lbl zc-sec zc-sub">How many participants</span>` + `<span class="zc-lblrow"><span class="zc-lbl" id="gl-cap">How many people at most?</span>${qMark("cap")}</span>${qWhy("cap")}<div class="zc-chips" role="group" aria-labelledby="gl-cap">${caps}</div>` + own + small("A bigger group than 10,000 people? Please get in touch from the contact page: a game for a larger group can be arranged.") + (paidPack() ? small("Your payment covers up to " + paidPack() + " people. For more people, make a new game like this one in step 7.") : isFree10() && !S.draft ? small("Free up to 10 people. To invite more, choose a bigger size in step 8 and pay: the game carries on.") : "") + small(demoNow ? "Invited guests count too. Free up to 10 people." : "Invited guests count too. The price is shown when you pay.")
+    return `<span class="zc-lbl zc-sec zc-sub">How many participants</span>` + `<span class="zc-lblrow"><span class="zc-lbl" id="gl-cap">How many people at most?</span>${qMark("cap")}</span>${qWhy("cap")}<div class="zc-chips" role="group" aria-labelledby="gl-cap">${caps}</div>` + own + small("A bigger group than 10,000 people? Please get in touch from the contact page: a game for a larger group can be arranged.") + (paidPack() ? small("Your payment covers up to " + paidPack() + " people. For more people, make a new game like this one in step 7.") : isFree10() && !S.draft ? small("Free up to 10 people. " + moreWords()) : "") + small(demoNow ? "Invited guests count too. Free up to 10 people." : "Invited guests count too. The price is shown when you pay.")
       // Hidden by owner order. Do not unhide until the owner approves. (how the game starts, who calls the numbers, the speed: the defaults stay selected)
       + hiddenWrap(`<span class="zc-lbl zc-sec zc-sub">How the game runs</span>` + modeQuestions(f)
       + small(f.start === "manual" ? "Start can be pressed only from the start time on. To start earlier, change the start time first." : f.mode === "host" ? "The order of the numbers still comes from the public random numbers, so nobody can choose a number." : "You pick the gap between the numbers just below.")
@@ -1095,7 +1099,7 @@
         + (S.pubNote ? `<p class="zc-small"><b>${esc(S.pubNote)}</b></p>` : "") + `</div>`;
     } else {
       h += rowl(`<b>Published</b><br><span class="zc-small zc-nomargin">${isFree10() ? "Your game is live. Nothing to pay." : "Your link is live."}</span>`, `<span aria-hidden="true">&#10003;</span>`);
-      h += isCancelled() ? "" : isFree10() ? small("Want more than 10 people? Choose a bigger size in step 8, at any time.") : small(viaCon() ? "Next: payment. " + consolePayLine() : "Next: pay in step 8. One payment is enough.");
+      h += isCancelled() ? "" : isFree10() ? small("Want more than 10 people? " + moreWords()) : small(viaCon() ? "Next: payment. " + consolePayLine() : "Next: pay in step 8. One payment is enough.");
     }
     // Rehearsal cards, See what guests see and Create a new game like this one: Hidden by owner order. Do not unhide until the owner approves.
     return h + hiddenWrap(rehCards()) + (S.cloneNew === eid && S.draft ? `<div class="zc-box" id="newgamenote2">This is a new game. Nothing is paid or published yet.${unnamedPrizes().length ? " The prizes copied from the first game that have no name are listed above." : ""}</div>` : "") + hiddenWrap(previewButton()) + cancelBlock() + hiddenWrap(S.draft || isCancelled() ? "" : cloneButton()) + (S.draft ? "" : cont(7)); // a draft has one obvious button, Publish
@@ -1340,7 +1344,7 @@
     ["How is the game stopped?", "Open Game day and tap Pause or End. Organizer and Hosts can do this."],
     ["Who can do what?", "The Organizer can do everything, including the account (keys, e-mail). A Host can do everything in the game except the account and adding Hosts. A Co-host invites people and can pay. Open step 5 to see it."],
     ["What is the big screen link?", "A page for a projector or TV. It shows numbers and winners only, never a guest's name or number. Copy it in step 6 and open it on the laptop connected to the screen."],
-    ["What is the demo game?", "It is a real game for up to 10 people (Free up to 10 people), with every feature of the console. Choose \"Demo game · Free up to 10 people\" in step 2. If you need more people later, choose a bigger size in step 8 and pay: the game carries on."],
+    ["What is the demo game?", "It is a real game for up to 10 people (Free up to 10 people), with every feature of the console. Choose \"Demo game · Free up to 10 people\" in step 2. If you need more people before the game ends, choose a bigger size in step 8 and pay, when payment is available: the game carries on."],
     ["Is there a refund?", REFUND],
     ["Who to contact?", "Write to the Grievance Officer at hello@corporatetambola.com. The reply comes within 30 days."],
   ];
@@ -1430,7 +1434,7 @@
     COH[0][3] = "See the game and whether it is paid.";
     ROLE_NOTE.cohost = "You can invite people. Nothing else.";
     INFOTXT.step5.does = INFOTXT.step5.does.map((t) => (/can also pay/.test(t) ? "Only the Organizer pays for the game, in the console. A Host or Co-host does not pay." : t));
-    INFOTXT.step8.does = ["Only the Organizer pays, in the console. Choose the size of your game there and pay.", "When the payment is done the game unlocks by itself and the invoice is e-mailed to you."];
+    INFOTXT.step8.does = ["Only the Organizer pays, in the console, for the size of your game. To invite more than 10 people, choose the new size in this step first, then pay in the console before the game ends.", "When the payment is done the game unlocks by itself and the invoice is e-mailed to you."];
     INFOQA.step8 = [["What if the payment fails?", "Nothing is taken and the game stays unpaid. Try again in the console."], ["Who pays?", "Only the Organizer, in the console. There is no payment link to hand on."]]; // the (i) questions too (found in round 5: they still said "send the payment link")
     INFOTXT.step8.not = [creditWords("info8", INFOTXT.step8.not[0]), "A Host or Co-host does not pay and does not see the invoice details.", "There is no payment link to hand on: the payment is made in the console."].filter(Boolean);
     for (const h of HELP) { if (h[0] === "Who pays?") h[1] = "The Organizer, in the console. Only one payment is needed. Guests pay nothing."; if (h[0] === "Is there a refund?") h[1] = creditWords("help", h[1]); h[1] = NO_COH_PAY(h[1]); }

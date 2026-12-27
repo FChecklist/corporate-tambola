@@ -96,6 +96,20 @@ describe("a published free game is made bigger with a paid size", () => {
     expect(game("free0004").pack).toBeLessThanOrEqual(10);
   });
 
+  test("a free game that has ended: nothing is payable, no size is noted, a paid notice changes nothing and is refused for review", async () => {
+    const a = await organizer("free5@acme.com"); await freeGame(a.key, "free0005");
+    await upsize(a.key, "free0005", 250);
+    raw.prepare("INSERT INTO life(eid,end_ms,end_src) VALUES('free0005',?,'test') ON CONFLICT(eid) DO UPDATE SET end_ms=excluded.end_ms").run(T - 1000);
+    const before = game("free0005");
+    expect(await j(await payable(a.who, "free0005"))).toMatchObject({ owner: true, item: null, paid: false });
+    expect((await upsize(a.key, "free0005", 100)).status).toBe(409);
+    expect(await j(await paid(a.who, "free0005", "250", "free0005"))).toMatchObject({ error: "game_refused" });
+    expect(game("free0005")).toEqual(before);
+    expect(rows("SELECT id FROM payment").length).toBe(0);
+    const s = await j(await call("GET", "/api/z/free0005/summary", undefined, { "x-organizer": a.key }));
+    expect(s.nextSteps.some((x: any) => /make it a real game/i.test(x.step))).toBe(false);
+  });
+
   test("the screens are told when payments are off", async () => {
     expect((await j(await call("GET", "/api/payments/status"))).paymentsOff).toBe(false);
     (env as any).PAY_VIA_CONSOLE = "0";
