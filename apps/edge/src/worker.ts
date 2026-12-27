@@ -45,7 +45,7 @@ import { drainBulkMail, retryOutbox, retryRecentOutbox, sendMail } from "./mail"
 import { PAY_SCHEMA, issueDueInvoices, payRoute, freeLaunch, payMode, FREE_CAP, MAX_DRAFTS, type PayEnv } from "./payments";
 import { handleConsole } from "./console-bridge/bridge";
 import { BRIDGE_SCHEMA } from "./console-bridge/schema";
-import { consoleAdapter, CONSOLE_KEY_LABEL, REPORT_KEY_LABEL, consoleMade, keyGameEnded, reportUntil, reportKeyMayCall, scopedKeyMayCall, payViaConsoleBlock } from "./console-adapter";
+import { consoleAdapter, CONSOLE_KEY_LABEL, REPORT_KEY_LABEL, consoleMade, keyGameEnded, reportUntil, reportKeyMayCall, scopedKeyMayCall, payViaConsoleBlock, upsizeRoute } from "./console-adapter";
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { PARTNER_SCHEMA, partnerRoute } from "./partners";
 import { HELPDESK_SCHEMA, HELPER_MANUAL_NOTE, helpdeskCloseStatements, helpdeskRoute, helpdeskSweep, isDeskKeyId, isHelperKey, noteHelperGame } from "./helpdesk";
@@ -1169,6 +1169,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   // 1.8.3: a Co-host who accepted the role under an OLDER terms version keeps working (anyVersion = true): a version string never locks anyone out mid-game; only a NEW acceptance carries the current version
   if (a.kind === "cohost" && req.method === "POST" && (p === "/api/checkout" || /^\/api\/z\/[A-Za-z0-9_-]{4,40}\/pay-with-credit$/.test(p) || p === "/api/proforma" || p === "/api/payments/test" || p === "/api/org/credit" || p.startsWith("/api/org/credit/")) && !(await hasConsent(env.DB, "c:" + (await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))).slice(0, 16), "K5", true))) return json({ error: COHOST_ROLE_FIRST, code: "consent-required", kind: "K5", version: CONSENT_VERSION }, 400); // a Co-host pays and uses credit only after accepting the role (these routes run before the general K5 gate below)
   { const pb = payViaConsoleBlock(env as PayEnv, req.method, p); if (pb) return pb; } // PAY_VIA_CONSOLE=1: the game's own pay, credit and proforma routes are shut (console-adapter.ts)
+  { const up = await upsizeRoute(req, env, now, a); if (up) return up; }
   const paid = await payRoute(req, env as PayEnv, now, (n) => spend(env, now, n));
   if (paid) return paid;
   { const cr = await creditRoute(req, env as PayEnv, now, (n) => spend(env, now, n), a); if (cr) return cr; } // credit instead of refunds: the account's credit, and paying a game with it (credit.ts)
@@ -2258,12 +2259,15 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const n = (await env.DB.prepare("SELECT COUNT(*) AS c FROM participant WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0;
     const c = cfgOf(e), origin = (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin;
     const demoGame = !!c.demo;
+    const upgradeOpen = demoGame && !cancelled && !didNotStart && (env as { PAY_VIA_CONSOLE?: string }).PAY_VIA_CONSOLE !== "0"
+      && !(await env.DB.prepare("SELECT 1 AS x FROM life WHERE eid=? AND end_ms IS NOT NULL AND end_ms<=?").bind(e.id, now).first());
     // the pay link is given already for a draft (the organizer pays after publishing, but the AI must be able to hand it over now); the game link and the number screen only exist once published
     const links = { console: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? { publishHandover: `${origin}/zc.html?e=${e.id}&do=publish` } : { guest: `${origin}/z.html?e=${e.id}`, bigScreen: `${origin}/big.html?e=${e.id}` }), ...(unpaid || demoGame ? { pay: consolePayUrl(env) } : {}), ...(demoGame && !isDraft ? { makeRealGame: consolePayUrl(env) } : {}), testBrandMoment: `${origin}/preview.html`, demo: `${origin}/demo.html` };
     const nextSteps = [
       { step: "Name the prizes", who: "the organizer, or the AI if told what each prize is", done: c.rewards.some((r) => r.text.length > 0) },
       { step: demoGame ? "Publish: the organizer confirms their e-mail and mobile and taps once. A DEMO GAME starts without any payment" : "Publish: the organizer confirms their e-mail and mobile and taps once", who: "the organizer", done: !isDraft, ...(isDraft ? { link: `${origin}/zc.html?e=${e.id}&do=publish` } : {}) },
-      ...(demoGame ? [{ step: `Optional: make it a real game (this is a DEMO GAME for up to ${DEMO_CAP} people). The organizer chooses the number of people and pays; the game then carries on as a real game, before, during or after the demo`, who: "the organizer, a Host or a Co-host", done: false, ...(!isDraft ? { link: links.pay } : {}) }]
+      // a demo game: the bigger size is offered only while it can still be paid for (not ended or cancelled, payments open), and names who can pay
+      ...(demoGame ? (upgradeOpen ? [{ step: `Optional: make it a real game (this is a DEMO GAME for up to ${DEMO_CAP} people). ${payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }) ? "The Organizer chooses the bigger size in step 8 and pays in the console" : "Choose the number of people and pay"} before the game ends; the game then carries on as a real game`, who: payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }) ? "the organizer" : "the organizer, a Host or a Co-host", done: false, ...(!isDraft ? { link: links.pay } : {}) }] : [])
         : [{ step: "Pay (the game does not begin until it is paid)", who: "the organizer, a Host or a Co-host", done: !isDraft && !unpaid, ...(unpaid && !isDraft ? { link: links.pay, startsAt: istTime(roundMs(e.start_round)), canPayUntil: istTime(await erasureOf(env, e, now)) } : {}) }]),
       { step: "Share the game link and load the guest list", who: "the organizer", done: n > 0 },
     ];
@@ -2325,7 +2329,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (!(await spend(env, now, 4))) return BUSY();
     const paid = !!(ent || free), startMs = roundMs(e.start_round);
     const mailSubject = demo ? `Your game ${eid} is published (Free up to 10 people, it starts ${istTime(startMs)})` : paid ? `Your game ${eid} is published and paid` : `Your game ${eid} is published: payment pending (it starts ${istTime(startMs)})`,
-      mailText = demo ? `Your game ${eid} is live. It is for up to ${e.cap} people (Free up to 10 people), and it starts on time without any payment.\n\nShare this link: ${shareUrl}\n\nWant more people? Open the Pay step in your console at any time, before, during or after the game: choose the number of people and pay, and the game carries on: ${payUrl}\n\nBig screen for the room: ${origin}/big.html?e=${eid}` : `Your game ${eid} is live.\n\nShare this link: ${shareUrl}\n\n${paid ? "" : `Payment pending: the game does not begin until it is paid for. You can pay at any time until the guest data is auto-deleted; if you pay late, the first number comes 2 minutes after the payment is confirmed (about 2 minutes to pay): ${payUrl}\n\n`}Big screen for the room: ${origin}/big.html?e=${eid}`;
+      mailText = demo ? `Your game ${eid} is live. It is for up to ${e.cap} people (Free up to 10 people), and it starts on time without any payment.\n\nShare this link: ${shareUrl}\n\nWant more people? Before your game ends, choose a bigger size (100 people or more) in step 8 of your game, then pay in your console; the game carries on: ${payUrl}\n\nBig screen for the room: ${origin}/big.html?e=${eid}` : `Your game ${eid} is live.\n\nShare this link: ${shareUrl}\n\n${paid ? "" : `Payment pending: the game does not begin until it is paid for. You can pay at any time until the guest data is auto-deleted; if you pay late, the first number comes 2 minutes after the payment is confirmed (about 2 minutes to pay): ${payUrl}\n\n`}Big screen for the room: ${origin}/big.html?e=${eid}`;
     const pubRes: any = await env.DB.batch([
       env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(`contact/${eid}`, JSON.stringify({ email: cEmail, phone: cPhone.slice(-10) })),
       // "e-mail owed": same all-or-nothing step as the publish, deleted once the mail is handed over. Written only by the request that really publishes (placed BEFORE the pub row, which makes the NOT EXISTS test true only for the first), so a second tab at the same moment neither re-creates a marker nor sends a second mail.

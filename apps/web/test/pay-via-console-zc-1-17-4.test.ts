@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { newWorld, openPage, roundAt, T, type Page } from "./harness";
 import { PRIZE_HOUSES } from "../../../packages/beacon/src/config";
+import { PACKS } from "../../../packages/shared/src/pricing";
 
 setDefaultTimeout(60_000);
 const START = roundAt(T) + 1200; // one hour after T
@@ -94,6 +95,22 @@ describe("C2: free game, more than 10 people", () => {
     expect(txt(p, "#makereal")).toMatch(/Choose a bigger size and pay in the console\./);
     expect(String((p.$("#makereal #payconsole") as any)?.href || "")).toBe("https://console.corporatetambola.com/");
     expect(txt(p, "#makereal")).toContain(MP_CREDIT); expect(txt(p, "#makereal")).not.toContain("Moneypenny");
+    expect(p.errors).toEqual([]);
+  });
+  test("flag on, Organizer: the offered upgrade sizes are exactly the paid price list", async () => {
+    const o = await organizer("1"); await makeFree(o, "VC-SIZES");
+    const p = await zc(o, "VC-SIZES", o.token); await p.waitFor((x) => /Hello|Your game/i.test(x)); openStep(p, 8);
+    await p.waitFor(() => !!p.$("#upsize [data-upsize]"));
+    const offered = Array.from(p.win.document.querySelectorAll("#upsize [data-upsize]")).map((b: any) => Number(b.getAttribute("data-upsize")));
+    expect(offered).toEqual(PACKS.map((x) => x[0]));
+    expect(offered).toEqual([100, 250, 500, 750, 1000, 2500, 5000, 10000]);
+    expect(p.errors).toEqual([]);
+  });
+  test("flag off (0): the free game does not ask the Organizer to choose a bigger size", async () => {
+    const o = await organizer("0"); await makeFree(o, "VC-OFF");
+    const p = await zc(o, "VC-OFF", o.token); await p.waitFor((x) => /Hello|Your game/i.test(x)); openStep(p, 2);
+    await p.waitFor((x) => /Bigger sizes cannot be paid for just now/.test(x));
+    expect(p.text()).not.toMatch(/choose a bigger size/i);
     expect(p.errors).toEqual([]);
   });
   test("flag on, Host: the sentence only, no button", async () => {

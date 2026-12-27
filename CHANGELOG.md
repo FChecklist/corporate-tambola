@@ -2,6 +2,10 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## Unreleased - 2026-12-27
+- A game that has ended takes no payment, and the screens say only what is true now about bigger sizes.
+- A published free game (up to 10 people) can now be made bigger with any paid size from the price list (100 up). The Organizer picks the size in step 8 and pays in the console; the size changes only after the payment is confirmed. Needs the console change on branch `fix/CORP_TAMBOLA-free-game-upgrade`. No price, payment switch or database schema change.
+
 ## Unreleased
 
 - Logo badge (`logo.svg`, `logo-mark.svg`): the title and accessible label now read "Corporate Housie (Tambola)". Artwork unchanged. Not deployed.
