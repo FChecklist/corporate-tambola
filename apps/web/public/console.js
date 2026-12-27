@@ -183,7 +183,7 @@
     const when = e.startsAt ? `${e.status === "open" ? "Starts" : "Starts at"} ${TB.fmtDT(e.startsAt)} (your time)` : "No start time set";
     patch($("head"), `<div class="chead"><div><div class="eyebrow">${isOrg() ? "Organizer console" : "Host console · " + esc(S.hostName)} · ${esc(e.orgName)}</div>
       <h1>${title}</h1><div class="stats" style="margin-top:4px"><span>${ic("clock")} ${esc(when)}</span><span>Code <b>${esc(e.code)}</b></span></div></div>
-      <div style="text-align:right"><div>${statusPill()}</div><div class="stats" style="justify-content:flex-end;margin-top:6px"><span>Joined <b>${c.joined}</b></span><span>Places used <b>${c.used}</b> / <b>${c.limit}</b></span><span>Waiting <b>${c.waiting}</b></span>${c.conflicts ? `<span class="pill warn">${c.conflicts} phone alert${c.conflicts > 1 ? "s" : ""}</span>` : ""}</div></div></div>`);
+      <div style="text-align:right"><div>${statusPill()}</div><div class="stats" style="justify-content:flex-end;margin-top:6px"><span>Joined <b>${c.joined}</b></span><span>Participants <b>${c.used}</b> / <b>${c.limit}</b></span><span>Waiting <b>${c.waiting}</b></span>${c.conflicts ? `<span class="pill warn">${c.conflicts} phone alert${c.conflicts > 1 ? "s" : ""}</span>` : ""}</div></div></div>`);
   }
   function paintSteps() {
     const c = S.data.counts, list = stepList();
@@ -567,7 +567,7 @@
     const ids = [...S.sel], byId = new Map(S.data.participants.map((p) => [p.id, p]));
     const ok = ids.filter((id) => { const p = byId.get(id); return p && !(!isOrg() && p.role === "host"); });
     if (!ok.length) return toast("Hosts cannot be removed by a Host.");
-    confirmSheet({ title: `Remove ${TB.plural(ok.length, "person", "people")}?`, body: "Anyone they invited (colleagues and family) is removed too, and their places are freed. This cannot be undone.", yes: "Remove", danger: true,
+    confirmSheet({ title: `Remove ${TB.plural(ok.length, "person", "people")}?`, body: "Anyone they invited (colleagues and family) is removed too and no longer counts. This cannot be undone.", yes: "Remove", danger: true,
       onYes: async () => { closeSheet(); const r = await run(api("POST", `${E()}/people/bulk`, { ids: ok, action: "remove" })); if (r) { S.sel.clear(); toast(`Removed ${TB.plural(r.removed ?? ok.length, "person", "people")}`); } await loadConsole(); } });
   }
 
@@ -622,7 +622,7 @@
     return [["start", `<div class="panel" style="border-color:var(--gold)"><div class="phead"><div class="step">8</div><div><h2>Start the game</h2><p>Every setting locks at once. People can still join for 60 seconds while their phones get ready, then entry closes and the first number is called.</p></div></div>
       <div class="sum"><div class="kv"><span>Game</span><b>${esc(e.name)}</b></div>
       <div class="kv"><span>Planned start</span><b>${e.startsAt ? esc(TB.fmtDT(e.startsAt)) : "Not set"}</b></div>
-      <div class="kv"><span>Joined</span><b>${c.joined} of ${c.used} places</b></div>
+      <div class="kv"><span>Joined</span><b>${c.joined} of ${c.used} participants</b></div>
       <div class="kv"><span>Waiting room</span><b>${c.waiting ? pill("warn", c.waiting + " still waiting") : "Nobody waiting"}</b></div>
       <div class="kv"><span>Rewards</span><b>${S.data.rewards.length}</b></div>
       <div class="kv"><span>Brand breaks</span><b>${S.data.breaks.length}${missing ? " · " + missing + " without a link" : ""}</b></div>
@@ -1217,8 +1217,8 @@
     else if (!p) prev = `<div class="note">${ic("clock")}<span>Checking who will be added…</span></div>`;
     else {
       const total = tgt ? tgt.total + p.placesLeft : null;
-      prev = `<div class="note info" style="display:block"><div>Will add <b>${people(p.willAdd)}</b>. ${p.skipped.alreadyIn} ${p.skipped.alreadyIn === 1 ? "is" : "are"} already in this game. ${p.skipped.optedOut} asked for their details not to be kept.</div><div style="margin-top:4px">Places left: <b>${p.placesLeft}</b>${total ? " of <b>" + total + "</b>" : ""}</div></div>`
-        + (p.exceedsBy > 0 ? `<div class="err" style="margin-top:8px">${ic("alert")}<span>This adds ${people(p.willAdd)} but only ${p.placesLeft} ${p.placesLeft === 1 ? "place is" : "places are"} left. Raise your limit or untick a group.</span></div>` : "");
+      prev = `<div class="note info" style="display:block"><div>Will add <b>${people(p.willAdd)}</b>. ${p.skipped.alreadyIn} ${p.skipped.alreadyIn === 1 ? "is" : "are"} already in this game. ${p.skipped.optedOut} asked for their details not to be kept.</div><div style="margin-top:4px">Participants that can still be added: <b>${p.placesLeft}</b>${total ? " of <b>" + total + "</b>" : ""}</div></div>`
+        + (p.exceedsBy > 0 ? `<div class="err" style="margin-top:8px">${ic("alert")}<span>This adds ${people(p.willAdd)} but only ${p.placesLeft} more ${p.placesLeft === 1 ? "participant" : "participants"} can be added. Raise your limit or untick a group.</span></div>` : "");
     }
     const ok = p && !r.prevErr && p.willAdd > 0 && p.exceedsBy <= 0 && !r.busy;
     sheet(`<div class="rvs"><h2>Reuse the data</h2>

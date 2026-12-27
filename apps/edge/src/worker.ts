@@ -17,7 +17,7 @@
 import { DEMO_CAP, GRACE_ROUNDS, NEW_GAME_VERIFY, claimLateText, claimWindowOf, HOUSE_ORDER, PRIZE_HOUSES, brandMomentsFor, BRAND_COLORS, defaultCfg, validateCfg, type EngagementCfg } from "../../../packages/beacon/src/config";
 import { openPii, openText, sealPii, sealText } from "./pii";
 import { TEST_LOGINS, TEST_LOGIN_CODE, TEST_LOGINS_PER_IP_DAY } from "./testlogins";
-import { checkinRequired, ticketDeviceOk, checkinRoute, presenceRoute, presentMsOf, seatOfPidText } from "./checkin";
+import { checkinRequired, ticketDeviceOk, checkinRoute, presenceRoute, presentMsOf, seatOfPidText, splitPlace, withPlace } from "./checkin";
 import { TERMS_VERSION } from "./brand";
 import RELEASES from "./releases.json";
 import { CONSENT_SCHEMA, consentMissing, consentStatement, recordConsent, consentFromSeat, hasConsent, CONSENT_VERSION } from "./consent";
@@ -1074,7 +1074,7 @@ export const AI_MANIFEST = {
     "No payment, no game. There is no separate payment cut-off: the game can be paid at any time until the guests' data is auto-deleted (20 hours after the game was meant to end). Until it is paid the Organizer and Hosts see \"Payment pending for this game\" and everyone else sees \"Waiting for the Organizer or Host to start the game.\" Nothing is charged and there is no penalty.",
     "If the organizer pays late, even hours later, the first number comes 2 minutes after the payment is confirmed, for everyone already waiting, and they can also choose a new start time first (at most 30 days ahead while it is not paid for). After the guest data is auto-deleted the game is closed (\"This game did not start. Your details have been auto-deleted.\"): nobody can join or pay, and the Organizer can create a new game like it.",
     "If they never pay, nothing is owed. They can create a new game whenever they like. The settings of a game that did not start stay for 30 days, then they are forgotten (as unpublished drafts are).",
-    REFUND_LINE + " Unused places are not credited once the game has started. Rules and privacy are at /legal.html.",
+    REFUND_LINE + " No credit is given for participants who do not join once the game has started. Rules and privacy are at /legal.html.",
     CONSOLE_PAY_NOTE,
   ],
   suggestions_rules: "Describe the need and the benefit, not code. Never include names, phone numbers, e-mail addresses or anything about specific people. Suggestions are visible to all organizers' AI assistants without saying who wrote them. Each one is reviewed and marked new, under_review, planned, shipped or declined.",
@@ -2038,7 +2038,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       }
     }
     if (!dev) return json({ error: "Please refresh this page and try again." }, 400);
-    if (await env.DB.prepare("SELECT 1 AS x FROM seat WHERE eid=? AND dev=?").bind(eid, dev).first()) return json({ error: "This phone already holds a ticket in this game. One phone, one ticket. Others can join from their own phones, using your invitation link if the organizer allowed it.", code: "device-used" }, 409);
+    if (await env.DB.prepare("SELECT 1 AS x FROM seat WHERE eid=? AND dev=?").bind(eid, dev).first()) return json({ error: "This phone already holds a ticket in this game. One phone, one ticket. Others can join from their own phones, using your game link if the organizer allowed it.", code: "device-used" }, 409);
     const n = await env.DB.prepare(`SELECT ${SEATED_SQL} AS c`).bind(eid).first<{ c: number }>(); // a person removed after the start no longer holds a place (D4)
     if ((n?.c ?? 0) >= e.cap) return json({ error: GAME_FULL_MSG }, 409);
     // who owns the link this person came through? Only used when they are on no list.
@@ -2385,7 +2385,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const r = seatNo ? await env.DB.prepare("UPDATE seat SET role=? WHERE eid=? AND seq=?").bind(role, eid, seatNo).run() : await env.DB.prepare("UPDATE seat SET role=? WHERE eid=? AND ph=?").bind(role, eid, ph).run();
     return (r.meta?.changes ?? 0) > 0 ? json({ ok: true }) : json({ error: "That number has not joined yet. Ask them to open the game link first." }, 404);
   }
-  if (action === "checkin" && (req.method === "GET" || req.method === "POST")) return checkinRoute({ env, e, eid: eid!, now, startMs: roundMs(e.start_round), json, spend: (n = 1) => spend(env, now, n), busy: BUSY, body, req, url });
+  if (action === "checkin" && (req.method === "GET" || req.method === "POST")) return checkinRoute({ env, e, eid: eid!, now, startMs: roundMs(e.start_round), json, spend: (n = 1) => spend(env, now, n), busy: BUSY, body, req, url, called: async () => (await lateNow()) > 0 });
   if (action === "checkins" && req.method === "GET") { if (!can(a, e)) return deny(a); return presenceRoute(env, eid!, json); } // the organizer, a Host or a Co-host: how many have checked in now (its own path: "presence" above is the phones-listening count and used to answer first, so this card read "Present: undefined of undefined")
   if (action === "invites" && req.method === "GET") { // how many people this participant has invited so far (their own id is the key to ask)
     const pid = url.searchParams.get("pid") ?? "";
@@ -2429,18 +2429,22 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (await writeOverFull(env, req, now, "vote", Math.max((await floorOf(env, e)) * 60, 40 * (Number(e.cap) || 0)))) return dayLimit429(now, DAY_LIMIT_MSG + " Your vote was NOT counted."); // 17 Dec 2026 (PM decision, audit P05-A2 F2): every game gets 40 vote rows a seat a UTC day, so a 100-seat free game has 4000
     return chargedWhenOk(acceptVotes(env as any, e, eid!, await body(req, 65_536), now, json, spend), env, req, now, "vote");
   }
-  // A participant may add or change the optional name until the first number is called; after that it is refused.
-  if (action === "myname" && req.method === "POST") {
-    const b = await body(req);
+  // A participant may add or change the optional name until the first number is called; after that it is refused. GET shows the saved name (without the location).
+  if (action === "myname" && (req.method === "GET" || req.method === "POST")) {
+    const b = req.method === "POST" ? await body(req) : { pid: url.searchParams.get("pid"), device: url.searchParams.get("device") };
     if ((cfgOf(e).verify ?? "mobile") === "id") return json({ error: "This game does not ask for a name." }, 400);
     if (!b || typeof b.pid !== "string" || !(await ticketDeviceOk(env, e, eid!, b.pid, b.device))) return json({ error: "This ticket belongs to another phone.", code: "other-phone" }, 403);
-    if ((await lateNow()) > 0) return json({ error: "The first number has been called, so the name can no longer be changed.", code: "name-locked" }, 409);
     const row = await env.DB.prepare("SELECT pii FROM participant WHERE eid=? AND pid=?").bind(eid, b.pid).first<{ pii: string | null }>();
     const old = await openPii(env, row?.pii);
     if (!old) return json({ error: "Your name could not be saved." }, 404);
+    if (req.method === "GET") return json({ name: splitPlace(old.name).name });
+    if ((await lateNow()) > 0) return json({ error: "The first number has been called, so the name can no longer be changed.", code: "name-locked" }, 409);
+    const typed = cleanName(b.name);
+    if (!typed && splitPlace(old.name).place) return json({ error: "Please type your name." }, 400); // the location was asked with a name: an empty box must not drop it
+    const next = typed ? cleanName(withPlace(typed, old.name)) : null;
     if (!(await spend(env, now))) return BUSY();
-    await env.DB.prepare("UPDATE participant SET pii=?, name=NULL WHERE eid=? AND pid=?").bind(await sealPii(env, { ...old, name: cleanName(b.name) }), eid, b.pid).run();
-    return json({ ok: true, name: cleanName(b.name) ?? "" });
+    await env.DB.prepare("UPDATE participant SET pii=?, name=NULL WHERE eid=? AND pid=?").bind(await sealPii(env, { ...old, name: next }), eid, b.pid).run();
+    return json({ ok: true, name: splitPlace(next).name });
   }
   if (action === "confirm" && req.method === "POST") return confirmPrize(env as any, eid!, await body(req), now, json, spend);
   if (action === "myprizes" && req.method === "GET") return myPrizes(env as any, eid!, url, json);

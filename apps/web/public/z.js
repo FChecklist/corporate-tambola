@@ -362,14 +362,18 @@
     return "data:text/calendar;charset=utf-8," + encodeURIComponent(text);
   }
   // The optional name can be added or changed until the first number is called (the server refuses it after that).
-  const NM = { value: "", note: "" };
-  const nameCard = (v) => (DEMO || !v.pid || (INFO.verify || "mobile") === "id" ? "" : `<div class="zform"><label for="my-name">Your name <span class="zopt">(optional)</span></label><input id="my-name" autocomplete="name" maxlength="60" value="${esc(NM.value || J.name || "")}"><p class="zsmall" style="margin:2px 0 6px">Shown only to the organizer. It can be changed until the first number is called.</p><button type="button" class="zbtn s alt" id="my-name-save">Save my name</button><p class="zsmall" role="status" id="my-name-note">${esc(NM.note)}</p></div>`);
+  const NM = { value: "", note: "", loaded: false, at: 0, typed: false };
+  const nameCard = (v) => (DEMO || !v.pid || (INFO.verify || "mobile") === "id" ? "" : `<div class="zform"><label for="my-name">Your name <span class="zopt">(optional)</span></label><input id="my-name" autocomplete="name" maxlength="60" value="${esc(NM.value)}"><p class="zsmall" style="margin:2px 0 6px">Shown only to the organizer. It can be changed until the first number is called.</p><button type="button" class="zbtn s alt" id="my-name-save"${NM.loaded ? "" : " disabled"}>Save my name</button><p class="zsmall" role="status" id="my-name-note">${esc(NM.note)}</p></div>`);
   function bindName(v) {
     const nm = document.getElementById("my-name"), go = document.getElementById("my-name-save"); if (!nm || !go) return;
-    nm.oninput = () => { NM.value = nm.value; };
+    nm.oninput = () => { NM.value = nm.value; NM.typed = true; };
+    if (!NM.loaded && Date.now() - NM.at > 10000) { // the saved name, so that it shows after a reload and Save never empties it
+      NM.at = Date.now();
+      api("GET", `/api/z/${EID}/myname?pid=${encodeURIComponent(v.pid)}&device=${encodeURIComponent(myDevice())}`).then((r) => { NM.loaded = true; if (!NM.typed) NM.value = r.name || ""; const box = document.getElementById("my-name"); if (box && !NM.typed) box.value = NM.value; const save = document.getElementById("my-name-save"); if (save) save.disabled = false; }).catch(() => {});
+    }
     go.onclick = async () => {
       go.disabled = true;
-      try { const r = await api("POST", `/api/z/${EID}/myname`, { pid: v.pid, name: nm.value, device: myDevice() }); NM.value = r.name; J.name = r.name; NM.note = "Saved."; }
+      try { const r = await api("POST", `/api/z/${EID}/myname`, { pid: v.pid, name: nm.value, device: myDevice() }); NM.value = r.name; NM.note = "Saved."; }
       catch (e) { NM.note = e && e.message ? e.message : "Your name could not be saved."; }
       nm.blur(); paint();
     };
@@ -703,7 +707,7 @@
   function mineCard(v) {
     if (DEMO || !ME.canInvite) return "";
     const left = Math.max(0, MI.limit - MI.used);
-    const counter = !MI.loaded ? "Getting your list…" : MI.limit ? `You can invite up to <b>${MI.limit}</b> people. You have invited <b>${MI.used}</b>${left ? `, so <b>${left}</b> ${left === 1 ? "place is" : "places are"} left` : ". You have used all your places"}.` : "";
+    const counter = !MI.loaded ? "Getting your list…" : MI.limit ? `You can invite up to <b>${MI.limit}</b> people. You have invited <b>${MI.used}</b>${left ? `, so <b>${left}</b> ${left === 1 ? "more participant" : "more participants"} can be invited` : ". You have invited all you can"}.` : "";
     const started = v.log.length > 0 || !!v.late || v.phase === "ended"; // a guest can take a name off their list only before the game starts
     const rows = MI.people.map((p) => {
       const wa = waOk(p.waLink), gone = p.status === "removed";
@@ -1021,7 +1025,7 @@
       <p class="zsmall">Check your name and mobile number, type the code shown below, and press Submit. Your ticket opens when you are marked present.</p>
       <p class="zsmall zkeepon">${esc(KEEPON)}</p>
       <p class="zsmall zckkeep">The time you check in (and a corrected name or number) is kept with your other game data and deleted within 24 hours after the game ends. Details of winners are the exception: they are kept 365 days. If you win, the time of your check-in is kept for 365 days with the winners record.</p>
-      <div class="zckrow"><label for="ckname">Your name</label><input id="ckname" class="zin" autocomplete="off" maxlength="60" value="${esc(x.name)}"${x.editN ? "" : " disabled"}><button type="button" class="zmini" id="ckeditn">${x.editN ? "Done" : "Edit"}</button></div>
+      <div class="zckrow"><label for="ckname">Your name</label><input id="ckname" class="zin" autocomplete="off" maxlength="60" value="${esc(x.name)}"${x.editN ? "" : " disabled"}>${rt.view().log.length ? "" : `<button type="button" class="zmini" id="ckeditn">${x.editN ? "Done" : "Edit"}</button>`}</div>
       <div class="zckrow"><label for="ckmob">Your mobile number</label><input id="ckmob" class="zin" inputmode="tel" autocomplete="off" maxlength="14" value="${esc(x.mobile)}"${x.editM ? "" : " disabled"}><button type="button" class="zmini" id="ckeditm">${x.editM ? "Done" : "Edit"}</button></div>
       <p class="zsmall zckok" id="ckok">Check that your name and mobile number above are correct. If one is wrong, press Edit and correct it. Pressing Submit confirms both.</p>
       ${CK.invitedBy ? `<div class="zckinv">You came in through <b>${esc(CK.invitedBy)}</b>. You cannot edit this line.</div>` : ""}

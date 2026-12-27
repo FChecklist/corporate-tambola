@@ -29,6 +29,16 @@ describe("REG-S1416: the optional name", () => {
     const late = await call("POST", "/api/z/NM-1/myname", { pid, device: deviceOf(PHONE), name: "Late" }, {}, (1692803367 + (START + 200) * 3) * 1000);
     expect(late.status).toBe(409); expect((await j(late)).code).toBe("name-locked"); expect(await storedName("NM-1")).toBe("Asha R");
   });
+  test("the saved name is shown after a reload, and saving keeps the location", async () => {
+    await make("NM-3");
+    const pid = (await j(await call("POST", "/api/z/NM-3/join", { phone: PHONE, name: "Asha \u00b7 Pune" }))).pid as string;
+    const shown = await j(await call("GET", `/api/z/NM-3/myname?pid=${pid}&device=${deviceOf(PHONE)}`));
+    expect(shown.name).toBe("Asha");
+    expect((await call("POST", "/api/z/NM-3/myname", { pid, device: deviceOf(PHONE), name: "Asha R" })).status).toBe(200);
+    expect(await storedName("NM-3")).toBe("Asha R \u00b7 Pune");
+    expect((await call("POST", "/api/z/NM-3/myname", { pid, device: deviceOf(PHONE), name: "" })).status).toBe(400);
+    expect(await storedName("NM-3")).toBe("Asha R \u00b7 Pune");
+  });
   test("only the ticket's own phone can change it", async () => {
     await make("NM-2"); const pid = await join("NM-2");
     expect((await call("POST", "/api/z/NM-2/myname", { pid, device: "b".repeat(32), name: "Someone" })).status).toBe(403);
@@ -54,5 +64,17 @@ describe("REG-S0957: tickets to or from 3", () => {
     const c = await j(await call("POST", "/api/z/CL-1/clone", {}, P));
     const id = c.id ?? c.eid ?? c.code;
     expect((raw.query("SELECT tickets FROM engagement WHERE id=?").get(id) as any).tickets).toBe(3);
+  });
+});
+
+describe("late check-in", () => {
+  test("after the first number a check-in counts but cannot change the name", async () => {
+    await make("NM-4"); raw.prepare("UPDATE engagement SET created_ms=? WHERE id='NM-4'").run(Date.UTC(2026, 9, 24)); const pid = await join("NM-4");
+    const late = (1692803367 + (START + 200) * 3) * 1000;
+    const shown = await j(await call("GET", `/api/z/NM-4/checkin?pid=${pid}&device=${deviceOf(PHONE)}`, undefined, {}, late));
+    expect(shown.code).toBeTruthy();
+    const r = await call("POST", "/api/z/NM-4/checkin", { pid, device: deviceOf(PHONE), code: shown.code, confirmName: true, confirmMobile: true, name: "Someone else" }, {}, late);
+    expect(r.status).toBe(200);
+    expect(await storedName("NM-4")).toBe("Asha");
   });
 });

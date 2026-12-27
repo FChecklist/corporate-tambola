@@ -2,10 +2,12 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
-## 1.17.29 - 27 Dec 2026
+## 1.17.29 - 28 Dec 2026
 
 Not deployed by this change. No switch, price, key or payment setting change.
 
+- After audit: the Trust and partner terms pages stay on this site; every public page shows the version and the What's new link; /changes carries the mark.
+- A late check-in cannot change the name after the first number; the name box shows the saved name and saving keeps the location.
 - The footer links to the ₹1 test payment on the IT Services page. A link only: no price, key or payment setting changed.
 - A participant can add or change the optional name until the first number is called.
 - The footer of each page links to the new What's new page.

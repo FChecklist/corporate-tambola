@@ -2,9 +2,10 @@
 import { cpSync, mkdirSync, rmSync, existsSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
-import { versionStamp, versionLine } from "./version.mjs";
+import { versionStamp } from "./version.mjs";
 import { versionRefs } from "./cache-bust.mjs";
 import { writeChanges } from "./changes.mjs";
+import { addFooters, footerLine } from "./version-footer.mjs";
 import { legalRedirects } from "./legal-redirects.mjs";
 import { hideFromSearch, PRIVATE_ROBOTS_HEADER } from "./private-site.mjs";
 const SRC = join(import.meta.dir, "../apps/web/public"), OUT = join(import.meta.dir, "public");
@@ -49,6 +50,6 @@ writeFileSync(join(OUT, "_redirects"), legalRedirects()); // one legal document 
 writeFileSync(join(OUT, "_headers"), rules);
 writeFileSync(join(OUT, "version.json"), JSON.stringify(STAMP) + "\n"); // what is live (P12): served at /version.json
 // every page with the site footer prints the version and the release time (owner rule 2026-10-29): added at build time, so the sources carry no number that changes with each release
-for (const f of readdirSync(OUT).filter((x) => x.endsWith(".html"))) { const p2 = join(OUT, f), h = readFileSync(p2, "utf8"); if (!/<footer class="uf"/.test(h)) continue; const line = `<p class="ufv" style="margin:10px 0 0;font:600 12px/1.4 Inter,system-ui,sans-serif;color:#43566B">${versionLine(STAMP)} &middot; <a href="/changes" style="display:inline-block;min-height:44px;line-height:44px;color:inherit">What&rsquo;s new</a> &middot; <a href="https://itservices-rajat-agarwal.pages.dev/paytest/" style="display:inline-block;min-height:44px;line-height:44px;color:inherit">&#8377;1 test payment</a></p>`; writeFileSync(p2, h.replace(/<\/footer>/, line + "</footer>")); }
+addFooters(OUT, (h) => footerLine(STAMP.version, STAMP.releasedAtIST, /<footer class="uf"/.test(h) ? ' &middot; <a href="https://itservices-rajat-agarwal.pages.dev/paytest/" style="display:inline-block;min-height:44px;line-height:44px;color:inherit">&#8377;1 test payment</a>' : "")); // the test payment link only where the site footer is
 writeFileSync(join(OUT, "_routes.json"), JSON.stringify({ version: 1, include: ["/*"], exclude: ["/img/*", "/fonts/*", "/*.js", "/*.css", "/*.png", "/*.svg", "/*.webmanifest", "/*.txt", "/*.xml", "/*.pdf", "/*.mp4", "/*.ico", "/*.woff2"] }));
 console.log("pages/public ready");

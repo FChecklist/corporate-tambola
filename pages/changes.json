@@ -1,7 +1,7 @@
 [
   {
     "version": "1.17.29",
-    "date": "27 Dec 2026",
+    "date": "28 Dec 2026",
     "changes": [
       "The footer has a link for a ₹1 test payment.",
       "A participant can add or change the optional name until the first number is called.",
