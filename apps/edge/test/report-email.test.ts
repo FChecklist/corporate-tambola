@@ -117,8 +117,8 @@ describe("TA19: the rule line follows the game's real tie setting (e-mail, game 
     raw.prepare("UPDATE engagement SET config=? WHERE id=?").run(JSON.stringify({ ties: "share" }), "RPT-S");
     const mailOf = async (id: string, strip = false) => { const log: any = await logOf(id); if (strip) delete log.ties; return brandedReportMail({ log, gameName: "G", origin: "https://tambola.test", link: "https://tambola.test/r", keptUntilMs: T + 86_400_000, deleteAtMs: T + 86_400_000, organizerEmail: "boss@acme.com" }); };
     const n = await mailOf("RPT-N"), s = await mailOf("RPT-S"), old = await mailOf("RPT-S", true);
-    expect(n.text).toContain(claimRuleText("next")); expect(n.html).toContain("they take the next prizes one after the other"); expect(n.text).not.toContain("wins that prize together");
-    expect(s.text).toContain(claimRuleText("share")); expect(s.html).toContain("wins that prize together");
-    expect(old.text).toContain(claimRuleText(undefined)); expect(old.text).not.toContain("wins that prize together"); expect(old.text).not.toContain("one after the other");
+    expect(n.text).toContain(claimRuleText("next", 1, true)); expect(n.html).toContain("they take the next prizes one after the other"); expect(n.text).not.toContain("wins that prize together");
+    expect(s.text).toContain(claimRuleText("share", 1, true)); expect(s.html).toContain("wins that prize together");
+    expect(old.text).toContain(claimRuleText(undefined, 1, true)); expect(old.text).not.toContain("wins that prize together"); expect(old.text).not.toContain("one after the other");
   });
 });

@@ -118,7 +118,6 @@ const CHOICE_BOXES: [file: string, marker: string, what: string][] = [
   ["zc.js", 'data-hc="${k}" ${h.on', "which prizes the game has (setup step 3)"],
   ["zc.js", 'id="qk-h-${k}" data-hc=', "which prizes the game has (quick setup)"],
   ["zc.js", "data-rehpick=", "which guests join a rehearsal"],
-  ["zc.js", 'id="clonepeople"', "bring the people list into a copied game"],
   ["zc.js", "data-given=", "Prize given (the Organizer marks a hand-over)"],
   ["zc.js", 'id="shield"', "hide guest names and numbers from an AI helper"],
   ["zc-flow-tambola.js", '"data-bumper-n"', "how many Super Bumper House prizes"],

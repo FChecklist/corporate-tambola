@@ -37,7 +37,9 @@ const press = async (id: string, action: "go" | "next", now: number) => {
 };
 /** A running game: players joined, Start pressed (manual) and four Next pressed (host calls). Returns the players and the time the game is running from. */
 async function running(id: string, startMode: "auto" | "manual", callMode: "auto" | "host", cap = 100, players = 3) {
-  expect((await call("POST", "/api/z", { id, startRound: START, callSeconds: 9, cap, startMode, callMode }, P)).status).toBe(200);
+  const old = startMode === "manual" && cap > 2000; // REG-S0239: a Start button above 2,000 exists only in games made before the rule
+  expect((await call("POST", "/api/z", { id, startRound: START, callSeconds: 9, cap, startMode: old ? "auto" : startMode, callMode }, P)).status).toBe(200);
+  if (old) raw.prepare("UPDATE engagement SET config=json_set(config,'$.startMode','manual') WHERE id=?").run(id);
   raw.prepare("UPDATE engagement SET pack=? WHERE id=?").run(cap, id);
   const keyed = startMode === "manual" || callMode === "host" || cap <= 2000; // a game of up to 2,000 people may have a control file; a bigger one has it only with manual Start
   if (keyed) expect((await call("PUT", `/api/z/${id}/control/key`, { publicKey: publicKeyFromSecret(ORG) }, P)).status).toBe(200);

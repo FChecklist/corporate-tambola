@@ -1,6 +1,6 @@
 # Corporate Housie (Tambola): knowledge file
 
-Version **1.17.29** (28 Dec 2026, not deployed by this change).
+Version **1.17.30** (28 Dec 2026, not deployed by this change).
 
 - Where things are: `KNOWLEDGE-MAP.md`, `docs/`, `CHANGELOG.md`.
 - Release number: `version.json`, `package.json`, the top entry of `apps/edge/src/releases.json` and of `pages/changes.json`.

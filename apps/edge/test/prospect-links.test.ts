@@ -129,10 +129,10 @@ describe("the owner makes the next game for a prospect whose game went badly", (
     expect(one("SELECT COUNT(*) AS c FROM entitlement WHERE payment_id='owner-free'").c).toBe(0);
   }, 30_000);
 
-  test("a new draft with the same settings, prizes and people, a 12 s gap, her start time, a free pack waiting; her Publish press then uses the pack; nothing is published for her", async () => {
+  test("a new draft with the same settings and prizes (never the people list, REG-S1303), a 12 s gap, her start time, a free pack waiting; her Publish press then uses the pack; nothing is published for her", async () => {
     const { o, id } = await oldGame(); const before = one("SELECT * FROM engagement WHERE id=?", id);
     const r = await clone({ from: id, startRound: START, reason: "first game went wrong" }); expect(r.status).toBe(200);
-    const b = await j(r); expect(b).toMatchObject({ ok: true, from: id, peopleCopied: 6, startRound: START, callSeconds: 12, cap: 100, freePack: 100, published: false, openUrl: `https://tambola.test/zc.html?e=${b.id}` });
+    const b = await j(r); expect(b).toMatchObject({ ok: true, from: id, peopleCopied: 0, startRound: START, callSeconds: 12, cap: 100, freePack: 100, published: false, openUrl: `https://tambola.test/zc.html?e=${b.id}` });
     expect(b.id.startsWith(`${id}-`)).toBe(true);
     expect(b.startMs).toBe(T + 20 * HOUR); expect(b.startsAtIST).toBe("Fri, 2 Oct, 11:30 am IST"); // T is 15:30 IST on 1 Oct: +20 h = 11:30 IST on 2 Oct
     const n = one("SELECT * FROM engagement WHERE id=?", b.id);
@@ -142,13 +142,7 @@ describe("the owner makes the next game for a prospect whose game went badly", (
     expect(JSON.parse(n.config).rewards.map((x: any) => x.text)).toEqual(expect.arrayContaining(["Gift hamper", "Movie tickets: 2", "Holiday or weekend stay: Andaman"]));
     expect(one("SELECT * FROM engagement WHERE id=?", id)).toEqual(before); // the old game is untouched (still 9 s)
     expect(before.call_seconds).toBe(9);
-    // her people: six invitations with new personal links, still sealed
-    const rows = q("SELECT status, tok_hash, pii FROM person WHERE eid=?", b.id); const old = q("SELECT tok_hash FROM person WHERE eid=?", id).map((x) => x.tok_hash);
-    expect(rows).toHaveLength(6); expect(rows.every((x) => x.status === "invited" && !old.includes(x.tok_hash))).toBe(true);
-    expect(rows.every((x) => x.pii.startsWith("v1.") && !x.pii.includes("98765432"))).toBe(true); // names and numbers stay sealed (random cipher text can contain a short name by chance, so no name pattern here)
-    const list = await j(await call("GET", `/api/z/${b.id}/people`, undefined, o.h));
-    expect(list.people.map((x: any) => x.name).sort()).toEqual(PEOPLE.map((x) => x.name).sort());
-    expect(list.people.every((x: any) => x.link.startsWith("https://tambola.test/j/") && x.status === "invited")).toBe(true);
+    expect(q("SELECT 1 AS x FROM person WHERE eid=? AND role IS NULL", b.id)).toHaveLength(0); // REG-S1303: she adds her people herself
     // free pack waiting, game not published, no start pending, no contact, nothing logged as sent
     expect(q("SELECT org, pack, eid FROM entitlement WHERE payment_id='owner-free'")).toEqual([{ org: before.org, pack: 100, eid: null }]);
     expect(one("SELECT COUNT(*) AS c FROM kv WHERE k IN (?,?,?)", `pub/${b.id}`, `contact/${b.id}`, `startpending/${b.id}`).c).toBe(0);
@@ -168,7 +162,7 @@ describe("the owner makes the next game for a prospect whose game went badly", (
     expect(two).toMatchObject({ ok: true, again: true, id: first.id }); expect(two.openUrl).toBe(first.openUrl);
     expect(one("SELECT COUNT(*) AS c FROM engagement WHERE id LIKE ?", `${a.id}-%`).c).toBe(1);
     expect(one("SELECT COUNT(*) AS c FROM entitlement WHERE payment_id='owner-free'").c).toBe(1);
-    expect(one("SELECT COUNT(*) AS c FROM person WHERE eid=?", first.id).c).toBe(6);
+    expect(one("SELECT COUNT(*) AS c FROM person WHERE eid=?", first.id).c).toBe(0);
     const other = await j(await clone({ from: c.id, startRound: START })); expect(other.ok).toBe(true); expect(other.id).not.toBe(first.id);
     expect(one("SELECT COUNT(*) AS c FROM entitlement WHERE payment_id='owner-free'").c).toBe(2);
   }, 30_000);

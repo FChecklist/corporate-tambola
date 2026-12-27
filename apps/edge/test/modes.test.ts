@@ -7,7 +7,7 @@ import { handle } from "./with-terms";
 import { makeD1 } from "./d1-sqlite";
 import { BIG_GAME_REFUSAL, GO_REFUSALS, NEXT_REFUSALS, SAFETY_BIG, SAFETY_BIG10K, SAFETY_LEAN60, nextMessage, publicKeyFromSecret, readPublished, signControlWithSecret, type KV } from "../../../packages/beacon/src/control";
 import { endBoundMs, NEVER_STARTED_MS } from "../src/lifecycle";
-import { NEEDS_CONSOLE_MSG, NOT_BEFORE_MSG, STARTED_MSG } from "../src/modes";
+import { START_LIMIT_MSG, NEEDS_CONSOLE_MSG, NOT_BEFORE_MSG, STARTED_MSG } from "../src/modes";
 
 const T = Date.UTC(2026, 9, 1, 10, 0, 0);
 const roundAt = (ms: number) => Math.floor((ms / 1000 - 1692803367) / 3) + 1;
@@ -83,8 +83,12 @@ describe("the four modes are two plain settings", () => {
     const sw = await call("PATCH", "/api/z/M-C1000/settings", { callMode: "host" }, P); expect(sw.status).toBe(409); expect((await j(sw)).error).toMatch(/choose "The game does"/);
     expect((await call("PATCH", "/api/z/M-C1000/settings", { cap: 1000, callMode: "host" }, P)).status).toBe(200);
     expect((await call("PATCH", "/api/z/M-D1000/settings", { cap: 1001, callMode: "auto" }, P)).status).toBe(200);
-    // pressing Start has no size limit
-    for (const cap of [2000, 2001, 10000, 10001, 100000]) expect([cap, (await mkP(`M-C${cap}`, { cap, startMode: "manual" })).status]).toEqual([cap, 200]);
+    // REG-S0239: pressing Start is for games of up to 2,000 people, at create and at every later change
+    expect((await mkP("M-C2000", { cap: 2000, startMode: "manual" })).status).toBe(200);
+    for (const cap of [2001, 10000, 100000]) { const r = await mkP(`M-C${cap}`, { cap, startMode: "manual" }); expect([cap, r.status]).toEqual([cap, 409]); expect((await j(r)).error).toBe(START_LIMIT_MSG); }
+    expect((await call("PATCH", "/api/z/M-C2000/settings", { cap: 2001 }, P)).status).toBe(409);
+    expect((await mkP("M-A3000", { cap: 3000 })).status).toBe(200);
+    expect((await call("PATCH", "/api/z/M-A3000/settings", { startMode: "manual" }, P)).status).toBe(409);
   });
 });
 
@@ -232,9 +236,10 @@ describe("what changed, who, when", () => {
   });
 });
 
-describe("pressing Start at any size: its own control-file profile, a longer lead, no pause", () => {
-  const bigGame = async (id: string, cap: number) => {
-    expect((await mkP(id, { cap, startMode: "manual" })).status).toBe(200);
+describe("a larger Start-button game made before REG-S0239 keeps running: its own control-file profile, a longer lead, no pause", () => {
+  const bigGame = async (id: string, cap: number) => { // above 2,000 only a game made before REG-S0239 has a Start button: stored directly
+    expect((await mkP(id, { cap, ...(cap <= 2000 ? { startMode: "manual" } : {}) })).status).toBe(200);
+    if (cap > 2000) raw.prepare("UPDATE engagement SET config=json_set(config,'$.startMode','manual') WHERE id=?").run(id);
     raw.prepare("UPDATE engagement SET pack=? WHERE id=?").run(cap, id);
     return { h: P };
   };
@@ -266,13 +271,14 @@ describe("pressing Start at any size: its own control-file profile, a longer lea
     const again = await post("M-S5K", await signed("M-S5K", ORG, t + 20_000, { action: "go" }), t + 20_000); expect(again.body.error).toBe(GO_REFUSALS.again);
     const resume = await post("M-S5K", await signed("M-S5K", ORG, t + 30_000, { action: "resume" }), t + 30_000); expect(resume.body.error).toBe(BIG_GAME_REFUSAL);
   });
-  test("moving the size across 2,000 before anything was sent gives the key the right profile (the unused key is forgotten so the console registers it again)", async () => {
-    const o = await bigGame("M-XSZ", 1500); expect((await call("PUT", "/api/z/M-XSZ/control/key", { publicKey: publicKeyFromSecret(ORG) }, o.h)).status).toBe(200);
-    expect((await control("M-XSZ")).leadRounds).toBe(SAFETY_LEAN60.leadRounds);
-    raw.prepare("UPDATE engagement SET pack=6000 WHERE id='M-XSZ'").run();
-    expect((await call("PATCH", "/api/z/M-XSZ/settings", { cap: 6000 }, { "x-organizer": "plat" })).status).toBe(200);
+  test("moving the size down across 2,000 before anything was sent gives the key the right profile; moving a smaller Start game above 2,000 is refused (REG-S0239)", async () => {
+    const o = await bigGame("M-XSZ", 6000); expect((await call("PUT", "/api/z/M-XSZ/control/key", { publicKey: publicKeyFromSecret(ORG) }, o.h)).status).toBe(200);
+    expect((await control("M-XSZ")).leadRounds).toBe(SAFETY_BIG10K.leadRounds);
+    expect((await call("PATCH", "/api/z/M-XSZ/settings", { name: "Still editable" }, o.h)).status).toBe(200);
+    expect((await call("PATCH", "/api/z/M-XSZ/settings", { cap: 1500 }, o.h)).status).toBe(200);
     expect(raw.query("SELECT COUNT(*) AS c FROM kv WHERE k='control/M-XSZ.json'").get()).toEqual({ c: 0 });
     expect((await call("PUT", "/api/z/M-XSZ/control/key", { publicKey: publicKeyFromSecret(ORG) }, o.h)).status).toBe(200);
-    const f = await control("M-XSZ"); expect([f.leadRounds, !!f.startOnly]).toEqual([SAFETY_BIG10K.leadRounds, true]);
+    const f = await control("M-XSZ"); expect([f.leadRounds, !!f.startOnly]).toEqual([SAFETY_LEAN60.leadRounds, false]);
+    const up = await call("PATCH", "/api/z/M-XSZ/settings", { cap: 6000 }, o.h); expect(up.status).toBe(409); expect((await j(up)).error).toBe(START_LIMIT_MSG);
   });
 });

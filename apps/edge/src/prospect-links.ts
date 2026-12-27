@@ -116,7 +116,7 @@ export async function prospectLinksRoute(req: Request, env: LinkEnv, now: number
       const v = (await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(mark).first<{ v: string }>())?.v ?? "pending";
       return v === "pending" ? json({ error: "A copy of this game is being made right now. Try again in a minute." }, 409) : json({ ok: true, again: true, id: v, openUrl: `${origin}/zc.html?e=${v}` });
     }
-    const made = await cloneGame(env, { ...e, call_seconds: callSeconds }, { startRound, withPeople: true }, now, origin, spend, json);
+    const made = await cloneGame(env, { ...e, call_seconds: callSeconds }, { startRound }, now, origin, spend, json);
     const out: any = await made.clone().json().catch(() => ({}));
     if (made.status !== 200 || !out.ok) { await env.DB.prepare("DELETE FROM kv WHERE k=? AND v='pending'").bind(mark).run(); return json(out?.error ? out : { error: "The copy could not be made." }, made.status === 200 ? 500 : made.status); }
     const eidn = "of_" + Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, "0")).join("");

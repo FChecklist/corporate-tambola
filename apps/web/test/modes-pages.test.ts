@@ -112,7 +112,7 @@ describe("above 1,000 people the manual-play choice is hidden", () => {
     const w = c.$("#prizewarn");
     expect(w!.textContent).toBe("2 prizes have no name.Early Five1st Full HouseWinners will get nothing for these prizes. Name them before you publish.Name the prizes (step 3)");
   });
-  test("a game of 1,001 people (and of 2,001) keeps 'How does it start?' but 'Who calls the numbers?' is replaced by a short note; at 1,000 both questions are there", async () => {
+  test("a game of 1,001 people keeps the start question (at 2,001 the game starts by itself, REG-S0239) and 'Who calls the numbers?' is replaced by a short note; at 1,000 both questions are there", async () => {
     const big = await setup("MP-1001", false, { cap: 1001 });
     const c1 = await consolePage(big, "MP-1001");
     await c1.waitFor(() => !!c1.$('.zc-dot[data-open="2"]')); openStep(c1, 2); await c1.waitFor((t) => /Games above 1,000 people are called by the game itself/.test(t));
@@ -125,7 +125,7 @@ describe("above 1,000 people the manual-play choice is hidden", () => {
     const huge = await setup("MP-2001", false, { cap: 2001 });
     const c3 = await consolePage(huge, "MP-2001");
     await c3.waitFor(() => !!c3.$('.zc-dot[data-open="2"]')); openStep(c3, 2); await c3.waitFor((t) => /Games above 1,000 people are called by the game itself/.test(t));
-    expect(c3.$('input[type=radio][name="start"]')).toBeTruthy(); expect(c3.$('input[type=radio][name="mode"]')).toBeNull(); // "I press Start" exists at every size
+    expect(c3.$('input[type=radio][name="start"]')).toBeNull(); expect(c3.$("#starthidden")!.textContent).toBe("Games above 2,000 people start by themselves at the time you set."); expect(c3.$('input[type=radio][name="mode"]')).toBeNull(); // "I press Start" exists at every size
   });
 });
 

@@ -25,7 +25,7 @@ export interface ReportData {
   /** Totals about the people, when the list itself is spread over several PDFs. */
   agg?: Agg; omitPeople?: boolean; totalPeople?: number;
   /** The complete claim and event log of the game (ticket numbers only), for the PDF sections "At a glance", "Every claim", "What happened" (1.6.1). */
-  log?: { ties?: string; /** 1.13.0: calls after the winning call that a claim is still accepted; absent = 1 */ claimWindow?: number; people: { joined: number }; firstNumberMs: number | null; endedAtMs: number | null; numbersCalled: number | null; claims: { ticket: number; prize: string; outcome: string; atMs: number; afterNumber: number | null; takenAtNumber?: number }[]; /** too-late claims beyond the 200 the log keeps */ claimsMore?: number; prizes: { prize: string; text: string; ticket: number; callNo: number; atMs: number | null }[]; pauses: { by: string; fromMs: number; toMs: number | null }[]; changes: { atMs: number; who: string; what: string }[] };
+  log?: { ties?: string; noUnlucky?: boolean; /** 1.13.0: calls after the winning call that a claim is still accepted; absent = 1 */ claimWindow?: number; people: { joined: number }; firstNumberMs: number | null; endedAtMs: number | null; numbersCalled: number | null; claims: { ticket: number; prize: string; outcome: string; atMs: number; afterNumber: number | null; takenAtNumber?: number }[]; /** too-late claims beyond the 200 the log keeps */ claimsMore?: number; prizes: { prize: string; text: string; ticket: number; callNo: number; atMs: number | null }[]; pauses: { by: string; fromMs: number; toMs: number | null }[]; changes: { atMs: number; who: string; what: string }[] };
   /** The organizer's own company name and logo (a data URL). The report page turns the logo into raw pixels (`logoPix`) before laying the PDF out. */
   brand?: { name?: string; color?: string; logo?: string }; logoPix?: { w: number; h: number; hex: string }; ourLogoPix?: { w: number; h: number; hex: string };
 }
@@ -101,7 +101,7 @@ export function layoutReport(d: ReportData): Uint8Array {
   pdf.h1("3. Prizes and winners");
   { const t0 = d.prizes.length, w0 = d.prizes.filter((p) => p.winners.length).length;
   pdf.para(`${t0} prize lines were set up; ${w0} were won (${t0 - w0} not won).`, { size: 9.5, gap: 4 });
-  pdf.para(claimRuleText(d.log?.ties, d.log?.claimWindow), { size: 9, gap: 4 });
+  pdf.para(claimRuleText(d.log?.ties, d.log?.claimWindow, d.log?.noUnlucky), { size: 9, gap: 4 });
   for (const line of d.takenClaims ?? []) pdf.para(line, { size: 9, gap: 2 }); }
   for (const pr of d.prizes) {
     pdf.h2(`${d.rounds > 1 ? `Round ${pr.round}  |  ` : ""}${pr.label}${pr.text ? `   -   ${pr.text}` : ""}`);
