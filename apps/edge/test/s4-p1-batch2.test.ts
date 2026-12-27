@@ -34,6 +34,7 @@ describe("REG-S1320: the same ticket on a second phone", () => {
     await make("MV-3");
     const none = await call("POST", "/api/z/MV-3/unbind", {}, P); expect(none.status).toBe(400); expect((await j(none)).error).toMatch(/their ID, their mobile number/);
     expect((await call("POST", "/api/z/MV-3/unbind", { empId: "E-404" }, P)).status).toBe(404);
+    expect((await call("POST", "/api/z/MV-3/unbind", { empId: "404", phone: "404" }, P)).status).toBe(404); // a short number is read as an ID, not refused as a bad mobile number
   });
 });
 
@@ -53,5 +54,29 @@ describe("REG-S1437: Unlucky", () => {
   });
   test("the rule line names Unlucky only for a game that has it", () => {
     expect(claimRuleText("next")).toContain("Unlucky"); expect(claimRuleText("next", 1, true)).not.toContain("Unlucky");
+  });
+});
+
+describe("REG-S1437: Early Five is a Ticket 1 prize in a two-ticket game; a copy carries no Unlucky", () => {
+  const LATER = Date.UTC(2026, 11, 1, 10, 0, 0), LSTART = Math.floor((LATER / 1000 - 1692803367) / 3) + 1 + 2400; // after the per-ticket prizes began
+  const at = (method: string, path: string, body?: unknown) => handle(new Request("http://x" + path, { method, headers: { "content-type": "application/json", ...P }, body: withDevice(method, path, body) }), env, LATER);
+  const rewards = (id: string) => (JSON.parse((raw.query("SELECT config FROM engagement WHERE id=?").get(id) as any).config).rewards as any[]).filter((l) => l.pattern === "early5").map((l) => `${l.scope}#${l.ordinal}`);
+  test("on create (console defaults), on a settings save (AI), and going from one ticket to two and back", async () => {
+    expect((await at("POST", "/api/z", { id: "EF-1", startRound: LSTART, callSeconds: 9, cap: 100, tickets: 2 })).status).toBe(200);
+    expect(rewards("EF-1")).toEqual(["ticket_1#1"]);
+    expect((await at("PATCH", "/api/z/EF-1/settings", { rewards: [{ pattern: "early5", ordinal: 1 }, { pattern: "early5", scope: "ticket_2", ordinal: 1 }, { pattern: "full" }] })).status).toBe(200);
+    expect(rewards("EF-1")).toEqual(["ticket_1#1", "ticket_1#2"]);
+    expect((await at("PATCH", "/api/z/EF-1/settings", { tickets: 1 })).status).toBe(200);
+    expect(rewards("EF-1")).toEqual(["ticket#1", "ticket#2"]);
+    expect((await at("PATCH", "/api/z/EF-1/settings", { tickets: 2 })).status).toBe(200);
+    expect(rewards("EF-1")).toEqual(["ticket_1#1", "ticket_1#2"]);
+  });
+  test("a copy of an old game drops Unlucky and moves Early Five to Ticket 1; it says when no Co-host was there to copy", async () => {
+    expect((await at("POST", "/api/z", { id: "EF-2", startRound: LSTART, callSeconds: 9, cap: 100, tickets: 2 })).status).toBe(200);
+    raw.prepare("UPDATE engagement SET config=json_set(config,'$.rewards',json(?)) WHERE id='EF-2'").run(JSON.stringify([{ pattern: "early5", scope: "ticket", ordinal: 1, text: "" }, { pattern: "unlucky", scope: "ticket", ordinal: 1, text: "" }]));
+    const b = await j(await at("POST", "/api/z/EF-2/clone", {}));
+    expect(b.ok).toBe(true); expect(rewards(b.id)).toEqual(["ticket_1#1"]);
+    expect((raw.query("SELECT config FROM engagement WHERE id=?").get(b.id) as any).config).not.toContain("unlucky");
+    expect(b.cohostLinks).toBeUndefined(); expect(b.copied).not.toContain("Co-hosts (with new links)");
   });
 });

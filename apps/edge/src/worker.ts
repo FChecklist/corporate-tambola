@@ -14,7 +14,7 @@
 //   Winners: nobody posts them. Phones report what they worked out and a result is accepted when several different phones agree (winners.ts, quorumFor).
 //   nobody        - phones: join, send claims, read results counts, read the engagement info and the signed control file.
 
-import { DEMO_CAP, GRACE_ROUNDS, NEW_GAME_VERIFY, claimLateText, claimWindowOf, HOUSE_ORDER, PRIZE_HOUSES, NEW_GAME_HOUSES, addsUnlucky, UNLUCKY_GONE_MSG, brandMomentsFor, BRAND_COLORS, defaultCfg, validateCfg, type EngagementCfg } from "../../../packages/beacon/src/config";
+import { DEMO_CAP, GRACE_ROUNDS, NEW_GAME_VERIFY, claimLateText, claimWindowOf, HOUSE_ORDER, PRIZE_HOUSES, NEW_GAME_HOUSES, addsUnlucky, UNLUCKY_GONE_MSG, earlyFiveOnTicketOne, brandMomentsFor, BRAND_COLORS, defaultCfg, validateCfg, type EngagementCfg } from "../../../packages/beacon/src/config";
 import { openPii, openText, sealPii, sealText } from "./pii";
 import { TEST_LOGINS, TEST_LOGIN_CODE, TEST_LOGINS_PER_IP_DAY } from "./testlogins";
 import { checkinRequired, ticketDeviceOk, checkinRoute, presenceRoute, presentMsOf, seatOfPidText, splitPlace, withPlace } from "./checkin";
@@ -49,7 +49,7 @@ import { consoleAdapter, CONSOLE_KEY_LABEL, REPORT_KEY_LABEL, consoleMade, keyGa
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { PARTNER_SCHEMA, partnerRoute } from "./partners";
 import { HELPDESK_SCHEMA, HELPER_MANUAL_NOTE, helpdeskCloseStatements, helpdeskRoute, helpdeskSweep, isDeskKeyId, isHelperKey, noteHelperGame } from "./helpdesk";
-import { prizesRefusal } from "./approvals";
+import { prizesRefusal, prizesOn } from "./approvals";
 import { strictAccountEmail, normIdFor, normEmail, normAccountEmail, badIdMessageFor, idWord, empCleanOn, legacyEmpFor } from "./empid";
 import { cleanEmail, approvalRulesOn, EMAIL_ENABLED, EMAIL_UNUSABLE_MESSAGE, EMAIL_MISS_PER_10MIN } from "./approvals";
 import { normEmp, empHashOf, verifyOf, keptPhone, phoneDigits, cleanName as cleanPersonName, PEOPLE_SCHEMA, COHOST_FROM, HOST_FROM, ORG_FROM, COHOST_LIMIT_DEFAULT, COHOST_LIMIT_MIN, COHOST_LIMIT_MAX, WAITING_MAX, addWaiting, chainOf, cleanPhone, fromCodeOf, inviterOf, joinLinkPage, limitOfInviter, listCount, parseFrom, peopleRoute, personByEmpId, personByPhone, personByToken, srcOf, waitingWho, type PersonRow } from "./people";
@@ -1716,7 +1716,8 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (roundMs(b.startRound) > createCap) return json({ error: createCap > now + MAX_AHEAD_MS ? AFTER_PAID_WINDOW(createCap + 1) : TOO_FAR, code: createCap > now + MAX_AHEAD_MS ? "after-paid-window" : "too-far" }, 400);
     const vc = validateCfg({ tickets: b.tickets, ties: b.ties, rewards: b.rewards, breaks: b.breaks, rounds: b.rounds, opening: b.opening, closing: b.closing, name: b.name, brand: b.brand, demo: b.demo, verify: b.verify === undefined ? NEW_GAME_VERIFY : b.verify, employeesOnly: b.employeesOnly, idKind: b.idKind, prizePlan: b.prizePlan, callMode: b.callMode, startMode: b.startMode, afterPrizes: b.afterPrizes, claimWindow: b.claimWindow }); // REG-S0315 / D-25 (WO-11, 1.17.20): a new game that does not say how people get in is an ID game. Older games keep what they stored.
     if (!vc.ok) return json({ error: vc.error }, 400);
-    { const pr = prizesRefusal({ created_ms: now }, b, vc.cfg.rewards); if (pr) return json({ error: pr, code: "prizes-old-game" }, 409); } // G-1: the same gate as the settings route
+    { const pr = prizesRefusal({ created_ms: now }, b, vc.cfg.rewards); if (pr) return json({ error: pr, code: "prizes-old-game" }, 409); }
+    if (prizesOn({ created_ms: now })) vc.cfg.rewards = earlyFiveOnTicketOne(vc.cfg.rewards, vc.cfg.tickets); // REG-S1437 // G-1: the same gate as the settings route
     if (vc.cfg.demo && b.cap > DEMO_CAP) return json({ error: DEMO_CAP_MSG, code: "demo-cap" }, 400); // a demo game is small; a bigger one is a real game
     if (vc.cfg.demo && !a.plat && a.org && !(await env.DB.prepare("SELECT 1 AS x FROM engagement WHERE id=?").bind(b.id).first())) { const made = (await env.DB.prepare("SELECT COUNT(*) AS c FROM engagement WHERE org=? AND created_ms>? AND config LIKE ?").bind(a.org, now - 86_400_000, '%"demo":true%').first<{ c: number }>())?.c ?? 0; if (made >= 3) return json({ error: "Three demo games a day is the most. Please try again tomorrow, or make this a real game.", code: "demo-day" }, 429); } // rule 88: at most 3 demo games per Organizer in 24 hours
     { const big = modeTooBig(vc.cfg, b.cap); if (big) return json({ error: big, code: "manual-limit" }, 409); }
@@ -2174,15 +2175,16 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const seatNo = Number.isInteger(b?.seat) && b.seat > 0 ? (b.seat as number) : 0;
     if (a.kind === "ai" && !seatNo) return CONSOLE_ONLY(); // an AI names the ticket by its number, never by a mobile number
     // REG-S1320: in an ID-only game there is no mobile number, so the Organizer names the person by their ID (same cleaning as joining).
-    let idPh = "";
+    let idPh = "", idHit = "";
     if (!seatNo && typeof b?.empId === "string" && b.empId.trim()) {
       const vf = verifyOf(e), idNorm = normIdFor(b.empId, vf.idKind, e);
-      if (idNorm) idPh = (await personByEmpId(env, eid!, idNorm, legacyEmpFor(b.empId, e)))?.ph ?? (await empHashOf(env, idNorm));
+      if (idNorm) { idHit = (await personByEmpId(env, eid!, idNorm, legacyEmpFor(b.empId, e)))?.ph ?? ""; idPh = idHit || (await empHashOf(env, idNorm)); }
     }
-    const ph = seatNo ? "" : idPh || (await phoneHash(b?.phone));
+    // a short number can be an ID or a mobile number: the box sends it as both, and a person listed under that ID wins
+    const ph = seatNo ? "" : idHit || (await phoneHash(b?.phone)) || idPh;
     if (!seatNo && !ph) return json({ error: "Enter their ID, their mobile number, or # and their ticket number." }, 400);
     if (!(await spend(env, now))) return BUSY();
-    const r = seatNo ? await env.DB.prepare("UPDATE seat SET dev=NULL WHERE eid=? AND seq=?").bind(eid, seatNo).run() : await env.DB.prepare("UPDATE seat SET dev=NULL WHERE eid=? AND ph=?").bind(eid, ph).run();
+    const r = seatNo ? await env.DB.prepare("UPDATE seat SET dev=NULL WHERE eid=? AND seq=?").bind(eid, seatNo).run() : await env.DB.prepare("UPDATE seat SET dev=NULL WHERE eid=? AND ph IN (?,?)").bind(eid, ph, idPh || ph).run();
     return (r.meta?.changes ?? 0) > 0 ? json({ ok: true }) : json({ error: "That number has not joined this game." }, 404);
   }
   if (action === "claims" && req.method === "POST") {
@@ -2533,9 +2535,14 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (!b) return json({ error: "Check the details." }, 400);
     if (b.whoCanJoin !== undefined && b.whoCanJoin !== "list" && b.whoCanJoin !== "anyone") return json({ error: "Who can join: choose \"list\" (only people on a list) or \"anyone\" (anyone with the link)." }, 400);
     if (b.coHostLimit !== undefined && (!Number.isInteger(b.coHostLimit) || b.coHostLimit < COHOST_LIMIT_MIN || b.coHostLimit > COHOST_LIMIT_MAX)) return json({ error: `A Co-host can list ${COHOST_LIMIT_MIN} to ${COHOST_LIMIT_MAX} people.` }, 400);
-    const vc = validateCfg({ tickets: b.tickets, ties: b.ties, rewards: b.rewards, breaks: b.breaks, rounds: b.rounds, invites: b.invites !== undefined ? b.invites : b.guestInvites, opening: b.opening, closing: b.closing, name: b.name, brand: b.brand, demo: b.demo, verify: b.verify, employeesOnly: b.employeesOnly, idKind: b.idKind, prizePlan: b.prizePlan, callMode: b.callMode, startMode: b.startMode, afterPrizes: b.afterPrizes, claimWindow: b.claimWindow }, cfgOf(e)); // guestInvites is the console's name for invites
+    // REG-S1437: leaving two tickets without sending prizes keeps Early Five (it goes back to the one ticket), instead of dropping the Ticket 1 line
+    const stored = cfgOf(e), leavingTwo = stored.tickets === 2 && b.tickets !== undefined && b.tickets !== 2 && b.rewards === undefined;
+    const baseCfg = leavingTwo ? { ...stored, rewards: stored.rewards.map((l) => (l.pattern === "early5" && l.scope === "ticket_1" ? { ...l, scope: "ticket" as const } : l)) } : stored;
+    const vc = validateCfg({ tickets: b.tickets, ties: b.ties, rewards: b.rewards, breaks: b.breaks, rounds: b.rounds, invites: b.invites !== undefined ? b.invites : b.guestInvites, opening: b.opening, closing: b.closing, name: b.name, brand: b.brand, demo: b.demo, verify: b.verify, employeesOnly: b.employeesOnly, idKind: b.idKind, prizePlan: b.prizePlan, callMode: b.callMode, startMode: b.startMode, afterPrizes: b.afterPrizes, claimWindow: b.claimWindow }, baseCfg); // guestInvites is the console's name for invites
     if (!vc.ok) return json({ error: vc.error }, 400);
-    { const pr = prizesRefusal(e, b, vc.cfg.rewards); if (pr) return json({ error: pr, code: "prizes-old-game" }, 409); } // 1.9.0: only games made after the release instant
+    { const pr = prizesRefusal(e, b, vc.cfg.rewards); if (pr) return json({ error: pr, code: "prizes-old-game" }, 409); }
+    // REG-S1437: a game that already offered Early Five on both of its two tickets keeps it as it was
+    if (prizesOn(e) && !(cfgNow.tickets === 2 && cfgNow.rewards.some((l) => l.pattern === "early5" && l.scope === "ticket"))) vc.cfg.rewards = earlyFiveOnTicketOne(vc.cfg.rewards, vc.cfg.tickets); // 1.9.0: only games made after the release instant
     const wasDemo = isDemo(e);
     if (wasDemo && !vc.cfg.demo && e.pack !== 0 && !a.plat) return json({ error: DEMO_PAY_MSG, code: "demo-pay" }, 402); // a published demo becomes a real game only through a paid conversion (pay.ts), never by flipping the mark
     const next = { start_round: b.startRound ?? e.start_round, call_seconds: b.callSeconds ?? e.call_seconds, cap: e.rehearsal_of ? e.cap : (b.cap ?? e.cap), closed: vc.cfg.employeesOnly ? 1 : b.whoCanJoin !== undefined ? (b.whoCanJoin === "list" ? 1 : 0) : b.closed === undefined ? e.closed : b.closed ? 1 : 0, cohost_limit: b.coHostLimit ?? e.cohost_limit ?? null }; // whoCanJoin "list" is the same switch as the older `closed`

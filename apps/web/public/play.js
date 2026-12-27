@@ -18,7 +18,7 @@
     inuse: ["phone", "Already in use on another phone", "This number or pass is already open on another phone. Only one phone can take part per number. If this is you, ask the Organizer to confirm: they press Move to this phone."],
     cancelled: ["x", "This pass was cancelled", "The person who sent it cancelled this pass. Ask them to send you a new one."],
     closed: ["lock", "Entry is closed", "The game has started, so nobody new can join. Ask your organizer about the next game."],
-    full: ["users", "This game is full", "This game has reached its limit of participants. Ask your organizer if a seat can be freed."],
+    full: ["users", "This game is full", "This game has reached its limit of participants. Ask your organizer if another participant can be let in."],
     declined: ["x", "Request not accepted", "The organizer did not admit this number to this game."],
     rate: ["clock", "Too many tries", "Please wait 10 minutes, then try again, or ask your organizer to check your number."],
     badlink: ["alert", "This link does not work", "Check the link your organizer sent you."],
@@ -604,7 +604,7 @@
     try {
       if (a === "cancel") {
         if (FS.cancelArm !== pid) { FS.cancelArm = pid; return famSheet(FS.kind); }
-        FS.cancelArm = null; await api("DELETE", `/api/e/${enc(code)}/me/passes/${enc(pid)}`); TB.toast("Pass cancelled. The seat is open again."); return famSheet(FS.kind);
+        FS.cancelArm = null; await api("DELETE", `/api/e/${enc(code)}/me/passes/${enc(pid)}`); TB.toast("Pass cancelled. Another participant can now join."); return famSheet(FS.kind);
       }
       const r = await api("POST", `/api/e/${enc(code)}/me/passes/${enc(pid)}/reissue`);
       const x = G.invitees.find((i) => i.id === pid); passReady(r.link, x ? x.name : "", "");
@@ -831,7 +831,7 @@
       } else {
         const mineIds = new Set(Object.values(G.ids || {}).filter(Boolean)), list = (c.list || []).map((w) => `<li>${esc(w)}${mineIds.has(w) ? ` <span class="mine">(you)</span>` : ""}</li>`).join("");
         h = `${movTop("Lucky draw result", c.bumper)}<h2>Lucky draw winners</h2>${list ? `<ul class="movl">${list}</ul>` : `<p class="movp">No winner was confirmed this time.</p>`}
-          ${c.wasConfirmed ? `<p class="movs">Your seat is confirmed.</p>` : ""}<button class="btn line big" data-act="mclose">Close</button>`;
+          ${c.wasConfirmed ? `<p class="movs">You are confirmed as a participant.</p>` : ""}<button class="btn line big" data-act="mclose">Close</button>`;
       }
       o.innerHTML = `<div class="movc">${h}</div>`;
       if (c.phase === "draw" && !REDUCED()) c.spinT = setInterval(() => { const s = $("spin"); if (s) s.textContent = fakeCode(); }, 90);

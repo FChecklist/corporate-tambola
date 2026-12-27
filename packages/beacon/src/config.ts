@@ -72,6 +72,15 @@ export const UNLUCKY_GONE_MSG = "Unlucky is no longer offered as a prize. Choose
 /** True when a save would ADD Unlucky: the wanted rewards name it and the game (`had`) did not already. */
 export const addsUnlucky = (want: readonly { pattern: string }[], had: readonly { pattern: string }[] = []): boolean =>
   want.some((l) => l.pattern === "unlucky") && !had.some((l) => l.pattern === "unlucky");
+/** REG-S1437 (rule of 30 Oct): in a two-ticket game Early Five is a Ticket 1 prize only. Lines written for "either ticket" or for Ticket 2 become Ticket 1 lines, numbered in order. */
+export function earlyFiveOnTicketOne(rewards: readonly RewardLine[], tickets: number): RewardLine[] {
+  if (tickets !== 2) return [...rewards];
+  const early = rewards.filter((l) => l.pattern === "early5").sort((a, b) => a.ordinal - b.ordinal);
+  if (early.every((l) => l.scope === "ticket_1")) return [...rewards];
+  const ones: RewardLine[] = early.slice(0, maxWinnersFor("early5")).map((l, i) => ({ pattern: "early5", scope: "ticket_1", ordinal: i + 1, text: l.text }));
+  const at = rewards.findIndex((l) => l.pattern === "early5"), rest = rewards.filter((l) => l.pattern !== "early5");
+  return [...rest.slice(0, at), ...ones, ...rest.slice(at)];
+}
 /** One plain line naming every house and its maximum winners, for the AI manual and the choices list. The two-ticket house is the Full House with scope two_ticket. */
 export const HOUSES_LINE: string = NEW_GAME_HOUSES.filter((h) => h.id !== "full2").map((h) => `${h.id} = ${h.label} (${h.max === 1 ? "1 winner" : `up to ${h.max} winners`})`).join(", ");
 /** The same houses with how to win each, one per line (AI manual, organizer guide). */

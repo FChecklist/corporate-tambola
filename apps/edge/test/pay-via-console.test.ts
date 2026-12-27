@@ -125,3 +125,16 @@ describe("assertion checks on both console pay routes", () => {
 describe("rollback: with the flag off the old path is not shut", () => {
   beforeEach(async () => { await boot(undefined); });
 });
+
+describe("REG-S0239: a free game that is paid into a size above 2,000", () => {
+  beforeEach(async () => { await boot("1"); });
+  test("starts by itself; the pack and size are exactly what was paid for", async () => {
+    const a = await organizer("big@acme.com");
+    expect((await call("POST", "/api/z", { id: "grow0001", startRound: roundOf(T) + 1200, callSeconds: 12, cap: 10, demo: true, startMode: "manual" }, { "x-organizer": a.key })).status).toBe(200);
+    expect((await call("POST", "/api/z/grow0001/publish", { email: "boss@acme.com", phone: "98765 43210" }, { "x-organizer": a.key })).status).toBe(200);
+    expect((await paid(a.who, "grow0001", "2500", "GAME-tambola-grow0001")).status).toBe(200);
+    const g = rows("SELECT pack, cap, config FROM engagement WHERE id='grow0001'")[0] as any;
+    expect([g.pack, g.cap]).toEqual([2500, 2500]);
+    expect(JSON.parse(g.config).startMode).toBeUndefined();
+  });
+});

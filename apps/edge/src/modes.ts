@@ -109,3 +109,25 @@ export function liveOf(e: { start_round: number; call_seconds: number }, cfg: En
 
 /** A prize completed on number N can be claimed only until number N+1 is announced: what a player is told when the claim came too late (the Worker's clock decides). */
 export const CLAIM_LATE_MSG = CLAIM_LATE_TEXT;
+
+/**
+ * REG-S0239: a demo or free game can grow when it is paid for. If the new size is above the Start-button limit and Start has not been pressed, the game is set to start by itself.
+ * Only the start choice changes: never the size, the price, the pack or anything about the payment. Best effort: it must never undo or fail a payment.
+ */
+export async function startFitsSize(env: { DB: D1; CONTROL_R2?: { delete: (k: string) => Promise<unknown> } }, eid: string, now: number): Promise<void> {
+  try {
+    const g = await env.DB.prepare("SELECT cap, start_round, config FROM engagement WHERE id=?").bind(eid).first<{ cap: number; start_round: number; config: string | null }>();
+    if (!g || g.cap <= PAUSE_MAX_PARTICIPANTS) return;
+    let c: any = {}; try { c = g.config ? JSON.parse(g.config) : {}; } catch { return; }
+    if (c.startMode !== "manual") return;
+    const kv: KV = { get: async (k) => (await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? null, put: async () => {} };
+    const f = await readPublished(kv, eid);
+    if (f && f.messages.some((x) => x.action === "go")) return; // already started: it runs on as it is
+    await env.DB.prepare("UPDATE engagement SET config=json_remove(config,'$.startMode') WHERE id=?").bind(eid).run();
+    if (f) { // the key was made for a Start button: forget it, exactly as a size change in the settings does
+      await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`control/${eid}.json`).run();
+      try { await env.CONTROL_R2?.delete(`c/${eid}.json`); } catch { /* the object expires with its game */ }
+    }
+    await logChanges(env.DB, eid, now, "The system", [`How it starts: now by itself at the time, because the game has more than ${PAUSE_MAX_PARTICIPANTS.toLocaleString("en-IN")} people`]);
+  } catch { /* the payment stands whatever happens here */ }
+}

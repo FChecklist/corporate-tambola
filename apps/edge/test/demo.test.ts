@@ -190,3 +190,15 @@ describe("after the demo", () => {
     expect(count("SELECT COUNT(*) AS c FROM credit")).toBe(0);
   });
 });
+
+describe("REG-S0239: 'Make this a real game' above 2,000 people", () => {
+  test("a demo with a Start button starts by itself after it grows; at 1,000 it keeps the button", async () => {
+    for (const [email, id, pack, mode] of [["grow1@acme.com", "DEMO-G1", 2500, undefined], ["grow2@acme.com", "DEMO-G2", 1000, "manual"]] as const) {
+      const master = await start(email);
+      expect((await mk(master, id, { startMode: "manual" })).status).toBe(200);
+      expect((await publish(master, id)).status).toBe(200);
+      expect((await convert(master, id, pack)).status).toBe(200);
+      expect([id, JSON.parse(one("SELECT config FROM engagement WHERE id=?", id).config).startMode]).toEqual([id, mode]);
+    }
+  });
+});

@@ -17,6 +17,7 @@ import { activeCreditSummary } from "./credit";
 import RELEASES from "./releases.json";
 import { BRAND } from "./brand";
 import { payViaConsoleOn } from "./pay-flag";
+import { startFitsSize } from "./modes";
 
 /** the biggest game that is published at Rs 0 in this game (0 = this game has none yet) */
 const FREE_DEMO: number = DEMO_CAP;
@@ -265,6 +266,7 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
         writes.push(db.prepare("UPDATE engagement SET start_round=? WHERE id=?").bind(restart, o.eid));
       }
       await db.batch(writes);
+      if (up) await startFitsSize(env as any, o.eid, now); // REG-S0239: a free game that became a bigger paid one
     },
     // Housie 1.17.22 (WO-29, D-23; console bridge build 3): the bridge opens /api/console/payable and /api/console/paid only when this answers exactly "1".
     // It reads the game's ONE switch reader (pay-flag.ts), so the console pay step is open exactly when the game's own pay routes are shut (PAY_VIA_CONSOLE written and not "0").

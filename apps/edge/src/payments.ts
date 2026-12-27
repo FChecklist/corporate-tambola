@@ -148,6 +148,7 @@ async function fulfilInner(env: PayEnv, paymentId: string, now: number, spend: (
       const up = await db.prepare("UPDATE engagement SET pack=?, cap=?, config=? WHERE id=? AND org=? AND config=? AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(p.pack, p.pack, JSON.stringify(c), meta.eid, org, g.config).run();
       if ((up.meta?.changes ?? 0) > 0) {
         converted = true; published = meta.eid;
+        await startFitsSize(env as any, meta.eid, now); // REG-S0239
         await db.prepare("UPDATE entitlement SET eid=? WHERE id=? AND eid IS NULL").bind(meta.eid, "ent_" + p.id).run();
         await db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`pub/${meta.eid}`, String(now)).run(); // a demo draft paid for before publishing is published by the payment, like any draft
         if (meta.paidBy) await db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`paidby/${meta.eid}`, JSON.stringify({ by: meta.paidBy, ms: now, converted: true })).run();
@@ -354,6 +355,7 @@ export const PAYER: Record<string, string> = { master: "organizer", host: "host"
 export const OWN_ORDER_ROUTE = /^\/api\/(checkout|payments\/test)$/;
 /** 1.17.6 (audit H175-L1): the same fail-closed rule as placeOrder. Any written PAY_VIA_CONSOLE value other than "0" (a typo such as "true" too) means payments are in the console. Unset = the old own checkout (rollback, by design). */
 import { payViaConsoleOn } from "./pay-flag";
+import { startFitsSize } from "./modes";
 export { payViaConsoleOn };
 export function ownOrderRefusal(env: { PAY_VIA_CONSOLE?: string; CONSOLE_ORIGIN?: string }, method: string, path: string): Response | null {
   if (!payViaConsoleOn(env) || method === "OPTIONS" || !OWN_ORDER_ROUTE.test(path)) return null;
