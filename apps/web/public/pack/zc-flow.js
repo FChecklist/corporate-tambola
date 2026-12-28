@@ -783,6 +783,8 @@
     if (!state.eid) return;
     await loadPayMode();
     try { const i = await call("GET", `/api/z/${state.eid}/info`); state.raw = i; state.info = { ...(state.info || {}), published: !i.draft, paid: !i.unpaid, startMs: i.startMs }; } catch { /* the last answer stays */ }
+    /* Prize-planner games save amounts and leave the prize words empty, so ask for the saved plan (organizer-only). */
+    if (!prizesNamed(state.raw && state.raw.rewards)) { try { const p = (await call("GET", `/api/z/${state.eid}/summary`)).prizePlan; dash.planned = !!(p && p.prizes && p.prizes.length); } catch { /* the last answer stays */ } } else dash.planned = false;
     try { dash.waiting = (await call("GET", `/api/z/${state.eid}/waiting`)).waiting || []; } catch { /* the last list stays */ }
     try { dash.claims = (await call("GET", `/api/z/${state.eid}/claims`)).claims || []; } catch { /* the last count stays */ }
     try { const l = await call("GET", `/api/z/${state.eid}/life`); dash.facts = { ...dash.facts, deleted: !!(l && l.purged), completed: !!(l && l.reportSent) }; } catch { /* no life answer: the time decides */ }
@@ -818,7 +820,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   const isShared = () => { try { return localStorage.getItem(sharedKey()) === "1"; } catch { return !!dash.sharedLocal; } };
   function setShared(v) { dash.sharedLocal = v; try { localStorage.setItem(sharedKey(), v ? "1" : ""); } catch { /* kept for this visit */ } draw(); }
   function readyCard(st) {
-    const items = readyItems({ shared: isShared(), status: st, prizesOk: prizesNamed(state.raw && state.raw.rewards), rehearsals: G.rehearsal ? (dash.reh && dash.reh.cards) || [] : null });
+    const items = readyItems({ shared: isShared(), status: st, prizesOk: prizesNamed(state.raw && state.raw.rewards) || dash.planned === true, rehearsals: G.rehearsal ? (dash.reh && dash.reh.cards) || [] : null });
     const ok = readyAll(items);
     const card = el("section", { class: "zf-ready " + (ok ? "ok" : "todo"), id: "zf-ready", "aria-labelledby": "zf-rdh" }, el("h3", { id: "zf-rdh", text: ok ? "Ready: everything is in place." : "Ready check" }));
     const ul = el("ul", { class: "zf-readylist" });

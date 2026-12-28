@@ -14,7 +14,7 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": 
 
 /** "Early Five", "2nd Full House", "Lucky draw": the same house names the game uses. */
 export function prizeName(pattern: string, ordinal: number, multi: boolean): string {
-  const base = pattern === "lucky" ? "Lucky draw" : /^[a-z0-9]+@2$/.test(pattern) ? `${HOUSE[pattern.split("@")[0]!] ?? pattern.split("@")[0]} (two tickets)` : HOUSE[pattern] ?? pattern;
+  const base = pattern === "lucky" ? "Lucky draw" : /^[a-z0-9]+@1$/.test(pattern) ? `Ticket 1: ${HOUSE[pattern.split("@")[0]!] ?? pattern.split("@")[0]}` : /^[a-z0-9]+@2$/.test(pattern) ? `${HOUSE[pattern.split("@")[0]!] ?? pattern.split("@")[0]} (two tickets)` : HOUSE[pattern] ?? pattern;
   return (multi || ordinal > 1 ? ordinalName(ordinal) + " " : "") + base;
 }
 

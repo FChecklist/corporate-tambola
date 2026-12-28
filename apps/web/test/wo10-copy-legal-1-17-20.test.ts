@@ -87,9 +87,9 @@ describe("D-07: the 3 December price table", () => {
   test("the one price source holds the table", () => {
     expect(PACKS.map((p) => [...p])).toEqual([[100, 2399, 34], [250, 3499, 51], [500, 4699, 67], [750, 5899, 84], [1000, 7099, 101], [2500, 11799, 169], [5000, 17699, 253], [10000, 29499, 421]]);
   });
-  test("the pricing page: three cups (100, 250 Most chosen, 500), then See all sizes up to 10,000", () => {
+  test("the pricing page: three cups (100, 250, 500), then See all sizes up to 10,000", () => {
     const t = read(`${PUB}/pricing.html`).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(t).toContain("Small Up to 100 ₹2,399 US$ 34 Medium (Most chosen) Up to 250 ₹3,499 US$ 51 Large Up to 500 ₹4,699 US$ 67 See all sizes");
+    expect(t).toContain("Small Up to 100 ₹2,399 US$ 34 Medium Up to 250 ₹3,499 US$ 51 Large Up to 500 ₹4,699 US$ 67 See all sizes");
     expect(t).toContain("Up to 10,000 ₹29,499 US$ 421");
   });
 });

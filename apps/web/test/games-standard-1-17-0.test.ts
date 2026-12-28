@@ -111,9 +111,9 @@ describe("B-F2 game lists: only Housie (Tambola), Bingo and Lucky Draw, each thr
   });
 });
 
-describe("G-10 prices: the table's three cups (100, 250 Most chosen, 500) and See all sizes, no festive banner", () => {
+describe("G-10 prices: the table's three cups (100, 250, 500) and See all sizes, no festive banner", () => {
   test("pricing, brochure, home and llms.txt show the table prices", () => {
-    const p = visible(read("pricing.html")); for (const s of ["2,399", "3,499", "4,699", "Most chosen", "See all sizes"]) expect(p).toContain(s);
+    const p = visible(read("pricing.html")); for (const s of ["2,399", "3,499", "4,699", "See all sizes"]) expect(p).toContain(s);
     const b = visible(read("brochure.html")); for (const s of ["2,399", "3,499", "4,699", "See all sizes"]) expect(b).toContain(s);
     expect(read("llms.txt")).toContain("from ₹2,399"); expect(read("llms.txt")).not.toContain("2,872");
     for (const f of ["pricing.html", "brochure.html", "index.html", "partner.html", "llms.txt"]) expect([f, /2,872|4,872|7,882/.test(read(f))]).toEqual([f, false]);
@@ -155,15 +155,15 @@ describe("X8 the address: only 'India' on every built page, the Trust page and l
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 describe("rulings 3 Dec 2026: one price table, sizes up to 10,000", () => {
   const num = (s: string) => Number(s.replace(/,/g, ""));
-  const rowsOf = (html: string) => [...html.matchAll(/<tr>(?:<td>(?:Small|Medium <b>\(Most chosen\)<\/b>|Large)<\/td>)?<td>Up to ([\d,]+)(?: participants)?<\/td><td>₹([\d,]+)<\/td>/g)].map((m) => [num(m[1]!), num(m[2]!)]);
+  const rowsOf = (html: string) => [...html.matchAll(/<tr>(?:<td>(?:Small|Medium|Large)<\/td>)?<td>Up to ([\d,]+)(?: participants)?<\/td><td>₹([\d,]+)<\/td>/g)].map((m) => [num(m[1]!), num(m[2]!)]);
   const fallbackOf = (f: string) => [...read(f).matchAll(/\{ upTo: (\d+), inr: (\d+) \}/g)].map((m) => [Number(m[1]), Number(m[2])]);
   const TABLE = [[100, 2399], [250, 3499], [500, 4699], [750, 5899], [1000, 7099], [2500, 11799], [5000, 17699], [10000, 29499]];
   test("the table is exactly the approved one", () => { expect(PACKS.map(([n]) => [n, price(n, "INR").total])).toEqual(TABLE); });
   test("cups, size list, pay screen (TB.PACKS), console fallbacks and the server price() hold identical sizes and rupee amounts", () => {
     const server = PACKS.map(([n]) => [n, price(n, "INR").total]);
     const html = read("pricing.html"), all = html.slice(html.indexOf('id="all-sizes"')), cups = html.slice(0, html.indexOf('id="all-sizes"'));
-    expect(rowsOf(cups)).toEqual(server.slice(0, 3)); // the three cups: 100, 250 (Most chosen), 500
-    expect(cups).toContain("Medium <b>(Most chosen)</b></td><td>Up to 250</td>");
+    expect(rowsOf(cups)).toEqual(server.slice(0, 3)); // the three cups: 100, 250, 500
+    expect(cups).toContain("Medium</td><td>Up to 250</td>");
     expect(rowsOf(all)).toEqual(server.slice(3)); // every other size with its table price
     expect(rowsOf(html)).toEqual(server);
     expect(fallbackOf("pack/zc-flow.js")).toEqual(server);

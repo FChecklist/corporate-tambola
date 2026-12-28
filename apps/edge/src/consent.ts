@@ -37,6 +37,10 @@ export const shownText = (kind: ConsentKind): string => (kind === "K3" ? wording
 /** The proof of what was shown: sha256 of shownText(kind) (no tick-boxes since 1 Nov 2026: going ahead is the agreement). Hashes the same string the buyer sees. */
 export const wordingHash = async (kind: ConsentKind): Promise<string> => hex(await crypto.subtle.digest("SHA-256", encoder.encode(shownText(kind))));
 
+/** Adding a list to a game made under the ID rules has its own wording and version too (REG-S0429); older records keep theirs. */
+export const ID_LIST_CONSENT_VERSION = "2026-12-29-id";
+const idListProof = async (): Promise<[string, string]> => [ID_LIST_CONSENT_VERSION, hex(await crypto.subtle.digest("SHA-256", encoder.encode(NOTICE_TEXT + " " + CONSENT_TEXT.K6ID.A)))];
+
 /** Joining by ID in a game made from 28 Dec 2026 has its own version and wording proof; the older records keep theirs. */
 const idProof = async (): Promise<[string, string]> => [ID_JOIN_CONSENT_VERSION, hex(await crypto.subtle.digest("SHA-256", encoder.encode(NOTICE_TEXT + " " + ID_JOIN_CONSENT_TEXT)))];
 
@@ -60,9 +64,9 @@ export function consentMissing(b: any, kind: ConsentKind): Response | null {
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
 /** Stores one acceptance. `subject` is an opaque id (the organizer, or the participant's seat), `ref` the game or payment it is about. */
-export async function recordConsent(db: D1, o: { subject: string; kind: ConsentKind; ref: string | null; now: number; idJoin?: boolean }): Promise<void> {
+export async function recordConsent(db: D1, o: { subject: string; kind: ConsentKind; ref: string | null; now: number; idJoin?: boolean; idList?: boolean }): Promise<void> {
   const put = db.prepare("INSERT INTO consent_log(id,subject,kind,ref,version,boxes,text_hash,at_ms) VALUES(?,?,?,?,?,?,?,?)");
-  if (o.idJoin) { const [v, h] = await idProof(); await put.bind(newId(), o.subject, o.kind, o.ref, v, boxesOf(o.kind).join(","), h, o.now).run(); return; }
+  if (o.idJoin || o.idList) { const [v, h] = o.idList ? await idListProof() : await idProof(); await put.bind(newId(), o.subject, o.kind, o.ref, v, boxesOf(o.kind).join(","), h, o.now).run(); return; }
   await db.prepare("INSERT INTO consent_log(id,subject,kind,ref,version,boxes,text_hash,at_ms) VALUES(?,?,?,?,?,?,?,?)")
     .bind(newId(), o.subject, o.kind, o.ref, CONSENT_VERSION, boxesOf(o.kind).join(","), await wordingHash(o.kind), o.now).run();
 }
