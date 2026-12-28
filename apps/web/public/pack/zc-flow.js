@@ -262,7 +262,7 @@
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
     deleted: "The information of this game has been deleted. Only the Game ID and the payment record remain.",
   };
-  const CANCELLED_CONSOLE = "This game was cancelled. A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full. You can make a copy of it any time."; // WO-10 (1.17.20): the owner's one refund sentence (D-06 A)
+  const CANCELLED_CONSOLE = "This game was cancelled. A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full. You can make a copy of it any time."; // WO-10 (1.17.20): the owner's one refund sentence (D-06 A)
   const BANNER_KIND = { draft: "off", pending: "unpaid", paid: "paid", free: "paid", overdue: "overdue", live: "live", paused: "paused", completed: "done", cancelled: "off", refund: "paused", deleted: "off" };
   /** The one banner of a status. Pending and paid keep the owner's exact words (bannerOf); a free game reads like a paid one. */
   function statusBanner(status, startText) {
@@ -729,7 +729,7 @@
     const list = el("dl", { class: "zf-read", id: "zf-read" });
     for (const [k, v] of readBack({ name: gameName(form.occ, form.oname), when: state.when, card: who.card, upTo: who.upTo, choices: packChoices(state.packs), tix: prizes.tix, rewards, plan: prizes.plan, houses, brand: brandForm.brand, breaks: brandForm.breaks })) list.append(el("dt", { text: k }), el("dd", { text: v }));
     box.append(list);
-    { const w = startWarning(state.when ? state.when.ms : 0, Date.now()); if (w) box.append(el("div", { class: "zf-warn", id: "zf-startwarn" }, w)); }
+    { const w = startWarning(state.when ? state.when.ms : 0, Date.now()); if (w) box.append(el("div", { class: state.when.ms < Date.now() ? "zf-warn zf-passed" : "zf-warn", id: "zf-startwarn" }, w)); }
     if (G.sample) box.append(el("h3", { text: "What your participants will see" }), previewNode());
     box.append(el("h3", { text: "Your contact" }));
     box.append(el("p", { class: "zf-small", text: "Only you see these. The invoice and your game report are sent here. They are never shown to participants." }));

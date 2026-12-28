@@ -29,11 +29,11 @@ describe("the Housie landing page", () => {
   test("the label above the headline is the owner's; no 'event managers'; the only link to the console host is the one sign-in address (Log in)", () => {
     expect(html).toContain('<div class="eyebrow">For HR teams and managers</div>'); expect(/event manager/i.test(html)).toBe(false); expect([...html.matchAll(/href="(https:\/\/console\.corporatetambola\.com[^"]*)"/g)].map((m) => m[1]).every((u) => u === "https://console.corporatetambola.com/" || /^https:\/\/console\.corporatetambola\.com\/\?from=housie&amp;visit=first&amp;demo=(tambola|bingo|luckydraw)$/.test(u))).toBe(true); /* the sign-in address, and the three free-try links through the console */ expect(html).toContain('href="https://console.corporatetambola.com/"');
   });
-  test("the heading of the games is the owner's; the trust list is the owner's list of eight; contact (phone and e-mail) is in the hero", () => {
+  test("the heading of the games is the owner's; the trust list is the owner's list of eight; contact (e-mail; the mobile is only on the Contact page, D-16 A) is in the hero", () => {
     expect(html).toContain("Choose a game for your close group:"); expect(html).toContain('<p class="six-title">Choose a game for your close group</p>'); expect(html).not.toContain("Choose your game");
     for (const f of ["Designed for corporate teams: employees, their families, customers and vendors.", "Close group online games and fun.", "Participants never pay.", "Only the people you invite can join.", "No app to install.", "Participant details are auto-deleted within 24 hours. Details of winners are the exception: they are kept 365 days.", "Free up to 10 people.", "Designed to follow the EU GDPR, US privacy laws and India&rsquo;s DPDP Act."]) expect(html).toContain("<li><b>" + f + "</b></li>");
     expect((html.match(/<ul class="lp-facts">([\s\S]*?)<\/ul>/)![1]!.match(/<li>/g) ?? []).length).toBe(8);
-    expect(html).toContain('href="https://wa.me/919650397480?text=Hi%2C%20I%20am%20interested%20in%20corporate%20games" target="_blank" rel="noopener" aria-label="WhatsApp (+91) 96503 97480 (opens WhatsApp)">(+91) 96503 97480'); expect(html).toContain('href="mailto:hello@corporatetambola.com">hello@corporatetambola.com');
+    expect(html).not.toContain("wa.me/91"); expect(html).toContain('href="mailto:hello@corporatetambola.com">hello@corporatetambola.com');
   });
   test("How a game day feels: three moments with the corrected drawings (modern men and women, no beards, head-coverings or headbands), the free-game button and a link to How it works", () => {
     const day = html.slice(html.indexOf('id="game-day"'), html.indexOf('class="lp-show"'));

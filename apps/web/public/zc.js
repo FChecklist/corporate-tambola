@@ -72,8 +72,8 @@
   // ONE switch for every such sentence: "decided" = the places below say CON_CREDIT (About 8 and the step 8 (i) keep no credit line); "original" = each screen keeps its usual credit sentence; "neutral" = every place says CON_CREDIT.
   const CONSOLE_CREDIT_WORDS = "decided";
   // WO-10 (1.17.20, 23 Dec 2026): THE refund sentence, owner answer A to D-06, exact. Every refund line of the console says it, with the console switch on or off, so there is one sentence everywhere.
-  const REFUND = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
-  const CON_CREDIT = REFUND;
+  const REFUND = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."; // switch off: this game holds the credit itself
+  const CON_CREDIT = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full."; // switch on (live): owner answer 28 Dec 2026
   // Credit that this game holds itself can no longer be spent here. No refund is promised.
   const HELD = "This credit cannot be used to pay for another game here. To ask about an unused credit, write to hello@corporatetambola.com.";
   const CREDIT_DECIDED = { help: "neutral", about7: "neutral", cancel: "neutral", move: "neutral", credits: "neutral", makereal: "neutral", cancelled: "neutral", about8: "drop", info8: "drop" };

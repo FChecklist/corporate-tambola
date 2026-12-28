@@ -22,7 +22,7 @@ describe("brochure.pdf: one page, the new logo, real screens", () => {
   });
   test("the refund sentence is the approved one, as on the Terms page; no 'we do not give refunds'", async () => {
     const t = (await pages("brochure.pdf"))[0]!.replace(/\s+/g, " ");
-    const line = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+    const line = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
     expect(t).toContain(line); expect(readFileSync(new URL("terms.html", PUB), "utf8")).toContain(line); expect(/do not give refunds/i.test(t)).toBe(false);
   });
   test("the pictures are in it: the home page with the six-item menu and three real screens (at least 4 images; the old PDF had none)", () => { expect(images("brochure.pdf")).toBeGreaterThanOrEqual(4); });

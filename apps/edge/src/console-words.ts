@@ -3,10 +3,13 @@
 // The static AI texts are true in both states: they name the switch the AI can read (GET /api/payments/status answers viaConsole) and say what
 // changes when it is on. FALSIFIED BY: a fact, function or manual line that promises a pay link or "Use my credit" with no console condition.
 
-/** THE refund sentence (owner answer A to D-06, 23 Dec 2026), exact: the one sentence every page, mail, help text and AI text uses. CHG WO-10, 1.17.20. */
-export const REFUND_LINE = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+/** THE refund sentence (owner answer 28 Dec 2026, "All say credits"; replaces the D-06 sentence of 23 Dec), exact: the one sentence every page, mail, help text and AI text uses. CHG WO-10, 1.17.20. */
+export const REFUND_LINE = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
 
-/** With console payments the credit words are the same owner sentence (D-06 replaced the 5 Dec "Moneypenny Credits" sentence, so there is one refund sentence everywhere). */
+/** Credit that this game itself holds (not a console payment) still stays with the game, so mails about it keep the earlier true sentence. */
+export const HELD_REFUND_LINE = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+
+/** With console payments the credit words are the same owner sentence (one refund sentence everywhere). */
 export const MONEYPENNY_CREDIT_LINE = REFUND_LINE;
 
 /** Said wherever this game mentions credit it holds itself. That credit can no longer be spent here; no refund is promised. */
@@ -23,5 +26,5 @@ export const CONSOLE_PAY_NOTE = `${WHEN_CONSOLE}, the Organizer pays in the cons
 
 /** Short forms for facts 8 and 9 only (audit E3: the AI front door's first 7,000 characters must hold all 10 facts even with the real, longer origin). The switch itself is said once, in FACT_RULES (CONSOLE_FACT_RULE). */
 export const FACT8_CONSOLE = "With console payments there is no pay link.";
-export const FACT9_CONSOLE = `With console payments the Organizer pays there, and: ${MONEYPENNY_CREDIT_LINE}`;
+export const FACT9_CONSOLE = "With console payments the Organizer pays there.";
 export const CONSOLE_FACT_RULE = "Console payments: GET /api/payments/status says viaConsole: true (facts 8 and 9).";

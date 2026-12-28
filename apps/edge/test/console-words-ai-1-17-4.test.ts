@@ -11,7 +11,7 @@ import { FUNCTIONS } from "../src/ai-functions";
 import { aiPaste, frontDoorText, manualText } from "../src/ai-link";
 import { AI_MANIFEST } from "../src/worker";
 
-const SENTENCE = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."; // 1.17.20 (WO-10): the owner's one refund sentence (D-06 A) replaced the 5 Dec Moneypenny Credits sentence
+const SENTENCE = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full."; // 1.17.20 (WO-10): the owner's one refund sentence (D-06 A) replaced the 5 Dec Moneypenny Credits sentence
 const WHEN = "If GET /api/payments/status says viaConsole: true";
 const root = join(import.meta.dir, "..", "..", "..");
 const KEY = "cta_" + "a".repeat(48);
@@ -24,7 +24,7 @@ describe("D3: the AI texts are true with payments in the console", () => {
   });
   test("fact 9 (money): with the console, no pay link, no Use my credit, and the owner's sentence", () => {
     const f9 = FACTS.find((f) => f.n === 9)!.say;
-    expect(f9).toContain("With console payments the Organizer pays there, and: " + SENTENCE);
+    expect(f9).toContain(SENTENCE); expect(f9).toContain("With console payments the Organizer pays there.");
   });
   test("the Trust page and llms.txt sources carry the same (trust.html is made from the facts)", () => {
     const trust = readFileSync(join(root, "apps/web/public/trust.html"), "utf8");

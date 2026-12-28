@@ -26,10 +26,10 @@ const read = (p: string) => { let s = cache.get(p); if (s === undefined) { s = r
 const SLOW = 60_000; // the site-wide scans read a few hundred files: room for a slow test machine
 const PUB = "apps/web/public";
 // the owner's sentence (D-06 answer A), exact
-const R = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+const R = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
 // the refund wording it replaces: none of these may come back in anything a person reads
 const OLD = [
-  "valid for 365 days", "Unused credit lapses at the end of day 365", "Moneypenny Credits, valid for 365 days", "Unused credits end at the end of the 365th day",
+  "Unused credit lapses at the end of day 365", "Unused credits end at the end of the 365th day",
   "within 365 days of payment", "stays as credit for your next game", "Moneypenny Credits for your next game",
 ];
 // served text: every page and script of the site, the server's messages and mails (releases.json is the history of what changed, so it keeps the old words)
@@ -44,13 +44,13 @@ describe("D-06: one refund sentence everywhere", () => {
   test("the one constant is the owner's sentence, and the mails and console words use it", () => {
     expect(REFUND_LINE).toBe(R);
     expect(MONEYPENNY_CREDIT_LINE).toBe(R); // with console payments: the same sentence
-    expect(NO_REFUND_LINE).toBe(R); // the credit and cancel mails
+    expect(NO_REFUND_LINE).toContain("stays with the game as credit"); // 28 Dec 2026: mails about credit the game itself holds say so truthfully
   });
   test("every page and script that states the refund rule says it word for word", () => {
     for (const f of ["terms.html", "index.html", "organizer-guide.html", "brochure.html", "trust.html", "site.js", "zc.js", "pack/zc-flow.js"]) {
       expect([f, read(`${PUB}/${f}`).includes(R)]).toEqual([f, true]);
     }
-    expect(read(`${PUB}/zc.js`)).toContain(`const REFUND = "${R}";`);
+    expect(read(`${PUB}/zc.js`)).toContain(`const CON_CREDIT = "${R}";`);
     expect(read(`${PUB}/zc.js`)).toContain('["Is there a refund?", REFUND]');
   });
   test("Terms 2.3 starts with the sentence; 2.4 keeps the full refund of a wrong or double charge", () => {
@@ -61,7 +61,7 @@ describe("D-06: one refund sentence everywhere", () => {
   test("the AI texts, the invoice page 2 and the Trust page carry it", () => {
     expect(FACTS.find((f) => f.n === 9)!.say).toContain(R);
     expect(FUNCTIONS.find((f) => f.id === "cancel")!.what).toContain(R);
-    expect(INVOICE_TERMS.join(" ")).toContain(R);
+    expect(INVOICE_TERMS.join(" ")).toContain("A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."); // invoices come only from the old checkout, where the game holds the credit
   });
   test("no old refund wording is left in anything a person reads", () => {
     const hits: string[] = [];
