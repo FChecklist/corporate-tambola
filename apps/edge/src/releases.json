@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.35",
+    "date": "2026-12-29",
+    "commit": "unverified",
+    "title": "ID list agreement",
+    "changes": [
+      "When an Organizer adds a list of IDs, the screen now shows the sentence that is recorded: I am allowed to use these IDs for this game. The people have been told."
+    ]
+  },
+  {
     "version": "1.17.34",
     "date": "2026-12-29",
     "commit": "unverified",

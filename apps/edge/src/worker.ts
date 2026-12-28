@@ -20,7 +20,7 @@ import { TEST_LOGINS, TEST_LOGIN_CODE, TEST_LOGINS_PER_IP_DAY } from "./testlogi
 import { checkinRequired, ticketDeviceOk, checkinRoute, presenceRoute, presentMsOf, seatOfPidText, splitPlace, withPlace } from "./checkin";
 import { TERMS_VERSION } from "./brand";
 import RELEASES from "./releases.json";
-import { CONSENT_SCHEMA, consentMissing, consentStatement, recordConsent, consentFromSeat, hasConsent, CONSENT_VERSION } from "./consent";
+import { CONSENT_SCHEMA, consentMissing, consentStatement, recordConsent, isIdList, consentFromSeat, hasConsent, CONSENT_VERSION } from "./consent";
 import { LINK_MAIL_TTL_MS, aiLinkMail, coHostLinkMail, draftReminderMail, hostLinkMail, newUseAlertMail, signInMail } from "./mails";
 import { cancelGame, cancelPreview, entitlementWindowEndMs, paidWindowEndMs, reopenGame, teamEmails } from "./cancel";
 import { LEGAL_SCHEMA } from "./legal";
@@ -2513,7 +2513,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const b = await body(req, 32_768);
     if (!b || !Array.isArray(b.people) || b.people.length < 1 || b.people.length > 100) return json({ error: "Send between 1 and 100 people at a time." }, 400);
     { const cm = consentMissing(b, "K6"); if (cm) return cm; } // K6: "I am allowed to use these names and numbers"
-    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K6", ref: eid!, now });
+    await recordConsent(env.DB, { subject: e.org ?? "platform", kind: "K6", idList: isIdList(b, verifyOf(e).mode), ref: eid!, now });
     const have = await env.DB.prepare(`SELECT ${SEATED_SQL} AS c`).bind(eid).first<{ c: number }>();
     let room = e.cap - (have?.c ?? 0);
     const todo: { ph: string; digits: string; name: string | null }[] = []; let invalid = 0;

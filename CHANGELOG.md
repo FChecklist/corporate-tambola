@@ -2,6 +2,12 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.35 - 29 Dec 2026
+
+Not deployed by this change. No price, key, payment, mode or TEST_MODE change. No D1 migration.
+
+- When an Organizer adds a list of IDs, the screen now shows the sentence that is recorded: I am allowed to use these IDs for this game. The people have been told. (REG-S0429, consent version 2026-12-29-id.)
+
 ## 1.17.34 - 29 Dec 2026
 
 Not deployed by this change. No price, key, payment, mode or TEST_MODE change. No D1 migration.

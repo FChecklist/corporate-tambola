@@ -40,6 +40,13 @@ export const wordingHash = async (kind: ConsentKind): Promise<string> => hex(awa
 /** Joining by ID in a game made from 28 Dec 2026 has its own version and wording proof; the older records keep theirs. */
 const idProof = async (): Promise<[string, string]> => [ID_JOIN_CONSENT_VERSION, hex(await crypto.subtle.digest("SHA-256", encoder.encode(NOTICE_TEXT + " " + ID_JOIN_CONSENT_TEXT)))];
 
+/** REG-S0429: the sentence shown, and hashed, when a list of IDs (no names, no mobile numbers) is added to a game where people get in by ID (consent-text.json K6ID).
+ *  The console sends this version only when it has shown that sentence. Lists with names or numbers, and every older record, keep the K6 wording. */
+export const ID_LIST_CONSENT_VERSION = "2026-12-29-id";
+export const idListHash = async (): Promise<string> => hex(await crypto.subtle.digest("SHA-256", encoder.encode(wordingOf("K6ID" as ConsentKind)[0]!)));
+/** True only for a game where people get in by ID and a page that says it showed the ID sentence. */
+export const isIdList = (b: any, mode: string): boolean => mode === "id" && b?.consent?.v === ID_LIST_CONSENT_VERSION;
+
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 export const STALE_PAGE_MESSAGE = "This page is out of date. Please reload it and try again. Sorry for the trouble.";
@@ -49,7 +56,7 @@ export const MISSING_CONSENT_MESSAGE = "This page is out of date. Please reload 
 export function consentMissing(b: any, kind: ConsentKind): Response | null {
   const c = b?.consent, need = boxesOf(kind);
   const given: unknown[] = Array.isArray(c?.boxes) ? c.boxes : [];
-  if (c && typeof c === "object" && c.v === CONSENT_VERSION && need.length > 0 && need.every((id) => given.includes(id))) return null;
+  if (c && typeof c === "object" && (c.v === CONSENT_VERSION || (kind === "K6" && c.v === ID_LIST_CONSENT_VERSION)) && need.length > 0 && need.every((id) => given.includes(id))) return null;
   // a page that was opened before a new Terms version (its cached script sends the old one): the person DID go ahead with the notice shown, so tell them to reload
   if (c && typeof c === "object" && typeof c.v === "string" && c.v !== CONSENT_VERSION) return json({ error: STALE_PAGE_MESSAGE, code: "consent-required", stale: true, kind, version: CONSENT_VERSION }, 400);
   // 23 Dec 2026 (Housie 1.17.19, tracker row REG-S0299, owner answer A): no page asks for a tick any more; every page sends the
@@ -60,8 +67,9 @@ export function consentMissing(b: any, kind: ConsentKind): Response | null {
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
 /** Stores one acceptance. `subject` is an opaque id (the organizer, or the participant's seat), `ref` the game or payment it is about. */
-export async function recordConsent(db: D1, o: { subject: string; kind: ConsentKind; ref: string | null; now: number; idJoin?: boolean }): Promise<void> {
+export async function recordConsent(db: D1, o: { subject: string; kind: ConsentKind; ref: string | null; now: number; idJoin?: boolean; idList?: boolean }): Promise<void> {
   const put = db.prepare("INSERT INTO consent_log(id,subject,kind,ref,version,boxes,text_hash,at_ms) VALUES(?,?,?,?,?,?,?,?)");
+  if (o.idList) { await put.bind(newId(), o.subject, o.kind, o.ref, ID_LIST_CONSENT_VERSION, boxesOf(o.kind).join(","), await idListHash(), o.now).run(); return; }
   if (o.idJoin) { const [v, h] = await idProof(); await put.bind(newId(), o.subject, o.kind, o.ref, v, boxesOf(o.kind).join(","), h, o.now).run(); return; }
   await db.prepare("INSERT INTO consent_log(id,subject,kind,ref,version,boxes,text_hash,at_ms) VALUES(?,?,?,?,?,?,?,?)")
     .bind(newId(), o.subject, o.kind, o.ref, CONSENT_VERSION, boxesOf(o.kind).join(","), await wordingHash(o.kind), o.now).run();

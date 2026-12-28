@@ -3,6 +3,7 @@
 (function () {
   const C = (window.CBConsent = {});
   C.version = "2026-11-01";
+  C.listVersion = "2026-12-29-id"; // the wording shown for adding a list of IDs (K6ID)
   C.text = {
     K1: {
       A: "I have read and agree to the Terms & Conditions, the Privacy Policy and the Refund Policy.",
@@ -16,6 +17,7 @@
     },
     K5: { A: "I will not charge any participant. I will hand over prizes as the organizer decides. I follow the Terms." },
     K6: { A: "I am allowed to use these names and numbers for this game. The people have been told." },
+    K6ID: { A: "I am allowed to use these IDs for this game. The people have been told." },
   };
   const DOC = "https://housie.corporatetambola.com/terms"; // this game's own Terms page (anchors #terms, #privacy, #game-rules are on it)
   C.notice = "By continuing, you agree to the Terms and Conditions, Privacy and Data, and Game rules.";
@@ -31,14 +33,15 @@
     style();
     // Plain-English note: at the payment step (K3) the approved sentence itself is shown above the usual line, so the
     // proof the server keeps (the hash of this exact sentence, apps/edge/src/consent.ts) is of words the buyer really saw.
-    const agreed = kind === "K3" ? `<p class="cbc-agree" data-cbc-text="K3">${esc(C.text.K3.A)}</p>` : "";
+    const agreed = kind === "K3" ? `<p class="cbc-agree" data-cbc-text="K3">${esc(C.text.K3.A)}</p>`
+      : kind === "K6ID" ? `<p class="cbc-agree" data-cbc-text="K6ID">${esc(C.text.K6ID.A)}</p>` : ""; // REG-S0429: a list of IDs shows its own sentence too
     return `<div class="cbc" data-cbc="${esc(kind)}" role="note">${agreed}<p class="cbc-note">By continuing, you agree to the <a href="${DOC}#terms" target="_blank" rel="noopener">Terms and Conditions</a>, <a href="${DOC}#privacy" target="_blank" rel="noopener">Privacy and Data</a>, and <a href="${DOC}#game-rules" target="_blank" rel="noopener">Game rules</a>.</p></div>`;
   };
   /** Going ahead is the agreement: every point counts as agreed. */
   C.ticked = (root, kind) => Object.keys(C.text[kind] || {});
   C.all = () => true;
   /** What to send with the request (the version, and the points the notice covers). */
-  C.payload = (root, kind) => ({ v: C.version, boxes: C.ticked(root, kind), notice: true });
+  C.payload = (root, kind) => ({ v: kind === "K6ID" ? C.listVersion : C.version, boxes: C.ticked(root, kind), notice: true });
   /** Buttons of the point are never held back by a box; a button marked data-hold="1" stays disabled for another reason. Returns refresh(). */
   C.wire = (root, kind, store, btn) => {
     const targets = () => Array.from(root.querySelectorAll(`[data-needs="${kind}"]`)).concat(btn ? [btn] : []);
