@@ -59,13 +59,14 @@ describe("the logo: the red Corporate Housie (Tambola) badge (ticket on a red ro
     const sym = /<symbol id="i-tambola" viewBox="0 0 64 64">([\s\S]*?)<\/symbol>/.exec(read("index.html"))![1]!;
     expect(read("logo-mark.svg")).toContain(sym); expect(read("logo-lockup.svg")).toContain(sym);
   });
-  test("the lock-up (badge + CORPORATE small above Tambola large, text drawn as outlines so no font is needed) never says Housie", () => { const s = read("logo-lockup.svg"); expect(s).toMatch(/viewBox="0 0 [0-9]+ 72"/); expect(s).toContain('aria-label="Corporate Tambola"'); expect(s).toContain("<path d="); expect(s).not.toMatch(/housie/i); });
+  test("the lock-up (badge + CORPORATE small above Tambola large, text drawn as outlines so no font is needed) is labelled Corporate Housie (Tambola)", () => { const s = read("logo-lockup.svg"); expect(s).toMatch(/viewBox="0 0 [0-9]+ 72"/); expect(s).toContain('aria-label="Corporate Housie (Tambola)"'); expect(s).toContain("<path d="); expect(s).not.toContain("Corporate Tambola"); });
+  // logo-lockup.svg also differs from the kit copy only in its <title> and aria-label (REG-S0944).
   // logo.svg and logo-mark.svg differ from the kit copy only in their <title> and aria-label (REG-S0637)
   // the sha256 of each file as copied from the shared brand kit (C:\ct\test-sites\corporate-brand-kit\logos); .svg compared with line ends as LF
   const KIT: Record<string, [string, string]> = {
     "logo-mark.svg": ["1fe1f5e30b016890ca7e8edc81aefcd8bea076bdc1dd784a760ca50a6dfaa977", "tambola.svg"],
     "logo.svg": ["1fe1f5e30b016890ca7e8edc81aefcd8bea076bdc1dd784a760ca50a6dfaa977", "tambola.svg"],
-    "logo-lockup.svg": ["a8767bd668e7d42f73275776cc46b92c1a1eccebd93ed821548069af52b3af10", "lockups/tambola-lockup-light.svg"],
+    "logo-lockup.svg": ["4b2aeb34935af8be8f019cf538a662c71823217f324dbf5bb79bf8646ae11926", "lockups/tambola-lockup-light.svg"],
     "logo-512.png": ["f3cfd8f404c4db01cbf94901b99fb575d6b5d2c113cdb4b08ac480bc283511df", "png/tambola-512.png"],
     "icon-512.png": ["f3cfd8f404c4db01cbf94901b99fb575d6b5d2c113cdb4b08ac480bc283511df", "png/tambola-512.png"],
     "icon-192.png": ["b63f1dc88fd0e2a0cd524aa53a2235c58c7bc3bba11ef393edd1ad1ef3c85331", "png/tambola-192.png"],

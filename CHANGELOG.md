@@ -6,12 +6,14 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 
 Not deployed by this change. No switch, price, key or payment setting change. No D1 migration.
 
+- Set-up step 4 has an optional team name and a choice of Retro or Modern ticket look. Participants can still change the look on their own phone.
+- The logo file is labelled Corporate Housie (Tambola).
 - New games are by invitation: people give their ID only. Someone who is not on the list also types a name and a location, and waits for a yes.
 - In new games nobody can change a winner. A Host's claim note no longer holds a prize.
 - Sign out now also cancels that sign-in on our server.
 - The organizer is told when a chosen prize cannot be awarded.
 - Mobile numbers from any country: type + and the country code for a number outside India.
-- For the team: owner decisions of 28 Dec (REG-S0213, S0217, S0311, S0313, S0425, S0458, S1315, S1444, GLB-01 to GLB-06). New rules apply to games created from 2026-12-28 17:45 IST. Rules: `apps/edge/src/owner28.ts` (test `apps/edge/test/owner28.test.ts`). The report e-mail is not retried after its link has stopped working.
+- For the team: owner decisions of 28 Dec (REG-S0213, S0217, S0311, S0313, S0425, S0458, S1315, S1420, S1444, S0942, S0944 (default A applied), GLB-01 to GLB-06). New rules apply to games created from 2026-12-28 20:00 IST. Rules: `apps/edge/src/owner28.ts` (test `apps/edge/test/owner28.test.ts`). The report e-mail is not retried after its link has stopped working.
 
 ## 1.17.31 - 28 Dec 2026
 

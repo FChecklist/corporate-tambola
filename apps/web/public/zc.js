@@ -237,7 +237,7 @@
     f.ph = (HS.find(([k]) => f.hs[k].on) || ["full"])[0];
     const pad = (arr, n) => { const o = arr.slice(0, n); while (o.length < n) o.push({ k: "msg", v: "", t: "", s: "" }); return o; };
     const lk = (c.breaks || []).filter((b) => b.kind === "lucky"), mk = (c.breaks || []).filter((b) => b.kind !== "lucky");
-    f.brand = Object.assign({ name: "", color: "", logo: "" }, inf.brand || (S.sum && S.sum.brand) || {}); f.opN = (c.opening || []).length; f.op = pad((c.opening || []).map(momentFrom), 2);
+    f.brand = Object.assign({ name: "", color: "", logo: "", team: "", look: "retro" }, inf.brand || (S.sum && S.sum.brand) || {}); f.opN = (c.opening || []).length; f.op = pad((c.opening || []).map(momentFrom), 2);
     f.midN = mk.length; f.mid = pad(mk.map(momentFrom), 6);
     f.clN = (c.closing || []).length; f.cl = pad((c.closing || []).map(momentFrom), 2);
     f.lucky = lk.map((b) => { const a = prizeFrom(b.title === "Lucky draw" ? "" : b.title); return { win: String(b.winners || 3), style: b.style === "scratch" ? "scratch" : "draw", pt: a.pt, pd: a.pd, ...(b.after && !b.auto ? { after: b.after } : {}) }; });
@@ -596,10 +596,12 @@
   const BRAND_COLORS = [["#0B3D91", "Navy"], ["#1B7F5C", "Green"], ["#B3261E", "Red"], ["#6A1B9A", "Purple"], ["#C26A00", "Saffron"], ["#00798C", "Teal"], ["#37474F", "Charcoal"], ["#AD1457", "Pink"]]; // the eight colours the server accepts
   const previewUrl = () => "/preview.html#w=ticket&e=" + encodeURIComponent(eid);
   const previewButton = () => (canRun() && eid ? `<div class="zc-chips zc-gap"><a class="zc-chip" id="seeguests" href="${esc(previewUrl())}" target="_blank" rel="noopener">See what guests see</a></div>${small("Shows your game as it is saved, as a sample ticket marked PREVIEW. Save your changes first, then look. Nothing is sent to anyone.")}<p class="zc-small zc-warnt" id="previewnote" role="status" hidden></p>` : "");
-  const brandHint = () => { const b = S.f.brand; return (b.logo || b.color) && !String(b.name || "").trim() ? `<p class="zc-small zc-warnt" id="brandhint" role="status">Type your company name above. Without it, your ${b.logo && b.color ? "logo and colour" : b.logo ? "logo" : "colour"} will not show on the tickets.${b.color && !b.logo ? " Or tap the colour again to take it off." : ""}</p>` : ""; }; // beside the boxes, the moment a logo or colour is chosen: the strip needs a name
+  const brandHint = () => { const b = S.f.brand; return !(b.logo || b.color) && (String(b.team || "").trim() || b.look === "modern") && !String(b.name || "").trim() ? `<p class="zc-small zc-warnt" id="brandhint" role="status">Type your company name above. The team name and ticket look are saved with it.</p>` : (b.logo || b.color) && !String(b.name || "").trim() ? `<p class="zc-small zc-warnt" id="brandhint" role="status">Type your company name above. Without it, your ${b.logo && b.color ? "logo and colour" : b.logo ? "logo" : "colour"} will not show on the tickets.${b.color && !b.logo ? " Or tap the colour again to take it off." : ""}</p>` : ""; }; // beside the boxes, the moment a logo or colour is chosen: the strip needs a name
   function brandBox() {
     const b = S.f.brand;
     return `<div class="zc-block" id="brandbox"><h3>Your brand on the ticket</h3>${small("Shown at the top of every guest's ticket. All of it is optional. A ticket cannot show &amp; or quote marks: &amp; is written as 'and'.")}${lbl("f-brand-name", "Company name")}${inp("brand.name", { max: 40, ph: "Company name" })}<div id="brandhintz">${brandHint()}</div>
+      ${lbl("f-brand-team", "Team name (optional)")}${inp("brand.team", { max: 40, ph: "Team name" })}
+      <span class="zc-lbl" id="gl-brandlook">Ticket look</span><div class="zc-chips" role="group" aria-labelledby="gl-brandlook">${[["retro", "Retro look"], ["modern", "Modern look"]].map(([v, l]) => `<button type="button" class="zc-chip${(b.look || "retro") === v ? " on" : ""}" data-ck="brand.look" data-v="${v}" aria-pressed="${(b.look || "retro") === v}">${l}</button>`).join("")}</div>
       <span class="zc-lbl" id="gl-brandcolor">Accent colour</span><div class="zc-chips" role="group" aria-labelledby="gl-brandcolor">${BRAND_COLORS.map(([v, l]) => `<button type="button" class="zc-chip${b.color === v ? " on" : ""}" data-ck="brand.color" data-v="${v}" aria-pressed="${b.color === v}"><span class="zc-sw" style="background:${v}" aria-hidden="true"></span>${l}</button>`).join("")}</div>
       ${lbl("brandlogo", "Small logo (optional)")}<input id="brandlogo" class="zc-in" type="file" accept="image/png,image/jpeg,image/webp">${small(LOGO_RULES)}${b.logo ? `<div class="zc-logo"><img src="${esc(b.logo)}" alt="Your logo" width="48" height="48"><button type="button" class="zc-mini zc-danger" id="logorm">Remove logo</button></div>` : ""}${S.logoNote ? `<p class="zc-small zc-warnt" id="logonote" role="status">${esc(S.logoNote)}</p>` : small("It is made small for you, under 30 KB.")}
       ${previewButton()}</div>`;
@@ -2052,7 +2054,7 @@
         const bn = cleanNm, bl = f.brand.logo || "", brandChanged = JSON.stringify(f.brand) !== JSON.stringify((S.fBase || {}).brand);
         let bc = f.brand.color || ""; if (brandChanged && bn && !bc) { bc = "#0B3D91"; f.brand.color = bc; }
         const stripUnused = brandChanged && !bn && !!(bl || bc);
-        mark(); await call("PATCH", `/api/z/${eid}/settings`, { ...momentsOut(f), ...(brandChanged ? { brand: bn ? { name: bn, color: bc, ...(bl ? { logo: bl } : {}) } : {} } : {}) });
+        mark(); await call("PATCH", `/api/z/${eid}/settings`, { ...momentsOut(f), ...(brandChanged ? { brand: bn ? { name: bn, color: bc, ...(bl ? { logo: bl } : {}), ...(brandNameClean(f.brand.team) ? { team: brandNameClean(f.brand.team) } : {}), ...(f.brand.look === "modern" ? { look: "modern" } : {}) } : {} } : {}) });
         if (nameNote) S.brandNote = nameNote; else if (stripUnused) S.brandNote = "Saved. Your " + (bl ? "logo" : "colour") + " is not on the tickets yet, because there is no company name. You can add the name in step 4 any time.";
         if (calmNotes.length) S.brandNote = (S.brandNote || "Saved.") + " " + calmNotes.join(" ");
       }

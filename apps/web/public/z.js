@@ -45,11 +45,13 @@
     if (!name && !logo) return null;
     const lin = (h) => { const c = parseInt(h, 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
     const L = 0.2126 * lin(color.slice(1, 3)) + 0.7152 * lin(color.slice(3, 5)) + 0.0722 * lin(color.slice(5, 7));
-    return { name, color, logo, fg: (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.05) ? "#ffffff" : "#111111" }; // whichever of white and near-black reads better on the colour
+    const team = String(b.team == null ? "" : b.team).replace(/\s+/g, " ").trim().slice(0, 40);
+    return { name, color, logo, team, look: b.look === "modern" ? "modern" : "", fg: (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.05) ? "#ffffff" : "#111111" }; // whichever of white and near-black reads better on the colour
   };
   const noteInfo = (r, fromJoin) => {
     if (!r || typeof r !== "object") return;
     if ("brand" in r && !(fromJoin && INFO.brand)) { INFO.brand = cleanBrand(r.brand); if (!DEMO && EID && INFO.brand && INFO.brand.logo !== undefined) { try { store.set("ctz:" + EID + ":brand", JSON.stringify(INFO.brand)); } catch { /* storage full or blocked: the strip just is not kept */ } } } // a join answer carries the brand without its logo: never let it replace the full one read from info
+    defaultLook();
     if (r.didNotStart === true) INFO.dns = true; else if ("startRound" in r && !fromJoin) INFO.dns = false;
     if (Number(r.endedAtMs) > 0 && !INFO.endedAtMs) INFO.endedAtMs = Number(r.endedAtMs); // G: the real end, set once by the server
     if ("open" in r) INFO.open = r.open === true; // 1.8.1: anyone can join with a mobile number (not a list or ID game)
@@ -94,7 +96,7 @@
   // ---------- the company strip at the top of the ticket page (colour and name set by the organizer; the small picture travels inside the settings) ----------
   const brandStrip = (sndBtn) => {
     const b = INFO.brand; if (!b) return `<div class="zbar"><div class="zbrand zdef" data-bg="#0B3D91" data-fg="#ffffff"><b>CORPORATE HOUSIE (TAMBOLA)</b></div>${sndBtn || ""}</div>`; // no company brand set: the ticket carries the product name in writing
-    return `<div class="zbar"><div class="zbrand" data-bg="${esc(b.color)}" data-fg="${esc(b.fg)}">${b.logo ? `<img class="zblogo" alt="" src="${esc(b.logo)}">` : ""}${b.name ? `<b>${esc(b.name)}</b>` : ""}</div>${sndBtn || ""}</div><div class="zpow">Powered by Corporate Housie (Tambola)</div>`;
+    return `<div class="zbar"><div class="zbrand" data-bg="${esc(b.color)}" data-fg="${esc(b.fg)}">${b.logo ? `<img class="zblogo" alt="" src="${esc(b.logo)}">` : ""}${b.name ? `<b>${esc(b.name)}</b>` : ""}${b.team ? `<span class="zbteam">${esc(b.team)}</span>` : ""}</div>${sndBtn || ""}</div><div class="zpow">Powered by Corporate Housie (Tambola)</div>`;
   };
   const paintBrand = () => document.querySelectorAll(".zbrand").forEach((el) => { if (!el.classList.contains("zdef")) el.style.background = el.dataset.bg; el.style.color = el.dataset.fg; }); // set from the script, so a strict style policy never blocks the colour
 
@@ -318,6 +320,10 @@
   let NEWMARK = 0; // the number just tapped: its place on the ticket is stamped
   let LOOK = store.get("ctz-look") === "modern" ? "modern" : "retro"; // the player's choice of ticket look; the Retro look is the default
   try { document.documentElement.setAttribute("data-pt", LOOK); } catch (e) {} // 1.7.1: the whole page follows the chosen look (Retro | Modern)
+  /** The organizer's choice of look (saved with the brand) applies until the player picks one themselves. A function declaration: the settings can be read before this line has run. */
+  function defaultLook() {
+    try { if (store.get("ctz-look") || !INFO.brand) return; LOOK = INFO.brand.look === "modern" ? "modern" : "retro"; document.documentElement.setAttribute("data-pt", LOOK); } catch (e) { /* the look stays as it is */ }
+  }
   const lookPicker = () => `<div class="zlook" role="radiogroup" aria-label="Ticket look"><span class="zlooklbl">Ticket look</span><label class="zlookopt"><input type="radio" name="zlook" value="retro"${LOOK === "retro" ? " checked" : ""}> Retro look</label><label class="zlookopt"><input type="radio" name="zlook" value="modern"${LOOK === "modern" ? " checked" : ""}> Modern look</label></div>`;
   // a refusal shown in place on the ticket card (a tap on a number not called yet, a Bogey): the guide's own words, kept for a few seconds across redraws
   let TAP = null;

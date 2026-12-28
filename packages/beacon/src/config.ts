@@ -104,7 +104,7 @@ export const INVITE_CATEGORIES: ReadonlyArray<{ id: string; label: string }> = [
 ];
 export interface InviteCfg { on: boolean; per: number; cats: string[] }
 /** The company's own mark on every ticket: a name, one of 8 fixed colours and, optionally, a small logo kept INSIDE the game's settings as a data URL (nothing is ever fetched from outside). */
-export interface BrandCfg { name: string; color: string; logo?: string }
+export interface BrandCfg { name: string; color: string; logo?: string; /** optional team name, shown under the company name (REG-S1420) */ team?: string; /** the ticket look the organizer picked; absent = Retro. A player can still change it on their own phone. */ look?: "modern" }
 export const BRAND_COLORS: readonly string[] = ["#0B3D91", "#1B7F5C", "#B3261E", "#6A1B9A", "#C26A00", "#00798C", "#37474F", "#AD1457"];
 export const BRAND_NAME_MAX = 40;
 /** A logo is a PNG, JPEG or WebP of at most 30 KB (decoded). It is checked by its first bytes, not by what the sender called it. */
@@ -352,14 +352,17 @@ export function validateCfg(input: { tickets?: unknown; ties?: unknown; rewards?
     if (bd === null || (typeof bd === "object" && !Array.isArray(bd) && Object.keys(bd).length === 0)) delete cfg.brand;
     else {
       if (typeof bd !== "object" || Array.isArray(bd)) return { ok: false, error: "The brand needs a name and a colour." };
-      for (const k of Object.keys(bd)) if (k !== "name" && k !== "color" && k !== "logo") return { ok: false, error: "The brand has only a name, a colour and a logo." };
+      for (const k of Object.keys(bd)) if (!["name", "color", "logo", "team", "look"].includes(k)) return { ok: false, error: "The brand has only a name, a colour, a logo, a team name and a ticket look." };
       const nm = typeof bd.name === "string" ? bd.name.replace(/[<>`"'&\\]/g, "").replace(/\s+/g, " ").trim() : "";
       if (nm.length < 1 || nm.length > BRAND_NAME_MAX) return { ok: false, error: `The brand name is 1 to ${BRAND_NAME_MAX} characters.` };
       const color = typeof bd.color === "string" ? bd.color.trim().toUpperCase() : "";
       if (!BRAND_COLORS.includes(color)) return { ok: false, error: "Pick one of the brand colours from the list." };
       let logo: string | undefined;
       if (bd.logo !== undefined && bd.logo !== null && bd.logo !== "") { const lg = checkBrandLogo(bd.logo); if (!lg.ok) return lg; logo = bd.logo as string; }
-      cfg.brand = { name: nm, color, ...(logo ? { logo } : {}) };
+      const team = typeof bd.team === "string" ? bd.team.replace(/[<>`"'&\\]/g, "").replace(/\s+/g, " ").trim() : "";
+      if (team.length > BRAND_NAME_MAX) return { ok: false, error: `The team name is up to ${BRAND_NAME_MAX} characters.` };
+      if (bd.look !== undefined && bd.look !== "" && bd.look !== "retro" && bd.look !== "modern") return { ok: false, error: "The ticket look is Retro or Modern." };
+      cfg.brand = { name: nm, color, ...(logo ? { logo } : {}), ...(team ? { team } : {}), ...(bd.look === "modern" ? { look: "modern" as const } : {}) };
     }
   }
   for (const [field, label, max, isOpening] of [["opening", "before the game starts", maxEdgeFor(cfg.tickets), true], ["closing", "at the end of the game", maxEdgeFor(cfg.tickets), false]] as const) {

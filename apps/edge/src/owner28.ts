@@ -8,8 +8,8 @@
  */
 import type { D1 } from "./worker";
 
-/** 2026-12-28 17:45 IST. */
-export const OWNER28_FROM_MS = Date.UTC(2026, 11, 28, 12, 15);
+/** 2026-12-28 20:00 IST. */
+export const OWNER28_FROM_MS = Date.UTC(2026, 11, 28, 14, 30);
 /** The older tests were written for games made before these rules; only their preload sets this. Nothing a request, a setting or a secret can do sets it. */
 const testOff = (): boolean => (globalThis as any).__OWNER28_OFF === true;
 export const owner28On = (e: { created_ms?: number | null } | null | undefined): boolean => !testOff() && Number(e?.created_ms) >= OWNER28_FROM_MS;

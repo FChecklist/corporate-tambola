@@ -10,6 +10,7 @@ import { OWNER28_FROM_MS, ID_JOIN_CONSENT_VERSION, owner28On } from "../src/owne
 import { openPii } from "../src/pii";
 import { cleanPhone } from "../src/phonekit";
 import { partnerCode } from "../src/partners";
+import { validateCfg } from "../../../packages/beacon/src/config";
 
 const T = OWNER28_FROM_MS + 86_400_000, GEN = 1692803367;
 const roundAt = (ms: number) => Math.floor((ms / 1000 - GEN) / 3) + 1;
@@ -32,8 +33,8 @@ beforeEach(() => { (globalThis as any).__OWNER28_OFF = false; const d = makeD1()
 afterEach(() => { (globalThis as any).__OWNER28_OFF = true; });
 
 describe("the release time", () => {
-  test("2026-12-28 17:45 IST; a game made before it keeps the old rules", () => {
-    expect(OWNER28_FROM_MS).toBe(Date.parse("2026-12-28T17:45:00+05:30"));
+  test("2026-12-28 20:00 IST; a game made before it keeps the old rules", () => {
+    expect(OWNER28_FROM_MS).toBe(Date.parse("2026-12-28T20:00:00+05:30"));
     expect(owner28On({ created_ms: OWNER28_FROM_MS - 1 })).toBe(false); expect(owner28On({ created_ms: OWNER28_FROM_MS })).toBe(true);
   });
   test("before the release an open game can still be made", async () => {
@@ -98,5 +99,15 @@ describe("mobile numbers from any country", () => {
     const no = cleanPhone("5123456789") as any; expect(no.ok).toBe(false); expect(no.why).toContain("start with + and the country code");
     expect(cleanPhone("+290 12345").ok).toBe(true);
     expect(partnerCode("+65 1234567")).toBe("651234567"); expect(partnerCode("9876543210")).toBe("9876543210");
+  });
+});
+
+describe("REG-S1420: an optional team name and the ticket look are saved with the brand", () => {
+  const brand = { name: "Acme", color: "#0B3D91" };
+  test("both are optional; only Modern is stored; anything else is refused", () => {
+    const ok = validateCfg({ brand: { ...brand, team: "Team A", look: "modern" } }) as any;
+    expect(ok.cfg.brand).toEqual({ ...brand, team: "Team A", look: "modern" });
+    expect((validateCfg({ brand: { ...brand, team: "", look: "retro" } }) as any).cfg.brand).toEqual(brand);
+    expect(validateCfg({ brand: { ...brand, look: "neon" } }).ok).toBe(false);
   });
 });
