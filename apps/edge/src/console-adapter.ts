@@ -17,6 +17,7 @@ import { activeCreditSummary } from "./credit";
 import RELEASES from "./releases.json";
 import { BRAND } from "./brand";
 import { payViaConsoleOn } from "./pay-flag";
+import { owner28On } from "./owner28";
 import { startFitsSize } from "./modes";
 
 /** the biggest game that is published at Rs 0 in this game (0 = this game has none yet) */
@@ -234,7 +235,7 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
       const refuse = (m: string) => Object.assign(new Error(m), { definite: true });
       const db = env.DB, now = o.nowMs;
       if (payOff(env)) throw refuse("This game does not take payment through the console yet.");
-      const g = await db.prepare("SELECT org, cap, pack, start_round, cancelled_ms, unplayed_ms, (SELECT end_ms FROM life WHERE eid=engagement.id) AS end_ms FROM engagement WHERE id=?").bind(o.eid).first<any>();
+      const g = await db.prepare("SELECT org, cap, pack, start_round, created_ms, cancelled_ms, unplayed_ms, (SELECT end_ms FROM life WHERE eid=engagement.id) AS end_ms FROM engagement WHERE id=?").bind(o.eid).first<any>();
       const who = await db.prepare("SELECT org FROM organizer_email WHERE email_hash=?").bind(o.sub).first<{ org: string }>();
       if (!g || !who || !g.org || who.org !== g.org) throw refuse("This game does not belong to the person who paid.");
       if (await db.prepare("SELECT 1 AS x FROM payment WHERE id=? AND status='paid'").bind(o.orderRef).first()) return; // this order already marked it: repeat
@@ -256,7 +257,7 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
         db.prepare("INSERT OR IGNORE INTO payment(id,org,email,pack,currency,amount,tax,status,created_ms,paid_ms,meta,result,is_test) VALUES(?,?,?,?,?,0,0,'paid',?,?,?,?,?)").bind(o.orderRef, g.org, pendingEmail(o.orderRef), pack, "INR", now, now, JSON.stringify({ eid: o.eid, via: "console", orderRef: o.orderRef }), JSON.stringify({ ok: true, orderId: o.orderRef, pack, published: true, eid: o.eid, via: "console" }), test),
         db.prepare("INSERT OR IGNORE INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,?,?)").bind("ent_" + o.orderRef, g.org, pack, o.orderRef, o.eid, now),
         up // the free game keeps its id, ticket numbers and joined people: only the size rises and the demo mark goes
-          ? db.prepare("UPDATE engagement SET pack=?, cap=?, config=json_remove(config,'$.demo') WHERE id=? AND org=? AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(pack, pack, o.eid, g.org)
+          ? db.prepare(`UPDATE engagement SET pack=?, cap=?, config=${owner28On(g) ? "json_set(json_remove(config,'$.demo'),'$.verify','id'), closed=1" : "json_remove(config,'$.demo')"} WHERE id=? AND org=? AND cancelled_ms IS NULL AND unplayed_ms IS NULL`).bind(pack, pack, o.eid, g.org) // 28 Dec 2026: a game made under the new rules is by invitation and ID only once it is paid
           : db.prepare("UPDATE engagement SET pack=?, cap=MIN(cap, ?) WHERE id=? AND org=? AND pack=0 AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(pack, pack, o.eid, g.org),
         db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`pub/${o.eid}`, String(now)),
         db.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`paidby/${o.eid}`, JSON.stringify({ by: "organizer", ms: now, via: "console" })),

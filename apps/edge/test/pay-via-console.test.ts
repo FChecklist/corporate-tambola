@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { type Env } from "../src/worker";
 import { handle } from "./with-terms";
 import { makeD1 } from "./d1-sqlite";
+import { OWNER28_FROM_MS } from "../src/owner28";
 // @ts-ignore the contract kit is plain JavaScript copied from the console repo
 import { makeCtx, buildAssertion } from "./console-contract/kit.mjs";
 
@@ -149,5 +150,24 @@ describe("REG-S0239: a free game that is paid into a size above 2,000", () => {
     expect(g.start_round + 40).toBeGreaterThan(roundOf(T) + 20); expect(g.start_round + 40).toBeLessThan(roundOf(T) + 100);
     const file = await j(await call("GET", "/api/z/grow0002/control"));
     expect([file.live.startMode, file.live.startRound]).toEqual(["auto", g.start_round]);
+  });
+});
+
+describe("28 Dec 2026: a free game paid through the console", () => {
+  beforeEach(async () => { await boot("1"); });
+  afterEach(() => { (globalThis as any).__OWNER28_OFF = true; });
+  test("made from the release time it becomes invitation and ID only; an older one is left as it was", async () => {
+    const a = await organizer("rules@acme.com");
+    for (const [id, made] of [["rules001", OWNER28_FROM_MS], ["rules002", OWNER28_FROM_MS - 1]] as const) {
+      expect((await call("POST", "/api/z", { id, startRound: roundOf(T) + 1200, callSeconds: 12, cap: 10, demo: true, verify: "mobile", whoCanJoin: "anyone" }, { "x-organizer": a.key })).status).toBe(200);
+      expect((await call("POST", `/api/z/${id}/publish`, { email: "boss@acme.com", phone: "98765 43210" }, { "x-organizer": a.key })).status).toBe(200);
+      raw.prepare("UPDATE engagement SET created_ms=? WHERE id=?").run(made, id);
+      (globalThis as any).__OWNER28_OFF = false;
+      expect((await paid(a.who, id, "100", "GAME-tambola-" + id)).status).toBe(200);
+      (globalThis as any).__OWNER28_OFF = true;
+    }
+    const [now, old] = rows("SELECT closed, config FROM engagement WHERE id IN ('rules001','rules002') ORDER BY id") as any[];
+    expect([now.closed, JSON.parse(now.config).verify, JSON.parse(now.config).demo]).toEqual([1, "id", undefined]);
+    expect([old.closed, JSON.parse(old.config).verify, JSON.parse(old.config).demo]).toEqual([0, "mobile", undefined]);
   });
 });
