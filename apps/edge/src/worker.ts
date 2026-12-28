@@ -1096,6 +1096,7 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
   { const cr = await handleConsole(consoleAdapter(now), req, env); if (cr) return cr; } // the master console bridge: dark (null) unless CONSOLE_PUBKEYS is set
   const a = await authOf(req, env, now);
   // "Sign out" (28 Dec 2026): the one key presented is cancelled on the server. It can only ever cancel itself, so the key is the whole permission.
+  if (req.method === "POST" && new URL(req.url).pathname === "/api/signout" && a.scopeEid) return json({ error: "A key made for one game cannot do this.", code: "key-scope" }, 403);
   if (req.method === "POST" && new URL(req.url).pathname === "/api/signout") return json({ ok: true, cancelled: a.kind ? await cancelSignIn(env.DB, await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))) : false });
   if (a.console && a.eid && !scopedKeyMayCall(a.eid, req.method, new URL(req.url).pathname)) return json({ error: "This sign-in is for one game only. Open the console to see your other games." }, 403);
   if (a.reportOnly && !reportKeyMayCall(a.eid as string, req.method, new URL(req.url).pathname)) return json({ error: "This game is over: this sign-in only shows its results.", code: "results-only" }, 403);
