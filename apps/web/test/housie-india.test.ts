@@ -32,15 +32,15 @@ test("home page: the India line names the occasions only as examples, and every 
   expect(h).not.toMatch(/trusted by|loved by|\b[0-9][0-9,]*\+? (companies|customers|clients)\b|used at/i);
 });
 
-test("pricing page: three cups (100, 250 Most chosen, 500) then the other sizes under See all sizes, all from the table, in rupees with dollars; and a line that buyers outside India are billed in US dollars", () => {
+test("pricing page: three cups (100, 250, 500) then the other sizes under See all sizes, all from the table, in rupees with dollars; and a line that buyers outside India are billed in US dollars", () => {
   expect(currencyForCountry("IN")).toBe("INR"); expect(currencyForCountry("GB")).toBe("USD"); // the payment code decides the money by the country chosen
   const h = read("pricing.html");
   expect(metaOf(h, "description")[0]).toMatch(/companies in India/); expect(metaOf(h, "description")[0]).toMatch(/billed in US dollars/);
-  const rows = [...h.matchAll(/<tr>(?:<td>(?:Small|Medium <b>\(Most chosen\)<\/b>|Large)<\/td>)?<td>Up to ([0-9,]+)(?: participants)?<\/td><td>₹([0-9,]+)<\/td><td>US\$ ([0-9]+)<\/td><\/tr>/g)].map((m) => [Number(m[1]!.replace(/,/g, "")), Number(m[2]!.replace(/,/g, "")), Number(m[3])]);
+  const rows = [...h.matchAll(/<tr>(?:<td>(?:Small|Medium|Large)<\/td>)?<td>Up to ([0-9,]+)(?: participants)?<\/td><td>₹([0-9,]+)<\/td><td>US\$ ([0-9]+)<\/td><\/tr>/g)].map((m) => [Number(m[1]!.replace(/,/g, "")), Number(m[2]!.replace(/,/g, "")), Number(m[3])]);
   expect(rows).toEqual(PACKS.map((p) => [p[0], p[1], p[2]])); // every size once, with the table prices
-  expect(h).toContain("Medium <b>(Most chosen)</b></td><td>Up to 250</td>"); expect(h).toContain('href="#all-sizes">See all sizes</a>');
+  expect(h).toContain("Medium</td><td>Up to 250</td>"); expect(h).toContain('href="#all-sizes">See all sizes</a>');
   expect(h.indexOf("Price in India (INR)")).toBeLessThan(h.indexOf("Price abroad (US$)"));
-  expect(h).toContain("(Most chosen)"); expect(h).toContain("Buyers outside India are billed in US dollars"); expect(h).not.toMatch(/Rs ?0/);
+  expect(h).not.toContain("Most chosen"); expect(h).toContain("Buyers outside India are billed in US dollars"); expect(h).not.toMatch(/Rs ?0/);
 });
 
 test("llms.txt is what the generator writes, says it is made for companies in India, and quotes only real rupee amounts", () => {

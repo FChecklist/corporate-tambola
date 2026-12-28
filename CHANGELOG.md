@@ -2,6 +2,19 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.34 - 29 Dec 2026
+
+Not deployed by this change. No price, key, payment, mode or TEST_MODE change. No D1 migration.
+
+- The Co-host page of a paid game no longer says it is waiting for payment.
+- The game report PDF shows when a played game started and how many numbers were called.
+- Prizes for one ticket of a two-ticket game show readable names.
+- The Ready check ticks "Prizes chosen" for games set up with the prize planner.
+- The small mark at the top of pages is easier to read on dark backgrounds.
+- The pricing pages no longer mark one size as "Most chosen".
+- The game report PDF shows the rupee sign.
+- The Trust and Contact pages now promise a reply within 7 days, the same as the Terms.
+
 ## 1.17.33 - 28 Dec 2026
 
 Not deployed by this change. No price, key, payment, mode or TEST_MODE change. No D1 migration.

@@ -5,7 +5,7 @@
 import { cfgOf as controlCfg, readPublished, resolveControl, type KV } from "../../../packages/beacon/src/control";
 import { hostGameOf } from "../../../packages/beacon/src/game";
 import { ordinalName } from "../../../packages/shared/src/ordinal";
-import { PRIZE_HOUSES, keysInPlay, linesFor, type EngagementCfg, type PatternKey } from "../../../packages/beacon/src/config";
+import { houseLabel, keysInPlay, linesFor, type EngagementCfg, type PatternKey } from "../../../packages/beacon/src/config";
 import { checkinRequired, presentCount } from "./checkin";
 import { storedHolds } from "./claimhold";
 import { changesView, readChanges } from "./modes";
@@ -13,9 +13,8 @@ import type { D1 } from "./worker";
 
 const GENESIS_S = 1692803367;
 const roundMs = (r: number) => (GENESIS_S + (r - 1) * 3) * 1000;
-const NAMES: Record<string, string> = Object.fromEntries(PRIZE_HOUSES.map((h) => [h.id, h.label]));
 const ord = ordinalName;
-const prizeName = (cfg: EngagementCfg, key: PatternKey, ordinal: number) => (linesFor(cfg.rewards, key).length > 1 ? ord(ordinal) + " " : "") + (NAMES[key] ?? key);
+const prizeName = (cfg: EngagementCfg, key: PatternKey, ordinal: number) => (linesFor(cfg.rewards, key).length > 1 ? ord(ordinal) + " " : "") + houseLabel(key);
 
 export interface GameLog {
   v: 1; id: string; name: string; brand?: { name: string; color: string; hasLogo: boolean }; rehearsal?: number; saved: boolean; savedMs: number | null;
@@ -86,7 +85,7 @@ export async function buildGameLog(env: { DB: D1 }, kvOf: KV, e: any, cfg: Engag
   const claimsMore = Math.max(0, Number((await db.prepare("SELECT v FROM kv WHERE k=?").bind(`claimlaten/${eid}`).first<{ v: string }>().catch(() => null))?.v ?? 0) || 0); // too-late claims the note had to drop (it keeps the newest 200)
   const joinsTotal = await cnt("SELECT COUNT(*) AS c FROM participant p JOIN seat s ON s.eid=p.eid AND s.pid=p.pid WHERE p.eid=?", eid).catch(() => 0);
   const wrows = (await db.prepare("SELECT round, pattern, ordinal, seat, idx, at_ms FROM winner WHERE eid=? ORDER BY round, at_ms, pattern, ordinal, seat").bind(eid).all<any>().catch(() => ({ results: [] }))).results ?? [];
-  const pn = (k: string) => NAMES[k] ?? k;
+  const pn = (k: string) => houseLabel(k);
   /** A claim that came in time but after every position of the prize was already awarded on an earlier number (and this ticket is not among the winners): the log says so in the owner's words. */
   const takenAt = (x: any): number | null => { const mine = seatOfPid(x.pid); const wins = wrows.filter((w: any) => w.pattern === x.pattern && Number(w.round) === Number(x.round ?? 1)); if (!wins.length || wins.some((w: any) => Number(w.seat) === mine)) return null; const earlier = wins.filter((w: any) => Number(w.idx) < Number(x.idx)); return earlier.length ? Math.min(...earlier.map((w: any) => Number(w.idx))) + 1 : null; };
   const claims: GameLog["claims"] = [

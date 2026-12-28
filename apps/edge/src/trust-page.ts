@@ -90,7 +90,7 @@ ${facts}
 ${forItSection()}
 <div class="note"><b>Honest limits.</b> The service is said to be "designed to follow" the rules, never "certified": there is no outside certification. Cheating is called "very hard", never "impossible". If something is not listed here, it is said plainly that it is not known, and you can write to hello@corporatetambola.com.</div>
 <p>More detail: <a href="/legal.html#privacy">Rules and privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/legal-position.html">Legal position</a> &middot; <a href="/dpa.html">Data processing</a> &middot; <a href="/subprocessors.html">Sub-processors</a> &middot; <a href="/organizer-guide.html">Organizer guide</a> &middot; <a href="https://console.corporatetambola.com/?from=housie&amp;visit=first&amp;demo=tambola">Free up to 10 people</a></p>
-<footer>Questions or requests: the Grievance Officer, <a href="mailto:hello@corporatetambola.com?subject=%5BTambola%5D%20">hello@corporatetambola.com</a>. Replies are sent within 30 days.</footer>
+<footer>Questions or requests: the Grievance Officer, <a href="mailto:hello@corporatetambola.com?subject=%5BTambola%5D%20">hello@corporatetambola.com</a>. Replies are sent within 7 days.</footer>
 </main></body></html>
 `;
 }

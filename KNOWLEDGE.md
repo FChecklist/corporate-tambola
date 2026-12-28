@@ -2,7 +2,9 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
-Version **1.17.33** (28 Dec 2026, not deployed by this change; the waiting list says nobody is left out; invoice tax line wording).
+**Version 1.17.34** (29 Dec 2026, not deployed by this change): The Co-host page of a paid game no longer says it is waiting for payment. The game report PDF shows when a played game started and how many numbers were called. Prizes for one ticket of a two-ticket game show readable names. The Ready check ticks "Prizes chosen" for games set up with the prize planner. The small mark at the top of pages is easier to read on dark backgrounds. The pricing pages no longer mark one size as "Most chosen". The game report PDF shows the rupee sign.
+
+Before that: Version **1.17.33** (28 Dec 2026, not deployed by this change; the waiting list says nobody is left out; invoice tax line wording).
 
 Before that: Version **1.17.32** (28 Dec 2026, not deployed by this change; new games by invitation and ID only, fixed winners, Sign out on the server).
 

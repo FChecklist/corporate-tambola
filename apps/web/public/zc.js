@@ -28,7 +28,9 @@
   const consoleTab = () => { try { return sessionStorage.getItem("ctz-tab") === "1"; } catch { return false; } }; // a tab the console opened never gives its key to another tab (which would keep it), and asks for none
   const OLD_HOUSES = [{ id: "early5", label: "Early Five", how: "Be the first to mark any 5 of your numbers.", max: 5 }, { id: "top", label: "Top Line", how: "Mark all 5 numbers of the top line.", max: 5 }, { id: "mid", label: "Middle Line", how: "Mark all 5 numbers of the middle line.", max: 5 }, { id: "bot", label: "Bottom Line", how: "Mark all 5 numbers of the bottom line.", max: 5 }, { id: "corners", label: "Four Corners", how: "Mark the first and last number of the top and bottom lines.", max: 5 }, { id: "star", label: "Star", how: "Mark the four corners and the centre number of the middle line.", max: 5 }, { id: "full", label: "Full House", how: "Mark all 15 numbers of your ticket.", max: 5 }, { id: "full2", label: "Super Bumper House", how: "Mark all 30 numbers of your two tickets together.", max: 5 }];
   const HOUSES = ZG && Array.isArray(ZG.PRIZE_HOUSES) && ZG.PRIZE_HOUSES.length ? ZG.PRIZE_HOUSES : OLD_HOUSES;
-  const NAMES = Object.fromEntries(HOUSES.map((h) => [h.id, h.label]));
+  // "early5@1" means Early Five on Ticket 1 only: give those keys readable names too.
+  const NAMES = Object.fromEntries(HOUSES.flatMap((h) => [[h.id, h.label], [h.id + "@1", "Ticket 1: " + h.label], [h.id + "@2", "Ticket 2: " + h.label]]));
+  const keyOfReward = (l) => l.scope === "two_ticket" ? "full2" : l.scope === "ticket_1" ? l.pattern + "@1" : l.scope === "ticket_2" ? l.pattern + "@2" : l.pattern;
   // ---- Simpler console: things are only HIDDEN here, never removed; change a constant to bring them back. The server keeps its own (higher) limits.
   const HIDE_ADVANCED = true; // true: the rarely used controls (rounds, the tie question, the typed winners box) are hidden by one CSS class (zc-hide + data-hidden)
   const PRIZE_MAX = { line: 5, other: 5, house: 10, bumper: 10 }; // the most winners the console OFFERS per prize class
@@ -1191,9 +1193,9 @@
       <div class="zc-foot"><button class="zc-btn zc-btn-s" type="button" id="annSend"${avail && !S.annBusy ? "" : " disabled"}>${S.annBusy ? "Sending…" : "Send to everyone"}</button> <button class="zc-btn zc-btn-s zc-btn-alt" type="button" id="annClear"${avail && !S.annBusy ? "" : " disabled"}>Clear message</button></div>${S.annNote ? `<p class="zc-small"><b>${esc(S.annNote)}</b></p>` : ""}</div>`;
   }
   const ordNm = (k) => { const n = Math.floor(k); if (!(n >= 1)) return ""; const t = n % 100, r = n % 10; return n + (t >= 11 && t <= 13 ? "th" : r === 1 ? "st" : r === 2 ? "nd" : r === 3 ? "rd" : "th"); }; // same rule as packages/shared/src/ordinal.ts
-  const lineLabel = (s) => { const lines = (S.cfg && S.cfg.rewards || []).filter((l) => (l.scope === "two_ticket" ? "full2" : l.pattern) === s.pattern), line = lines.find((l) => l.ordinal === s.ordinal); return ((S.cfg && S.cfg.rounds > 1) ? "Round " + (s.round || 1) + " · " : "") + (lines.length > 1 ? ordNm(s.ordinal) : "") + (lines.length > 1 ? " " : "") + NAMES[s.pattern] + (line && line.text ? " (" + line.text + ")" : ""); };
+  const lineLabel = (s) => { const lines = (S.cfg && S.cfg.rewards || []).filter((l) => keyOfReward(l) === s.pattern), line = lines.find((l) => l.ordinal === s.ordinal); return ((S.cfg && S.cfg.rounds > 1) ? "Round " + (s.round || 1) + " · " : "") + (lines.length > 1 ? ordNm(s.ordinal) : "") + (lines.length > 1 ? " " : "") + NAMES[s.pattern] + (line && line.text ? " (" + line.text + ")" : ""); };
   const PNAME = NAMES;
-  const prizeName = (p) => { const l = (S.cfg && S.cfg.rewards || []).find((x) => x.pattern === p.pattern && x.ordinal === p.ordinal); return p.pattern === "lucky" ? "Lucky draw " + p.ordinal : (PNAME[p.pattern] || p.pattern) + (p.ordinal > 1 ? " (" + p.ordinal + ")" : "") + (l && l.text ? " · " + l.text : ""); };
+  const prizeName = (p) => { const l = (S.cfg && S.cfg.rewards || []).find((x) => keyOfReward(x) === p.pattern && x.ordinal === p.ordinal); return p.pattern === "lucky" ? "Lucky draw " + p.ordinal : (PNAME[p.pattern] || p.pattern) + (p.ordinal > 1 ? " (" + p.ordinal + ")" : "") + (l && l.text ? " · " + l.text : ""); };
   function prizeBlock() {
     const P = S.prizes || [];
     if (!S.started || S.draft) return "";
@@ -1368,7 +1370,7 @@
     ["What is the big screen link?", "A page for a projector or TV. It shows numbers and winners only, never a guest's name or number. Copy it in step 6 and open it on the laptop connected to the screen."],
     ["What is the demo game?", "It is a real game for up to 10 people (Free up to 10 people), with every feature of the console. Choose \"Demo game · Free up to 10 people\" in step 2. If you need more people before the game ends, choose a bigger size in step 8 and pay, when payment is available: the game carries on."],
     ["Is there a refund?", REFUND],
-    ["Who to contact?", "Write to the Grievance Officer at hello@corporatetambola.com. The reply comes within 30 days."],
+    ["Who to contact?", "Write to the Grievance Officer at hello@corporatetambola.com. The reply comes within 7 days."],
   ];
   const ROLE_LABEL = { organizer: "Organizer", host: "Host", cohost: "Co-host", partner: "Partner" };
   function rolePill() {
@@ -1660,7 +1662,7 @@
     if (c.cancelled) return ZG.story({ ...base, state: "cancelled" });
     if (c.didNotStart) return ZG.story({ ...base, state: "neverStarted" });
     if (c.ended) { const why = String(c.ended.reason || ""); return ZG.story({ ...base, state: /^All prizes/.test(why) ? "endedPrizes" : /ended by the organizer/.test(why) ? "endedByOrganizer" : "endedAll", called: c.ended.numbers ?? undefined }); }
-    if (c.price != null) { const st = ZG.story({ ...base, state: "unpaid" }); return viaCon() ? { ...st, doNow: payUnknown() ? PAY_TRY : "The Organizer pays for this game in the console." } : st; }
+    if (!c.paid && c.price != null) { const st = ZG.story({ ...base, state: "unpaid" }); return viaCon() ? { ...st, doNow: payUnknown() ? PAY_TRY : "The Organizer pays for this game in the console." } : st; }
     if (c.startMs && c.startMs > Date.now()) return ZG.story({ ...base, state: "waiting", time: ZG.dayTimeIst(c.startMs) });
     return ZG.story({ ...base, state: "running" });
   }
