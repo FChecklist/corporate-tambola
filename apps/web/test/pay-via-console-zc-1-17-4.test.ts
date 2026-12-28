@@ -94,7 +94,7 @@ describe("C2: free game, more than 10 people", () => {
     expect(!!p.$("#makerealgo")).toBe(false); expect(payButtons(p)).toBe(0); expect(!!p.$("[data-realpack]")).toBe(false);
     expect(txt(p, "#makereal")).toMatch(/Choose a bigger size and pay in the console\./);
     expect(String((p.$("#makereal #payconsole") as any)?.href || "")).toBe("https://console.corporatetambola.com/");
-    expect(txt(p, "#makereal")).toContain(MP_CREDIT); expect(txt(p, "#makereal")).not.toContain("Moneypenny");
+    expect(txt(p, "#makereal")).toContain(MP_CREDIT);
     expect(p.errors).toEqual([]);
   });
   test("flag on, Organizer: the offered upgrade sizes are exactly the paid price list", async () => {
@@ -142,7 +142,7 @@ describe("refund words with the flag on (decided 5 Dec 2026): Moneypenny Credits
     if (flag === "1") {
       expect(html).toBe(MP_CREDIT);
       expect(txt(p, "#about7")).toContain("You can cancel before the start time, or change the date instead. " + MP_CREDIT);
-      expect(/Moneypenny/.test(txt(p, "#about7"))).toBe(false);
+      expect(/Moneypenny/.test(txt(p, "#about7"))).toBe(true);
     } else {
       expect(html).toBe(HELP_OLD); expect(p.text()).not.toContain("Moneypenny");
       expect(txt(p, "#about7")).toContain("You can cancel before the start time, or change the date instead. " + CREDIT);

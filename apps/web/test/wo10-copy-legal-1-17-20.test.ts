@@ -44,13 +44,13 @@ describe("D-06: one refund sentence everywhere", () => {
   test("the one constant is the owner's sentence, and the mails and console words use it", () => {
     expect(REFUND_LINE).toBe(R);
     expect(MONEYPENNY_CREDIT_LINE).toBe(R); // with console payments: the same sentence
-    expect(NO_REFUND_LINE).toBe(R); // the credit and cancel mails
+    expect(NO_REFUND_LINE).toContain("stays with the game as credit"); // 28 Dec 2026: mails about credit the game itself holds say so truthfully
   });
   test("every page and script that states the refund rule says it word for word", () => {
     for (const f of ["terms.html", "index.html", "organizer-guide.html", "brochure.html", "trust.html", "site.js", "zc.js", "pack/zc-flow.js"]) {
       expect([f, read(`${PUB}/${f}`).includes(R)]).toEqual([f, true]);
     }
-    expect(read(`${PUB}/zc.js`)).toContain(`const REFUND = "${R}";`);
+    expect(read(`${PUB}/zc.js`)).toContain(`const CON_CREDIT = "${R}";`);
     expect(read(`${PUB}/zc.js`)).toContain('["Is there a refund?", REFUND]');
   });
   test("Terms 2.3 starts with the sentence; 2.4 keeps the full refund of a wrong or double charge", () => {
