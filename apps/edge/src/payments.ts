@@ -5,6 +5,7 @@
 //   invoices and credit notes already issued stay readable.
 // Needs the `nodejs_compat` flag (billing uses node:crypto HMAC).
 import { recordFunnelForOrg } from "./visits";
+import { owner28On } from "./owner28";
 import {
   BRANDS, DEFAULT_COMPANY, companyGaps, createOrder, fetchPayment, capturePayment, paymentInfo, financialYear, formatInvoiceNumber, renderInvoiceHtml, renderInvoiceText, splitGst, toMinor,
   verifyPaymentSignature, verifyWebhookSignature, type Company, type CreatedOrder, type InvoiceData, type RazorpayConfig,
@@ -141,11 +142,14 @@ async function fulfilInner(env: PayEnv, paymentId: string, now: number, spend: (
   if (!closed) await db.prepare("INSERT OR IGNORE INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,?,NULL,?)").bind("ent_" + p.id, org, p.pack, p.id, now).run();
   let published: string | null = null, restart: number | null = null, converted = false;
   if (meta.eid && meta.convert && !closed) { // "Make this a real game": the DEMO GAME keeps its id, its people and its numbers; the demo mark goes, the size becomes the paid pack. Guarded on the mark itself, so a second paid order for the same game changes nothing more.
-    const g = await db.prepare("SELECT config FROM engagement WHERE id=? AND org=?").bind(meta.eid, org).first<{ config: string | null }>();
+    const g = await db.prepare("SELECT config, created_ms, closed FROM engagement WHERE id=? AND org=?").bind(meta.eid, org).first<{ config: string | null; created_ms: number | null; closed: number | null }>();
     if (g && isDemoCfg(g.config)) {
       let c: any = {}; try { c = g.config ? JSON.parse(g.config) : {}; } catch { c = {}; }
       delete c.demo;
-      const up = await db.prepare("UPDATE engagement SET pack=?, cap=?, config=? WHERE id=? AND org=? AND config=? AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(p.pack, p.pack, JSON.stringify(c), meta.eid, org, g.config).run();
+      // 28 Dec 2026: a demo game may be open to anyone; once it is a real game made under the new rules it is by invitation and ID only
+      const idOnly = owner28On(g);
+      if (idOnly) c.verify = "id";
+      const up = await db.prepare("UPDATE engagement SET pack=?, cap=?, config=?, closed=? WHERE id=? AND org=? AND config=? AND cancelled_ms IS NULL AND unplayed_ms IS NULL").bind(p.pack, p.pack, JSON.stringify(c), idOnly ? 1 : g.closed, meta.eid, org, g.config).run();
       if ((up.meta?.changes ?? 0) > 0) {
         converted = true; published = meta.eid;
         restart = await startFitsSize(env as any, meta.eid, now, LATE_PAY_LEAD_ROUNDS); // REG-S0239: a Start-button game grown too large starts by itself, never in the past

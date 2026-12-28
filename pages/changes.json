@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.17.32",
+    "date": "28 Dec 2026",
+    "changes": [
+      "Set-up step 4 has an optional team name and a choice of Retro or Modern ticket look. Participants can still change the look on their own phone.",
+      "The logo file is labelled Corporate Housie (Tambola).",
+      "New games are by invitation: people give their ID only. Someone who is not on the list also types a name and a location, and waits for a yes.",
+      "In new games nobody can change a winner. A Host's claim note no longer holds a prize.",
+      "Sign out now also cancels that sign-in on our server.",
+      "The organizer is told when a chosen prize cannot be awarded.",
+      "Mobile numbers from any country: type + and the country code for a number outside India."
+    ]
+  },
+  {
     "version": "1.17.31",
     "date": "28 Dec 2026",
     "changes": [

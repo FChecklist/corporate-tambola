@@ -12,6 +12,7 @@ import { DEMO_CAP, earlyFiveOnTicketOne } from "../../../packages/beacon/src/con
 import { PAUSE_MAX_PARTICIPANTS } from "../../../packages/beacon/src/control";
 import { MAX_DRAFTS } from "./payments";
 import { orgIsTest, testFlag } from "./mode";
+import { demoPassGame, owner28On } from "./owner28";
 import type { D1, Env } from "./worker";
 
 const GENESIS = 1692803367;
@@ -102,12 +103,15 @@ export async function cloneGame(env: Env, e: any, b: any, now: number, origin: s
     const kept = cfg0.rewards.filter((l: any) => l?.pattern !== "unlucky");
     cfg0.rewards = earlyFiveOnTicketOne(kept.length ? kept : [{ pattern: "full", scope: "ticket", ordinal: 1, text: "" }], Number(e.tickets));
   }
-  const configOut = e.config ? JSON.stringify(cfg0) : e.config;
+  // 28 Dec 2026: a copy is a new game, so it is by invitation and ID only (demo games and demo-link games are exempt)
+  const invited = owner28On({ created_ms: now }) && !keepDemo && !(await demoPassGame(db, org, e.id));
+  if (invited) cfg0.verify = "id";
+  const configOut = e.config || invited ? JSON.stringify(cfg0) : e.config;
   const capOut = keepDemo ? Math.min(e.cap, DEMO_CAP) : e.cap;
   for (let i = 0; i < 6 && !made; i++) {
     id = `${base}-${suffix()}`;
     const r = await db.prepare("INSERT OR IGNORE INTO engagement(id,start_round,call_seconds,cap,created_ms,org,closed,pack,tickets,config,is_test,cohost_limit) VALUES(?,?,?,?,?,?,?,0,?,?,?,?)")
-      .bind(id, sr, String((env as any)?.ONLY_12S ?? "") === "1" && cfg0.callMode !== "host" ? 12 : e.call_seconds, capOut, now, org, e.closed ? 1 : 0, e.tickets, configOut, test, e.cohost_limit ?? null).run();
+      .bind(id, sr, String((env as any)?.ONLY_12S ?? "") === "1" && cfg0.callMode !== "host" ? 12 : e.call_seconds, capOut, now, org, invited || e.closed ? 1 : 0, e.tickets, configOut, test, e.cohost_limit ?? null).run();
     made = (r.meta?.changes ?? 0) > 0;
   }
   if (!made) return json({ error: "Could not make a new game code. Please try again." }, 503);

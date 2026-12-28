@@ -2,6 +2,7 @@
 // OPTIONAL PER GAME and OFF by default. It sits BESIDE the play path: claims are stored, judged and settled exactly as before; winners stay decided by the software and the public result is unchanged.
 // What a rejection does: the reason shows on the player's page, the ticket's PRIZE HAND-OVER is held back (`prizegiven` answers 409 while the claim is rejected), and no certificate is made for it.
 // An approval (or a later approval after a rejection) lifts the hold. With no Host action nothing differs from before.
+import { owner28On } from "./owner28";
 import { seatOfPid } from "../../../packages/beacon/src/unique-ticket";
 import { cleanText, type V2Ctx } from "./v2-types";
 
@@ -64,6 +65,8 @@ export async function prizeHold(c: V2Ctx, eid: string): Promise<Response | null>
   const db = c.env.DB;
   if (!c.a.kind) return null; // no key: the normal route answers (401); the Host's reason is never given to a caller with no key
   if (!(await reviewOn(db, eid))) return null;
+  // 28 Dec 2026: in a newer game a Host's "not accepted" is a note only; it never holds a winner's prize.
+  if (owner28On(await db.prepare("SELECT created_ms FROM engagement WHERE id=?").bind(eid).first<{ created_ms: number }>())) return null;
   const b = await c.body(c.req.clone()); // the SAME size limit as the route that follows: a longer body must not slip past this check
   if (!b || b.given !== true || !Number.isInteger(b.seat) || typeof b.pattern !== "string" || !Number.isInteger(b.round)) return null;
   const r = await db.prepare("SELECT reason FROM v2_claim_review WHERE eid=? AND round=? AND pattern=? AND ticket=? AND decision='reject'").bind(eid, b.round, b.pattern, b.seat).first<{ reason: string | null }>();

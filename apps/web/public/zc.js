@@ -237,7 +237,7 @@
     f.ph = (HS.find(([k]) => f.hs[k].on) || ["full"])[0];
     const pad = (arr, n) => { const o = arr.slice(0, n); while (o.length < n) o.push({ k: "msg", v: "", t: "", s: "" }); return o; };
     const lk = (c.breaks || []).filter((b) => b.kind === "lucky"), mk = (c.breaks || []).filter((b) => b.kind !== "lucky");
-    f.brand = Object.assign({ name: "", color: "", logo: "" }, inf.brand || (S.sum && S.sum.brand) || {}); f.opN = (c.opening || []).length; f.op = pad((c.opening || []).map(momentFrom), 2);
+    f.brand = Object.assign({ name: "", color: "", logo: "", team: "", look: "retro" }, inf.brand || (S.sum && S.sum.brand) || {}); f.opN = (c.opening || []).length; f.op = pad((c.opening || []).map(momentFrom), 2);
     f.midN = mk.length; f.mid = pad(mk.map(momentFrom), 6);
     f.clN = (c.closing || []).length; f.cl = pad((c.closing || []).map(momentFrom), 2);
     f.lucky = lk.map((b) => { const a = prizeFrom(b.title === "Lucky draw" ? "" : b.title); return { win: String(b.winners || 3), style: b.style === "scratch" ? "scratch" : "draw", pt: a.pt, pd: a.pd, ...(b.after && !b.auto ? { after: b.after } : {}) }; });
@@ -596,10 +596,12 @@
   const BRAND_COLORS = [["#0B3D91", "Navy"], ["#1B7F5C", "Green"], ["#B3261E", "Red"], ["#6A1B9A", "Purple"], ["#C26A00", "Saffron"], ["#00798C", "Teal"], ["#37474F", "Charcoal"], ["#AD1457", "Pink"]]; // the eight colours the server accepts
   const previewUrl = () => "/preview.html#w=ticket&e=" + encodeURIComponent(eid);
   const previewButton = () => (canRun() && eid ? `<div class="zc-chips zc-gap"><a class="zc-chip" id="seeguests" href="${esc(previewUrl())}" target="_blank" rel="noopener">See what guests see</a></div>${small("Shows your game as it is saved, as a sample ticket marked PREVIEW. Save your changes first, then look. Nothing is sent to anyone.")}<p class="zc-small zc-warnt" id="previewnote" role="status" hidden></p>` : "");
-  const brandHint = () => { const b = S.f.brand; return (b.logo || b.color) && !String(b.name || "").trim() ? `<p class="zc-small zc-warnt" id="brandhint" role="status">Type your company name above. Without it, your ${b.logo && b.color ? "logo and colour" : b.logo ? "logo" : "colour"} will not show on the tickets.${b.color && !b.logo ? " Or tap the colour again to take it off." : ""}</p>` : ""; }; // beside the boxes, the moment a logo or colour is chosen: the strip needs a name
+  const brandHint = () => { const b = S.f.brand; return !(b.logo || b.color) && (String(b.team || "").trim() || b.look === "modern") && !String(b.name || "").trim() ? `<p class="zc-small zc-warnt" id="brandhint" role="status">Type your company name above. The team name and ticket look are saved with it.</p>` : (b.logo || b.color) && !String(b.name || "").trim() ? `<p class="zc-small zc-warnt" id="brandhint" role="status">Type your company name above. Without it, your ${b.logo && b.color ? "logo and colour" : b.logo ? "logo" : "colour"} will not show on the tickets.${b.color && !b.logo ? " Or tap the colour again to take it off." : ""}</p>` : ""; }; // beside the boxes, the moment a logo or colour is chosen: the strip needs a name
   function brandBox() {
     const b = S.f.brand;
     return `<div class="zc-block" id="brandbox"><h3>Your brand on the ticket</h3>${small("Shown at the top of every guest's ticket. All of it is optional. A ticket cannot show &amp; or quote marks: &amp; is written as 'and'.")}${lbl("f-brand-name", "Company name")}${inp("brand.name", { max: 40, ph: "Company name" })}<div id="brandhintz">${brandHint()}</div>
+      ${lbl("f-brand-team", "Team name (optional)")}${inp("brand.team", { max: 40, ph: "Team name" })}
+      <span class="zc-lbl" id="gl-brandlook">Ticket look</span><div class="zc-chips" role="group" aria-labelledby="gl-brandlook">${[["retro", "Retro look"], ["modern", "Modern look"]].map(([v, l]) => `<button type="button" class="zc-chip${(b.look || "retro") === v ? " on" : ""}" data-ck="brand.look" data-v="${v}" aria-pressed="${(b.look || "retro") === v}">${l}</button>`).join("")}</div>
       <span class="zc-lbl" id="gl-brandcolor">Accent colour</span><div class="zc-chips" role="group" aria-labelledby="gl-brandcolor">${BRAND_COLORS.map(([v, l]) => `<button type="button" class="zc-chip${b.color === v ? " on" : ""}" data-ck="brand.color" data-v="${v}" aria-pressed="${b.color === v}"><span class="zc-sw" style="background:${v}" aria-hidden="true"></span>${l}</button>`).join("")}</div>
       ${lbl("brandlogo", "Small logo (optional)")}<input id="brandlogo" class="zc-in" type="file" accept="image/png,image/jpeg,image/webp">${small(LOGO_RULES)}${b.logo ? `<div class="zc-logo"><img src="${esc(b.logo)}" alt="Your logo" width="48" height="48"><button type="button" class="zc-mini zc-danger" id="logorm">Remove logo</button></div>` : ""}${S.logoNote ? `<p class="zc-small zc-warnt" id="logonote" role="status">${esc(S.logoNote)}</p>` : small("It is made small for you, under 30 KB.")}
       ${previewButton()}</div>`;
@@ -941,7 +943,7 @@
     h += (P.onlyNot && nj.length ? nj : list).map(personRow).join("") + (list.length ? "" : small("Nobody yet. Add your first person above."));
     h += `<div class="zc-chips zc-gap"><button type="button" class="zc-mini" id="copycommon">Copy common link</button>${P.canExport ? `<button type="button" class="zc-mini" id="dlpeople">Download your list</button>` : ""}</div>`;
     h += idGame() ? small("The game link is for everyone you invite. Each person types their own ID.") : small("The common link is for groups. The person types their own mobile number. A personal link is made for one person only.");
-    h += idGame() ? "" : `${small("Names and numbers stay here, in your own console.")}<p class="zc-small" id="emailrule2">${EMAIL_RULE}</p>`;
+    h += idGame() ? "" : `${small("Names and numbers stay here, in your own console. For a number outside India start with + and the country code.")}<p class="zc-small" id="emailrule2">${EMAIL_RULE}</p>`;
     h += guestTools();
     return h + `</div>`;
   }
@@ -1032,6 +1034,22 @@
     const ord = (k) => { const n = Math.floor(k); if (!(n >= 1)) return ""; const t = n % 100, r = n % 10; return n + (t >= 11 && t <= 13 ? "th" : r === 1 ? "st" : r === 2 ? "nd" : r === 3 ? "rd" : "th"); }; // same rule as packages/shared/src/ordinal.ts
     return rw.map((r) => { const many = ((S.cfg && S.cfg.rewards) || []).filter((x) => x.pattern === r.pattern && (x.scope || "ticket") === (r.scope || "ticket")).length > 1; return (many ? ord(r.ordinal || 1) + " " : "") + label(r.scope === "two_ticket" ? "full2" : r.pattern); });
   }
+  /** A warning only (28 Dec 2026): prizes that cannot all be given for this many people and tickets, for example a 2nd Super Bumper House with one person. Nothing is changed. */
+  function shortPrizes(people) {
+    const c = S.cfg || {}, per = Number(c.tickets) || 1, n = {};
+    for (const r of c.rewards || []) if (r && r.pattern !== "lucky") { const k = (r.scope || "ticket") + "|" + r.pattern; n[k] = (n[k] || 0) + 1; }
+    return Object.keys(n).map((k) => { const [scope, p] = k.split("|"), can = p === "unlucky" ? 1 : scope === "ticket" ? people * per : people; if (!(people >= 1) || n[k] <= can) return "";
+      const h = (ZG.PRIZE_HOUSES || []).find((x) => x.id === (scope === "two_ticket" ? "full2" : p)); return (h ? h.label : p) + ": " + n[k] + " prizes set, at most " + can + " can be won"; }).filter(Boolean);
+  }
+  const shortWarn = (people) => { const s = shortPrizes(people); return s.length ? `<div class="zc-alert" id="shortwarn" role="alert"><b>Some prizes cannot be awarded with ${esc(String(people))} ${people === 1 ? "person" : "people"}.</b><ul class="zc-small">${s.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""; };
+  /** After the game: the prize lines that nobody won. */
+  function unawardedNote() {
+    if (!gameEnded()) return "";
+    const won = new Set((S.prizes || []).map((p) => p.pattern + "|" + p.ordinal));
+    const left = ((S.cfg && S.cfg.rewards) || []).filter((r) => r && r.pattern !== "lucky" && !won.has((r.scope === "two_ticket" ? "full2" : r.scope === "ticket_1" ? r.pattern + "@1" : r.scope === "ticket_2" ? r.pattern + "@2" : r.pattern) + "|" + (r.ordinal || 1)));
+    const label = (r) => { const h = (ZG.PRIZE_HOUSES || []).find((x) => x.id === (r.scope === "two_ticket" ? "full2" : r.pattern)); return (h ? h.label : r.pattern) + (r.ordinal > 1 ? " (" + r.ordinal + ")" : "") + (r.scope === "ticket_1" ? ", Ticket A" : r.scope === "ticket_2" ? ", Ticket B" : ""); };
+    return left.length ? `<div class="zc-note2" id="unawarded"><b>Not awarded:</b> ${left.map((r) => esc(label(r))).join(", ")}</div>` : "";
+  }
   // TA12/S15: Publish never goes through silently while a prize has no name. The blank prizes are listed in a box; the first tap on Publish only asks (S.blankAsk); "Publish anyway" is the one more tap, and it covers only the list that was shown.
   const blankKey = () => eid + ":" + unnamedPrizes().join("|");
   const blankOk = () => !unnamedPrizes().length || S.blankOk === blankKey();
@@ -1093,7 +1111,7 @@
   });
   function stepPublish() {
     if (!S.f) return small("Loading…");
-    let h = `<span class="zc-lbl">Check your game</span>` + unsavedWarn() + readBack() + /* Hidden by owner order. Do not unhide until the owner approves. (the second summary line) */ hiddenWrap(S.f ? modeSummary(S.f).replace('id="modesummary"', 'id="modesummary2"') : "") + (S.draft ? prizeWarn() : "");
+    let h = `<span class="zc-lbl">Check your game</span>` + unsavedWarn() + readBack() + /* Hidden by owner order. Do not unhide until the owner approves. (the second summary line) */ hiddenWrap(S.f ? modeSummary(S.f).replace('id="modesummary"', 'id="modesummary2"') : "") + (S.draft ? prizeWarn() : "") + (S.started ? "" : shortWarn(Number(S.info && S.info.cap) || 0));
     if (S.draft) {
       h += `<div class="zc-block"><h3>Publish</h3>${small(isFree10() ? "Free up to 10 people. Participants cannot see or join a draft. " + (S.f.start === "manual" ? "You press Start, from the start time on." : "The game starts on time by itself.") : "Set it up first. Participants cannot see or join a draft. To publish, you confirm your details, get your link and send it to everyone. You pay before the start time, and it begins the moment you have.")}`
         + (S.pubOpen ? `${lbl("pubEmail", "Your e-mail (for the invoice)")}<input id="pubEmail" data-need="1" class="zc-in" type="email" value="${S.shield ? "" : esc(S.contact.email)}" autocomplete="email">${lbl("pubPhone", "Your mobile number")}<input id="pubPhone" data-need="1" class="zc-in" type="tel" value="${S.shield ? "" : esc(S.contact.phone)}" autocomplete="tel" placeholder="98765 43210">${CBConsent.html("K1")}<div class="zc-foot"><button class="zc-btn" type="button" id="pubgo" data-needs="K1" disabled aria-disabled="true">Confirm and publish</button> <button class="zc-btn zc-btn-alt" type="button" id="pubcancel">Back</button></div>`
@@ -1183,7 +1201,7 @@
     const idg = vmode() === "id";
     const rows = P.map((p, i) => `<div class="zc-rowl zc-top"><span><b>${S.shield || idg ? "Ticket " + esc(String(p.seat)) + (idg && !S.shield && p.empId ? " &middot; " + esc(p.empId) : "") : esc(p.name || "Participant")}</b>${S.shield || idg ? "" : " &middot; " + esc(p.phone || "")}<br><small class="zc-small zc-nomargin">${esc(prizeName(p))}${p.round > 1 ? " · round " + p.round : ""}${p.confirmed ? " · confirmed by the winner " + esc(dmy(p.confirmedMs)) : " · not confirmed by the winner yet"}</small>${p.changed && !S.shield ? `<br><small class="zc-badt"><b>Changed after the game.</b> Joined as ${esc(p.joinedWithName || "?")} · ${esc(p.joinedWithPhone || "?")}${(p.trail || []).map((t) => "; on " + esc(dmy(t.at)) + " changed to " + esc(t.name) + " · " + esc(t.phone)).join("")}</small>` : ""}</span>
       <label class="zc-check"><input type="checkbox" data-given="${i}" ${p.given ? "checked" : ""}> Prize given${p.given ? " " + esc(dmy(p.givenMs)) + (p.givenBy ? " by " + esc(p.givenBy) : "") : ""}</label>${p.canOverride === true ? ` <button type="button" class="zc-mini" data-ovopen="${i}">Change winner</button>` : ""}${p.canOverride === true && S.ovOpen === i ? `<div class="zc-chips zc-gap" role="group" aria-label="Choose the winner" data-ovlist="${i}">${(Array.isArray(p.claimants) ? p.claimants : []).map((c, j) => `<button type="button" class="zc-chip" data-ov="${i}" data-ovj="${j}">${esc(c.label || ("Ticket " + c.seat))}</button>`).join("")}<button type="button" class="zc-chip" data-ov="${i}" data-ovj="-1">Nobody</button></div>` : ""}</div>`).join("");
-    return `<div class="zc-block"><h3>Prizes handed over</h3>${rows || small("No winner is confirmed yet.")}${rows ? small("This is the result the software worked out. You have the final say: you can change who gets a prize.", 'id="prizefinal"') : ""}${small("After the game each winner confirms their name and mobile number on their own phone. Anything they change is shown here together with what they joined with. Tick \"Prize given\" when you hand the prize over: the date is kept. The winners record and your details as Organizer and Host are kept for 365 days. Co-host details are auto-deleted with the guests.")}</div>`;
+    return `<div class="zc-block"><h3>Prizes handed over</h3>${unawardedNote()}${rows || small("No winner is confirmed yet.")}${rows ? small(P.some((p) => p.canOverride === true) ? "This is the result the software worked out. You have the final say: you can change who gets a prize." : "This is the result the software worked out. Nobody can change a winner.", 'id="prizefinal"') : ""}${small("After the game each winner confirms their name and mobile number on their own phone. Anything they change is shown here together with what they joined with. Tick \"Prize given\" when you hand the prize over: the date is kept. The winners record and your details as Organizer and Host are kept for 365 days. Co-host details are auto-deleted with the guests.")}</div>`;
   }
   function peopleInGame() { return (S.people || []).filter((p) => !p.removed).length; } // a person removed after the start keeps a seat in the list (the winners stay the same everywhere) but is not one of the people in the game
   function statsBlock() {
@@ -2036,7 +2054,7 @@
         const bn = cleanNm, bl = f.brand.logo || "", brandChanged = JSON.stringify(f.brand) !== JSON.stringify((S.fBase || {}).brand);
         let bc = f.brand.color || ""; if (brandChanged && bn && !bc) { bc = "#0B3D91"; f.brand.color = bc; }
         const stripUnused = brandChanged && !bn && !!(bl || bc);
-        mark(); await call("PATCH", `/api/z/${eid}/settings`, { ...momentsOut(f), ...(brandChanged ? { brand: bn ? { name: bn, color: bc, ...(bl ? { logo: bl } : {}) } : {} } : {}) });
+        mark(); await call("PATCH", `/api/z/${eid}/settings`, { ...momentsOut(f), ...(brandChanged ? { brand: bn ? { name: bn, color: bc, ...(bl ? { logo: bl } : {}), ...(brandNameClean(f.brand.team) ? { team: brandNameClean(f.brand.team) } : {}), ...(f.brand.look === "modern" ? { look: "modern" } : {}) } : {} } : {}) });
         if (nameNote) S.brandNote = nameNote; else if (stripUnused) S.brandNote = "Saved. Your " + (bl ? "logo" : "colour") + " is not on the tickets yet, because there is no company name. You can add the name in step 4 any time.";
         if (calmNotes.length) S.brandNote = (S.brandNote || "Saved.") + " " + calmNotes.join(" ");
       }
@@ -2236,11 +2254,11 @@
         const email = val("hostemail"), hp = val("hostphone");
         if (!name) { return bad("Please type the Host's name."); }
         if (!email && !hp) { return bad("Please type the Host's mobile number or e-mail."); }
-        if (hp && hp.replace(/\D/g, "").length < 10) { return bad("Please check the Host's mobile number."); }
+        if (hp && hp.replace(/\D/g, "").length < (/^\s*(\+|00)/.test(hp) ? 8 : 10)) { return bad("Please check the Host's mobile number."); }
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { return bad("Please check the Host's e-mail."); }
         body = { label: name, ...(eid ? { e: eid } : {}), ...(hp ? { mobile: hp } : {}), ...(email ? { email } : {}) }; S.lastHostWa = !email && hp ? cleanPhone(hp) : null;
       }
-      else { const phone = val("cohostphone"); if (!name) { return bad("Please type the Co-host's name."); } if (phone.replace(/\D/g, "").length < 10) { return bad("Please type the Co-host's mobile number."); } body = { label: name, phone, eid, e: eid }; }
+      else { const phone = val("cohostphone"); if (!name) { return bad("Please type the Co-host's name."); } if (phone.replace(/\D/g, "").length < (/^\s*(\+|00)/.test(phone) ? 8 : 10)) { return bad("Please type the Co-host's mobile number."); } body = { label: name, phone, eid, e: eid }; }
       const path = kind === "host" ? "/api/org/host" : "/api/org/cohost";
       try {
         let r; try { r = await call("POST", path, body); } catch (e) { S.redo = { err: e, fn: () => person(kind) }; throw e; }

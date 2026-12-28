@@ -9,6 +9,7 @@
 //   - the rows of a participant (K4) are auto-deleted with the game's other participant data (lifecycle.ts); an organizer's rows are kept as the record of what they accepted.
 import { TERMS_VERSION } from "./brand";
 import TEXT from "./consent-text.json";
+import { ID_JOIN_CONSENT_TEXT, ID_JOIN_CONSENT_VERSION } from "./owner28";
 import type { D1, D1Stmt } from "./worker";
 
 /** The notice, as shown on every page (the same sentence as NOTICE_TEXT in vendor/game-core wording/src/consent.ts of the games that vendor the core; this game has no vendored core). */
@@ -36,6 +37,9 @@ export const shownText = (kind: ConsentKind): string => (kind === "K3" ? wording
 /** The proof of what was shown: sha256 of shownText(kind) (no tick-boxes since 1 Nov 2026: going ahead is the agreement). Hashes the same string the buyer sees. */
 export const wordingHash = async (kind: ConsentKind): Promise<string> => hex(await crypto.subtle.digest("SHA-256", encoder.encode(shownText(kind))));
 
+/** Joining by ID in a game made from 28 Dec 2026 has its own version and wording proof; the older records keep theirs. */
+const idProof = async (): Promise<[string, string]> => [ID_JOIN_CONSENT_VERSION, hex(await crypto.subtle.digest("SHA-256", encoder.encode(NOTICE_TEXT + " " + ID_JOIN_CONSENT_TEXT)))];
+
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 export const STALE_PAGE_MESSAGE = "This page is out of date. Please reload it and try again. Sorry for the trouble.";
@@ -56,7 +60,9 @@ export function consentMissing(b: any, kind: ConsentKind): Response | null {
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
 /** Stores one acceptance. `subject` is an opaque id (the organizer, or the participant's seat), `ref` the game or payment it is about. */
-export async function recordConsent(db: D1, o: { subject: string; kind: ConsentKind; ref: string | null; now: number }): Promise<void> {
+export async function recordConsent(db: D1, o: { subject: string; kind: ConsentKind; ref: string | null; now: number; idJoin?: boolean }): Promise<void> {
+  const put = db.prepare("INSERT INTO consent_log(id,subject,kind,ref,version,boxes,text_hash,at_ms) VALUES(?,?,?,?,?,?,?,?)");
+  if (o.idJoin) { const [v, h] = await idProof(); await put.bind(newId(), o.subject, o.kind, o.ref, v, boxesOf(o.kind).join(","), h, o.now).run(); return; }
   await db.prepare("INSERT INTO consent_log(id,subject,kind,ref,version,boxes,text_hash,at_ms) VALUES(?,?,?,?,?,?,?,?)")
     .bind(newId(), o.subject, o.kind, o.ref, CONSENT_VERSION, boxesOf(o.kind).join(","), await wordingHash(o.kind), o.now).run();
 }
@@ -68,9 +74,10 @@ export async function consentStatement(db: D1, o: { subject: string; kind: Conse
 }
 
 /** The same record as recordConsent, as a statement that takes its subject (the participant id) from the seat just made, so a join can write it in the same batch as the seat. */
-export async function consentFromSeat(db: D1, o: { kind: ConsentKind; ref: string; now: number; eid: string; ph: string }): Promise<D1Stmt> {
+export async function consentFromSeat(db: D1, o: { kind: ConsentKind; ref: string; now: number; eid: string; ph: string; idJoin?: boolean }): Promise<D1Stmt> {
+  const [version, hash] = o.idJoin ? await idProof() : [CONSENT_VERSION, await wordingHash(o.kind)];
   return db.prepare("INSERT INTO consent_log(id,subject,kind,ref,version,boxes,text_hash,at_ms) SELECT ?, pid, ?, ?, ?, ?, ?, ? FROM seat WHERE eid=? AND ph=?")
-    .bind(newId(), o.kind, o.ref, CONSENT_VERSION, boxesOf(o.kind).join(","), await wordingHash(o.kind), o.now, o.eid, o.ph);
+    .bind(newId(), o.kind, o.ref, version, boxesOf(o.kind).join(","), hash, o.now, o.eid, o.ph);
 }
 
 /** Has this subject ticked this point under the CURRENT Terms version? (Pass `anyVersion` to ask only whether they ever did.) */
