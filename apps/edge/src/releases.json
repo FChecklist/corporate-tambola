@@ -5,7 +5,7 @@
     "commit": "unverified",
     "title": "Public pages can be found in search; mobile number only on Contact",
     "changes": [
-      "Cancelled payments: our pages now say they come back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full. Wording only; no change to how payments work.",
+      "Cancelled payments: the pages now say they come back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full. Wording only; no change to how payments work.",
       "Search engines can now find the public pages of this site. Game links, participant, organizer and payment pages stay hidden.",
       "The mobile number is now shown only on the Contact page.",
       "At Publish, the warning turns red when the start time has already passed.",

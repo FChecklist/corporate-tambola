@@ -84,8 +84,8 @@ describe("PAY_VIA_CONSOLE=0: the old screens are unchanged", () => {
 // exactly as it was (the credit and refund words wait for the owner: one switch, CONSOLE_CREDIT_WORDS in zc.js). Flag 0: the old block.
 const makeFree = async (o: O, id: string) => { expect((await o.api("POST", "/api/z", { id, startRound: START, callSeconds: 9, cap: 10, demo: true }, o.aiKey)).status).toBe(200); await publish(o, id); };
 // 1.17.20 (WO-10, owner answer A to D-06, 23 Dec 2026): one refund sentence with the flag on and off
-const CREDIT = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
-const MP_CREDIT = CREDIT; // was the 5 Dec 2026 Moneypenny Credits sentence (flag on only); since 1.17.20 the same owner sentence
+const CREDIT = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."; // switch off
+const MP_CREDIT = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full."; // switch on (owner answer 28 Dec 2026)
 describe("C2: free game, more than 10 people", () => {
   test("flag on, Organizer: the console button, no pay page", async () => {
     const o = await organizer("1"); await makeFree(o, "VC-FREE");
@@ -127,7 +127,7 @@ describe("C2: free game, more than 10 people", () => {
 test("credit words: one switch in zc.js, set to the decided words", () => {
   const src = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "../public/zc.js"), "utf8") as string;
   expect((src.match(/const CONSOLE_CREDIT_WORDS = "([a-z-]+)";/) || [])[1]).toBe("decided");
-  expect(src).toContain(`const REFUND = "${MP_CREDIT}";`); expect(src).toContain("const CON_CREDIT = REFUND;");
+  expect(src).toContain(`const REFUND = "${CREDIT}";`); expect(src).toContain(`const CON_CREDIT = "${MP_CREDIT}";`);
   expect((src.match(/const CONSOLE_CREDIT_WORDS =/g) || []).length).toBe(1);
 });
 

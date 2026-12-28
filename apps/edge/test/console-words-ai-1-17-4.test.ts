@@ -24,7 +24,7 @@ describe("D3: the AI texts are true with payments in the console", () => {
   });
   test("fact 9 (money): with the console, no pay link, no Use my credit, and the owner's sentence", () => {
     const f9 = FACTS.find((f) => f.n === 9)!.say;
-    expect(f9).toContain("With console payments the Organizer pays there, and: " + SENTENCE);
+    expect(f9).toContain(SENTENCE); expect(f9).toContain("With console payments the Organizer pays there.");
   });
   test("the Trust page and llms.txt sources carry the same (trust.html is made from the facts)", () => {
     const trust = readFileSync(join(root, "apps/web/public/trust.html"), "utf8");

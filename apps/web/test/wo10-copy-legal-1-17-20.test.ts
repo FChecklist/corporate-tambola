@@ -29,7 +29,7 @@ const PUB = "apps/web/public";
 const R = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
 // the refund wording it replaces: none of these may come back in anything a person reads
 const OLD = [
-  "valid for 365 days", "Unused credit lapses at the end of day 365", "Moneypenny Credits, valid for 365 days", "Unused credits end at the end of the 365th day",
+  "Unused credit lapses at the end of day 365", "Unused credits end at the end of the 365th day",
   "within 365 days of payment", "stays as credit for your next game", "Moneypenny Credits for your next game",
 ];
 // served text: every page and script of the site, the server's messages and mails (releases.json is the history of what changed, so it keeps the old words)
