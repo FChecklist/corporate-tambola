@@ -1,15 +1,15 @@
 // "Create a new game like this one" (docs/ROLES_AND_CONSOLE_SPEC_5.md part B). Organizer and Host, equal rights; never an AI key, never a Co-host.
-//   POST /api/z/{id}/clone {startRound?, withPeople?: boolean} -> {ok, id, openUrl, copied:[...], peopleCopied:n, needsStart, ...}
+//   POST /api/z/{id}/clone {startRound?} -> {ok, id, openUrl, copied:[...], peopleCopied:n, needsStart, ...}
 // It makes a NEW DRAFT with a new game id and copies the SETTINGS: occasion/name, size, tickets, gap between numbers, rounds, who can join, guest-invite options, Co-host limit, prizes
-// (all houses and their texts), brand strip, brand moments, lucky draw. It does NOT copy payment, status, guests, waiting requests, Co-hosts (their links are per game) or personal links.
+// (all houses and their texts), brand strip, brand moments, lucky draw. It does NOT copy payment, status, guests, waiting requests or personal links.
 // The date and time are NEVER copied. Without `startRound` the draft is parked 30 days ahead and marked "start pending" (kv startpending/<id>): it cannot be published or paid
 // until the Organizer picks a time (the console opens on step 1 with the date empty). With `startRound` it is validated like any other time (future, at most 30 days ahead).
-// `withPeople: true` brings the old game's people list (names and numbers stay sealed; each person gets a NEW personal link, the old links stay with the old game). It works only while the
-// old list still exists (before its erasure); otherwise `peopleCopied` is 0 and `peopleNote` says so calmly. The old game's own copy is auto-deleted on its own clock as always.
+// The people list is never copied (REG-S1303): people are added again under "Add your people" (the separate /reuse step). Host and Co-host roles are copied with new links.
 import { sealText } from "./pii";
 import { newToken, tokenHash, randHex } from "./people";
 import { MAX_AHEAD_MS } from "./lifecycle";
-import { DEMO_CAP } from "../../../packages/beacon/src/config";
+import { DEMO_CAP, earlyFiveOnTicketOne } from "../../../packages/beacon/src/config";
+import { PAUSE_MAX_PARTICIPANTS } from "../../../packages/beacon/src/control";
 import { MAX_DRAFTS } from "./payments";
 import { orgIsTest, testFlag } from "./mode";
 import type { D1, Env } from "./worker";
@@ -41,8 +41,37 @@ export async function copyPeople(env: Env, fromEid: string, toEid: string, cap: 
   return { copied };
 }
 
+/**
+ * REG-S1303: the team's roles travel to the new game, always with NEW links; the guest list never does.
+ * Why separate from copyPeople: a role row belongs to a Host or Co-host seat, not to the people who were invited to play.
+ * `cohostKeys` also makes a new Co-host key for each live Co-host of the old game; the links are returned once, to the person who asked.
+ */
+export async function copyRoles(env: Env, e: any, toEid: string, now: number, origin: string, cohostKeys: boolean): Promise<{ seats: number; links: { label: string; link: string }[] }> {
+  const db = env.DB;
+  const rows = (await db.prepare("SELECT ph, pii, inviter, role FROM person WHERE eid=? AND status<>'removed' AND role IS NOT NULL ORDER BY added_ms, id").bind(e.id).all<{ ph: string; pii: string; inviter: string; role: string }>()).results ?? [];
+  let seats = 0;
+  for (const x of rows) {
+    const token = newToken();
+    const put = await db.prepare("INSERT OR IGNORE INTO person(eid,id,ph,pii,inviter,role,status,tok_hash,tok_sealed,approved_by,approved_ms,added_ms) VALUES(?,?,?,?,?,?,'invited',?,?,NULL,NULL,?)")
+      .bind(toEid, randHex(6), x.ph, x.pii, /^(o|h:[0-9a-f]+)$/.test(x.inviter) ? x.inviter : "o", x.role, await tokenHash(token), await sealText(env as any, token), now).run();
+    seats += put.meta?.changes ?? 0;
+  }
+  const links: { label: string; link: string }[] = [];
+  if (!cohostKeys || !e.org) return { seats, links };
+  const keys = (await db.prepare("SELECT label, pii, is_test, created_by FROM organizer_key WHERE org=? AND eid=? AND kind='cohost' AND revoked=0 AND expires_ms IS NULL ORDER BY created_ms").bind(e.org, e.id).all<{ label: string | null; pii: string | null; is_test: number; created_by: string | null }>()).results ?? [];
+  for (const k of keys) {
+    const key = "ctc_" + randHex(24);
+    const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("key|" + key))), (b) => b.toString(16).padStart(2, "0")).join("");
+    await db.prepare("INSERT INTO organizer_key(hash,org,kind,revoked,created_ms,is_test,label,eid,pii,created_by) VALUES(?,?,'cohost',0,?,?,?,?,?,?)").bind(hash, e.org, now, k.is_test ?? 0, k.label, toEid, k.pii, k.created_by).run();
+    links.push({ label: k.label ?? "Co-host", link: `${origin}/zc.html?e=${encodeURIComponent(toEid)}#cohost=${key}` });
+  }
+  return { seats, links };
+}
+
+/** Why it can happen: Co-host entries are deleted about 20 hours after a game, so an old game often has none left to copy. */
+export const NO_COHOSTS_NOTE = "No Co-host was copied: the old game holds none. Add your Co-hosts in the new game.";
 /** The clone itself. The caller (worker.ts) has already checked who is asking (Organizer, Host or the platform owner; never an AI key or a Co-host) and that the game exists. */
-export async function cloneGame(env: Env, e: any, b: any, now: number, origin: string, spend: (n: number) => Promise<boolean>, json: (o: unknown, s?: number) => Response): Promise<Response> {
+export async function cloneGame(env: Env, e: any, b: any, now: number, origin: string, spend: (n: number) => Promise<boolean>, json: (o: unknown, s?: number) => Response, opts: { cohostLinks?: boolean } = {}): Promise<Response> {
   const db: D1 = env.DB;
   const org = e.org as string | null;
   let startRound: number | null = null;
@@ -66,6 +95,13 @@ export async function cloneGame(env: Env, e: any, b: any, now: number, origin: s
   let cfg0: any = {}; try { cfg0 = e.config ? JSON.parse(e.config) : {}; } catch { cfg0 = {}; }
   const wasDemo = cfg0.demo === true, keepDemo = b?.demo === true;
   if (keepDemo) cfg0.demo = true; else delete cfg0.demo;
+  const startDropped = cfg0.startMode === "manual" && e.cap > PAUSE_MAX_PARTICIPANTS; // REG-S0239: a new game cannot use "You start the game" above 2,000 people
+  if (startDropped) delete cfg0.startMode;
+  // REG-S1437: a copy is a new game: no Unlucky, and Early Five on Ticket 1 only when there are two tickets
+  if (Array.isArray(cfg0.rewards)) {
+    const kept = cfg0.rewards.filter((l: any) => l?.pattern !== "unlucky");
+    cfg0.rewards = earlyFiveOnTicketOne(kept.length ? kept : [{ pattern: "full", scope: "ticket", ordinal: 1, text: "" }], Number(e.tickets));
+  }
   const configOut = e.config ? JSON.stringify(cfg0) : e.config;
   const capOut = keepDemo ? Math.min(e.cap, DEMO_CAP) : e.cap;
   for (let i = 0; i < 6 && !made; i++) {
@@ -76,19 +112,16 @@ export async function cloneGame(env: Env, e: any, b: any, now: number, origin: s
   }
   if (!made) return json({ error: "Could not make a new game code. Please try again." }, 503);
   if (pending) await db.prepare("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)").bind(`startpending/${id}`, String(now)).run();
-  let peopleCopied = 0, peopleNote: string | undefined;
-  if (b?.withPeople === true) {
-    const r = await copyPeople(env, e.id, id, e.cap, now, spend);
-    peopleCopied = r.copied;
-    if (!r.copied) peopleNote = r.busy ? "It is very busy right now. Add your people again in a few minutes." : "The old guest list has been auto-deleted, so add your people again.";
-  }
+  // REG-S1303: the people list is never copied (an old client may still send withPeople: it is ignored). Roles are, with new links.
+  const peopleCopied = 0;
+  const team = await copyRoles(env, e, id, now, origin, opts.cohostLinks === true), cohostLinks = team.links;
   let cfg: any = {}; try { cfg = e.config ? JSON.parse(e.config) : {}; } catch { cfg = {}; }
   const copied = [
-    "Occasion and name", "Number of participants", "Tickets for each person", "Gap between numbers", "Who can join", "Co-host limit",
+    "Occasion and name", "Number of participants", "Tickets for each person", "Gap between numbers", "Who can join", "Co-host limit", "How the game starts", ...(team.seats ? ["Team members' own entries in the game (with new links)"] : []), ...(cohostLinks.length ? ["Co-hosts (with new links)"] : []),
     ...(cfg.rounds ? ["Rounds"] : []), ...(cfg.invites ? ["Guest invites"] : []), ...(Array.isArray(cfg.rewards) && cfg.rewards.length ? ["Prizes (all houses and their texts)"] : []),
     ...(cfg.brand ? ["Brand strip"] : []), ...((cfg.breaks?.length || cfg.opening || cfg.closing) ? ["Brand moments and lucky draw"] : []), ...(keepDemo ? ["Demo game (Free up to 10 people)"] : []),
   ];
-  return json({ ok: true, id, openUrl: `${origin}/zc.html?e=${id}`, copied, peopleCopied, ...(peopleNote ? { peopleNote } : {}), needsStart: pending, startRound: sr, from: e.id, ...(keepDemo ? { demo: true } : {}), ...(wasDemo && !keepDemo ? { fromDemo: true } : {}),
+  return json({ ok: true, id, openUrl: `${origin}/zc.html?e=${id}`, copied, peopleCopied, ...(cohostLinks.length ? { cohostLinks } : {}), ...(opts.cohostLinks === true && !cohostLinks.length ? { teamNote: NO_COHOSTS_NOTE } : {}), needsStart: pending, startRound: sr, from: e.id, ...(keepDemo ? { demo: true } : {}), ...(wasDemo && !keepDemo ? { fromDemo: true } : {}),
     message: wasDemo && !keepDemo ? "Your new real game is ready to check. It is not a demo: pick the date and time and the number of people, then publish and pay. Nothing is paid or published yet." : "Your new game is ready to check. Pick the date and time, then publish. This is a new game. Nothing is paid or published yet." });
 }
 

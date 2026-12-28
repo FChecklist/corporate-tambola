@@ -66,10 +66,25 @@ export const PRIZE_HOUSES: readonly PrizeHouse[] = [
   { id: "full2", label: "Super Bumper House", how: "Mark all 30 numbers of your two tickets together.", max: MAX_WINNERS_PER_HOUSE, kind: "set", scope: "two_ticket" },
   { id: "unlucky", label: "Unlucky", how: "Goes to the ticket with the fewest numbers marked when the first Full House is completed (or when the game ends). A tie is settled fairly by the game's public random number.", max: 1, kind: "global" },
 ];
+/** REG-S1437 (rule of 30 Oct): "Unlucky" is not offered to a new game (a second Early Five takes its place). Games made with it keep it, so the house itself stays in PRIZE_HOUSES. */
+export const NEW_GAME_HOUSES: readonly PrizeHouse[] = PRIZE_HOUSES.filter((h) => h.id !== "unlucky");
+export const UNLUCKY_GONE_MSG = "Unlucky is no longer offered as a prize. Choose another prize, for example a second Early Five.";
+/** True when a save would ADD Unlucky: the wanted rewards name it and the game (`had`) did not already. */
+export const addsUnlucky = (want: readonly { pattern: string }[], had: readonly { pattern: string }[] = []): boolean =>
+  want.some((l) => l.pattern === "unlucky") && !had.some((l) => l.pattern === "unlucky");
+/** REG-S1437 (rule of 30 Oct): in a two-ticket game Early Five is a Ticket 1 prize only. Lines written for "either ticket" or for Ticket 2 become Ticket 1 lines, numbered in order. */
+export function earlyFiveOnTicketOne(rewards: readonly RewardLine[], tickets: number): RewardLine[] {
+  if (tickets !== 2) return [...rewards];
+  const early = rewards.filter((l) => l.pattern === "early5").sort((a, b) => a.ordinal - b.ordinal);
+  if (early.every((l) => l.scope === "ticket_1")) return [...rewards];
+  const ones: RewardLine[] = early.slice(0, maxWinnersFor("early5")).map((l, i) => ({ pattern: "early5", scope: "ticket_1", ordinal: i + 1, text: l.text }));
+  const at = rewards.findIndex((l) => l.pattern === "early5"), rest = rewards.filter((l) => l.pattern !== "early5");
+  return [...rest.slice(0, at), ...ones, ...rest.slice(at)];
+}
 /** One plain line naming every house and its maximum winners, for the AI manual and the choices list. The two-ticket house is the Full House with scope two_ticket. */
-export const HOUSES_LINE: string = PRIZE_HOUSES.filter((h) => h.id !== "full2").map((h) => `${h.id} = ${h.label} (${h.max === 1 ? "1 winner" : `up to ${h.max} winners`})`).join(", ");
+export const HOUSES_LINE: string = NEW_GAME_HOUSES.filter((h) => h.id !== "full2").map((h) => `${h.id} = ${h.label} (${h.max === 1 ? "1 winner" : `up to ${h.max} winners`})`).join(", ");
 /** The same houses with how to win each, one per line (AI manual, organizer guide). */
-export const HOUSES_HELP_LIST: string[] = PRIZE_HOUSES.map((h) => `${h.id}: ${h.label}. ${h.how} ${h.max === 1 ? "1 winner." : `Up to ${h.max} winners.`}`);
+export const HOUSES_HELP_LIST: string[] = NEW_GAME_HOUSES.map((h) => `${h.id}: ${h.label}. ${h.how} ${h.max === 1 ? "1 winner." : `Up to ${h.max} winners.`}`);
 export const HOUSES_HELP: string = HOUSES_HELP_LIST.join(String.fromCharCode(10));
 /** Display order of every house (keysInPlay and the engines follow it). */
 export const HOUSE_ORDER: readonly PatternKey[] = PRIZE_HOUSES.map((h) => h.id);
@@ -154,7 +169,11 @@ export const claimWindowOf = (cfg?: { claimWindow?: number } | null): number => 
 export const CLAIM_WINDOW_CALLS = 1; // a claim counts when it arrives before this many more numbers are called (one: before the next number)
 export const CLAIM_RULE_TEXT = "Press Claim before the next number is called.";
 /** The prize rule line of the reports and the game log, from the game's REAL tie setting (TA19). "next": people who finish on the same number take the next prizes one after the other; "share": they share that prize; unknown (a log saved before the setting was kept): only what is true for every game. */
-export const claimRuleText = (ties?: string | null, window = 1): string => window > 1 ? claimRuleTextWindow(ties, window) : ties === "share"
+export const claimRuleText = (ties?: string | null, window = 1, noUnlucky = false): string => {
+  const text = claimRuleWords(ties, window);
+  return noUnlucky ? text.replace(" Unlucky is awarded automatically.", "") : text; // a game without that prize never mentions it
+};
+const claimRuleWords = (ties: string | null | undefined, window: number): string => window > 1 ? claimRuleTextWindow(ties, window) : ties === "share"
   ? "Rule: everyone who claims before the next number is called wins that prize together. If there are more winners than prizes, the organizer or host decides how to share. Unlucky is awarded automatically."
   : ties === "next"
     ? "Rule: a prize goes to a claim made before the next number is called. If several people finish on the same number, they take the next prizes one after the other, in a fixed public order. Unlucky is awarded automatically."

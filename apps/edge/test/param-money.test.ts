@@ -229,9 +229,9 @@ describe("reschedule and clone", () => {
     expect(q("SELECT COUNT(*) c FROM person WHERE eid=?", r.id)[0].c).toBe(0);
     expect(JSON.stringify(await j(await call("GET", `/api/z/${r.id}/summary`, undefined, g.h)))).toContain("Annual Day");
   });
-  test("clone with people copies the guest list into the new game", async () => {
+  test("REG-S1303: clone never copies the guest list", async () => {
     const g = await paidGame({ cap: 100 }); await call("POST", `/api/z/${g.id}/people`, { people: [{ name: "Asha", phone: "9876543210" }, { name: "Ben", phone: "9876543211" }] }, g.h);
-    const r = await j(await call("POST", `/api/z/${g.id}/clone`, { withPeople: true }, g.h)); expect(r.peopleCopied).toBe(2);
+    const r = await j(await call("POST", `/api/z/${g.id}/clone`, { withPeople: true }, g.h)); expect(r.peopleCopied).toBe(0);
   });
   test("clone with a start time too far ahead is refused", async () => { const g = await paidGame({ cap: 100 }); expect((await call("POST", `/api/z/${g.id}/clone`, { startRound: roundAt(T + 40 * DAY) }, g.h)).status).toBe(400); });
   test("clone works on a cancelled game", async () => {

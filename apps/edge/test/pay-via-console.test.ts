@@ -125,3 +125,29 @@ describe("assertion checks on both console pay routes", () => {
 describe("rollback: with the flag off the old path is not shut", () => {
   beforeEach(async () => { await boot(undefined); });
 });
+
+describe("REG-S0239: a free game that is paid into a size above 2,000", () => {
+  beforeEach(async () => { await boot("1"); });
+  test("starts by itself; the pack and size are exactly what was paid for", async () => {
+    const a = await organizer("big@acme.com");
+    expect((await call("POST", "/api/z", { id: "grow0001", startRound: roundOf(T) + 1200, callSeconds: 12, cap: 10, demo: true, startMode: "manual" }, { "x-organizer": a.key })).status).toBe(200);
+    expect((await call("POST", "/api/z/grow0001/publish", { email: "boss@acme.com", phone: "98765 43210" }, { "x-organizer": a.key })).status).toBe(200);
+    expect((await paid(a.who, "grow0001", "2500", "GAME-tambola-grow0001")).status).toBe(200);
+    const g = rows("SELECT pack, cap, config FROM engagement WHERE id='grow0001'")[0] as any;
+    expect([g.pack, g.cap]).toEqual([2500, 2500]);
+    expect(JSON.parse(g.config).startMode).toBeUndefined();
+  });
+  test("paid after its start time: the start moves forward, as for a late payment", async () => {
+    const a = await organizer("big2@acme.com");
+    expect((await call("POST", "/api/z", { id: "grow0002", startRound: roundOf(T) + 1200, callSeconds: 12, cap: 10, demo: true, startMode: "manual" }, { "x-organizer": a.key })).status).toBe(200);
+    expect((await call("POST", "/api/z/grow0002/publish", { email: "boss@acme.com", phone: "98765 43210" }, { "x-organizer": a.key })).status).toBe(200);
+    const past = roundOf(T) - 400; // 20 minutes ago, never started
+    raw.prepare("UPDATE engagement SET start_round=? WHERE id='grow0002'").run(past);
+    expect((await paid(a.who, "grow0002", "2500", "GAME-tambola-grow0002")).status).toBe(200);
+    const g = rows("SELECT start_round, config FROM engagement WHERE id='grow0002'")[0] as any;
+    expect(JSON.parse(g.config).startMode).toBeUndefined();
+    expect(g.start_round + 40).toBeGreaterThan(roundOf(T) + 20); expect(g.start_round + 40).toBeLessThan(roundOf(T) + 100);
+    const file = await j(await call("GET", "/api/z/grow0002/control"));
+    expect([file.live.startMode, file.live.startRound]).toEqual(["auto", g.start_round]);
+  });
+});

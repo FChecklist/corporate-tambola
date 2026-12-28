@@ -2,6 +2,18 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.30 - 28 Dec 2026
+
+Not deployed by this change. No switch, price, key or payment setting change. No D1 migration.
+
+- You start the game is for games of up to 2,000 people. A larger game starts by itself. Games already made keep their Start button.
+- Unlucky is no longer offered for new games. Games already made keep it.
+- A new game made from an old one copies the settings. Co-hosts the old game still holds come with new links. It no longer copies the people list.
+- On a second phone the message asks you to check with the Organizer, who has a Move to this phone button.
+- You can change your name between joining and the opening of check-in.
+- A free game paid up to more than 2,000 people starts by itself; if its start time has passed, it starts about two minutes after the payment.
+- For the team: Phase 1 batch 2 (REG-S0239, S0449, S0639, S1303, S1316, S1320, S1416, S1437).
+
 ## 1.17.29 - 28 Dec 2026
 
 Not deployed by this change. No switch, price, key or payment setting change.

@@ -46,11 +46,11 @@ describe("joining: a refusal is shown next to the button, and a wrong entry can 
     const o = await organizer(); await listOnly(o, "IP-TK"); const pr = await addPerson(o, "IP-TK", "Meera", "9822211111"); const tk = pr.link.split("/j/")[1]!;
     const first = await phoneAt(o, `/z?e=IP-TK&t=${tk}`); await first.waitFor((x) => /Your personal link is ready/.test(x)); first.click("#go"); await first.waitFor((x) => SEEN.test(x));
     const p = await phoneAt(o, `/z?e=IP-TK&t=${tk}`); await p.waitFor((x) => /Your personal link is ready/.test(x)); p.click("#go");
-    await p.waitFor((x) => /already opened on another phone/.test(x)); expect(!!p.$("#ph")).toBe(true);
+    await p.waitFor((x) => /already open on another phone/.test(x)); expect(!!p.$("#ph")).toBe(true);
     (p.$("#ph") as any).value = "9822211111"; p.click("#go"); // her own number, as the page told her: the game refuses it, because this phone is not the one that opened the link first
     await p.waitFor(() => !!p.$(".zbanner.bad"));
     const bad = String(p.$(".zbanner.bad").textContent);
-    expect(bad).toMatch(/different browser or app/); expect(bad).toMatch(/same browser or app you used first/); expect(bad).toMatch(/ask your organizer to move your ticket/);
+    expect(bad).toMatch(/different browser or app/); expect(bad).toMatch(/same browser or app you used first/); expect(bad).toMatch(/ask the Organizer to confirm/);
     expect(p.$(".zbanner.info")).toBeNull(); // the older blue line is not shown beside the newer refusal
     expect((p.$("#go") as any).textContent).toBe("Get my ticket"); // the button is back, not stuck on 'Getting your ticket'
     (p.$("#ph") as any).value = ""; p.click("#go"); // nothing typed: the page says what to type, instead of doing nothing

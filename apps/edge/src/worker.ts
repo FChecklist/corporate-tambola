@@ -14,7 +14,7 @@
 //   Winners: nobody posts them. Phones report what they worked out and a result is accepted when several different phones agree (winners.ts, quorumFor).
 //   nobody        - phones: join, send claims, read results counts, read the engagement info and the signed control file.
 
-import { DEMO_CAP, GRACE_ROUNDS, NEW_GAME_VERIFY, claimLateText, claimWindowOf, HOUSE_ORDER, PRIZE_HOUSES, brandMomentsFor, BRAND_COLORS, defaultCfg, validateCfg, type EngagementCfg } from "../../../packages/beacon/src/config";
+import { DEMO_CAP, GRACE_ROUNDS, NEW_GAME_VERIFY, claimLateText, claimWindowOf, HOUSE_ORDER, PRIZE_HOUSES, NEW_GAME_HOUSES, addsUnlucky, UNLUCKY_GONE_MSG, earlyFiveOnTicketOne, brandMomentsFor, BRAND_COLORS, defaultCfg, validateCfg, type EngagementCfg } from "../../../packages/beacon/src/config";
 import { openPii, openText, sealPii, sealText } from "./pii";
 import { TEST_LOGINS, TEST_LOGIN_CODE, TEST_LOGINS_PER_IP_DAY } from "./testlogins";
 import { checkinRequired, ticketDeviceOk, checkinRoute, presenceRoute, presentMsOf, seatOfPidText, splitPlace, withPlace } from "./checkin";
@@ -49,7 +49,7 @@ import { consoleAdapter, CONSOLE_KEY_LABEL, REPORT_KEY_LABEL, consoleMade, keyGa
 import { PACKS, price } from "../../../packages/shared/src/pricing";
 import { PARTNER_SCHEMA, partnerRoute } from "./partners";
 import { HELPDESK_SCHEMA, HELPER_MANUAL_NOTE, helpdeskCloseStatements, helpdeskRoute, helpdeskSweep, isDeskKeyId, isHelperKey, noteHelperGame } from "./helpdesk";
-import { prizesRefusal } from "./approvals";
+import { prizesRefusal, prizesOn } from "./approvals";
 import { strictAccountEmail, normIdFor, normEmail, normAccountEmail, badIdMessageFor, idWord, empCleanOn, legacyEmpFor } from "./empid";
 import { cleanEmail, approvalRulesOn, EMAIL_ENABLED, EMAIL_UNUSABLE_MESSAGE, EMAIL_MISS_PER_10MIN } from "./approvals";
 import { normEmp, empHashOf, verifyOf, keptPhone, phoneDigits, cleanName as cleanPersonName, PEOPLE_SCHEMA, COHOST_FROM, HOST_FROM, ORG_FROM, COHOST_LIMIT_DEFAULT, COHOST_LIMIT_MIN, COHOST_LIMIT_MAX, WAITING_MAX, addWaiting, chainOf, cleanPhone, fromCodeOf, inviterOf, joinLinkPage, limitOfInviter, listCount, parseFrom, peopleRoute, personByEmpId, personByPhone, personByToken, srcOf, waitingWho, type PersonRow } from "./people";
@@ -1037,7 +1037,7 @@ export const AI_MANIFEST = {
   your_role: "You are the organizer's event planner. Talk with them in plain, friendly words, never in API terms. Work through the steps in `conversation` IN ORDER, ONE question at a time, offering 2 to 4 clear options with a recommended default, and wait for their answer before moving on. Never invent details for them. They can watch everything you create appear live in their console (the openUrl returned when you create the game).",
   conversation: CONVERSATION.map((t) => t.replace(/\{api\}/g, "/api")),
   packs: PACKS.map(([n]) => ({ upTo: n, inr: price(n, "INR").total, usd: price(n, "USD").total })),
-  choices: { call_seconds: [12], tickets: [1, 2, 3], brand_colors: [...BRAND_COLORS], rewards: PRIZE_HOUSES.map((h) => h.id === "full2" ? "full2 (two tickets: pattern full, scope two_ticket)" : h.id), winners_per_reward: "1 up to the house maximum: Full House and full2 10, Top/Middle/Bottom Line 2, every other house 1", break_kinds: ["file", "youtube", "slides", "speech", "lucky (1, 3, 5 or 10 winners)"], rounds: "1 to 5" },
+  choices: { call_seconds: [12], tickets: [1, 2, 3], brand_colors: [...BRAND_COLORS], rewards: NEW_GAME_HOUSES.map((h) => h.id === "full2" ? "full2 (two tickets: pattern full, scope two_ticket)" : h.id), winners_per_reward: "1 up to the house maximum: Full House and full2 10, Top/Middle/Bottom Line 2, every other house 1", break_kinds: ["file", "youtube", "slides", "speech", "lucky (1, 3, 5 or 10 winners)"], rounds: "1 to 5" },
   you_can: [
     { do: "Turn the organizer's chosen date and time into the startRound the game needs, and check it is in the future", call: "GET /api/z/schedule?at=2026-10-03T16:00:00+05:30 -> {startRound, startMs, startsInMinutes, startsAtIST}" },
     { do: "Read back everything saved for one game (start time in the organizer's time, speed, limit, tickets, every reward, every break, rounds, head-count, and whether it is a draft, published or paid). Use it to confirm the details with the organizer after every change", call: "GET /api/z/{id}/summary" },
@@ -1716,10 +1716,12 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (roundMs(b.startRound) > createCap) return json({ error: createCap > now + MAX_AHEAD_MS ? AFTER_PAID_WINDOW(createCap + 1) : TOO_FAR, code: createCap > now + MAX_AHEAD_MS ? "after-paid-window" : "too-far" }, 400);
     const vc = validateCfg({ tickets: b.tickets, ties: b.ties, rewards: b.rewards, breaks: b.breaks, rounds: b.rounds, opening: b.opening, closing: b.closing, name: b.name, brand: b.brand, demo: b.demo, verify: b.verify === undefined ? NEW_GAME_VERIFY : b.verify, employeesOnly: b.employeesOnly, idKind: b.idKind, prizePlan: b.prizePlan, callMode: b.callMode, startMode: b.startMode, afterPrizes: b.afterPrizes, claimWindow: b.claimWindow }); // REG-S0315 / D-25 (WO-11, 1.17.20): a new game that does not say how people get in is an ID game. Older games keep what they stored.
     if (!vc.ok) return json({ error: vc.error }, 400);
-    { const pr = prizesRefusal({ created_ms: now }, b, vc.cfg.rewards); if (pr) return json({ error: pr, code: "prizes-old-game" }, 409); } // G-1: the same gate as the settings route
+    { const pr = prizesRefusal({ created_ms: now }, b, vc.cfg.rewards); if (pr) return json({ error: pr, code: "prizes-old-game" }, 409); }
+    if (prizesOn({ created_ms: now })) vc.cfg.rewards = earlyFiveOnTicketOne(vc.cfg.rewards, vc.cfg.tickets); // REG-S1437 // G-1: the same gate as the settings route
     if (vc.cfg.demo && b.cap > DEMO_CAP) return json({ error: DEMO_CAP_MSG, code: "demo-cap" }, 400); // a demo game is small; a bigger one is a real game
     if (vc.cfg.demo && !a.plat && a.org && !(await env.DB.prepare("SELECT 1 AS x FROM engagement WHERE id=?").bind(b.id).first())) { const made = (await env.DB.prepare("SELECT COUNT(*) AS c FROM engagement WHERE org=? AND created_ms>? AND config LIKE ?").bind(a.org, now - 86_400_000, '%"demo":true%').first<{ c: number }>())?.c ?? 0; if (made >= 3) return json({ error: "Three demo games a day is the most. Please try again tomorrow, or make this a real game.", code: "demo-day" }, 429); } // rule 88: at most 3 demo games per Organizer in 24 hours
     { const big = modeTooBig(vc.cfg, b.cap); if (big) return json({ error: big, code: "manual-limit" }, 409); }
+    if (addsUnlucky(vc.cfg.rewards)) return json({ error: UNLUCKY_GONE_MSG, code: "unlucky-gone" }, 400); // REG-S1437
     const have = await env.DB.prepare("SELECT org FROM engagement WHERE id=?").bind(b.id).first<{ org: string | null }>();
     if (have) return json({ ok: true, existed: true }); // creating twice never overwrites (and never reveals whose it is)
     // an organizer needs a purchased engagement (entitlement) big enough for the limit they ask for; we (platform) do not. A demo game never uses up a bought pack.
@@ -1909,7 +1911,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   }
   if (action === "clone" && req.method === "POST") { // "Create a new game like this one": Organizer and Host (equal rights), never an AI key or a Co-host (clone.ts)
     if (!can(a, e, true)) return deny(a);
-    return cloneGame(env, e, (await body(req, 512)) ?? {}, now, (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, (n) => spend(env, now, n), json);
+    return cloneGame(env, e, (await body(req, 512)) ?? {}, now, (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, (n) => spend(env, now, n), json, { cohostLinks: true });
   }
   if (action === "cohost" && req.method === "GET") { // the small game header a Co-host sees: no names, no list, no settings
     if (!a.plat && !(a.org && a.org === e.org)) return deny(a);
@@ -1983,9 +1985,9 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       const hadK4 = !!(await env.DB.prepare("SELECT 1 AS x FROM consent_log WHERE kind='K4' AND ref=? AND subject IN (?,?)").bind(eid, have.pid, await pidOf(ph)).first()); // already ticked when this person first came in
       if (!hadK4 && ck) return ck;
       if (have.seat && have.dev && have.dev !== dev) {
-        if (idHit) return json({ error: "This Employee, Associate, Vendor or Member ID already has a ticket on another phone. A ticket plays on one phone only. If it is you on a new phone, ask your organizer to move your ticket to this phone.", code: "id-used" }, 423);
-        if (tok && !typedPh) return json({ error: "This link was already opened on another phone. If you are someone else, type your own mobile number to ask to join. If it is you on a new phone, ask whoever invited you to send the link again.", code: "link-used", needPhone: true }, 423);
-        return json({ error: "This ticket was opened in a different browser or app (or on another phone). A ticket plays on one device only. Open your link in the same browser or app you used first. If you cannot, ask your organizer to move your ticket to this phone.", code: "other-phone" }, 423);
+        if (idHit) return json({ error: "This Employee, Associate, Vendor or Member ID already has a ticket on another phone. A ticket plays on one phone only. If this is you, ask the Organizer to confirm: they press Move to this phone.", code: "id-used" }, 423);
+        if (tok && !typedPh) return json({ error: "This link is already open on another phone. If this is you, ask the Organizer to confirm: they press Move to this phone. If you are someone else, type your own mobile number to ask to join.", code: "link-used", needPhone: true }, 423);
+        return json({ error: "This ticket is already open on another phone, or in a different browser or app. A ticket plays on one device only. Open your link in the same browser or app you used first. If this is you, ask the Organizer to confirm: they press Move to this phone.", code: "other-phone" }, 423);
       }
       if (have.seat && !have.dev && dev && (await env.DB.prepare("SELECT 1 AS x FROM seat WHERE eid=? AND dev=?").bind(eid, dev).first())) return json({ error: "This phone already holds a ticket in this game. One phone, one ticket. Ask the person to open the link on their own phone.", code: "device-used" }, 409);
       if (have.seat && !have.dev && !dev) return json({ error: "Please refresh this page and try again." }, 400); // an unbound ticket is handed over only to a phone that proves its device, like a new person
@@ -2095,7 +2097,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       return json({ error: EMAIL_UNUSABLE_MESSAGE, code: "email-unusable" }, 409);
     }
     if (!row) return (await env.DB.prepare("SELECT 1 AS x FROM seat WHERE eid=? AND dev=?").bind(eid, dev).first()) ? json({ error: "This phone already holds a ticket in this game. One phone, one ticket.", code: "device-used" }, 409) : guardId !== null ? wait(true, guardLimit) : json({ error: GAME_FULL_MSG }, 409); // lost a race for the last place
-    if (row.dev && row.dev !== dev) return json({ error: "This ticket was opened in a different browser or app (or on another phone). A ticket plays on one device only. Open your link in the same browser or app you used first. If you cannot, ask your organizer to move your ticket to this phone.", code: "other-phone" }, 423);
+    if (row.dev && row.dev !== dev) return json({ error: "This ticket is already open on another phone, or in a different browser or app. A ticket plays on one device only. Open your link in the same browser or app you used first. If this is you, ask the Organizer to confirm: they press Move to this phone.", code: "other-phone" }, 423);
     return reply(row.pid, { jr: row.jr ?? 0, ...(row.role ? { role: row.role } : {}) }); // (the K4 consent record went in with the seat, in the same batch)
   }
   if ((action === "leave" || action === "datareq") && req.method === "POST") { // a player's own rights (rights.ts): leave at any time, and "what do you hold about me / correct / delete me"; the player's card id AND their phone's own device id are the proof
@@ -2172,10 +2174,17 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const b = await body(req);
     const seatNo = Number.isInteger(b?.seat) && b.seat > 0 ? (b.seat as number) : 0;
     if (a.kind === "ai" && !seatNo) return CONSOLE_ONLY(); // an AI names the ticket by its number, never by a mobile number
-    const ph = seatNo ? "" : await phoneHash(b?.phone);
-    if (!seatNo && !ph) return json({ error: "Enter a valid mobile number." }, 400);
+    // REG-S1320: in an ID-only game there is no mobile number, so the Organizer names the person by their ID (same cleaning as joining).
+    let idPh = "", idHit = "";
+    if (!seatNo && typeof b?.empId === "string" && b.empId.trim()) {
+      const vf = verifyOf(e), idNorm = normIdFor(b.empId, vf.idKind, e);
+      if (idNorm) { idHit = (await personByEmpId(env, eid!, idNorm, legacyEmpFor(b.empId, e)))?.ph ?? ""; idPh = idHit || (await empHashOf(env, idNorm)); }
+    }
+    // a short number can be an ID or a mobile number: the box sends it as both, and a person listed under that ID wins
+    const ph = seatNo ? "" : idHit || (await phoneHash(b?.phone)) || idPh;
+    if (!seatNo && !ph) return json({ error: "Enter their ID, their mobile number, or # and their ticket number." }, 400);
     if (!(await spend(env, now))) return BUSY();
-    const r = seatNo ? await env.DB.prepare("UPDATE seat SET dev=NULL WHERE eid=? AND seq=?").bind(eid, seatNo).run() : await env.DB.prepare("UPDATE seat SET dev=NULL WHERE eid=? AND ph=?").bind(eid, ph).run();
+    const r = seatNo ? await env.DB.prepare("UPDATE seat SET dev=NULL WHERE eid=? AND seq=?").bind(eid, seatNo).run() : await env.DB.prepare("UPDATE seat SET dev=NULL WHERE eid=? AND ph IN (?,?)").bind(eid, ph, idPh || ph).run();
     return (r.meta?.changes ?? 0) > 0 ? json({ ok: true }) : json({ error: "That number has not joined this game." }, 404);
   }
   if (action === "claims" && req.method === "POST") {
@@ -2526,15 +2535,21 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (!b) return json({ error: "Check the details." }, 400);
     if (b.whoCanJoin !== undefined && b.whoCanJoin !== "list" && b.whoCanJoin !== "anyone") return json({ error: "Who can join: choose \"list\" (only people on a list) or \"anyone\" (anyone with the link)." }, 400);
     if (b.coHostLimit !== undefined && (!Number.isInteger(b.coHostLimit) || b.coHostLimit < COHOST_LIMIT_MIN || b.coHostLimit > COHOST_LIMIT_MAX)) return json({ error: `A Co-host can list ${COHOST_LIMIT_MIN} to ${COHOST_LIMIT_MAX} people.` }, 400);
-    const vc = validateCfg({ tickets: b.tickets, ties: b.ties, rewards: b.rewards, breaks: b.breaks, rounds: b.rounds, invites: b.invites !== undefined ? b.invites : b.guestInvites, opening: b.opening, closing: b.closing, name: b.name, brand: b.brand, demo: b.demo, verify: b.verify, employeesOnly: b.employeesOnly, idKind: b.idKind, prizePlan: b.prizePlan, callMode: b.callMode, startMode: b.startMode, afterPrizes: b.afterPrizes, claimWindow: b.claimWindow }, cfgOf(e)); // guestInvites is the console's name for invites
+    // REG-S1437: leaving two tickets without sending prizes keeps Early Five (it goes back to the one ticket), instead of dropping the Ticket 1 line
+    const stored = cfgOf(e), leavingTwo = stored.tickets === 2 && b.tickets !== undefined && b.tickets !== 2 && b.rewards === undefined;
+    const baseCfg = leavingTwo ? { ...stored, rewards: stored.rewards.map((l) => (l.pattern === "early5" && l.scope === "ticket_1" ? { ...l, scope: "ticket" as const } : l)) } : stored;
+    const vc = validateCfg({ tickets: b.tickets, ties: b.ties, rewards: b.rewards, breaks: b.breaks, rounds: b.rounds, invites: b.invites !== undefined ? b.invites : b.guestInvites, opening: b.opening, closing: b.closing, name: b.name, brand: b.brand, demo: b.demo, verify: b.verify, employeesOnly: b.employeesOnly, idKind: b.idKind, prizePlan: b.prizePlan, callMode: b.callMode, startMode: b.startMode, afterPrizes: b.afterPrizes, claimWindow: b.claimWindow }, baseCfg); // guestInvites is the console's name for invites
     if (!vc.ok) return json({ error: vc.error }, 400);
-    { const pr = prizesRefusal(e, b, vc.cfg.rewards); if (pr) return json({ error: pr, code: "prizes-old-game" }, 409); } // 1.9.0: only games made after the release instant
+    { const pr = prizesRefusal(e, b, vc.cfg.rewards); if (pr) return json({ error: pr, code: "prizes-old-game" }, 409); }
+    // REG-S1437: a game that already offered Early Five on both of its two tickets keeps it as it was
+    if (prizesOn(e) && !(cfgNow.tickets === 2 && cfgNow.rewards.some((l) => l.pattern === "early5" && l.scope === "ticket"))) vc.cfg.rewards = earlyFiveOnTicketOne(vc.cfg.rewards, vc.cfg.tickets); // 1.9.0: only games made after the release instant
     const wasDemo = isDemo(e);
     if (wasDemo && !vc.cfg.demo && e.pack !== 0 && !a.plat) return json({ error: DEMO_PAY_MSG, code: "demo-pay" }, 402); // a published demo becomes a real game only through a paid conversion (pay.ts), never by flipping the mark
     const next = { start_round: b.startRound ?? e.start_round, call_seconds: b.callSeconds ?? e.call_seconds, cap: e.rehearsal_of ? e.cap : (b.cap ?? e.cap), closed: vc.cfg.employeesOnly ? 1 : b.whoCanJoin !== undefined ? (b.whoCanJoin === "list" ? 1 : 0) : b.closed === undefined ? e.closed : b.closed ? 1 : 0, cohost_limit: b.coHostLimit ?? e.cohost_limit ?? null }; // whoCanJoin "list" is the same switch as the older `closed`
     if (Number.isInteger(next.call_seconds) && !GAPS.includes(next.call_seconds)) return json({ error: GAP_MSG }, 400);
     if (only12(env) && vc.cfg.callMode !== "host" && next.call_seconds !== 12 && next.call_seconds !== e.call_seconds) return json({ error: ONLY_12S_MSG }, 400); // an older game keeps its own speed; nothing new may pick another
-    { const big = Number.isInteger(next.cap) ? modeTooBig(vc.cfg, next.cap) : null; if (big) return json({ error: big, code: "manual-limit" }, 409); }
+    { const big = Number.isInteger(next.cap) ? modeTooBig(vc.cfg, next.cap, { startMode: cfgNow.startMode, cap: e.cap }) : null; if (big) return json({ error: big, code: "manual-limit" }, 409); }
+    if (addsUnlucky(vc.cfg.rewards, cfgNow.rewards)) return json({ error: UNLUCKY_GONE_MSG, code: "unlucky-gone" }, 400); // REG-S1437: a game that has it keeps it
     if (((needsControl(vc.cfg) && !needsControl(cfgNow)) || !!vc.cfg.keepCalling !== !!cfgNow.keepCalling) && !(await readPublished(d1kv(env), eid!)) && ((await env.DB.prepare("SELECT COUNT(*) AS c FROM participant WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0) > 0) return json({ error: NEEDS_CONSOLE_MSG, code: "console-first" }, 409); // phones that already joined can only learn of a Start / Next button through the signed control file
     if (!Number.isInteger(next.start_round)) return json({ error: "Pick the day and time the game starts." }, 400);
     if (!Number.isInteger(next.call_seconds) || next.call_seconds % 3 || next.call_seconds < 6) return json({ error: GAP_MSG }, 400);
@@ -2550,7 +2565,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     if (kindChanged || verifyChanged) { // D: a changed kind of Employee or Email ID (or way of checking it) would orphan the stored hashes of everybody listed or joined
       const listed = (await env.DB.prepare("SELECT COUNT(*) AS c FROM person WHERE eid=?").bind(eid).first<{ c: number }>())?.c ?? 0;
       const idxRows = (await env.DB.prepare("SELECT COUNT(*) AS c FROM kv WHERE k LIKE ?").bind(`idx/${eid}/%`).first<{ c: number }>())?.c ?? 0, holdsId = ["id", "both"].includes(vc.cfg.verify ?? "mobile") && (have?.c ?? 0) + listed > 0; // in an ID-only game everybody holds an ID hash; in "either" and "mobile" games only the idx rows prove one. Only people who hold an ID hash are orphaned: a mobile-number game with people but no ID hash can still change
-      if (holdsId || idxRows > 0) return json({ error: kindChanged ? "You already have people listed. Start a new game to use a different kind of ID." : "You already have people listed. Start a new game to use a different way of asking for Employee IDs.", code: "id-kind-locked" }, 409);
+      if (holdsId || idxRows > 0) return json({ error: kindChanged ? "You already have people listed. Start a new game to use a different kind of ID." : "You already have people listed. Start a new game to use a different way of asking for Employee, Associate, Vendor or Member IDs.", code: "id-kind-locked" }, 409);
     }
     if (vc.cfg.demo && next.cap > DEMO_CAP) return json({ error: DEMO_CAP_MSG, code: "demo-cap" }, 400); // the one size rule of a demo game, before and after publishing
     if (!a.plat && e.pack !== 0 && !vc.cfg.demo && next.cap > (e.pack ?? e.cap)) return json({ error: `Your pack allows up to ${e.pack ?? e.cap} people. For more people, make a new game like this one.` }, 402);

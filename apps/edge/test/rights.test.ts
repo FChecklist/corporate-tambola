@@ -291,12 +291,12 @@ describe("1.11.2 (audit M1): data-request mail is capped for the whole site, per
     await game("TOLD-1"); const a = await joinAs("TOLD-1", 1), b = await joinAs("TOLD-1", 2);
     await ask("TOLD-1", a, dev(1), "access");
     const held = await j(await ask("TOLD-1", b, dev(2), "erasure"));
-    expect(held.erased).toBe(true); expect(held.organizerTold).toBe(false); expect(held.message).toBe("Done. Your name and your place were deleted just now."); expect(held.message).not.toMatch(/told|note|organizer/i);
+    expect(held.erased).toBe(true); expect(held.organizerTold).toBe(false); expect(held.message).toBe("Done. Your name and your entry were deleted just now."); expect(held.message).not.toMatch(/told|note|organizer/i);
     expect(mails().filter((m) => /A participant's data request/.test(m.subject)).length).toBe(1); // only the first request was mailed one by one
     Object.assign(env as any, OFF);
     await game("TOLD-2"); const c = await joinAs("TOLD-2", 3);
     const sent = await j(await ask("TOLD-2", c, dev(3), "erasure"));
-    expect(sent.organizerTold).toBe(true); expect(sent.message).toBe("Done. Your name and your place were deleted just now. A note was sent to the organizer.");
+    expect(sent.organizerTold).toBe(true); expect(sent.message).toBe("Done. Your name and your entry were deleted just now. A note was sent to the organizer.");
     expect(mails().some((m) => m.to_addr === orgMail && /A participant's data request/.test(m.subject))).toBe(true);
   });
   test("with no organizer address on file the answer does not say the organizer was told", async () => {

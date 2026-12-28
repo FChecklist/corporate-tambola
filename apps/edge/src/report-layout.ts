@@ -25,7 +25,7 @@ export interface ReportData {
   /** Totals about the people, when the list itself is spread over several PDFs. */
   agg?: Agg; omitPeople?: boolean; totalPeople?: number;
   /** The complete claim and event log of the game (ticket numbers only), for the PDF sections "At a glance", "Every claim", "What happened" (1.6.1). */
-  log?: { ties?: string; /** 1.13.0: calls after the winning call that a claim is still accepted; absent = 1 */ claimWindow?: number; people: { joined: number }; firstNumberMs: number | null; endedAtMs: number | null; numbersCalled: number | null; claims: { ticket: number; prize: string; outcome: string; atMs: number; afterNumber: number | null; takenAtNumber?: number }[]; /** too-late claims beyond the 200 the log keeps */ claimsMore?: number; prizes: { prize: string; text: string; ticket: number; callNo: number; atMs: number | null }[]; pauses: { by: string; fromMs: number; toMs: number | null }[]; changes: { atMs: number; who: string; what: string }[] };
+  log?: { ties?: string; noUnlucky?: boolean; /** 1.13.0: calls after the winning call that a claim is still accepted; absent = 1 */ claimWindow?: number; people: { joined: number }; firstNumberMs: number | null; endedAtMs: number | null; numbersCalled: number | null; claims: { ticket: number; prize: string; outcome: string; atMs: number; afterNumber: number | null; takenAtNumber?: number }[]; /** too-late claims beyond the 200 the log keeps */ claimsMore?: number; prizes: { prize: string; text: string; ticket: number; callNo: number; atMs: number | null }[]; pauses: { by: string; fromMs: number; toMs: number | null }[]; changes: { atMs: number; who: string; what: string }[] };
   /** The organizer's own company name and logo (a data URL). The report page turns the logo into raw pixels (`logoPix`) before laying the PDF out. */
   brand?: { name?: string; color?: string; logo?: string }; logoPix?: { w: number; h: number; hex: string }; ourLogoPix?: { w: number; h: number; hex: string };
 }
@@ -101,7 +101,7 @@ export function layoutReport(d: ReportData): Uint8Array {
   pdf.h1("3. Prizes and winners");
   { const t0 = d.prizes.length, w0 = d.prizes.filter((p) => p.winners.length).length;
   pdf.para(`${t0} prize lines were set up; ${w0} were won (${t0 - w0} not won).`, { size: 9.5, gap: 4 });
-  pdf.para(claimRuleText(d.log?.ties, d.log?.claimWindow), { size: 9, gap: 4 });
+  pdf.para(claimRuleText(d.log?.ties, d.log?.claimWindow, d.log?.noUnlucky), { size: 9, gap: 4 });
   for (const line of d.takenClaims ?? []) pdf.para(line, { size: 9, gap: 2 }); }
   for (const pr of d.prizes) {
     pdf.h2(`${d.rounds > 1 ? `Round ${pr.round}  |  ` : ""}${pr.label}${pr.text ? `   -   ${pr.text}` : ""}`);
@@ -201,7 +201,7 @@ export function treeLines(people: ReportPerson[]): string[] {
   const kids = new Map<number | null, ReportPerson[]>();
   for (const p of people) { const k = p.invitedBy && bySeat.has(p.invitedBy) ? p.invitedBy : null; (kids.get(k) ?? kids.set(k, []).get(k)!).push(p); }
   const lines: string[] = []; const seen = new Set<number>();
-  const walk = (k: number | null, depth: number) => { for (const c of kids.get(k) ?? []) { if (lines.length >= 4000) return; if (c.seat !== null) { if (seen.has(c.seat)) continue; seen.add(c.seat); } lines.push(`${"    ".repeat(Math.min(depth, 12))}${depth ? "+- " : ""}${c.name || "(no name)"}  ticket ${c.seat ?? "-"}  ${mob(c.phone)}${c.role ? "  [" + c.role + "]" : ""}${c.admittedBy ? "  (admitted by " + c.admittedBy + ")" : ""}${c.removed ? "  (removed)" : ""}${c.invitedBy && !bySeat.has(c.invitedBy) ? `  (invited by seat ${c.invitedBy}, listed in another part)` : ""}`); if (c.seat !== null) walk(c.seat, depth + 1); } };
+  const walk = (k: number | null, depth: number) => { for (const c of kids.get(k) ?? []) { if (lines.length >= 4000) return; if (c.seat !== null) { if (seen.has(c.seat)) continue; seen.add(c.seat); } lines.push(`${"    ".repeat(Math.min(depth, 12))}${depth ? "+- " : ""}${c.name || "(no name)"}  ticket ${c.seat ?? "-"}  ${mob(c.phone)}${c.role ? "  [" + c.role + "]" : ""}${c.admittedBy ? "  (admitted by " + c.admittedBy + ")" : ""}${c.removed ? "  (removed)" : ""}${c.invitedBy && !bySeat.has(c.invitedBy) ? `  (invited by ticket ${c.invitedBy}, listed in another part)` : ""}`); if (c.seat !== null) walk(c.seat, depth + 1); } };
   // roots are grouped under the list they came from, so the tree reads Organizer -> Host -> Co-host -> guest -> guest's guest
   const order = ["Organizer", ...[...new Set(people.map((p) => p.via).filter((v): v is string => !!v && v !== "Organizer" && v.startsWith("Host")))].sort(), ...[...new Set(people.map((p) => p.via).filter((v): v is string => !!v && v.startsWith("Co-host")))].sort()];
   const roots = kids.get(null) ?? [];

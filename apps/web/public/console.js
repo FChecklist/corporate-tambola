@@ -925,8 +925,8 @@
     },
     tlCancel: (el) => {
       const id = el.dataset.id, x = T.me.invitees.find((i) => i.id === id);
-      confirmSheet({ title: `Cancel the pass for ${x ? x.name : "this person"}?`, body: "The link stops working and the place is open again.", yes: "Cancel the pass", no: "Keep it", danger: true,
-        onYes: async () => { closeSheet(); const r = await run(TB.api("DELETE", `/api/e/${S.code}/me/passes/${id}`), "Pass cancelled. The place is open again."); if (r) await tlLoad(); } });
+      confirmSheet({ title: `Cancel the pass for ${x ? x.name : "this person"}?`, body: "The link stops working and another participant can join.", yes: "Cancel the pass", no: "Keep it", danger: true,
+        onYes: async () => { closeSheet(); const r = await run(TB.api("DELETE", `/api/e/${S.code}/me/passes/${id}`), "Pass cancelled. Another participant can now join."); if (r) await tlLoad(); } });
     },
     tlReissue: async (el) => {
       const r = await run(TB.api("POST", `/api/e/${S.code}/me/passes/${el.dataset.id}/reissue`, {}));

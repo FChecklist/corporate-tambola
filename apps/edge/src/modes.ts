@@ -2,10 +2,10 @@
 //   1. Auto start, auto play    2. Auto start, manual play    3. Manual start, auto play    4. Manual start, manual play
 // Plus the plain-words list of "what changed, who, when" that the Organizer and the Host can read, and that is kept in the game record.
 // Nothing here ever holds a player's name, number, ticket or seat: only the rule that changed and the role of whoever changed it.
-import { cfgOf as controlCfg, readPublished, resolveControl, type KV } from "../../../packages/beacon/src/control";
+import { cfgOf as controlCfg, readPublished, registerKey, resolveControl, startSafetyForCap, type KV } from "../../../packages/beacon/src/control";
 import { hostGameOf } from "../../../packages/beacon/src/game";
-import { MANUAL_MAX_PARTICIPANTS } from "../../../packages/beacon/src/control";
-import { CLAIM_LATE_TEXT, type EngagementCfg } from "../../../packages/beacon/src/config";
+import { MANUAL_MAX_PARTICIPANTS, PAUSE_MAX_PARTICIPANTS } from "../../../packages/beacon/src/control";
+import { CLAIM_LATE_TEXT, GRACE_ROUNDS, type EngagementCfg } from "../../../packages/beacon/src/config";
 import type { D1 } from "./worker";
 import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
 
@@ -23,10 +23,18 @@ export async function goRoundOf(kv: KV, e: { id: string; start_round: number }, 
 /** Whether this game needs a signed control file (a key registered) to run: a Host's presses and a Start are both signed messages. */
 export const needsControl = (c: Pick<EngagementCfg, "callMode" | "startMode">) => c.callMode === "host" || c.startMode === "manual";
 
-export const MANUAL_LIMIT_MSG = `Games above ${MANUAL_MAX_PARTICIPANTS.toLocaleString("en-IN")} people are called by the game itself: choose "The game does". You can still press Start yourself.`;
-/** Manual PLAY (a Host or the Organizer calls every number) is for games of up to 1,000 people. Pressing Start has no size limit: above 2,000 people it uses its own slower control-file profile with a longer lead (see startSafetyForCap). Returns the plain refusal, or null. */
-export const modeTooBig = (c: Pick<EngagementCfg, "callMode" | "startMode">, cap: number): string | null =>
-  c.callMode === "host" && cap > MANUAL_MAX_PARTICIPANTS ? MANUAL_LIMIT_MSG : null;
+export const MANUAL_LIMIT_MSG = `Games above ${MANUAL_MAX_PARTICIPANTS.toLocaleString("en-IN")} people are called by the game itself: choose "The game does". You can still press Start yourself in games of up to ${PAUSE_MAX_PARTICIPANTS.toLocaleString("en-IN")} people.`;
+export const START_LIMIT_MSG = `"You start the game" is for games of up to ${PAUSE_MAX_PARTICIPANTS.toLocaleString("en-IN")} people. For a larger game choose "The game starts by itself".`;
+/**
+ * The two size rules, as a plain refusal or null. A Host calling every number: up to 1,000 people. Pressing Start (REG-S0239, rule R39): up to 2,000 people.
+ * `had` is the game as it is stored: a larger manual-start game made before the rule keeps running and can still be saved, as long as neither its size nor its start choice changes.
+ * The Start-only profile (startSafetyForCap) stays for those games.
+ */
+export const modeTooBig = (c: Pick<EngagementCfg, "callMode" | "startMode">, cap: number, had?: { startMode?: string; cap: number }): string | null => {
+  if (c.callMode === "host" && cap > MANUAL_MAX_PARTICIPANTS) return MANUAL_LIMIT_MSG;
+  if (c.startMode === "manual" && cap > PAUSE_MAX_PARTICIPANTS && !(had && had.startMode === "manual" && had.cap >= cap)) return START_LIMIT_MSG;
+  return null;
+};
 export const NEEDS_CONSOLE_MSG = "Open your console once first: it prepares the Start and Next buttons for this game. Then change this setting again.";
 export const STARTED_MSG = "The game has already started, so it can no longer be changed.";
 export const NOT_BEFORE_MSG = "The game cannot be started before its start time. To start earlier, change the start time first.";
@@ -101,3 +109,41 @@ export function liveOf(e: { start_round: number; call_seconds: number }, cfg: En
 
 /** A prize completed on number N can be claimed only until number N+1 is announced: what a player is told when the claim came too late (the Worker's clock decides). */
 export const CLAIM_LATE_MSG = CLAIM_LATE_TEXT;
+
+/**
+ * REG-S0239: a demo or free game can grow when it is paid for. If the new size is above the Start-button limit and Start has not been pressed, the game is set to start by itself.
+ * It was waiting for a press, so its start time may be long past: then the start is moved forward exactly as for a late payment (the first number about `leadRounds` from now), or it would show as ended at once.
+ * Phones that are already open learn of both changes from the control file they poll, so that file is kept (or made) and given the profile of a large game.
+ * Only the start choice and the start time change: never the size, the price, the pack or anything about the payment. Best effort: it must never undo or fail a payment.
+ * Returns the new start round when it moved, else null.
+ */
+export async function startFitsSize(env: { DB: D1; CONTROL_R2?: any }, eid: string, now: number, leadRounds: number): Promise<number | null> {
+  try {
+    const g = await env.DB.prepare("SELECT cap, start_round, call_seconds, config FROM engagement WHERE id=?").bind(eid).first<{ cap: number; start_round: number; call_seconds: number; config: string | null }>();
+    if (!g || g.cap <= PAUSE_MAX_PARTICIPANTS) return null;
+    let c: any = {}; try { c = g.config ? JSON.parse(g.config) : {}; } catch { return null; }
+    if (c.startMode !== "manual") return null;
+    const kv: KV = {
+      get: async (k) => (await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? null,
+      put: async (k, v) => { await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, v).run(); },
+    };
+    let f = await readPublished(kv, eid);
+    if (f && f.messages.some((x) => x.action === "go")) return null; // already started: it runs on as it is
+    const soonest = Math.floor((now / 1000 - GENESIS_S) / 3) + 2 + leadRounds - GRACE_ROUNDS; // the late-payment rule of payments.ts and console-adapter.ts
+    const start = Math.max(g.start_round, soonest);
+    delete c.startMode;
+    await env.DB.prepare("UPDATE engagement SET config=json_remove(config,'$.startMode'), start_round=? WHERE id=?").bind(start, eid).run();
+    // the file every phone polls: without one, an open phone would wait for a Start press for ever. A game that never had a key gets one nobody holds (nothing can be signed with it).
+    const big = startSafetyForCap(g.cap);
+    if (!f) { await registerKey(kv, eid, Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join(""), big.safety, 600, { startOnly: true }); f = await readPublished(kv, eid); }
+    else { f = { ...f, leadRounds: big.safety.leadRounds, startOnly: true }; await kv.put(`control/${eid}.json`, JSON.stringify(f)); }
+    if (f) {
+      try { await env.CONTROL_R2?.put(`c/${eid}.json`, JSON.stringify({ ...f, live: liveOf({ start_round: start, call_seconds: g.call_seconds }, c) }), { httpMetadata: { contentType: "application/json", cacheControl: "public, max-age=3" } }); } catch { /* the Worker route still serves it */ }
+    }
+    await logChanges(env.DB, eid, now, "The system", [
+      `How it starts: now by itself at the time, because the game has more than ${PAUSE_MAX_PARTICIPANTS.toLocaleString("en-IN")} people`,
+      ...(start !== g.start_round ? [`Start time changed to ${istTime(roundMs(start))}, because the earlier time had passed`] : []),
+    ]);
+    return start !== g.start_round ? start : null;
+  } catch { return null; /* the payment stands whatever happens here */ }
+}

@@ -57,9 +57,10 @@ const send = async (a: Parameters<typeof nextMessage>[2]) => {
   return { status: r.status, body: (await r.json()) as any };
 };
 /** a game whose scheduled time is `ahead` beacon rounds from the clock's start */
-const mkGame = async (ahead: number, extra: Record<string, unknown> = {}) => {
+const mkGame = async (ahead: number, extra: Record<string, unknown> = {}, oldStartButton = false) => {
   SCHED = roundAt(T0) + ahead;
   expect((await D.headCall("POST", "/api/z", { id: EID, startRound: SCHED, callSeconds: CALL_SECONDS, cap: 200, ...extra }, { "x-organizer": SECRET })).status).toBe(200);
+  if (oldStartButton) await env.DB.prepare("UPDATE engagement SET config=json_set(config,'$.startMode','manual') WHERE id=?").bind(EID).run();
   expect((await D.headCall("PUT", `/api/z/${EID}/control/key`, { publicKey: publicKeyFromSecret(KEY) }, { "x-organizer": SECRET })).status).toBe(200);
 };
 const until = async (ps: P[], pred: () => boolean, max = 200) => { for (let i = 0; i < max; i++) { if (pred()) return i; await step(ps); } return -1; };
@@ -201,7 +202,7 @@ describe("the last seconds of a pause: a 'restarts in' count, then a full gap be
 describe("Start in a big game (5,000 people): slow asking, a long lead, a countdown, nobody sees number 1 early", () => {
   test("phones learn of Start within their asking cadence, count down the long lead, show nothing before the named round, then all show the same numbers; pause is refused", async () => {
     const { SAFETY_BIG10K } = await import("../src/control");
-    await mkGame(5, { cap: 5000, startMode: "manual" });
+    await mkGame(5, { cap: 5000 }, true); // REG-S0239: a Start button above 2,000 exists only in games made before the rule
     const ps = await phonesOf([381, 382]);
     expect(await until(ps, () => ps.every((p) => p.rt.view().waitingForStart), 60)).toBeGreaterThanOrEqual(0);
     const f0 = (await readPublished(kvOf(), EID))!; expect(f0.leadRounds).toBe(SAFETY_BIG10K.leadRounds); expect(f0.startOnly).toBe(true);

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.17.30",
+    "date": "28 Dec 2026",
+    "changes": [
+      "You start the game is for games of up to 2,000 people. A larger game starts by itself. Games already made keep their Start button.",
+      "Unlucky is no longer offered for new games. Games already made keep it.",
+      "A new game made from an old one copies the settings. Co-hosts the old game still holds come with new links. It no longer copies the people list.",
+      "On a second phone the message asks you to check with the Organizer, who has a Move to this phone button.",
+      "You can change your name between joining and the opening of check-in."
+    ]
+  },
+  {
     "version": "1.17.29",
     "date": "28 Dec 2026",
     "changes": [
