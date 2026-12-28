@@ -1968,6 +1968,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     // What the organizer asked people to give: a mobile number (default), an employee ID, or both. An outsider (a vendor, a customer, a family member) has no ID and gives a mobile number.
     const vf = verifyOf(e), empNorm = normIdFor(b?.empId, vf.idKind, e);
     if (empNorm === null) return json({ error: badIdMessageFor(b?.empId, vf.idKind, e, "An Employee, Associate, Vendor or Member ID has letters and numbers only."), code: "bad-id" }, 400);
+    if (owner28On(e) && vf.mode === "id" && !empNorm && !tok) return json({ error: `Enter your ${idWord(vf.idKind)}.`, code: "need-id" }, 400); // 28 Dec 2026: where the page asks for the ID only, a mobile number alone does not join
     if (vf.employeesOnly && vf.mode !== "mobile" && vf.mode !== "either" && !empNorm && !tok) return json({ error: vf.mode === "id" ? `Enter your ${idWord(vf.idKind)}.` : `Enter your ${idWord(vf.idKind)} and your mobile number.`, code: "need-id" }, 400);
     if (vf.employeesOnly && vf.mode === "either" && !empNorm && !typedGiven && !tok) return json({ error: `Enter your mobile number or your ${idWord(vf.idKind)}.`, code: "need-id" }, 400);
     let extraDigits: string | null = null, idHit = false; // a mobile number given together with an employee ID that is on the list: kept as the person's contact, never a reason to refuse

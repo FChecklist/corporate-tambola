@@ -16,7 +16,7 @@ const T = OWNER28_FROM_MS + 86_400_000, GEN = 1692803367;
 const roundAt = (ms: number) => Math.floor((ms / 1000 - GEN) / 3) + 1;
 let env: PayEnv; let raw: any; let ipN = 0;
 // consent.ts: the notice payload a page sends by itself. (with-terms.ts itself is not used: it asks for mobile joining for the older tests.)
-const agreed = (path: string) => (path === "/api/start" ? consentFor("K2") : path.endsWith("/publish") ? consentFor("K1") : path.endsWith("/join") ? consentFor("K4") : undefined);
+const agreed = (path: string) => (path === "/api/start" ? consentFor("K2") : path === "/api/checkout" ? consentFor("K3") : path.endsWith("/publish") ? consentFor("K1") : path.endsWith("/join") ? consentFor("K4") : undefined);
 const call = (method: string, path: string, body?: any, key?: string, now = T) =>
   handle(new Request("http://x" + path, { method, headers: { "content-type": "application/json", "cf-connecting-ip": `7.7.9.${ipN}`, ...(key ? { "x-organizer": key } : {}) }, body: body === undefined ? undefined : JSON.stringify(agreed(path) ? { ...body, consent: agreed(path) } : body) }), env, now);
 const j = async (r: Response) => (await r.json()) as any;
@@ -109,5 +109,24 @@ describe("REG-S1420: an optional team name and the ticket look are saved with th
     expect(ok.cfg.brand).toEqual({ ...brand, team: "Team A", look: "modern" });
     expect((validateCfg({ brand: { ...brand, team: "", look: "retro" } }) as any).cfg.brand).toEqual(brand);
     expect(validateCfg({ brand: { ...brand, look: "neon" } }).ok).toBe(false);
+  });
+});
+
+describe("closing two gaps", () => {
+  test("a mobile number with no ID does not join an ID game", async () => {
+    const key = await organizer(); await create(key);
+    await call("POST", "/api/z/OWN-1/publish", { email: EMAIL, phone: "98765 43210" }, key);
+    const r = await call("POST", "/api/z/OWN-1/join", { phone: "98765 43210", name: "Asha", location: "Pune", device: dev(3) });
+    expect(r.status).toBe(400); expect((await j(r)).code).toBe("need-id");
+  });
+
+  test("a demo game that is paid into a real game becomes invitation and ID only", async () => {
+    (env as any).TEST_MODE = "1";
+    const key = await organizer();
+    expect((await create(key, { demo: true, cap: 10, whoCanJoin: "anyone", verify: "mobile" }, T, "OWN-DEMO")).status).toBe(200);
+    const paid = await call("POST", "/api/checkout", { eid: "OWN-DEMO", pack: 100, name: "Boss", org: "Acme Ltd", email: EMAIL, country: "IN", taxId: "", currency: "INR" }, key);
+    expect((await j(paid)).result).toMatchObject({ converted: true });
+    const row = raw.query("SELECT closed, config FROM engagement WHERE id='OWN-DEMO'").get();
+    expect(row.closed).toBe(1); expect(JSON.parse(row.config).verify).toBe("id"); expect(JSON.parse(row.config).demo).toBeUndefined();
   });
 });

@@ -11,6 +11,7 @@ Not deployed by this change. No switch, price, key or payment setting change. No
 - New games are by invitation: people give their ID only. Someone who is not on the list also types a name and a location, and waits for a yes.
 - In new games nobody can change a winner. A Host's claim note no longer holds a prize.
 - Sign out now also cancels that sign-in on our server.
+- A new demo game that is made a real game by payment follows the same invitation and ID rules. A mobile number alone does not join an ID game.
 - The organizer is told when a chosen prize cannot be awarded.
 - Mobile numbers from any country: type + and the country code for a number outside India.
 - For the team: owner decisions of 28 Dec (REG-S0213, S0217, S0311, S0313, S0425, S0458, S1315, S1420, S1444, S0942, S0944 (default A applied), GLB-01 to GLB-06). New rules apply to games created from 2026-12-28 20:00 IST. Rules: `apps/edge/src/owner28.ts` (test `apps/edge/test/owner28.test.ts`). The report e-mail is not retried after its link has stopped working.
