@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.17.33",
+    "date": "29 Dec 2026",
+    "changes": [
+      "The list of people waiting to come in now says \"Nobody is left out.\"",
+      "An invoice now says \"GST is not applicable\"."
+    ]
+  },
+  {
     "version": "1.17.32",
     "date": "28 Dec 2026",
     "changes": [

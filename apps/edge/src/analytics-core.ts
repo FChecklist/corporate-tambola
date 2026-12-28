@@ -63,7 +63,7 @@ const GAME_ACTS = ["pack", "create", "cur", "signin_open", "signin_submit", "sta
 const game = (key: string, name: string, hosts: string[]): SiteCfg => ({ key, name, hosts, paths: GAME_PATHS, acts: GAME_ACTS });
 export const SITES: SiteCfg[] = [
   { key: "home", name: "Corporate Games home", hosts: ["home.corporatetambola.com"] },
-  game("tambola", "Corporate Tambola", ["housie.corporatetambola.com", "corporatetambola.com", "www.corporatetambola.com"]),
+  game("tambola", "Corporate Housie (Tambola)", ["housie.corporatetambola.com", "corporatetambola.com", "www.corporatetambola.com"]),
   game("bingo", "Corporate Bingo", ["bingo.corporatetambola.com"]),
   game("snakes", "Corporate Snakes and Ladders", ["snakes.corporatetambola.com"]),
   game("luck", "Corporate Luck by Chance", ["luck.corporatetambola.com"]),
