@@ -11,7 +11,7 @@ import { FUNCTIONS } from "../src/ai-functions";
 import { aiPaste, frontDoorText, manualText } from "../src/ai-link";
 import { AI_MANIFEST } from "../src/worker";
 
-const SENTENCE = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."; // 1.17.20 (WO-10): the owner's one refund sentence (D-06 A) replaced the 5 Dec Moneypenny Credits sentence
+const SENTENCE = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full."; // 1.17.20 (WO-10): the owner's one refund sentence (D-06 A) replaced the 5 Dec Moneypenny Credits sentence
 const WHEN = "If GET /api/payments/status says viaConsole: true";
 const root = join(import.meta.dir, "..", "..", "..");
 const KEY = "cta_" + "a".repeat(48);

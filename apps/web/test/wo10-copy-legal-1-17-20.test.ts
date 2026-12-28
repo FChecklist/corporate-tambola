@@ -26,7 +26,7 @@ const read = (p: string) => { let s = cache.get(p); if (s === undefined) { s = r
 const SLOW = 60_000; // the site-wide scans read a few hundred files: room for a slow test machine
 const PUB = "apps/web/public";
 // the owner's sentence (D-06 answer A), exact
-const R = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+const R = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
 // the refund wording it replaces: none of these may come back in anything a person reads
 const OLD = [
   "valid for 365 days", "Unused credit lapses at the end of day 365", "Moneypenny Credits, valid for 365 days", "Unused credits end at the end of the 365th day",

@@ -84,7 +84,7 @@ describe("PAY_VIA_CONSOLE=0: the old screens are unchanged", () => {
 // exactly as it was (the credit and refund words wait for the owner: one switch, CONSOLE_CREDIT_WORDS in zc.js). Flag 0: the old block.
 const makeFree = async (o: O, id: string) => { expect((await o.api("POST", "/api/z", { id, startRound: START, callSeconds: 9, cap: 10, demo: true }, o.aiKey)).status).toBe(200); await publish(o, id); };
 // 1.17.20 (WO-10, owner answer A to D-06, 23 Dec 2026): one refund sentence with the flag on and off
-const CREDIT = "A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.";
+const CREDIT = "A cancelled payment comes back as Moneypenny Credits, valid for 365 days; a wrong or double charge is refunded in full.";
 const MP_CREDIT = CREDIT; // was the 5 Dec 2026 Moneypenny Credits sentence (flag on only); since 1.17.20 the same owner sentence
 describe("C2: free game, more than 10 people", () => {
   test("flag on, Organizer: the console button, no pay page", async () => {

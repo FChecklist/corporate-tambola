@@ -35,10 +35,10 @@ describe("the top menu: exactly six items, in the owner's order, on every page t
     }
   });
   test("the Log in item keeps the id the page script uses (it turns into 'Open my console' when signed in)", () => { expect(read("index.html")).toContain('id="loginLink"'); expect(read("site.js")).toContain('$("loginLink")'); });
-  test("what left the header is still reachable lower on the landing page: pricing, the AI assistant, the video, WhatsApp", () => {
+  test("what left the header is still reachable lower on the landing page: pricing, the AI assistant, the video (WhatsApp is on the Contact page only)", () => {
     const h = read("index.html"), body = h.slice(h.indexOf("</header>"));
     expect(body).toContain('id="pricing"'); expect(body).toContain('id="ai-host"'); expect(body).toContain('href="/demo.html">Video<'); expect(body).toContain('href="/pricing.html">Pricing<'); expect(body).toContain('href="/ai-prompt.html">Set up with ChatGPT or Gemini<');
-    expect(h.slice(0, h.indexOf("</header>"))).toContain('href="/demo.html">Watch the video'); expect((body.match(/https:\/\/wa\.me\/919650397480/g) ?? []).length).toBe(2); expect((h.match(/https:\/\/wa\.me\/919650397480/g) ?? []).length).toBe(4); // the "Talk to a person" line (top) and the footer
+    expect(h.slice(0, h.indexOf("</header>"))).toContain('href="/demo.html">Watch the video'); expect((body.match(/https:\/\/wa\.me\/919650397480/g) ?? []).length).toBe(0); // D-16 A (28 Dec 2026): the mobile number is only on the Contact page
     expect(read("contact.html")).toContain("https://wa.me/919650397480");
   });
   test("the colour dots stay, now inside the menu row; the menu script, style and logo files are shipped by the Pages build", () => {
