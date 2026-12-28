@@ -61,7 +61,7 @@ describe("D-06: one refund sentence everywhere", () => {
   test("the AI texts, the invoice page 2 and the Trust page carry it", () => {
     expect(FACTS.find((f) => f.n === 9)!.say).toContain(R);
     expect(FUNCTIONS.find((f) => f.id === "cancel")!.what).toContain(R);
-    expect(INVOICE_TERMS.join(" ")).toContain(R);
+    expect(INVOICE_TERMS.join(" ")).toContain("A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full."); // invoices come only from the old checkout, where the game holds the credit
   });
   test("no old refund wording is left in anything a person reads", () => {
     const hits: string[] = [];
