@@ -121,9 +121,13 @@ export class PdfDoc {
     const objs: string[] = [];
     const add = (s: string) => { objs.push(s); return objs.length; };
     const fonts = (["F1", "F2", "F3", "F4"] as Font[]).map((f) => add(`<< /Type /Font /Subtype /Type1 /BaseFont /${BASE[f]} /Encoding /WinAnsiEncoding >>`));
-    const proc = add(`<< /Length ${RUPEE_SHAPE.length} >>\nstream\n${RUPEE_SHAPE}\nendstream`);
-    const toUni = add(`<< /Length ${RUPEE_CMAP.length} >>\nstream\n${RUPEE_CMAP}\nendstream`);
-    const rupee = add(`<< /Type /Font /Subtype /Type3 /FontBBox [0 0 600 720] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /rupee ${proc} 0 R >> /Encoding << /Type /Encoding /Differences [1 /rupee] >> /FirstChar 1 /LastChar 1 /Widths [600] /Resources << >> /ToUnicode ${toUni} 0 R >>`);
+    // The rupee font is added only when a page really shows a rupee sign, so every other report is byte-for-byte as before.
+    let rupee = 0;
+    if (latin1(this.footer).includes("\u0001") || pages.some((p) => p.some((l) => l.includes(" Tj /F5 ")))) {
+      const proc = add(`<< /Length ${RUPEE_SHAPE.length} >>\nstream\n${RUPEE_SHAPE}\nendstream`);
+      const toUni = add(`<< /Length ${RUPEE_CMAP.length} >>\nstream\n${RUPEE_CMAP}\nendstream`);
+      rupee = add(`<< /Type /Font /Subtype /Type3 /FontBBox [0 0 600 720] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /rupee ${proc} 0 R >> /Encoding << /Type /Encoding /Differences [1 /rupee] >> /FirstChar 1 /LastChar 1 /Widths [600] /Resources << >> /ToUnicode ${toUni} 0 R >>`);
+    }
     const imgIds = this.imgs.map((im) => add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length ${im.hex.length + 1} >>
 stream
 ${im.hex}>
@@ -134,7 +138,7 @@ endstream`));
       const foot = `BT /F1 7.5 Tf ${col(GREY)} rg ${num(this.M)} 26 Td (${shown(this.footer, "F1", 7.5)}) Tj ET BT /F1 7.5 Tf ${col(GREY)} rg ${num(this.W - this.M - 60)} 26 Td (${esc(`page ${i + 1} of ${pages.length}`)}) Tj ET`;
       const stream = content.join("\n") + "\n" + foot + (i === 0 ? "\n" + mark139(this.W, this.H) : "");
       const cid = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-      pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(this.W)} ${num(this.H)}] /Resources << /Font << ${fonts.map((id, k) => `/F${k + 1} ${id} 0 R`).join(" ")} /F5 ${rupee} 0 R >>${imgIds.length ? ` /XObject << ${imgIds.map((id, k) => `/Im${k + 1} ${id} 0 R`).join(" ")} >>` : ""} >> /Contents ${cid} 0 R >>`));
+      pageIds.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(this.W)} ${num(this.H)}] /Resources << /Font << ${fonts.map((id, k) => `/F${k + 1} ${id} 0 R`).join(" ")}${rupee ? ` /F5 ${rupee} 0 R` : ""} >>${imgIds.length ? ` /XObject << ${imgIds.map((id, k) => `/Im${k + 1} ${id} 0 R`).join(" ")} >>` : ""} >> /Contents ${cid} 0 R >>`));
     });
     const tree = add(`<< /Type /Pages /Kids [${pageIds.map((i) => `${i} 0 R`).join(" ")}] /Count ${pages.length} >>`);
     const cat = add(`<< /Type /Catalog /Pages ${tree} 0 R >>`);
