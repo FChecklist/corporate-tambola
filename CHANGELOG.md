@@ -10,7 +10,6 @@ Not deployed by this change. No price, key, payment, mode or TEST_MODE change. N
 - The game report PDF shows when a played game started and how many numbers were called.
 - Prizes for one ticket of a two-ticket game show readable names.
 - The Ready check ticks "Prizes chosen" for games set up with the prize planner.
-- Adding a list to a new game is recorded under its own consent version with ID wording.
 - The small mark at the top of pages is easier to read on dark backgrounds.
 - The pricing pages no longer mark one size as "Most chosen".
 - The game report PDF shows the rupee sign.
