@@ -2,6 +2,13 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.33 - 28 Dec 2026
+
+Not deployed by this change. No price, key, payment, mode or TEST_MODE change. No D1 migration.
+
+- The list of people waiting to come in now says "Nobody is left out."
+- An invoice now says "GST is not applicable".
+
 ## 1.17.32 - 28 Dec 2026
 
 Not deployed by this change. No switch, price, key or payment setting change. No D1 migration.
