@@ -27,6 +27,9 @@
     remove: function (k) { if (tabOnly(k)) { try { sessionStorage.removeItem(k); } catch (e) {} return; } try { localStorage.removeItem(k); } catch (e) {} try { sessionStorage.removeItem(k); } catch (e) {} },
     signOut: function () {
       if (inTab()) { try { sessionStorage.setItem("ctz-org", ""); sessionStorage.removeItem("ctz-alt"); } catch (e) {} return; } // Sign out of a console tab: this tab is signed out, the device's own sign-in stays
+      // Sign out also cancels this sign-in on the server (POST /api/signout), so a copy of the key stops working too. keepalive: the request still goes when the page moves on.
+      try { var keys = [window.CTK.get("ctz-org")]; try { keys.push((JSON.parse(window.CTK.get("ctz-alt") || "null") || {}).token); } catch (e) {}
+        keys.forEach(function (k) { if (k) fetch("/api/signout", { method: "POST", headers: { "x-organizer": k }, keepalive: true }).catch(function () {}); }); } catch (e) {}
       ["ctz-org", "ctz-alt"].forEach(function (k) { window.CTK.remove(k); }); try { localStorage.removeItem("tb_org_token"); localStorage.removeItem("ctz-last"); } catch (e) {} }
   };
 })();

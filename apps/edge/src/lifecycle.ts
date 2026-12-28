@@ -27,6 +27,7 @@ import { BRAND } from "./brand";
 import { brandedReportMail } from "./report-email";
 import { layoutReport, layoutPeoplePart, istDate, istFull, emptyAgg, type Agg, type ReportData, type ReportPerson, type ReportPrize, type ReportWinner } from "./report-layout";
 import { purgeOutbox, retryOutbox, sendReportMail } from "./mail";
+import { owner28On } from "./owner28";
 import { type PayEnv } from "./payments";
 import { eraseCohostsSql, mailDataDeleted, mailErasureHeadsUp } from "./cancel";
 import { creditTick, teamEmails } from "./credit";
@@ -544,7 +545,8 @@ export async function lifecycleTick(env: LifeEnv, now: number): Promise<{ checke
         if (now >= personalDeleteAt(delEnd) && !(await isHeld(env.DB, e.id))) { await erasePersonal(env, e.id, now, "auto"); out.purged++; await mailDataDeleted(env as any, e, now); }
         continue;
       }
-      if (!life.report_ms && life.report_state !== "no-email") {
+      // 28 Dec 2026: in a newer game the report e-mail is tried again only while its link still works.
+      if (!life.report_ms && life.report_state !== "no-email" && !(owner28On(e) && now >= reportLinkUntil(life.end_ms))) {
         out.reportSteps++;
         if (await reportStep(env, e, life, now)) { await env.DB.prepare("UPDATE life SET report_ms=?, report_state=COALESCE(report_state,'sent') WHERE eid=?").bind(now, e.id).run(); out.reportsDone++; }
         else await env.DB.prepare("UPDATE life SET tries=tries+1 WHERE eid=?").bind(e.id).run();

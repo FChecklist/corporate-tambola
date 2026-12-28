@@ -110,7 +110,7 @@
   TB.COUNTRIES = [["IN", "India", 91], ["AE", "United Arab Emirates", 971], ["US", "United States", 1], ["GB", "United Kingdom", 44], ["SG", "Singapore", 65], ["AU", "Australia", 61], ["CA", "Canada", 1],
     ["SA", "Saudi Arabia", 966], ["QA", "Qatar", 974], ["KW", "Kuwait", 965], ["OM", "Oman", 968], ["BH", "Bahrain", 973], ["NP", "Nepal", 977], ["BD", "Bangladesh", 880], ["LK", "Sri Lanka", 94],
     ["MY", "Malaysia", 60], ["ZA", "South Africa", 27], ["KE", "Kenya", 254], ["NG", "Nigeria", 234], ["DE", "Germany", 49], ["FR", "France", 33], ["NL", "Netherlands", 31], ["NZ", "New Zealand", 64],
-    ["IE", "Ireland", 353], ["PH", "Philippines", 63], ["ID", "Indonesia", 62], ["PK", "Pakistan", 92], ["JP", "Japan", 81], ["CN", "China", 86], ["HK", "Hong Kong", 852], ["TH", "Thailand", 66]];
+    ["IE", "Ireland", 353], ["PH", "Philippines", 63], ["ID", "Indonesia", 62], ["PK", "Pakistan", 92], ["JP", "Japan", 81], ["CN", "China", 86], ["HK", "Hong Kong", 852], ["TH", "Thailand", 66], ["ZZ", "Other (type + and the country code)", ""]];
   TB.countryOpts = (sel) => TB.COUNTRIES.map(([c, n, d]) => `<option value="${c}" ${c === sel ? "selected" : ""}>${TB.esc(n)} (+${d})</option>`).join("");
   TB.guessCountry = () => { try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; if (/Calcutta|Kolkata/.test(tz)) return "IN"; if (/Dubai/.test(tz)) return "AE"; if (/London/.test(tz)) return "GB"; if (/Singapore/.test(tz)) return "SG"; if (/^Australia\//.test(tz)) return "AU"; if (/^America\//.test(tz)) return "US"; } catch {} return "IN"; };
 
