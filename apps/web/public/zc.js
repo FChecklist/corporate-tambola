@@ -1370,7 +1370,7 @@
     ["What is the big screen link?", "A page for a projector or TV. It shows numbers and winners only, never a guest's name or number. Copy it in step 6 and open it on the laptop connected to the screen."],
     ["What is the demo game?", "It is a real game for up to 10 people (Free up to 10 people), with every feature of the console. Choose \"Demo game · Free up to 10 people\" in step 2. If you need more people before the game ends, choose a bigger size in step 8 and pay, when payment is available: the game carries on."],
     ["Is there a refund?", REFUND],
-    ["Who to contact?", "Write to the Grievance Officer at hello@corporatetambola.com. The reply comes within 30 days."],
+    ["Who to contact?", "Write to the Grievance Officer at hello@corporatetambola.com. The reply comes within 7 days."],
   ];
   const ROLE_LABEL = { organizer: "Organizer", host: "Host", cohost: "Co-host", partner: "Partner" };
   function rolePill() {
