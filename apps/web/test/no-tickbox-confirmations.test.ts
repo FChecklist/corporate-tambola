@@ -267,9 +267,9 @@ describe("REG-S0299: no confirmation tick boxes and no agree buttons in the game
     expect(allow.filter((a) => !used.has(a.file + " " + a.phrase)).map((a) => `${a.file}: ${a.phrase}`)).toEqual([]); // no stale entry
   });
 
-  test("the recorded sentences are never drawn on screen: the notice shows only the payment sentence (K3) word for word", () => {
+  test("recorded sentences are not drawn on screen, except two word for word: payment (K3) and adding a list of IDs (K6ID, REG-S0429, owner answer A)", () => {
     const c = pub("consent.js"), html = c.slice(c.indexOf("C.html = "), c.indexOf("C.ticked = "));
-    expect(html.match(/C\.text\.K\d/g)).toEqual(["C.text.K3"]);
+    expect(html.match(/C\.text\.K\w+/g)).toEqual(["C.text.K3", "C.text.K6ID"]);
     expect(html).toContain('const agreed = kind === "K3" ?');
     // and no other page script reads those sentences
     for (const f of files.filter((x) => x !== "consent.js")) expect([f, /CBConsent\.text/.test(pub(f))]).toEqual([f, false]);

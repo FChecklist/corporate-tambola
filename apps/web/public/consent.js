@@ -33,8 +33,9 @@
     style();
     // Plain-English note: at the payment step (K3) the approved sentence itself is shown above the usual line, so the
     // proof the server keeps (the hash of this exact sentence, apps/edge/src/consent.ts) is of words the buyer really saw.
-    const agreed = kind === "K3" || kind === "K6ID" ? `<p class="cbc-agree" data-cbc-text="${kind}">${esc(C.text[kind].A)}</p>` : "";
-    return `<div class="cbc" data-cbc="${esc(kind === "K6ID" ? "K6" : kind)}" role="note">${agreed}<p class="cbc-note">By continuing, you agree to the <a href="${DOC}#terms" target="_blank" rel="noopener">Terms and Conditions</a>, <a href="${DOC}#privacy" target="_blank" rel="noopener">Privacy and Data</a>, and <a href="${DOC}#game-rules" target="_blank" rel="noopener">Game rules</a>.</p></div>`;
+    const agreed = kind === "K3" ? `<p class="cbc-agree" data-cbc-text="K3">${esc(C.text.K3.A)}</p>`
+      : kind === "K6ID" ? `<p class="cbc-agree" data-cbc-text="K6ID">${esc(C.text.K6ID.A)}</p>` : ""; // REG-S0429: a list of IDs shows its own sentence too
+    return `<div class="cbc" data-cbc="${esc(kind)}" role="note">${agreed}<p class="cbc-note">By continuing, you agree to the <a href="${DOC}#terms" target="_blank" rel="noopener">Terms and Conditions</a>, <a href="${DOC}#privacy" target="_blank" rel="noopener">Privacy and Data</a>, and <a href="${DOC}#game-rules" target="_blank" rel="noopener">Game rules</a>.</p></div>`;
   };
   /** Going ahead is the agreement: every point counts as agreed. */
   C.ticked = (root, kind) => Object.keys(C.text[kind] || {});
