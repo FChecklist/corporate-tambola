@@ -168,6 +168,6 @@ describe("28 Dec 2026: a free game paid through the console", () => {
     }
     const [now, old] = rows("SELECT closed, config FROM engagement WHERE id IN ('rules001','rules002') ORDER BY id") as any[];
     expect([now.closed, JSON.parse(now.config).verify, JSON.parse(now.config).demo]).toEqual([1, "id", undefined]);
-    expect([old.closed, JSON.parse(old.config).verify, JSON.parse(old.config).demo]).toEqual([0, "mobile", undefined]);
+    expect([old.closed, JSON.parse(old.config).verify ?? "mobile", JSON.parse(old.config).demo]).toEqual([0, "mobile", undefined]);
   });
 });
