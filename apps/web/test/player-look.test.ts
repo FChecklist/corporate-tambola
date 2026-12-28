@@ -8,9 +8,9 @@ const pub = (f: string) => readFileSync(join(import.meta.dir, "../public", f), "
 const z = pub("z.js"), css = pub("z.css");
 
 describe("player look 1.7.1", () => {
-  test("the whole page follows the chosen look: html[data-pt] is set at start and when the player switches", () => {
+  test("the whole page follows the chosen look: html[data-pt] is set at start, from the organizer's choice and when the player switches", () => {
     expect(z).toContain('document.documentElement.setAttribute("data-pt", LOOK)');
-    expect(z.match(/setAttribute\("data-pt", LOOK\)/g)!.length).toBe(2);
+    expect(z.match(/setAttribute\("data-pt", LOOK\)/g)!.length).toBe(3); // 28 Dec 2026 (REG-S1420): also when the organizer's saved look is applied
     for (const t of ["retro", "modern"]) expect(css).toContain(`html[data-pt=${t}] body`);
   });
   test("the first screen says who invites you and what to type (exact words)", () => {
