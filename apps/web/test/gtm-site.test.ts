@@ -139,7 +139,7 @@ describe("robots, sitemap, social cards, offline page, 404, PWA", () => {
 
 describe("the support and grievance path", () => {
   test("the contact page promises one thing about timing, and the privacy page names the data-request route and the 30-day outer limit", () => {
-    expect(textOf(read("contact.html"))).toMatch(/30 days/); const p = textOf(read("terms.html")); expect(p).toMatch(/correction or deletion/i);
+    expect(textOf(read("contact.html"))).toMatch(/within 7 days/); const p = textOf(read("terms.html")); expect(p).toMatch(/correction or deletion/i);
   });
   test("the player page links to the 'what do you hold about me / delete me' flow", () => { expect(read("z.js") + read("rights.js") + read("play.js")).toMatch(/datareq/); });
   test("the legal page names a grievance contact with an address", () => { const t = textOf(read("legal.html")); expect(t).toMatch(/grievance|complaint|contact/i); expect(read("legal.html")).toContain(BRAND.support); });
