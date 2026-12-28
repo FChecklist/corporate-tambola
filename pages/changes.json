@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.17.35",
+    "date": "29 Dec 2026",
+    "changes": [
+      "When an Organizer adds a list of IDs, the screen now shows the sentence that is recorded: I am allowed to use these IDs for this game. The people have been told."
+    ]
+  },
+  {
     "version": "1.17.34",
     "date": "29 Dec 2026",
     "changes": [
