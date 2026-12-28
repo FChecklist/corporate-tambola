@@ -503,13 +503,13 @@
     if (who.paste) {
       const ta = el("textarea", { id: "zf-paste", style: "display:block;width:100%;max-width:32rem;margin:8px 0;", rows: "6", "aria-label": "IDs, one on each line", placeholder: "One ID on each line" }); ta.value = who.pasted || ""; ta.oninput = (e) => { who.pasted = e.target.value; };
       // REG-S0429: only IDs are added here, so the sentence the server records is shown with the box
-      if (window.CBConsent && window.CBConsent.text && window.CBConsent.text.K6ID) { const said = el("div", { id: "zf-paste-consent" }); said.innerHTML = window.CBConsent.html("K6ID"); box.append(said); }
+      if (window.CBConsent && window.CBConsent.listVersion) { const said = el("div", { id: "zf-paste-consent" }); said.innerHTML = window.CBConsent.html("K6ID"); box.append(said); }
       box.append(ta, el("button", { type: "button", class: "zf-add", id: "zf-paste-go", style: "display:block;width:fit-content;margin:8px 0;", onclick: async () => {
         const ids = idsOf(who.pasted); if (!ids.length) { pasteMsg.textContent = "Please paste at least one ID."; return; }
         if (!state.eid) { pasteMsg.textContent = "Please save step 1 first."; return; }
         pasteMsg.textContent = "Adding…";
         /* K6 (the right to use these names and numbers) is part of the Terms notice: the server refuses the call without it (people.ts, consentMissing). Same as zc.js addPeople. */
-        const C = window.CBConsent, consent = C && typeof C.payload === "function" ? C.payload(null, C.text && C.text.K6ID ? "K6ID" : "K6") : { v: C && C.version, boxes: ["A"], notice: true };
+        const C = window.CBConsent, consent = C && typeof C.payload === "function" ? C.payload(null, C.listVersion ? "K6ID" : "K6") : { v: C && C.version, boxes: ["A"], notice: true };
         let added = 0, dup = 0, why = "";
         try {
           await call("PATCH", `/api/z/${state.eid}/settings`, audienceSettings(who.card, who.upTo, who.per)); // a new game holds 10 people until a size is saved: the chosen size goes first, or a list over 10 is refused ("This game is for 10 people")
