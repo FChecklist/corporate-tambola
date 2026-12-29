@@ -184,7 +184,7 @@ describe("5 to 8. the rule, the links, the next steps, the 308", () => {
     t = await pick(t, /Yes, save/); expect(t).toContain(`How a prize is won: ${HOUSIE_RULE}`);
     const cs = choicesOf(t); const by = (re: RegExp) => cs.find((c) => re.test(c.label))!.url;
     expect(by(/Write the welcome message/)).toBe(`${o.base}/go/msg?id=OFFICE-PARTY-1002`); expect(by(/Load the guest list: in your console \(names never pass through me\)/)).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`);
-    expect(by(/^Publish: the organizer taps once/)).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(by(/^Pay: the organizer pays/)).toBe("https://console.corporatetambola.com/");
+    expect(by(/^Publish: the organizer taps once/)).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(cs.some((c) => /^Pay: the organizer pays/.test(c.label))).toBe(false); // no payment link for a draft
     const msg = (await open(by(/Write the welcome message/))).text; expect(msg).toMatch(/Messages can be sent only after you publish/); expect(msg).toMatch(/come back here to send the welcome message/);
     expect(choicesOf(msg)[0]!.url).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`);
     for (const line of t.split("\n")) expect(line).not.toMatch(/\bPATCH\b|\bPOST\b|JSON|_body|startRound/); // plain words on the save page

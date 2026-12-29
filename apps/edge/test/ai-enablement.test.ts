@@ -89,7 +89,7 @@ describe("the guided path, followed like an outside AI", () => {
     expect((await j(await call("GET", `/ai/${o.key}/history`))).engagements.length).toBe(0); // the read-back saved nothing
     t = await pick(t, /Yes, save my draft/); expect(t).toMatch(/Your draft is saved\. Its code is OFFICE-PARTY-1002/); expect(t).toMatch(/Nobody else can see it/);
     expect(t).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); // the one-tap hand-over for publishing
-    expect(t).toContain("https://console.corporatetambola.com/"); // the pay link, already for a draft
+    expect(t).not.toContain("?game=tambola"); // no payment page link for a draft
     expect(t).toMatch(/I never pay/); expect(t).toMatch(/a wrong claim is a Bogey/);
     const next = choicesOf(t).map((c) => c.label); // the next steps are links
     expect(next).toEqual(expect.arrayContaining([expect.stringMatching(/Write the welcome message/), expect.stringMatching(/Load the guest list/), expect.stringMatching(/^Publish/)]));
@@ -120,7 +120,7 @@ describe("the guided path, followed like an outside AI", () => {
     expect(choicesOf(menu).find((c) => /Delete all guest data/.test(c.label))!.url).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=erase`);
     expect(choicesOf(menu).find((c) => /Pause or stop/.test(c.label))!.url).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=pause`);
     const links = await pick(menu, /Show the links/); expect(links).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`); expect(links).toMatch(/After you publish, two more links appear here: the game link .* and the number screen/);
-    expect(links).toContain("https://console.corporatetambola.com/"); expect(links).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(links).toMatch(/Your board: open it from your console, step 6, 'Open my board' \(it carries your personal key, so I cannot give it\)/);
+    expect(links).not.toMatch(/- Pay \(/); expect(links).toContain(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(links).toMatch(/Your board: open it from your console, step 6, 'Open my board' \(it carries your personal key, so I cannot give it\)/);
     expect(links).not.toMatch(/z\.html\?e=|big\.html\?e=/); // nothing is invented before publishing
     expect(links).toMatch(/308 and moves to the same name without \.html/); // the AI is told the 308 to /zc or /pay is normal
     expect(await pick(menu, /How many have joined/)).toMatch(/0 people have joined OFFICE-PARTY-1002/);
