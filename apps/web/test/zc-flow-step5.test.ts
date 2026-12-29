@@ -92,7 +92,7 @@ test("words on this step follow the language guide", () => {
 
 test("every line of the read-back has a Change link that opens its step (REG-S1421)", () => {
   const win = page();
-  new Function("window", "document", "location", "setTimeout", readFileSync(join(import.meta.dir, "../public/zc-flow-tambola.js"), "utf8"))(win, win.document, win.location, () => 0);
+  new Function("window", "document", "location", "setTimeout", "MutationObserver", readFileSync(join(import.meta.dir, "../public/zc-flow-tambola.js"), "utf8"))(win, win.document, win.location, () => 0, win.MutationObserver);
   const F = win.ZFLOW; F.draw();
   const d = win.document;
   const lines = [...d.querySelectorAll("#zf-read dt")] as any[];
