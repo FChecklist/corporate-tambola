@@ -25,7 +25,7 @@ import { seatOfPid } from "../../../packages/beacon/src/unique-ticket";
 import { openPii, openText, sealText, type PiiEnv } from "./pii";
 import { BRAND } from "./brand";
 import { brandedReportMail } from "./report-email";
-import { layoutReport, layoutPeoplePart, istDate, istFull, emptyAgg, type Agg, type ReportData, type ReportPerson, type ReportPrize, type ReportWinner } from "./report-layout";
+import { layoutReport, layoutPeoplePart, ORGANIZER_SAY_TEXT, istDate, istFull, emptyAgg, type Agg, type ReportData, type ReportPerson, type ReportPrize, type ReportWinner } from "./report-layout";
 import { purgeOutbox, retryOutbox, sendReportMail } from "./mail";
 import { owner28On } from "./owner28";
 import { type PayEnv } from "./payments";
@@ -368,7 +368,7 @@ const bodyFor = (eid: string, d: ReportData, link: string) => [
   `- For 365 days only these are kept: the organizer, host and co-host details, the log of what your AI assistant did, and the winners record (which prize, which round, what time, which ticket, and the name and mobile number each winner confirmed so the prize can be handed over, with whether it was given).`,
   `- Everything about this game is permanently deleted at 00:00 hours IST on ${istDate(d.fullDeleteAtMs)} (the end of the 365th day). Billing data is kept for audit and tax reasons.`,
   ``,
-  `The winners were worked out by the software from the public numbers and accepted only when several different phones agreed. You cannot choose or change a winner or a number, and neither can the service.`, ``,
+  d.winnerFixed === false ? ORGANIZER_SAY_TEXT : `The winners were worked out by the software from the public numbers and accepted only when several different phones agreed. You cannot choose or change a winner or a number, and neither can the service.`, ``,
   `You can have everything deleted sooner: press Delete in your console, ask your AI assistant to request it (you confirm in your console), or reply to this e-mail from your registered address.`, ``,
   `Corporate Housie (Tambola) is built to follow India's DPDP Act, the EU and UK GDPR and US privacy laws (including CCPA / CPRA): only what is needed to run your game is collected, it is protected with encryption, kept for the shortest time possible, never sold, and every request to see, correct or delete data is honoured.`, ``,
   `Sent on ${istFull(d.sentAtMs)} to ${d.organizerEmail}.`,
@@ -458,6 +458,7 @@ async function baseData(env: LifeEnv, e: any, cfg: EngagementCfg, sch: Awaited<R
   let takenClaims: string[] = []; // claims that came in time but after the prize was already awarded: said in the owner's words in the report
   try { const gl = await buildGameLog(env, d1kv(env), e, cfg, endMs, { endMs, endReason, numbersCalled, firstNumberMs: held ? null : first }); logForPdf = { ties: gl.ties, people: gl.people, firstNumberMs: gl.firstNumberMs, endedAtMs: gl.endedAtMs, numbersCalled: gl.numbersCalled, claims: gl.claims, claimsMore: gl.claimsMore, prizes: gl.prizes, pauses: gl.pauses, changes: gl.changes }; takenClaims = gl.claims.filter((c) => c.outcome === "prize taken").map((c) => `Ticket ${c.ticket} claimed ${c.prize}. Prize already taken: this claim came at number ${c.afterNumber}, after the prize was already awarded at number ${c.takenAtNumber}.`).slice(0, 60); } catch { /* the report is still sent */ }
   return {
+    winnerFixed: owner28On(e), // the report words follow the rules this game was made under
     engagementId: eid, organizerEmail: email, sentAtMs: sentAt, scheduledMs: roundMs(e.start_round), firstNumberMs: first, endMs, wasHeld: held,
     endReason,
     rounds: cfg.rounds, takenClaims, ...(logForPdf ? { log: logForPdf } : {}), callSeconds: e.call_seconds, hostCalled: cfg.callMode === "host", ticketsPerPerson: cfg.tickets, cap: e.cap, inviteOnly: !!e.closed, numbersCalled,

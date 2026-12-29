@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.17.40",
+    "date": "2026-12-29",
+    "commit": "unverified",
+    "title": "Report wording",
+    "changes": [
+      "The report e-mail and the PDF describe prizes according to the rules of the game they are about.",
+      "Page and speed measurements now respect Global Privacy Control and Do Not Track."
+    ]
+  },
+  {
     "version": "1.17.39",
     "date": "2026-12-29",
     "commit": "unverified",
