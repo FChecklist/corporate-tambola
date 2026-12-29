@@ -273,8 +273,24 @@
   }
   Z.syncFromServer = sync;
   /** After Publish: whatever the pack saw, ask the server until the screen has the server's own answer (raw is the info the Game ID bar and the dashboard read). */
+  /** A Change link on every line of the Step 5 read-back (REG-S1421): it opens the step where that answer was given. The shared pack file is not edited. */
+  const STEP_OF = { Game: 1, For: 2, Company: 4, "Message breaks": 4 }; // every other line (Tickets and each prize) is Step 3
+  function changeLinks(box) {
+    box.querySelectorAll("#zf-read dt").forEach((dt) => {
+      const dd = dt.nextElementSibling, what = dt.textContent, n = STEP_OF[what] || 3;
+      if (!dd) return;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "zf-link zt-change"; b.textContent = "Change"; b.setAttribute("data-goto", String(n)); b.setAttribute("aria-label", "Change " + what);
+      b.addEventListener("click", () => {
+        st.view = "steps"; st.open = n; Z.draw();
+        const sec = document.getElementById("zf-sec" + n); if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      dd.append(" ", b);
+    });
+  }
   Z.registry[5] = (box, ctx) => {
     ORIG5(box, ctx);
+    changeLinks(box);
     const btn = box.querySelector("#zf-publish");
     if (btn) btn.addEventListener("click", () => { setTimeout(() => { if (!(st.raw && !st.raw.draft && st.info && st.info.published)) sync(); }, DELAYS[0] + 300); });
   };

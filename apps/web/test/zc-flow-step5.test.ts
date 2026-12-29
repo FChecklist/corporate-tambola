@@ -89,3 +89,17 @@ test("words on this step follow the language guide", () => {
   const win = page();
   expect(win.ZFLOW.badWords(win.document.getElementById("zf-sec5").textContent)).toEqual([]);
 });
+
+test("every line of the read-back has a Change link that opens its step (REG-S1421)", () => {
+  const win = page();
+  new Function("window", "document", "location", "setTimeout", readFileSync(join(import.meta.dir, "../public/zc-flow-tambola.js"), "utf8"))(win, win.document, win.location, () => 0);
+  const F = win.ZFLOW; F.draw();
+  const d = win.document;
+  const lines = [...d.querySelectorAll("#zf-read dt")] as any[];
+  expect(lines.length).toBeGreaterThan(3);
+  for (const dt of lines) expect(dt.nextElementSibling.querySelector("button.zt-change").textContent).toBe("Change");
+  expect(d.querySelector('button[aria-label="Change For"]').getAttribute("data-goto")).toBe("2");
+  expect(d.querySelector('button[aria-label="Change Company"]').getAttribute("data-goto")).toBe("4");
+  d.querySelector('button[aria-label="Change Tickets"]').click();
+  expect(F.state.open).toBe(3);
+});

@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.17.36",
+    "date": "29 Dec 2026",
+    "changes": [
+      "In the last step before publishing, every line of the check now has a Change link that opens the step where that answer was given."
+    ]
+  },
+  {
     "version": "1.17.35",
     "date": "29 Dec 2026",
     "changes": [
