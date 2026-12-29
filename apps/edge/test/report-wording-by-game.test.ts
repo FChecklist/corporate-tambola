@@ -12,8 +12,8 @@ describe("report wording by game", () => {
   });
   test("the e-mail and the PDF choose the sentence from winnerFixed, which follows the game's age", () => {
     expect(read("../src/lifecycle.ts")).toContain("winnerFixed: owner28On(e)");
-    expect(read("../src/lifecycle.ts")).toContain("d.winnerFixed === false ? ORGANIZER_SAY_TEXT : ");
-    expect(read("../src/report-layout.ts")).toContain("d.winnerFixed === false ? ORGANIZER_SAY_TEXT : ");
+    expect(read("../src/lifecycle.ts")).toContain("d.winnerFixed === false ? ORGANIZER_SAY_TEXT");
+    expect(read("../src/report-layout.ts")).toContain("d.winnerFixed === false ? ORGANIZER_SAY_TEXT");
   });
   test("the built PDF code carries the sentence", () => {
     expect(read("../../web/public/reportgen.js")).toContain(ORGANIZER_SAY_TEXT);
