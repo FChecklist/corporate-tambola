@@ -2,6 +2,8 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.41** (29 Dec 2026, not deployed by this change): Narrower access to participant details for guests who invite, for Co-hosts and for Help desk helpers. The status of a ticket is now told only to the phone that holds the ticket.
+
 **Version 1.17.40** (29 Dec 2026, not deployed by this change): The report e-mail and the PDF describe prizes according to the rules of the game they are about.
 
 **Version 1.17.39** (29 Dec 2026, not deployed by this change): Claim pauses are handled more reliably. Internal housekeeping of the counters that limit repeated requests. The counters that limit repeated requests from one network start again once when this release goes out.

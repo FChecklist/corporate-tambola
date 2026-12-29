@@ -68,7 +68,7 @@ describe("a family host can approve up to 15 minutes before the start", () => {
   test("one hour before: the guest admits a family member; 10 minutes before: the approval is closed", async () => {
     const t = await setup({ invites: { on: true, per: 4, cats: ["family"] } });
     const host = await j(await joinAs(1)); expect(host.pid).toBeTruthy();
-    const me = await j(await call("GET", `/api/z/APP-1/me?pid=${host.pid}`, undefined, undefined, T)); expect(me.canInvite).toBe(true);
+    const me = await j(await call("GET", `/api/z/APP-1/me?pid=${host.pid}&device=${dev(1)}`, undefined, undefined, T)); expect(me.canInvite).toBe(true);
     const seat = me.seat as number;
     // the organizer closes the list so a family member's request waits for the family host
     await call("PATCH", "/api/z/APP-1/settings", { whoCanJoin: "list" }, t.master);
@@ -136,7 +136,7 @@ describe("1.8.0 audit fixes", () => {
 
   test("2. 'approve all' by a family host also stops 15 minutes before the start; the organizer's approve all still works", async () => {
     const t = await setup({ invites: { on: true, per: 4, cats: ["family"] } });
-    const host = await j(await joinAs(1)); const seat = (await j(await call("GET", `/api/z/APP-1/me?pid=${host.pid}`))).seat as number;
+    const host = await j(await joinAs(1)); const seat = (await j(await call("GET", `/api/z/APP-1/me?pid=${host.pid}&device=${dev(1)}`))).seat as number;
     await call("PATCH", "/api/z/APP-1/settings", { whoCanJoin: "list" }, t.master);
     const m = await j(await joinAs(2, { from: seat, cat: "family" }, START_MS - 25 * 60_000)); expect(m.waiting).toBe(true);
     const all = await j(await call("POST", "/api/z/APP-1/waiting/all", { decision: "admit", me: host.pid, device: dev(1) }, undefined, START_MS - 10 * 60_000));

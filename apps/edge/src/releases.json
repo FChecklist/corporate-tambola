@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.17.41",
+    "date": "2026-12-29",
+    "commit": "unverified",
+    "title": "Narrower access to participant details",
+    "changes": [
+      "Narrower access to participant details for guests who invite, for Co-hosts and for Help desk helpers.",
+      "The status of a ticket is now told only to the phone that holds the ticket."
+    ]
+  },
+  {
     "version": "1.17.40",
     "date": "2026-12-29",
     "commit": "unverified",
