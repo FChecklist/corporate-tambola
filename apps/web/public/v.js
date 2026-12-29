@@ -33,6 +33,7 @@
     ls("ctv_id", vid);
     ls("ctv_at", vid + "." + born);
     try { var tail = "; Max-Age=" + Math.floor((born + YEAR - nowMs) / 1000) + "; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); doc.cookie = "ctv=" + vid + tail; doc.cookie = "ctv_at=" + vid + "." + born + tail; } catch (e) {}
+    // Max-Age=31536000 at most: both cookies end one year after the code was made.
     // one session = one browsing visit: it ends after 30 minutes of nothing
     var last = Number(ss("ctv_t") || 0), now0 = Date.now();
     sid = ss("ctv_sid") || "";
