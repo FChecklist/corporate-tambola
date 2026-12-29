@@ -15,16 +15,25 @@
   if (!gpc) {
     var m = (doc.cookie || "").match(/(?:^|;\s*)ctv=([a-f0-9]{32})(?:;|$)/);
     vid = ls("ctv_id") || (m && m[1]) || "";
+    // The visitor code lasts at most one year from the day it was made (as the Terms say). Its birth time is kept beside it as "<code>.<milliseconds>".
+    // A code with no birth time (saved by an older version) or a year old is dropped and a new one is made; later visits never push the date back.
+    var YEAR = 31536000000, nowMs = Date.now(), ma = (doc.cookie || "").match(/(?:^|;\s*)ctv_at=([a-f0-9]{32}\.\d{1,15})(?:;|$)/);
+    var born = 0, dead = "";
+    [ls("ctv_at"), ma && ma[1]].forEach(function (s) { var x = /^([a-f0-9]{32})\.(\d{1,15})$/.exec(s || ""); if (!born && x && x[1] === vid) born = Number(x[2]); });
+    if (!(born > 0 && born <= nowMs && nowMs - born < YEAR)) { dead = vid; vid = ""; born = 0; }
     // a visitor code handed over by one of our other sites (#cv=<32 hex>): taken once, removed from the address bar, and the earlier code is told to the server once (ov) so both stay one person
     var hm = /(?:^#|&)cv=([a-f0-9]{32})(?:&|$)/.exec(location.hash || ""), oldVid = "";
-    if (hm) {
+    if (hm && hm[1] !== dead) { // an expired code is not taken back from a link
       if (/^[a-f0-9]{32}$/.test(vid) && vid !== hm[1]) oldVid = vid;
       vid = hm[1];
-      try { var h2 = (location.hash || "").replace(/(^#|&)cv=[a-f0-9]{32}(&|$)/, function (x, a, b) { return b ? a : ""; }); history.replaceState(history.state, "", location.pathname + location.search + (h2 && h2 !== "#" ? h2 : "")); } catch (e) {}
     }
-    if (!/^[a-f0-9]{32}$/.test(vid)) vid = rnd(16);
+    if (hm) try { var h2 = (location.hash || "").replace(/(^#|&)cv=[a-f0-9]{32}(&|$)/, function (x, a, b) { return b ? a : ""; }); history.replaceState(history.state, "", location.pathname + location.search + (h2 && h2 !== "#" ? h2 : "")); } catch (e) {}
+    if (!/^[a-f0-9]{32}$/.test(vid)) { vid = rnd(16); born = 0; }
+    if (!born) born = nowMs;
     ls("ctv_id", vid);
-    try { doc.cookie = "ctv=" + vid + "; Max-Age=31536000; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); } catch (e) {}
+    ls("ctv_at", vid + "." + born);
+    try { var tail = "; Max-Age=" + Math.floor((born + YEAR - nowMs) / 1000) + "; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); doc.cookie = "ctv=" + vid + tail; doc.cookie = "ctv_at=" + vid + "." + born + tail; } catch (e) {}
+    // Max-Age=31536000 at most: both cookies end one year after the code was made.
     // one session = one browsing visit: it ends after 30 minutes of nothing
     var last = Number(ss("ctv_t") || 0), now0 = Date.now();
     sid = ss("ctv_sid") || "";

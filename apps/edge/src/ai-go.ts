@@ -123,7 +123,6 @@ const summaryLines = (q: URLSearchParams): string[] => {
     `Prizes: ${prizeLines(st)} (you name each prize afterwards)`, momentLine(st.x), `How a prize is won: ${HOUSIE_RULE}`, "Nothing is charged until you pay, before the start time."];
 };
 const consoleOf = (ctx: GoCtx, id: string, act = "") => `${ctx.origin}/zc.html?e=${encodeURIComponent(id)}${act ? "&do=" + act : ""}`;
-const payOf = (ctx: GoCtx, _id: string) => ctx.payAt; // the console (WO-24): this site has no payment page
 
 export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Promise<Screen> {
   const L = (s: string, set: Record<string, string> = {}) => link(ctx, s, q, set);
@@ -181,7 +180,7 @@ export async function goScreen(ctx: GoCtx, step: string, q: URLSearchParams): Pr
       if (!made) return { say: "I could not find an unused game code. Please open the console.", choices: choices([["Open the organizer's console", `${ctx.origin}/zc.html`]]) };
       if (st.v) await ctx.api("PATCH", `z/${id}/settings`, { invites: { on: true, per: st.v, cats: ["family", "colleagues"] } });
       return { done: true, say: [`Your draft is saved. Its code is ${id}. Nobody else can see it yet.`, `How a prize is won: ${HOUSIE_RULE}`, "What is left, and who does it:", `1. Name the prizes. ${PRIZE_NAMES_NOTE}`, "2. Write the welcome message for your guests (link below), or add more brand moments, videos or a lucky draw (I can help; I can also show you a test page so you see a video exactly as a guest will).", "3. Load the guest list in your console, or simply share the game link (names never pass through me).", "4. You press Publish on the page below: one tap.", `5. You pay in your console. Pay before the start time so the game begins on time; a later payment starts it 2 minutes after you pay (the last moment is shown in your console)"t")!)} India time). I never pay.`, "6. You share the game link, which appears in your console and on my links page after you publish (it is e-mailed too)."].join("\n"),
-        choices: choices([["Open the draft in the console (watch it)", made.openUrl ?? consoleOf(ctx, id), true], ["Write the welcome message", `${ctx.base}/go/msg?id=${id}`], ["Load the guest list: in your console (names never pass through me)", consoleOf(ctx, id)], ["Publish: the organizer taps once", consoleOf(ctx, id, "publish")], ["Pay: the organizer pays (any time until the guest data is auto-deleted)", payOf(ctx, id)], ["Read the game back", `${ctx.base}/go/game?id=${id}`], ["See the links", `${ctx.base}/go/links?id=${id}`]]), ifWrong: WRONG };
+        choices: choices([["Open the draft in the console (watch it)", made.openUrl ?? consoleOf(ctx, id), true], ["Write the welcome message", `${ctx.base}/go/msg?id=${id}`], ["Load the guest list: in your console (names never pass through me)", consoleOf(ctx, id)], ["Publish: the organizer taps once", consoleOf(ctx, id, "publish")], ["Read the game back", `${ctx.base}/go/game?id=${id}`], ["See the links", `${ctx.base}/go/links?id=${id}`]]), ifWrong: WRONG };
     }
     case "games": {
       const r = await ctx.api("GET", "history");
@@ -207,7 +206,7 @@ async function gameStep(ctx: GoCtx, step: string, q: URLSearchParams): Promise<S
   const links = (): string[] => [`Console (your own page): ${lk.console ?? s.consoleUrl}`,
     ...(published ? [`Game link (send to guests): ${lk.guest ?? s.shareUrl}`, `Number screen (for a TV, projector or a video call): ${lk.bigScreen ?? String(s.shareUrl).replace("/z.html", "/big.html")}`] : ["After you publish, two more links appear here: the game link (to send to guests) and the number screen (for a TV, projector or a video call)."]),
     BOARD_NOTE, ...(draft ? [`Publish (one tap by you): ${lk.publishHandover ?? consoleOf(ctx, id, "publish")}`] : []),
-    ...(lk.pay || s.payUrl || unpaid || draft ? [`Pay (you pay; I never do): ${lk.pay ?? s.payUrl ?? payOf(ctx, id)}${payBefore ? `, before ${payBefore}` : ""}`] : []),
+    ...(s.payUrl ? [`Pay (you pay; I never do): ${s.payUrl}${s.payAmount ? `, ${s.payAmount.words}; the payment page shows the exact amount before paying` : ""}${payBefore ? `, before ${payBefore}` : ""}`] : []),
     `Test a video or audio link: ${lk.testBrandMoment ?? ctx.origin + "/preview.html"} (the organizer can open this; I can build a ready address for a link)`];
   if (step === "links") return { say: ["Links for " + id + ":", ...links().map((l) => "- " + l)].join("\n"), choices: choices([...(draft ? [["Publish: the organizer taps once", lk.publishHandover ?? consoleOf(ctx, id, "publish")] as [string, string, boolean?]] : []), ["Back to this game", `${ctx.base}/go/game?id=${id}`]]), ifWrong: WRONG };
   if (step === "who") { const p = await ctx.api("GET", `z/${id}/participants?limit=1`); return { say: `${p.json?.total ?? 0} ${(p.json?.total ?? 0) === 1 ? "person has" : "people have"} joined ${id}${s.limit ? " out of a limit of " + s.limit : ""}. I only see ticket numbers, never names or mobile numbers.`, choices: choices([["Back to this game", `${ctx.base}/go/game?id=${id}`]]) }; }
@@ -228,7 +227,7 @@ async function gameStep(ctx: GoCtx, step: string, q: URLSearchParams): Promise<S
   const rows: [string, string, boolean?][] = [["Change the day or time", `${ctx.base}/go/gtime?id=${id}`], ["Show the links", `${ctx.base}/go/links?id=${id}`], ["How many have joined", `${ctx.base}/go/who?id=${id}`], ["Create a Host link", `${ctx.base}/go/helper?id=${id}`]];
   if (published) rows.splice(2, 0, ["Send a message to every guest", `${ctx.base}/go/say?id=${id}`]);
   if (draft) rows.unshift(["Publish: the organizer taps once", consoleOf(ctx, id, "publish"), true]);
-  if (draft || unpaid) rows.push(["Pay: the organizer pays", lk.pay ?? s.payUrl ?? payOf(ctx, id)]);
+  if (s.payUrl) rows.push([`Pay: the organizer pays ${s.payAmount.words}`, s.payUrl]);
   rows.push(["Delete all guest data now: the organizer confirms", consoleOf(ctx, id, "erase")], ["Pause or stop: the organizer taps once", consoleOf(ctx, id, "pause")]);
   return { say: [`Game ${id}: ${s.status}. Starts ${s.startsAtIST}. Up to ${s.limit} people, ${s.participants} joined, ${s.tickets} ticket${s.tickets === 1 ? "" : "s"} each.`, ...(unpaid && payBefore ? [`Payment is due before ${payBefore} (the organizer pays; I never do).`] : []), "What would you like to do?"].join("\n"), choices: choices(rows), ifWrong: WRONG };
 }

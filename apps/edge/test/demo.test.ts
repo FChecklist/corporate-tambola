@@ -75,7 +75,7 @@ describe("publishing a demo game is free", () => {
     const pubInfo = await j(await call("GET", "/api/z/DEMO-1/info")); expect(pubInfo.demo).toBe(true); // a guest's phone reads the same mark
     const s = await j(await call("GET", "/api/z/DEMO-1/summary", undefined, master));
     expect(s.status).toMatch(/published, DEMO GAME \(Free up to 10 people/); expect(s.paid).toBe(true); expect(s.demo).toBe(true); expect(s.payment?.status ?? s.payment).not.toBe("confirming");
-    expect(s.links.makeRealGame).toBe("https://console.corporatetambola.com/"); expect(s.links.pay).toBe("https://console.corporatetambola.com/");
+    expect(s.links.makeRealGame).toBe("https://console.corporatetambola.com/"); expect(s.links.pay).toBeUndefined();
     const parts = await j(await call("GET", "/api/z/DEMO-1/participants", undefined, master)); expect(parts.demo).toBe(true);
     const coh = await j(await call("GET", "/api/z/DEMO-1/cohost", undefined, master)); expect(coh.demo).toBe(true); expect(coh.price).toBeNull(); // no pack = no price, and no crash
   });

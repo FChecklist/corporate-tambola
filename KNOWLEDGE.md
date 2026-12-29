@@ -2,7 +2,7 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
-**Version 1.17.36** (29 Dec 2026, not deployed by this change): In the last step before publishing, every line of the check now has a Change link that opens the step where that answer was given. No price, key, payment, mode or TEST_MODE change. No D1 migration. REG-S1421.
+**Version 1.17.37** (29 Dec 2026, not deployed by this change): The Trust page now says what is kept of a winner: participant data is auto-deleted within 24 hours after the game, except a winner's joining details, which are kept for 365 days with the prize record. The AI assistant can show the payment page address with the amount to pay for a published game that is not yet paid. The organizer opens it and pays; the AI never pays. The fact about what guests and Co-hosts give now matches what the game asks for. The legal and Trust pages now say they were drafted with AI and reviewed by the management of IT Services by Rajat Agarwal. The Is this you? check no longer sends back any part of a listed person's name.
 
 **Version 1.17.35** (29 Dec 2026, not deployed by this change): When an Organizer adds a list of IDs, the screen now shows the sentence that is recorded: I am allowed to use these IDs for this game. The people have been told.
 

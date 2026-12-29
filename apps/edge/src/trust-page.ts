@@ -6,7 +6,7 @@ import { MARK139_CSS, MARK139_HTML } from "./mark139";
 
 const ORIGIN = "https://housie.corporatetambola.com";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-export const TRUST_UPDATED = "2026-10-29";
+export const TRUST_UPDATED = "2026-12-29";
 
 // ---- "For IT" (gap plan 2026-10-29, TA23) ----
 // The numbers come from the lifecycle constants (lifecycle.ts), never typed again here (boss ruling Q6: no retention window is changed; the wording is made consistent).
@@ -53,7 +53,7 @@ ${addr}
 </ul>
 <h3>How long data stays</h3>
 <ul>
-<li>${p(`Guests' names and mobile numbers are auto-deleted ${n.purgeHours} hours after the game ends. This is done within 24 hours. Details of winners are the exception: they are kept ${n.keepDays} days.`)}</li>
+<li>${p(`Participant data is auto-deleted within 24 hours after the game ends (the job runs at ${n.purgeHours} hours), except a winner's joining details (and any the winner corrects or confirms), which are kept for ${n.keepDays} days with the prize record.`)}</li>
 <li>${p(`The organizer's report link stops working ${n.reportHours} hours after the end, an hour before the auto-deletion.`)}</li>
 <li>${p(`A game that did not start: its guests' data is auto-deleted ${n.purgeHours} hours after the time it was meant to end. Its settings stay ${n.settingsDays} days so the organizer can reuse them.`)}</li>
 <li>${p(`A game that is not paid for yet can be set at most ${n.aheadDays} days ahead.`)}</li>
@@ -88,6 +88,7 @@ export function trustHtml(): string {
 ${facts}
 </ol>
 ${forItSection()}
+<p>This page was drafted with AI and reviewed by the management of IT Services by Rajat Agarwal.</p>
 <div class="note"><b>Honest limits.</b> The service is said to be "designed to follow" the rules, never "certified": there is no outside certification. Cheating is called "very hard", never "impossible". If something is not listed here, it is said plainly that it is not known, and you can write to hello@corporatetambola.com.</div>
 <p>More detail: <a href="/legal.html#privacy">Rules and privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/legal-position.html">Legal position</a> &middot; <a href="/dpa.html">Data processing</a> &middot; <a href="/subprocessors.html">Sub-processors</a> &middot; <a href="/organizer-guide.html">Organizer guide</a> &middot; <a href="https://console.corporatetambola.com/?from=housie&amp;visit=first&amp;demo=tambola">Free up to 10 people</a></p>
 <footer>Questions or requests: the Grievance Officer, <a href="mailto:hello@corporatetambola.com?subject=%5BTambola%5D%20">hello@corporatetambola.com</a>. Replies are sent within 7 days.</footer>
@@ -115,11 +116,11 @@ Plain, checked answers about safety, privacy, law, cost and what the software do
 - [Home, prices and how to start](${ORIGIN}/): price list by size; you can build and publish before paying, the organizer pays before the start
 
 ## For an AI assistant working for an organizer
-The organizer has a personal link of the form ${ORIGIN}/ai/<key>. If they pasted it to you, open it: it starts with a short front door, the 10 facts and ready-made step links. Open only the links you are given. You can build a draft, change it before the start, message guests and read results. You cannot pay, publish, delete guest data, pause or stop a game, or choose winners, and you never see guests' names or mobile numbers: for publish, delete, pause and stop you give the organizer a link and they tap once.
+The organizer has a personal link of the form ${ORIGIN}/ai/<key>. If they pasted it to you, open it: it starts with a short front door, the 10 facts and ready-made step links. Open only the links you are given. You can build a draft, change it before the start, message guests and read results. You cannot pay, publish, delete guest data, pause or stop a game, or choose winners, and you never see guests' names or mobile numbers: for publish, delete, pause and stop you give the organizer a link and they tap once. For a published game still waiting for payment, show the organizer the payment page address with the amount to pay (payUrl and payAmount in the game summary); they open it and pay themselves. You never pay.
 
 ## Honest limits
 - The service is "designed to follow" India's DPDP Act 2023, the EU GDPR and US privacy laws: this is a statement of intent, not a certificate. There is no outside certification such as ISO 27001 or SOC 2.
 - Cheating is very hard, not impossible.
-- Guests' names and mobile numbers are auto-deleted within 24 hours after a game ends; the organizer's details and the winners' record are kept 365 days, then deleted. Details of winners are the exception: they are kept 365 days.
+- Participant data is auto-deleted within 24 hours after the game ends (the job runs at 20 hours), except a winner's joining details (and any the winner corrects or confirms), which are kept for 365 days with the prize record. The organizer's details and the winners' record are kept 365 days, then deleted.
 `;
 }

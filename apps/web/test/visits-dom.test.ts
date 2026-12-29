@@ -103,7 +103,7 @@ describe("v.js on the home page", () => {
     const s = await site(); await s.flush();
     const id = s.p.win.localStorage.getItem("ctv_id"); expect(id).toMatch(/^[a-f0-9]{32}$/);
     expect(s.p.win.document.cookie).toContain("ctv=" + id);
-    const t = await site("/legal.html", "legal.html", { storage: { ctv_id: id! } }); await t.flush();
+    const t = await site("/legal.html", "legal.html", { storage: { ctv_id: id!, ctv_at: s.p.win.localStorage.getItem("ctv_at")! } }); await t.flush();
     expect(t.sent[0]!.body.d).toBe(id); expect(t.p.win.localStorage.getItem("ctv_id")).toBe(id);
   });
   test("calls to the server carry the visitor id and session id, so an account can be tied to the visit", async () => {
