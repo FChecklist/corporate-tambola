@@ -17,6 +17,7 @@ import { orgIsTest, testFlag } from "./mode";
 import type { D1, Env } from "./worker";
 import { HELD_CREDIT_LINE, HELD_REFUND_LINE } from "./console-words"; // the owner's one refund sentence (D-06 A)
 import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
+import { deskGames } from "./helpdesk";
 
 /** 0018_credit_retention_clone.sql */
 export const CREDIT_SCHEMA: string[] = [
@@ -55,7 +56,10 @@ export async function teamEmails(env: PayEnv, org: string | null, eid: string | 
     if (!organizer && org) { const c = await env.DB.prepare("SELECT v FROM kv WHERE k LIKE 'contact/%' AND substr(k,9) IN (SELECT id FROM engagement WHERE org=?) LIMIT 1").bind(org).first<{ v: string }>(); organizer = c ? (JSON.parse(c.v).email as string) : null; }
   } catch { /* no organizer address known */ }
   const hosts: string[] = [];
-  if (org) for (const r of (await env.DB.prepare("SELECT email_sealed FROM organizer_key WHERE org=? AND kind='host' AND revoked=0 AND expires_ms IS NULL AND (host_id IS NULL OR host_id=hash) AND email_sealed IS NOT NULL").bind(org).all<{ email_sealed: string }>()).results ?? []) { const x = await openText(env as any, r.email_sealed); if (x) hosts.push(x); }
+  if (org) for (const r of (await env.DB.prepare("SELECT hash, created_by, email_sealed FROM organizer_key WHERE org=? AND kind='host' AND revoked=0 AND expires_ms IS NULL AND (host_id IS NULL OR host_id=hash) AND email_sealed IS NOT NULL").bind(org).all<{ hash: string; created_by: string | null; email_sealed: string }>()).results ?? []) {
+    if (r.created_by === "d" && !(eid && (await deskGames(env.DB, r.hash)).includes(eid))) continue; // Help Desk Hosts: mail for their games
+    const x = await openText(env as any, r.email_sealed); if (x) hosts.push(x);
+  }
   return { organizer, hosts };
 }
 /** Sends one mail to the Organizer and each Host (each address once). */

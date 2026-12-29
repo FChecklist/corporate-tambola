@@ -491,3 +491,50 @@ describe("the 30-minute approval key is cut down to one publish (boss16 security
     expect(raw.query("SELECT COUNT(*) c FROM kv WHERE k='pub/HD-GAME-2'").get()).toEqual({ c: 0 }); // the other game stayed a draft
   });
 });
+
+describe("Help Desk Host access", () => {
+  const setupDesk = async () => {
+    const w = await world();
+    await makeGame(w.aiKey); await askAt(w, "HD-GAME-1"); await approveAndPublish(approvalToken());
+    const hostKey = lastMail("asha@partner.example", /is published/).body.match(/zc\.html\?k=(cth_[0-9a-f]{48})/)![1]!;
+    expect((await makeGame(w.master, "OWN-GAME-1")).status).toBe(200); // a second game of the Organizer
+    return { w, hostKey };
+  };
+  test("access by game and by address", async () => {
+    const { hostKey } = await setupDesk();
+    expect((await call("GET", "/api/whoami", undefined, org(hostKey))).status).toBe(200);
+    expect((await call("POST", "/api/z/HD-GAME-1/announce", { text: "Hello" }, org(hostKey))).status).toBe(200);
+    expect((await call("POST", "/api/z/OWN-GAME-1/announce", { text: "Hello" }, org(hostKey))).status).toBe(403);
+    expect((await call("GET", "/api/z/OWN-GAME-1/people", undefined, org(hostKey))).status).toBe(403);
+    expect((await call("GET", "/api/org/team", undefined, org(hostKey))).status).toBe(403);
+    expect((await call("GET", "/api/org/credit", undefined, org(hostKey))).status).toBe(403);
+    const h = await j(await call("GET", "/api/history", undefined, org(hostKey)));
+    expect(h.engagements.map((e: any) => e.id)).toEqual(["HD-GAME-1"]);
+  });
+  test("team e-mail addresses by game", async () => {
+    const { w } = await setupDesk();
+    const { teamEmails } = await import("../src/credit");
+    expect((await teamEmails(env, w.org, null)).hosts).toEqual([]);
+    expect((await teamEmails(env, w.org, "OWN-GAME-1")).hosts).toEqual([]);
+    expect((await teamEmails(env, w.org, "HD-GAME-1")).hosts).toEqual(["asha@partner.example"]);
+  });
+});
+
+describe("Help Desk Host link renewal", () => {
+  test("a new link keeps the Host's games and e-mails", async () => {
+    const w = await world();
+    await makeGame(w.aiKey); await askAt(w, "HD-GAME-1"); await approveAndPublish(approvalToken());
+    const id = (await j(await call("GET", "/api/org/team", undefined, org(w.master)))).hosts[0].id as string;
+    raw.query("UPDATE host_state SET verified_ms=NULL, spent=0").run(); // a new link is for a Host who has not finished setup
+    const r = await call("POST", "/api/org/host/link", { id }, org(w.master));
+    expect(r.status).toBe(200);
+    const key = (await j(r)).hostKey as string;
+    expect(key).toStartWith("cth_");
+    const row = raw.query("SELECT host_hash FROM helpdesk_link").get() as any;
+    expect(raw.query("SELECT COUNT(*) c FROM organizer_key WHERE hash=? AND kind='host' AND revoked=0").get(row.host_hash)).toEqual({ c: 1 });
+    const { deskGames } = await import("../src/helpdesk");
+    expect(await deskGames(env.DB, row.host_hash)).toEqual(["HD-GAME-1"]);
+    const { teamEmails } = await import("../src/credit");
+    expect((await teamEmails(env, w.org, "HD-GAME-1")).hosts).toEqual(["asha@partner.example"]);
+  });
+});
