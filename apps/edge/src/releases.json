@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.17.39",
+    "date": "2026-12-29",
+    "commit": "unverified",
+    "title": "Housekeeping and reliability",
+    "changes": [
+      "Claim pauses are handled more reliably.",
+      "Internal housekeeping of the counters that limit repeated requests."
+    ]
+  },
+  {
     "version": "1.17.38",
     "date": "2026-12-29",
     "commit": "unverified",

@@ -15,6 +15,7 @@ import { ownerAddress } from "./owner-mail";
 import { BRAND } from "./brand";
 import { dataRequestMailTurns, canonMailbox } from "./mail-lanes";
 import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
+import { netHash } from "./net-hash";
 
 /** The answer time we promise a player. ONE constant: change it here and the page, the e-mails and the tests all follow. */
 export const PROMISE_DAYS = 7;
@@ -148,7 +149,7 @@ async function mailBoth(c: RightsCtx, id: string, kind: RequestKind, seat: Seat,
   const ownerBody = [...base, `Organizer informed: yes`, "", erased ? "Deleted at once." : "Open.", `Request number: ${id}`].join("\n");
   // 1.11.2 (audit M1): the mail is a nudge, the stored request is the record. Caps per game, per requester network, per organizer mailbox and for the whole site (`dataRequestMailTurns`); over them ONE digest per side, then nothing.
   const to = await c.orgEmail().catch(() => null);
-  const turns = await dataRequestMailTurns(c.db, c.env as any, { eid: c.eid, ipHash: (await sha("dreq-ip|" + (c.ip ?? "local"))).slice(0, 16), recipientHash: to ? (await sha("dreq-rcpt|" + canonMailbox(to))).slice(0, 16) : null }, c.now).catch(() => ({ org: "send", owner: "send" }) as const);
+  const turns = await dataRequestMailTurns(c.db, c.env as any, { eid: c.eid, ipHash: (await netHash(c.env as any, "dreq-ip", (c.ip ?? "local"))).slice(0, 16), recipientHash: to ? (await sha("dreq-rcpt|" + canonMailbox(to))).slice(0, 16) : null }, c.now).catch(() => ({ org: "send", owner: "send" }) as const);
   const digest = (who: string) => [`More participants of "${c.gameName}" (${c.eid}) have sent data requests today than can be mailed one by one.`, "", `Every request is stored and has its answer time (${PROMISE_TEXT}). ${who}`, "No more mails about single requests will come for this game today."].join("\n");
   let told = false;
   try {

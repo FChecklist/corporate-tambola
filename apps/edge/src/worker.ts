@@ -130,7 +130,8 @@ async function noteLateClaim(db: D1, eid: string, pid: string, pattern: string, 
 }
 /** The game's schedule and modes as they are NOW, riding in the control file every phone, the big screen and the Host's screen already poll: a change made after publishing (a new time, another mode) reaches them all with no new link and no extra requests. */
 async function liveField(env: Env, id: string): Promise<{ live?: ReturnType<typeof liveOf>; by?: string[]; holds?: { start: number; end: number }[] }> {
-  try { const ge = await env.DB.prepare("SELECT tickets, config, start_round, call_seconds FROM engagement WHERE id=?").bind(id).first<any>(); return ge ? { live: liveOf(ge, cfgOf(ge)), by: await readBy(env.DB, id), ...((h) => (h.length ? { holds: h } : {}))(await storedHolds(env, id)) } : {}; } catch { return {}; }
+  const h = await storedHolds(env, id); // outside the try: if this read fails, the static copy is left as it was, never rewritten without the holds
+  try { const ge = await env.DB.prepare("SELECT tickets, config, start_round, call_seconds FROM engagement WHERE id=?").bind(id).first<any>(); return ge ? { live: liveOf(ge, cfgOf(ge)), by: await readBy(env.DB, id), ...(h.length ? { holds: h } : {}) } : {}; } catch { return h.length ? { holds: h } : {}; }
 }
 /** Who sent each control message, by sequence number: only the words "Organizer" or "Host", never a name or a key. Rides in the control file so a phone or the big screen can say "paused by the Organizer". */
 async function readBy(db: D1, id: string): Promise<string[]> {
@@ -497,7 +498,7 @@ const runnerTestGame = (env: Env, req: Request, e: any): boolean => !!e && Strin
 async function joinOverLimit(env: Env, req: Request, now: number, paidSeats = 0, collect?: D1Stmt[], runner = false): Promise<boolean> {
   if (runner) return false; // `collect`: the two counter writes are handed back to go into the join's one batch instead of being written one by one
   try {
-    const ip = (await sha("jip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), perDay = Math.max(Number((env as any).JOIN_PER_IP_DAY ?? JOIN_PER_IP_DAY), paidSeats * 3), perMin = Math.max(Number((env as any).JOIN_PER_IP_MINUTE ?? JOIN_PER_IP_MINUTE), paidSeats);
+    const ip = (await netHash(env, "jip", (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), perDay = Math.max(Number((env as any).JOIN_PER_IP_DAY ?? JOIN_PER_IP_DAY), paidSeats * 3), perMin = Math.max(Number((env as any).JOIN_PER_IP_MINUTE ?? JOIN_PER_IP_MINUTE), paidSeats);
     const bump = async (k: string, max: number) => { const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0); if (n >= max) return true; const up = env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=?").bind(k, String(n + 1), String(n + 1)); if (collect) collect.push(up); else await up.run(); return false; };
     const iso = new Date(now).toISOString();
     return (await bump(`jbm/${iso.slice(0, 16)}/${ip}`, perMin)) || (await bump(`jlim/${iso.slice(0, 10)}/${ip}`, perDay));
@@ -799,6 +800,7 @@ async function cvFast(env: Env, eid: string, now = Date.now()): Promise<Response
 import { overloadedBeforeRun, transientDb } from "./transient";
 import { payViaConsoleOn } from "./pay-flag";
 import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
+import { netHash } from "./net-hash";
 export { transientDb };
 /** A repeat of a request that already failed points to the original request (set by handle() only, so a caller cannot forge it); `counted` holds the originals whose sign-in try really WAS counted (set right after the count succeeded): a repeat then does not count the same 6-digit try twice, and a repeat of a try that was never counted (the hiccup came first) still counts it. */
 const repeatOf = new WeakMap<Request, Request>();
@@ -962,7 +964,7 @@ const waLinkFor = (digits: string, name: string, link: string): string => `https
 /* AI_LINK_MAIL_AT_SIGNUP="0" (a Pages variable, set on the live site): the AI work link is not offered in the organizer console, so the welcome e-mail that carried it is not sent either. A new organizer then gets only the sign-in e-mail (the 6-digit code as option 1, the sign-in link as option 2). Any other value sends it as before. */
 async function createOrganizer(env: Env, req: Request, email: string, now: number, via: "start" | "signin-google" | "host-to-organizer", ticked = false): Promise<{ ok: true; token: string; aiKey: string; aiMessage: string } | { error: string; status: number }> {
   const eh = await sha("email|" + email);
-    const ipk = `start/${day(now)}/${(await sha("ip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16)}`;
+    const ipk = `start/${day(now)}/${(await netHash(env, "ip", (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16)}`;
     const used = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(ipk).first<{ v: string }>())?.v ?? 0);
     if (used >= STARTS_PER_DAY) return { error: "Too many new games from this network today. Please try again tomorrow.", status: 429 };
     if (!(await spend(env, now, 6))) return { error: "busy", status: 503 };
@@ -1286,7 +1288,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const b = await body(req, 8192);
     const intent = b?.intent;
     if (intent !== "signup" && intent !== "signin" && intent !== "host") return json({ error: "Say whether you are signing up, signing in or finishing a Host setup." }, 400);
-    const fk = `linkfail/${day(now)}/${(await sha("ip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16)}`; // the same per-network failure allowance as the sign-in link
+    const fk = `linkfail/${day(now)}/${(await netHash(env, "ip", (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16)}`; // the same per-network failure allowance as the sign-in link
     const fails = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(fk).first<{ v: string }>())?.v ?? 0);
     if (fails >= 20) return json({ error: "Too many tries from this network. Please use an e-mail code, or try again tomorrow." }, 429);
     const bad = async (msg: string, code?: string) => { await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=?").bind(fk, String(fails + 1), String(fails + 1)).run(); return json({ error: msg, ...(code ? { code } : {}) }, 400); };
@@ -1332,7 +1334,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   if (req.method === "POST" && p === "/api/auth/link") { // the confirm page POSTs here; opening the link (GET, a mail scanner) consumes nothing
     const b = await body(req);
     const t = typeof b?.token === "string" && /^[0-9a-f]{48}$/.test(b.token) ? b.token : "";
-    const fk = `linkfail/${day(now)}/${(await sha("ip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16)}`;
+    const fk = `linkfail/${day(now)}/${(await netHash(env, "ip", (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16)}`;
     const fails = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(fk).first<{ v: string }>())?.v ?? 0);
     if (fails >= 20) return json({ error: "Too many tries from this network. Please use the 6-digit code, or try again tomorrow." }, 429);
     const bad = async () => { await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=?").bind(fk, String(fails + 1), String(fails + 1)).run(); return json({ error: "This sign-in link is not valid any more. Please ask for a new one from the sign-in page." }, 400); };
@@ -1357,7 +1359,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const eh = await sha("email|" + email);
     if (TEST_LOGINS.has(email) && code === TEST_LOGIN_CODE && runnerOk(env, req)) {
       { // a per-network daily limit and the write budget apply, like every other public write
-        const tk = `tlg/${day(now)}/${(await sha("ip|" + (req.headers.get("cf-connecting-ip") ?? "local") + "|" + email)).slice(0, 16)}`; // per network and per account: one account cannot lock out another
+        const tk = `tlg/${day(now)}/${(await netHash(env, "ip", (req.headers.get("cf-connecting-ip") ?? "local") + "|" + email)).slice(0, 16)}`; // per network and per account: one account cannot lock out another
         const tu = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(tk).first<{ v: string }>())?.v ?? 0);
         if (tu >= TEST_LOGINS_PER_IP_DAY) return json({ error: "Too many sign-ins from this network today. Please try again tomorrow." }, 429);
         if (!(await spend(env, now, 3))) return BUSY();
@@ -1980,7 +1982,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     const hit = await personByEmpId(env, eid!, id, legacyEmpFor(b?.empId, e));
     if (!hit || hit.status === "removed") {
       try {
-        const ipk = (await sha("jip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), k = `idmiss/${eid}/${new Date(now).toISOString().slice(0, 15)}/${ipk}`;
+        const ipk = (await netHash(env, "jip", (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), k = `idmiss/${eid}/${new Date(now).toISOString().slice(0, 15)}/${ipk}`;
         const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
         if (n >= ID_MISS_PER_10MIN) return json({ error: "Too many tries with an Employee, Associate, Vendor or Member ID that is not on the list. Please ask your organizer for help.", code: "too-many-tries" }, 429);
         await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(n + 1)).run();
@@ -2056,7 +2058,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       else if (!pr) idMiss = true; // ID alone, not on the list
       if (idMiss) { // guessing IDs: only so many wrong IDs per network per game per 10 minutes
         try {
-          const ipk = (await sha("jip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), k = `idmiss/${eid}/${new Date(now).toISOString().slice(0, 15)}/${ipk}`;
+          const ipk = (await netHash(env, "jip", (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), k = `idmiss/${eid}/${new Date(now).toISOString().slice(0, 15)}/${ipk}`;
           const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
           if (n >= ID_MISS_PER_10MIN) return json({ error: "Too many tries with an Employee, Associate, Vendor or Member ID that is not on the list. Please ask your organizer for help.", code: "too-many-tries" }, 429);
           await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(n + 1)).run();
@@ -2076,7 +2078,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       const seen = (await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(emailKey).first<{ v: string }>())?.v; // only a look here: the email is claimed inside the final join batch, so a join that fails later claims nothing
       if (seen && seen !== ph) {
         try { // guessing emails: only so many "cannot use" answers per network per game per 10 minutes
-          const ipk = (await sha("eip|" + (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), k = `emailmiss/${eid}/${new Date(now).toISOString().slice(0, 15)}/${ipk}`;
+          const ipk = (await netHash(env, "eip", (req.headers.get("cf-connecting-ip") ?? "local"))).slice(0, 16), k = `emailmiss/${eid}/${new Date(now).toISOString().slice(0, 15)}/${ipk}`;
           const n = Number((await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(k).first<{ v: string }>())?.v ?? 0);
           if (n >= EMAIL_MISS_PER_10MIN) return json({ error: "Too many tries. Please wait a few minutes and ask your organizer if you need help.", code: "too-many-tries" }, 429);
           await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, String(n + 1)).run();
