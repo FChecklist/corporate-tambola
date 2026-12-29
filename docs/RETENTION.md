@@ -26,7 +26,7 @@ Tests: `apps/edge/test/param-life.test.ts` (timing rows from 1 hour to 23 hours 
 | Partner sign-up codes and e-mail deletion confirmation codes (hash only) | `kv penr/ delreq/` | 10 minutes (deletion codes 30 minutes); row deleted after 1 day | Deleted by the sweep |
 | Report-link salt | `kv rptsalt/` | Until the engagement is deleted | Deleted with it |
 | Network-address hashes for daily limits (sign-up count, bad sign-in tries, partner limits) | `kv start/ linkfail/ plim/ jlim/ jbm/` (join limits) | 2 days | Deleted by the sweep |
-| "New place" records for AI keys (country, network prefix, program family) and the alert clock | `kv seen/ alert/` | While their key is live | Deleted by the sweep when the key is retired or expired |
+| "New place" records for AI keys (country, network prefix, program family) and the alert clock | `kv seen/ alert/` | At most 365 days after last seen, also while the key is live | Deleted by the sweep when older than 365 days, or when the key is retired or expired |
 | AI audit trail (time, key id, call, status, network address, program, country) | `ai_audit` | 365 days | Deleted |
 | Mail outbox (recipient address and subject) | `outbox` | 3 days. A mail that was sent keeps no body. An unsent mail without a key keeps its body until the daily retry | Deleted every hour by the tick (`purgeOutbox`), not only on an organizer's first request of the day |
 | The mail service's report on a mail (delivered, bounced, complained, delayed, failed): masked address (j***@example.com), hash, subject, kind. One row per report | `mail_bounce` | 90 days | Deleted by the hourly tick (`adminTick`) |

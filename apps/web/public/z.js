@@ -220,6 +220,7 @@
     const chips = joinChips();
     return `${brandStrip()}<div class="zhead"><b>Corporate Housie (Tambola)</b></div>${chips}
     <div class="zcard zform zjoin"><h2>Join the game</h2>
+    <p class="zsmall claimrule" style="margin:0 0 6px;font-weight:700">Housie and Bingo: you must press Claim to win. Only a claim pressed in time is considered. A completed pattern that nobody claims has no winner. Lucky Draw: no claim is needed. The software draws the winners.</p>
     ${welcomeLine(personal)}
     <ol class="zsteps" aria-label="How to join"><li><b>1</b><span>Read the note</span></li><li><b>2</b><span>${personal ? "Press the button" : (INFO.verify || "mobile") === "id" ? "Type your ID" : "Type your number"}</span></li><li><b>3</b><span>Get your ticket</span></li></ol><p class="zsmall zdnd" id="dndtip">Tip: turn on Do Not Disturb so other apps do not interrupt your game.</p>
     ${lateTip()}<p class="zsmall" id="soundtip" style="margin:0 0 6px">Sound is off, so your phone stays quiet in the office. To hear the numbers read out, press Sound on your ticket page.</p><p class="zgoalline" style="margin:0 0 6px">Numbers are called one by one. Tap each one on your ticket as it is called. When a row or the whole ticket is complete, press Claim ${claimBy()}: the software checks it, no need to shout.</p>${INVITE_FROM ? `<div class="zbanner ok" style="margin:0 0 8px">You were invited by a colleague or family member. Join with your own mobile number to get your own ticket.</div>` : ""}
@@ -896,7 +897,7 @@
   const bogeyAskHtml = () => (BOGEYASK ? `<div class="zmodal" id="bogeyask" role="dialog" aria-modal="true"><div class="zmbox"><p>You have no claim right now. If you submit, it counts as a wrong claim (Bogey).</p><div class="zmrow"><button type="button" id="bgcancel" class="zbtn">Cancel</button><button type="button" id="bgsubmit" class="zbtn zdanger">Submit</button></div></div></div>` : "");
   function claimAlert(v) {
     if (!(v.claimNow || []).length) return "";
-    return `<div class="zalert on" id="claimalert" role="alert"><b>You have won the ${esc(namesOf(v.claimNow))}. Click CLAIM to claim.</b><button type="button" class="zgold" id="claimtop" data-claim="${esc(v.claimNow[0])}"><b>CLAIM</b>${claimTimer(v)}</button></div>`;
+    return `<div class="zalert on" id="claimalert" role="alert"><b>You have won the ${esc(namesOf(v.claimNow))}. Click CLAIM to claim.</b><small>Press Claim to win</small><button type="button" class="zgold" id="claimtop" data-claim="${esc(v.claimNow[0])}"><b>CLAIM</b>${claimTimer(v)}</button></div>`;
   }
   /** A big button fixed at the bottom of the screen, one per prize that is ready; after the press it says that the claim was sent. */
   function claimStick(v) {
@@ -907,7 +908,7 @@
     const btns = ready.map((k, i) => `<button type="button" class="zbigclaim${i ? " zmore" : ""}" data-claim="${esc(k)}"><b>CLAIM</b><small>${esc(KEYNAME(k))}</small>${i ? "" : claimTimer(v)}</button>`).join(""); // the first is big; others ready at the same time are compact so the bar never covers the screen
     const sendingK = waiting.filter((k) => !(v.claimed || []).includes(k)), checkingK = waiting.filter((k) => (v.claimed || []).includes(k));
     const done = !ready.length ? `<div class="zsentline" role="status">${sendingK.length ? `Sending your claim…<small>${esc(sendingK.map((k) => KEYNAME(k)).join(", "))}. Keep this page open.</small>` : `Claim sent. Checking…<small>${esc(checkingK.map((k) => KEYNAME(k)).join(", "))}</small>`}</div>` : "";
-    return `<div class="zclaimbar on" id="claimbar">${btns}${done}</div>`;
+    return `<div class="zclaimbar on" id="claimbar">${ready.length ? `<p class="zsmall" style="margin:0;text-align:center;font-weight:800">Press Claim to win</p>` : ""}${btns}${done}</div>`;
   }
   function claimBar(v) {
     if (!v.tickets.length || (v.phase !== "play" && v.phase !== "ended")) return "";
