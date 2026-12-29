@@ -11,7 +11,15 @@ export interface ReportWinner { seat: number | null; name: string | null; phone:
 export interface ReportPrize { round: number; label: string; text: string; winners: ReportWinner[] }
 export interface Agg { joined: number; onRoster: number; notJoined: number; late: number; viaInvite: number; inviters: number; topInviter: [number, number] | null; roles: number; joinedInTime: number; firstJoinMs: number | null }
 export const emptyAgg = (): Agg => ({ joined: 0, onRoster: 0, notJoined: 0, late: 0, viaInvite: 0, inviters: 0, topInviter: null, roles: 0, joinedInTime: 0, firstJoinMs: null });
+/**
+ * Project CORP_TAMBOLA, Housie 1.17.40, 29 Dec 2026. Purpose: the report e-mail and the PDF say what applies to the game they are about.
+ * WHY: a game keeps the rules it was made under (owner28.ts). The first sentence below is the one the organizer console already shows for earlier games.
+ */
+export const ORGANIZER_SAY_TEXT = "This is the result the software worked out. You have the final say: you can change who gets a prize.";
+
 export interface ReportData {
+  /** false for a game made under the earlier rules (see owner28.ts); left out or true otherwise. */
+  winnerFixed?: boolean;
   engagementId: string; organizerEmail: string; sentAtMs: number;
   scheduledMs: number; firstNumberMs: number; endMs: number; endReason: string; wasHeld: boolean;
   rounds: number; takenClaims?: string[]; callSeconds: number; hostCalled?: boolean; ticketsPerPerson: number; cap: number; inviteOnly: boolean; numbersCalled: number;
@@ -114,7 +122,7 @@ export function layoutReport(d: ReportData): Uint8Array {
     pdf.h2(`Lucky draw  -  ${l.title}`);
     pdf.table([{ head: "Ticket", width: 5, align: "r" }, { head: "Name", width: 20 }, { head: "Mobile", width: 16 }], l.winners.map((w) => [w.seat === null ? "-" : String(w.seat), w.name || "(no name)", mob(w.phone)]));
   }
-  pdf.para("Every winner here was worked out by the software from the public numbers, and was accepted only when several different phones reported exactly the same result ('Agreed by: phones'). Neither you nor anyone at Corporate Housie (Tambola) can choose, change or remove a winner or a number. Names and mobile numbers are those the winner confirmed on their own phone after the game; if they changed them, that is shown under the table.", { size: 8.5 });
+  pdf.para(d.winnerFixed === false ? ORGANIZER_SAY_TEXT : "Every winner here was worked out by the software from the public numbers, and was accepted only when several different phones reported exactly the same result ('Agreed by: phones'). Neither you nor anyone at Corporate Housie (Tambola) can choose, change or remove a winner or a number. Names and mobile numbers are those the winner confirmed on their own phone after the game; if they changed them, that is shown under the table.", { size: 8.5 });
 
   // ---- 3b the complete claim and event log (1.6.1)
   if (d.log) {

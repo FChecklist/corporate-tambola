@@ -2,6 +2,8 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.40** (29 Dec 2026, not deployed by this change): The report e-mail and the PDF describe prizes according to the rules of the game they are about.
+
 **Version 1.17.39** (29 Dec 2026, not deployed by this change): Claim pauses are handled more reliably. Internal housekeeping of the counters that limit repeated requests. The counters that limit repeated requests from one network start again once when this release goes out.
 
 **Version 1.17.38** (29 Dec 2026, not deployed by this change): A game on legal hold is now kept when the Organizer asks to delete it, closes the account or confirms deletion by e-mail. The person is told it is on hold and nothing is deleted. The records of the country, network prefix and program a Host, Co-host or AI link was used from are now deleted after 365 days, also while the link still works. The Organizer's and Host's AI assistant link has a read-only help that answers how-to questions. The game pages now say that Housie and Bingo are won by pressing Claim, and that a Lucky Draw needs no claim. The join screen and the Claim button say it too.

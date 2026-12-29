@@ -1,4 +1,5 @@
 // CORP_TAMBOLA Housie 1.17.21 (WO-11, 2026-12-24; AUD-HSE-01, AUD-HSE-02, REG-S0291, D-25): who wins, and what the winner record keeps.
+// Games made from 28 Dec 2026, 20:00 IST follow the newer winner rule in owner28.ts; the text below describes games made before that.
 // The software works out the winners; the organizer (or a Host) has the final say on who RECEIVES a prize.
 //   - Every phone works out the winners from the public numbers and the public seat list, and reports them here (`vote`).
 //   - A result is accepted only when `quorumFor(people)` DIFFERENT phones (one ticket per phone) reported exactly the same winners. No co-host and no AI can post, change or
