@@ -5,7 +5,8 @@
     "commit": "unverified",
     "title": "Report wording",
     "changes": [
-      "The report e-mail and the PDF describe prizes according to the rules of the game they are about."
+      "The report e-mail and the PDF describe prizes according to the rules of the game they are about.",
+      "Page and speed measurements now respect Global Privacy Control and Do Not Track."
     ]
   },
   {
