@@ -488,7 +488,7 @@ describe("G2. the organizer's AI: round 2 findings", () => {
     const o = await organizer(); await call("POST", "/api/z", eng("LINK-1"), o.ai);
     const d = await j(await call("POST", "/api/z/LINK-1/publish", {}, o.ai)); expect(d.consoleUrl).toContain("/zc.html?e=LINK-1"); expect(d.payUrl).toBeUndefined();
     await call("POST", "/api/z/LINK-1/publish", contact, o.h);
-    const p = await j(await call("POST", "/api/z/LINK-1/publish", {}, o.ai)); expect(p.payUrl).toContain("https://console.corporatetambola.com/"); expect(p.shareUrl).toContain("/z.html?e=LINK-1");
+    const p = await j(await call("POST", "/api/z/LINK-1/publish", {}, o.ai)); expect(p.payUrl).toContain("https://console.corporatetambola.com/?game=tambola&eid=LINK-1"); expect(p.shareUrl).toContain("/z.html?e=LINK-1");
     expect((await j(await call("GET", "/api/z/LINK-1/summary", undefined, o.ai))).payUrl).toBe(p.payUrl); // the summary agrees
   });
   test("UC-66 the summary says what is due: pack, price, pay-before time, paid flag and the game length", async () => {

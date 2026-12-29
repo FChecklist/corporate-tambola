@@ -48,6 +48,7 @@ import { handleConsole } from "./console-bridge/bridge";
 import { BRIDGE_SCHEMA } from "./console-bridge/schema";
 import { consoleAdapter, CONSOLE_KEY_LABEL, REPORT_KEY_LABEL, consoleMade, keyGameEnded, reportUntil, reportKeyMayCall, scopedKeyMayCall, payViaConsoleBlock, upsizeRoute } from "./console-adapter";
 import { PACKS, price } from "../../../packages/shared/src/pricing";
+import { gamePayLink, payInfo } from "./pay-ai";
 import { PARTNER_SCHEMA, partnerRoute } from "./partners";
 import { HELPDESK_SCHEMA, HELPER_MANUAL_NOTE, helpdeskCloseStatements, helpdeskRoute, helpdeskSweep, isDeskKeyId, isHelperKey, noteHelperGame } from "./helpdesk";
 import { prizesRefusal, prizesOn } from "./approvals";
@@ -1080,7 +1081,7 @@ export const AI_MANIFEST = {
   ],
   suggestions_rules: "Describe the need and the benefit, not code. Never include names, phone numbers, e-mail addresses or anything about specific people. Suggestions are visible to all organizers' AI assistants without saying who wrote them. Each one is reviewed and marked new, under_review, planned, shipped or declined.",
   you_cannot: [
-    "Pay. Payment is always the organizer's own act in the console (payUrl in the summary). " + CONSOLE_NO_PAYLINK,
+    "Pay. Payment is always the organizer's own act in the console. For a published game still waiting for payment the summary gives payUrl and payAmount: show both, the organizer opens the link, signs in and pays; the page shows the exact amount before paying. " + CONSOLE_NO_PAYLINK,
     "Publish: the organizer confirms their own e-mail and mobile number and presses Publish. You prepare everything and hand over consoleUrl.",
     "Choose, publish, change or remove winners, numbers, tickets or anyone's reward (nobody can, not even the organizer: the software decides, and a result stands only when several different phones report exactly the same winners)",
     "Delete participant data (you may ASK; the organizer confirms)",
@@ -1935,7 +1936,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   const locked = unpaid && !isDraft && !cancelled && !didNotStart && roundMs(e.start_round) - LOCK_LEAD_MS <= now; // published but not paid by its start time: it does not begin
   if (isDraft && (((action === "join" || action === "who") && req.method === "POST") || (action === "info" && !can(a, e)))) return json({ error: "This game is not open yet." }, 403);
   if (locked && !can(a, e) && (action === "info" || action === "join")) await nudge(env, e.id, "lockmail", now, `Your game ${e.id} could not begin: payment is due`, `Your game ${e.id} could not begin: payment is due.\n\nPay now and the first number comes 2 minutes after your payment is confirmed: ${consolePayUrl(env)}`);
-  if (action === "who" && req.method === "POST") { // "Is this you?": once the employee ID is typed and both boxes are ticked, the first name and the first letter of the last name the organizer gave, so the person sees the name that will be used. Nothing is kept; a wrong ID counts like a wrong ID at the door.
+  if (action === "who" && req.method === "POST") { // "Is this you?": the page learns only whether the ID is on the list. It NEVER gets a name back (owner decision 29 Dec 2026, as in Bingo and Lucky Draw): anyone with the link could otherwise walk the IDs and read the names of listed people. The person sees their own name after they join. A wrong ID still counts like a wrong ID at the door.
     const b = await body(req), vf = verifyOf(e), id = normIdFor(b?.empId, vf.idKind, e);
     if (vf.mode === "mobile" || !id) return json({ known: false });
     const ck = consentMissing(b, "K4"); if (ck) return ck;
@@ -1949,8 +1950,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       } catch { /* a counter never blocks */ }
       return json({ known: false });
     }
-    const nm = ((await openPii(env, hit.pii))?.name ?? "").trim().split(/\s+/);
-    return json({ known: true, name: nm[0] ? (nm.length > 1 ? `${nm[0]} ${Array.from(nm[nm.length - 1]!)[0]}.` : nm[0]) : "" });
+    return json({ known: true });
   }
   if (action === "join" && req.method === "POST") {
     const b = await body(req);
@@ -2285,13 +2285,15 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       && !(await env.DB.prepare("SELECT 1 AS x FROM life WHERE eid=? AND end_ms IS NOT NULL AND end_ms<=?").bind(e.id, now).first())
       && (await realEndMs(env as any, e, now)) === null; // ended early (Stop, all prizes awarded): no upgrade from that moment
     // the pay link is given already for a draft (the organizer pays after publishing, but the AI must be able to hand it over now); the game link and the number screen only exist once published
-    const links = { console: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? { publishHandover: `${origin}/zc.html?e=${e.id}&do=publish` } : { guest: `${origin}/z.html?e=${e.id}`, bigScreen: `${origin}/big.html?e=${e.id}` }), ...(unpaid || demoGame ? { pay: consolePayUrl(env) } : {}), ...(demoGame && !isDraft ? { makeRealGame: consolePayUrl(env) } : {}), testBrandMoment: `${origin}/preview.html`, demo: `${origin}/demo.html` };
+    // The payment page address and amount: only while this game is published, unpaid and can still be paid for.
+    const owed = payInfo(gamePayLink(consolePayUrl(env), e.id), { cap: e.cap, published: !isDraft, unpaid, cancelled, ended: didNotStart, demo: demoGame, confirming: payment.status === "confirming" });
+    const links = { console: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? { publishHandover: `${origin}/zc.html?e=${e.id}&do=publish` } : { guest: `${origin}/z.html?e=${e.id}`, bigScreen: `${origin}/big.html?e=${e.id}` }), ...(owed ? { pay: owed.payUrl } : {}), ...(demoGame && !isDraft ? { makeRealGame: consolePayUrl(env) } : {}), testBrandMoment: `${origin}/preview.html`, demo: `${origin}/demo.html` };
     const nextSteps = [
       { step: "Name the prizes", who: "the organizer, or the AI if told what each prize is", done: c.rewards.some((r) => r.text.length > 0) },
       { step: demoGame ? "Publish: the organizer confirms their e-mail and mobile and taps once. A DEMO GAME starts without any payment" : "Publish: the organizer confirms their e-mail and mobile and taps once", who: "the organizer", done: !isDraft, ...(isDraft ? { link: `${origin}/zc.html?e=${e.id}&do=publish` } : {}) },
       // a demo game: the bigger size is offered only while it can still be paid for (not ended or cancelled, payments open), and names who can pay
-      ...(demoGame ? (upgradeOpen ? [{ step: `Optional: make it a real game (this is a DEMO GAME for up to ${DEMO_CAP} people). ${payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }) ? "The Organizer chooses the bigger size in step 8 and pays in the console" : "Choose the number of people and pay"} before the game ends; the game then carries on as a real game`, who: payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }) ? "the organizer" : "the organizer, a Host or a Co-host", done: false, ...(!isDraft ? { link: links.pay } : {}) }] : [])
-        : [{ step: "Pay (the game does not begin until it is paid)", who: "the organizer, a Host or a Co-host", done: !isDraft && !unpaid, ...(unpaid && !isDraft ? { link: links.pay, startsAt: istTime(roundMs(e.start_round)), canPayUntil: istTime(await erasureOf(env, e, now)) } : {}) }]),
+      ...(demoGame ? (upgradeOpen ? [{ step: `Optional: make it a real game (this is a DEMO GAME for up to ${DEMO_CAP} people). ${payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }) ? "The Organizer chooses the bigger size in step 8 and pays in the console" : "Choose the number of people and pay"} before the game ends; the game then carries on as a real game`, who: payViaConsoleOn(env as { PAY_VIA_CONSOLE?: string }) ? "the organizer" : "the organizer, a Host or a Co-host", done: false, ...(!isDraft ? { link: links.makeRealGame } : {}) }] : [])
+        : [{ step: "Pay (the game does not begin until it is paid)", who: "the organizer, a Host or a Co-host", done: !isDraft && !unpaid, ...(owed ? { link: owed.payUrl, amount: owed.payAmount.words, startsAt: istTime(roundMs(e.start_round)), canPayUntil: istTime(await erasureOf(env, e, now)) } : {}) }]),
       { step: "Share the game link and load the guest list", who: "the organizer", done: n > 0 },
     ];
     const cpv = cancelled ? await cancelPreview(env as PayEnv, e, now) : null; // what a cancelled game left in the account (credit, never a refund)
@@ -2306,15 +2308,17 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       ...(c.prizePlan ? { prizePlan: c.prizePlan } : {}), tickets: c.tickets, ties: c.ties ?? "share", rounds: c.rounds, rewards: c.rewards, breaks: c.breaks, opening: c.opening, closing: c.closing, invites: c.invites, verify: c.verify ?? "mobile", employeesOnly: !!c.employeesOnly, idKind: c.idKind === "email" ? "email" : "emp", callMode: c.callMode ?? "auto", startMode: c.startMode ?? "auto", afterPrizes: c.keepCalling ? "keep" : "end", ...(c.claimWindow ? { claimWindow: c.claimWindow } : {}), brandMomentsAllowed: brandMomentsFor(c.tickets), participants: n, ...(c.name ? { name: c.name } : {}), ...(c.brand ? { brand: c.brand } : {}),
       paid: !unpaid, payment, ...(unpaid ? { pack: PACKS.find((x) => x[0] >= e.cap)?.[0] ?? null, priceInr: PACKS.find((x) => x[0] >= e.cap) ? price(PACKS.find((x) => x[0] >= e.cap)![0], "INR").total : null, startsAt: istTime(roundMs(e.start_round)), payUntil: istTime(await erasureOf(env, e, now)) } : { pack: e.pack }),
       gameMinutes: Math.round((90 * e.call_seconds * c.rounds + c.breaks.reduce((t: number, b: any) => t + b.seconds, 0) + (c.rounds - 1) * 90) / 60),
-      links, nextSteps, consoleUrl: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? {} : { shareUrl: `${origin}/z.html?e=${e.id}` }), ...(unpaid && !isDraft ? { payUrl: consolePayUrl(env) } : {}) });
+      links, nextSteps, consoleUrl: `${origin}/zc.html?e=${e.id}`, ...(isDraft ? {} : { shareUrl: `${origin}/z.html?e=${e.id}` }), ...(owed ?? {}) });
   }
   if (action === "publish" && req.method === "POST") { // free: the organizer confirms their details, shares the link, and pays before the start (or it will not begin)
     const origin = (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin;
-    const payUrl = consolePayUrl(env), shareUrl = `${origin}/z.html?e=${eid}`;
+    const payUrl = gamePayLink(consolePayUrl(env), eid!), shareUrl = `${origin}/z.html?e=${eid}`;
     const demo = isDemo(e);
-    if (a.kind === "ai" && can(a, e)) return json({ ok: true, published: !isDraft, needsOrganizer: isDraft, ...(demo ? { demo: true } : {}), ...(isDraft ? { consoleUrl: `${origin}/zc.html?e=${eid}` } : { payUrl, shareUrl }), message: isDraft
+    const publishDemo = demo;
+    const owedAt = (published: boolean, unpaidNow: boolean) => payInfo(payUrl, { cap: e.cap, published, unpaid: unpaidNow, cancelled: !!e.cancelled_ms, ended: !!e.unplayed_ms, demo: publishDemo, confirming: payment.status === "confirming" });
+    if (a.kind === "ai" && can(a, e)) return json({ ok: true, published: !isDraft, needsOrganizer: isDraft, ...(demo ? { demo: true } : {}), ...(isDraft ? { consoleUrl: `${origin}/zc.html?e=${eid}` } : { ...(owedAt(!isDraft, unpaid) ?? {}), shareUrl }), message: isDraft
       ? (demo ? "Everything is ready. This is a game for up to 10 people (Free up to 10 people). Please give this link to the organizer: they open it, confirm their email and mobile number and press Publish. Nothing is paid: a demo game starts without payment. The organizer can make it a real game at any time from the Pay step (choose the number of people and pay). The AI never publishes or pays." : "Everything is ready. Please give this link to the organizer: they open it, confirm their email and mobile number and press Publish. After publishing, the game does not begin until it is paid for (any time until the guest data is auto-deleted; a late payment starts the game 2 minutes after it is confirmed). The organizer does both themself: the AI never publishes or pays.")
-      : demo ? "It is published as a game for up to 10 people (Free up to 10 people). It starts without payment. To make it bigger the organizer opens this link, chooses the number of people and pays." : unpaid ? "It is published. The game does not begin until it is paid for (any time until the guest data is auto-deleted; a late payment starts it 2 minutes after confirmation). Give the organizer this link to pay: they do it themself." : "Already published and paid." });
+      : demo ? "It is published as a game for up to 10 people (Free up to 10 people). It starts without payment. To make it bigger the organizer chooses the number of people and pays in their console." : unpaid ? `It is published. The game does not begin until it is paid for (any time until the guest data is auto-deleted; a late payment starts it 2 minutes after confirmation). Show the organizer the payment page address (payUrl) with the amount to pay${owedAt(true, true) ? ": " + owedAt(true, true)!.payAmount.words : ""}; they open it and pay themself. You never pay.` : "Already published and paid." });
     if (!can(a, e, true)) return deny(a);
     if (!isDraft) { // already published (for example the game was paid for first): the organizer's confirmed e-mail and mobile number are still kept if they have none on file, because the end-of-game report is sent to that e-mail
       const pb0 = await body(req); const ce = typeof pb0?.email === "string" ? strictAccountEmail(pb0.email) : "", cp = String(pb0?.phone ?? "").replace(/\D/g, "");
@@ -2337,7 +2341,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
         const owed = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`mailowed/${eid}`).first<{ v: string }>();
         if (owed) { const m = JSON.parse(owed.v) as { to: string; subject: string; text: string }; await sendMail(env as PayEnv, env.DB, m.to, m.subject, m.text, now, { idem: `pubmail-${eid}` }); await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`mailowed/${eid}`).run(); }
       }
-      return json({ ok: true, published: true, already: true, paid: nowPaid, ...(demo ? { demo: true } : {}), startMs: roundMs(e.start_round), payUrl, shareUrl });
+      return json({ ok: true, published: true, already: true, paid: nowPaid, ...(demo ? { demo: true } : {}), startMs: roundMs(e.start_round), ...(owedAt(true, !nowPaid) ?? {}), shareUrl });
     }
     // the organizer confirms (and may correct) their email and mobile number
     const pb = await body(req);
@@ -2367,7 +2371,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     try { await recordFunnelForOrg(env as VisitEnv, e.org, "published", now); } catch { /* a statistic only: never a reason to repeat the publish */ }
     await sendMail(env as PayEnv, env.DB, cEmail, mailSubject, mailText, now, { idem: `pubmail-${eid}` }); // same key on a repeat: the mail service sends it once
     await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`mailowed/${eid}`).run(); // sent: nothing is owed any more
-    return json({ ok: true, published: true, paid, ...(demo ? { demo: true, free: true } : {}), startMs, payUrl, shareUrl, confirmed: { email: cEmail, phone: cPhone.slice(-10) } });
+    return json({ ok: true, published: true, paid, ...(demo ? { demo: true, free: true } : {}), startMs, ...(owedAt(true, !paid) ?? {}), shareUrl, confirmed: { email: cEmail, phone: cPhone.slice(-10) } });
   }
   const canRead = can(a, e) || (a.kind === "cohost" && !!a.org && e.org === a.org && (!a.eid || a.eid === e.id)); // a Co-host may READ the live panels (ticket numbers only); controls stay with the Organizer and Hosts
   if (action === "claims" && req.method === "GET") {

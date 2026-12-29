@@ -2,6 +2,16 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.37 - 29 Dec 2026
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261229-HSS4TRUST.
+
+- The legal and Trust pages now say they were drafted with AI and reviewed by the management of IT Services by Rajat Agarwal.
+- The Is this you? check no longer sends back any part of a listed person's name.
+- The Trust page now says what is kept of a winner: participant data is auto-deleted within 24 hours after the game, except a winner's joining details, which are kept for 365 days with the prize record.
+- The AI assistant can show the payment page address with the amount to pay for a published game that is not yet paid. The organizer opens it and pays; the AI never pays.
+- The fact about what guests and Co-hosts give now matches what the game asks for.
+
 ## 1.17.36 - 29 Dec 2026
 
 Not deployed by this change. No price, key, payment, mode or TEST_MODE change. No D1 migration. REG-S1421. Change id CHG-CORP_TAMBOLA-20261229-HSS4LEFT.

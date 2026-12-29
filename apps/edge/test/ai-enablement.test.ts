@@ -92,7 +92,7 @@ describe("the guided path, followed like an outside AI", () => {
     expect(t).toContain("https://console.corporatetambola.com/"); // the pay link, already for a draft
     expect(t).toMatch(/I never pay/); expect(t).toMatch(/a wrong claim is a Bogey/);
     const next = choicesOf(t).map((c) => c.label); // the next steps are links
-    expect(next).toEqual(expect.arrayContaining([expect.stringMatching(/Write the welcome message/), expect.stringMatching(/Load the guest list/), expect.stringMatching(/^Publish/), expect.stringMatching(/^Pay/)]));
+    expect(next).toEqual(expect.arrayContaining([expect.stringMatching(/Write the welcome message/), expect.stringMatching(/Load the guest list/), expect.stringMatching(/^Publish/)]));
     expect(choicesOf(t).find((c) => /Write the welcome message/.test(c.label))!.url).toBe(`${o.base}/go/msg?id=OFFICE-PARTY-1002`);
     const sm = await j(await call("GET", `/ai/${o.key}/z/OFFICE-PARTY-1002/summary`));
     expect(sm).toMatchObject({ id: "OFFICE-PARTY-1002", name: "Office online party, Fri 2 Oct", tickets: 2, limit: 500, callSeconds: 12, rounds: 1, closed: false, status: "draft" });
@@ -100,7 +100,7 @@ describe("the guided path, followed like an outside AI", () => {
     expect(sm.rewards.map((r: any) => r.pattern)).toEqual(["early5", "top", "mid", "bot", "full"]);
     expect(sm.breaks).toMatchObject([{ kind: "lucky", winners: 1, after: 45 }]); // placed by the software
     expect(sm.links.publishHandover).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002&do=publish`); expect(sm.links.console).toBe(`${ORIGIN}/zc.html?e=OFFICE-PARTY-1002`);
-    expect(sm.links.pay).toBe("https://console.corporatetambola.com/"); expect(sm.links.guest).toBeUndefined(); expect(sm.links.bigScreen).toBeUndefined(); // pay already for a draft; game link and number screen only once published
+    expect(sm.links.pay).toBeUndefined(); expect(sm.links.guest).toBeUndefined(); expect(sm.links.bigScreen).toBeUndefined(); // pay already for a draft; game link and number screen only once published
     expect(sm.ties).toBe("next"); expect(sm.callMode).toBe("auto");
     expect(sm.nextSteps.map((s: any) => s.step)).toEqual(["Name the prizes", expect.stringMatching(/^Publish/), "Pay (the game does not begin until it is paid)", "Share the game link and load the guest list"]);
     expect(sm.nextSteps.every((s: any) => s.done === false)).toBe(true);

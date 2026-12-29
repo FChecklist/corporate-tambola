@@ -6,7 +6,7 @@ import { FUNCTIONS, mapText } from "../src/ai-functions";
 test("C4: the Pay entry says only the Organizer pays, in the console, when payments are made there", () => {
   const pay = FUNCTIONS.find((f) => f.id === "pay")!;
   expect(pay.what).toContain("Only the organizer pays, in the console");
-  expect(pay.what).toContain("a Host or a Co-host does not pay, and there is no pay link here.");
+  expect(pay.what).toContain("a Host or a Co-host does not pay.");
   expect(pay.say).toMatch(/pay in their own console/);
   expect(mapText("https://x/ai/k", "https://x")).toContain("Only the organizer pays, in the console");
 });

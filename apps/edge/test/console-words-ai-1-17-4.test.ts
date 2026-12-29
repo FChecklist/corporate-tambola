@@ -19,7 +19,7 @@ const KEY = "cta_" + "a".repeat(48);
 describe("D3: the AI texts are true with payments in the console", () => {
   test("fact 8 (what the AI can do): with the console there is no pay link, the Organizer pays in the console", () => {
     const f8 = FACTS.find((f) => f.n === 8)!.say;
-    expect(f8).toContain("With console payments there is no pay link."); // the switch is named once, in the rules (audit E3: room in the first screen)
+    expect(f8).toContain("For a published game still waiting for payment, it can show you the payment page address with the amount to pay; you open it and pay yourself. It never pays."); // the switch is named once, in the rules (audit E3: room in the first screen)
     expect(FACT_RULES.join(" ")).toContain("Console payments: GET /api/payments/status says viaConsole: true (facts 8 and 9).");
   });
   test("fact 9 (money): with the console, no pay link, no Use my credit, and the owner's sentence", () => {
@@ -28,7 +28,7 @@ describe("D3: the AI texts are true with payments in the console", () => {
   });
   test("the Trust page and llms.txt sources carry the same (trust.html is made from the facts)", () => {
     const trust = readFileSync(join(root, "apps/web/public/trust.html"), "utf8");
-    expect(trust).toContain(SENTENCE); expect(trust).toContain("With console payments there is no pay link.");
+    expect(trust).toContain(SENTENCE); expect(trust).toContain("For a published game still waiting for payment, it can show you the payment page address with the amount to pay; you open it and pay yourself. It never pays.");
   });
   test("the function map: Cancel a game and Use credit both carry the console case", () => {
     for (const id of ["cancel", "credit"]) {
@@ -40,14 +40,14 @@ describe("D3: the AI texts are true with payments in the console", () => {
   });
   test("the AI link manual and the paste prompt: the pay link comes with its console exception", () => {
     const m = manualText("https://h.test", KEY, "ai", Date.UTC(2026, 9, 1));
-    expect(m).toContain(SENTENCE); expect(m).toContain("With console payments there is no pay link."); expect(m).toContain("viaConsole: true");
+    expect(m).toContain(SENTENCE); expect(m).toContain("For a published game still waiting for payment, it can show you the payment page address with the amount to pay; you open it and pay yourself. It never pays."); expect(m).toContain("viaConsole: true");
     const pp: unknown = aiPaste("https://h.test", KEY), paste = Array.isArray(pp) ? pp.join("\n") : String(pp);
-    expect(paste).toContain("Give me the pay link too (when payments are made in the console there is none: I pay in the console).");
-    expect(readFileSync(join(root, "apps/web/public/ai-prompt.html"), "utf8")).toContain("(when payments are made in the console there is none: I pay in the console)");
+    expect(paste).toContain("Show me the payment page address with the amount to pay.");
+    expect(readFileSync(join(root, "apps/web/public/ai-prompt.html"), "utf8")).toContain("Show me the payment page address with the amount to pay.");
   });
   test("the AI manifest: the payment answers and 'you cannot pay' carry the console case", () => {
     expect(AI_MANIFEST.payment_faq.join(" ")).toContain(SENTENCE);
-    expect(AI_MANIFEST.you_cannot.join(" ")).toContain(`${WHEN}, there is no pay link`);
+    expect(AI_MANIFEST.you_cannot.join(" ")).toContain(`${WHEN}, the Organizer pays in the console`);
   });
 });
 

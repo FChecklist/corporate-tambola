@@ -24,18 +24,18 @@ describe("TA23: the For IT section", () => {
     expect(h).toContain('href="#for-it"');
   });
   test("the page is dated with the day it was re-checked", () => {
-    expect(TP.TRUST_UPDATED).toBe("2026-10-29"); expect(page()).toContain("Last checked 2026-10-29");
+    expect(TP.TRUST_UPDATED).toBe("2026-12-29"); expect(page()).toContain("Last checked 2026-12-29");
   });
   test("the deletion timeline is generated from the lifecycle constants", () => {
     expect(typeof forIt).toBe("function");
     const t = plain(forIt!());
-    expect(t).toContain(`${PURGE_AFTER_MS / HOUR} hours after the game ends`);
+    expect(t).toContain(`(the job runs at ${PURGE_AFTER_MS / HOUR} hours)`);
     expect(t).toContain(`${REPORT_LINK_MS / HOUR} hours after the end`);
     expect(t).toContain(`${SETTINGS_KEEP_MS / DAY} days`); expect(t).toContain(`${MAX_AHEAD_MS / DAY} days ahead`);
     expect(t).toContain("365 days"); // derived from fullDeleteAt (the end of day 365 India time)
     // and it really follows the numbers it is given, not a fixed text
     const other = plain(forIt!({ purgeHours: 7, reportHours: 6, settingsDays: 11, aheadDays: 12, keepDays: 400 }));
-    expect(other).toContain("7 hours after the game ends"); expect(other).toContain("6 hours after the end"); expect(other).toContain("11 days"); expect(other).toContain("12 days ahead"); expect(other).toContain("400 days");
+    expect(other).toContain("(the job runs at 7 hours)"); expect(other).toContain("6 hours after the end"); expect(other).toContain("11 days"); expect(other).toContain("12 days ahead"); expect(other).toContain("400 days");
     expect(other).not.toContain("365 days");
   });
   test("the generated numbers agree with the ten facts (one set of retention facts)", () => {
