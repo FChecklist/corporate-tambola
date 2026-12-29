@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.36",
+    "date": "2026-12-29",
+    "commit": "unverified",
+    "title": "Change links before you publish",
+    "changes": [
+      "In the last step before publishing, every line of the check now has a Change link that opens the step where that answer was given."
+    ]
+  },
+  {
     "version": "1.17.35",
     "date": "2026-12-29",
     "commit": "unverified",
