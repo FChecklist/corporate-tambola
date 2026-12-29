@@ -1,5 +1,7 @@
 # Corporate Housie (Tambola): knowledge file
 
+Central theme (29 Dec 2026): see KNOWLEDGE.md in FChecklist/corporate-home.
+
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
 **Version 1.17.36** (29 Dec 2026, not deployed by this change): In the last step before publishing, every line of the check now has a Change link that opens the step where that answer was given. No price, key, payment, mode or TEST_MODE change. No D1 migration. REG-S1421.
