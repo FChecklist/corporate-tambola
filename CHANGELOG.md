@@ -2,6 +2,15 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.39 - 29 Dec 2026
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261229-S4SWEEP.
+
+- Claim pauses are handled more reliably.
+- Internal housekeeping of the counters that limit repeated requests.
+- The counters that limit repeated requests from one network start again once when this release goes out.
+- The go-live checklist says what is current and what is unverified.
+
 ## 1.17.38 - 29 Dec 2026
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261229-S4QUEUE.

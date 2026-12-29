@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.17.39",
+    "date": "29 Dec 2026",
+    "changes": [
+      "Claim pauses are handled more reliably.",
+      "Internal housekeeping of the counters that limit repeated requests."
+    ]
+  },
+  {
     "version": "1.17.38",
     "date": "29 Dec 2026",
     "changes": [

@@ -15,7 +15,8 @@ const key = (eid: string) => `chold/${eid}`;
 export const claimHoldOn = (env: any) => env?.CLAIM_HOLD === "1";
 
 async function load(db: any, eid: string): Promise<Rec> {
-  try { const r = await db.prepare("SELECT v FROM kv WHERE k=?").bind(key(eid)).first(); return r ? (JSON.parse(r.v) as Rec) : { iv: [] }; } catch { return { iv: [] }; }
+  // A failed read must fail the request, never read as "no holds": the next save would then replace the stored holds and the claims they wait for.
+  const r = await db.prepare("SELECT v FROM kv WHERE k=?").bind(key(eid)).first(); return r ? (JSON.parse(r.v) as Rec) : { iv: [] };
 }
 const save = (db: any, eid: string, rec: Rec) => db.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(key(eid), JSON.stringify({ iv: rec.iv }) /* keep EVERY hold of the game: dropping old ones moved already-called numbers on phones (1.17.12) */).run();
 /** The claims still unchecked. Each claim is matched to its OWN decision, so another claim's or prize's decision never counts for it.
