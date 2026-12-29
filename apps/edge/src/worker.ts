@@ -631,7 +631,7 @@ async function pruneSeen(db: Env["DB"], now: number): Promise<void> {
     if (!out.c.length && !out.p.length && !out.u.length) await db.prepare("DELETE FROM kv WHERE k=?").bind(row.k).run();
     else await db.prepare("UPDATE kv SET v=? WHERE k=?").bind(JSON.stringify(out), row.k).run();
   }
-  await db.prepare("DELETE FROM kv WHERE k LIKE 'alert/%' AND CAST(v AS INTEGER) > 0 AND CAST(v AS INTEGER) < ?").bind(limit).run();
+  await db.prepare("DELETE FROM kv WHERE k LIKE 'alert/%' AND CAST(v AS INTEGER) > 1000000000000 AND CAST(v AS INTEGER) < ?").bind(limit).run();
 }
 /** Alert (once per key per 24 h): an AI or Host key was used from a country, network prefix or program this key has not been seen from. The very first use sets the baseline and never alerts. The alert carries no link and no key. */
 async function noteUse(env: Env, org: string, kind: "ai" | "host", keyId: string, req: Request, now: number): Promise<void> {
