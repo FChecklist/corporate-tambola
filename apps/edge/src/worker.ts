@@ -1003,7 +1003,7 @@ function d1kv(env: Env): KV { return {
   put: async (k, v) => { await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, v).run(); },
 }; }
 
-export interface Auth { plat: boolean; org: string | null; kind: "platform" | "master" | "ai" | "host" | "cohost" | null; /** V2: hash of the key presented, its private label, and (for a key made for ONE game) the game, the kind (gm, ga, lh) and the game it was cloned from */ kh?: string; label?: string | null; scopeEid?: string | null; scopeKind?: "gm" | "ga" | "lh" | null; scopeSrc?: string | null; console?: boolean; viaLink?: boolean; eid?: string | null; /** A Host: the identity the key belongs to and whether the first-open setup (confirmed e-mail + mobile) is finished. */ hid?: string; hostReady?: boolean ; temp?: boolean ; /** The console's key for a game that is over: reads that game's results and nothing else. */ reportOnly?: boolean; /** The 30-minute key of the Help Desk one-tap publish approval (organizer_key.created_by = 'dp'): it publishes ONE game and does nothing else (see route()). */ pubOnly?: boolean; /** A Help Desk helper acting as Host: held to the games they prepared (helpdesk.ts deskMayCall). */ desk?: boolean }
+export interface Auth { plat: boolean; org: string | null; kind: "platform" | "master" | "ai" | "host" | "cohost" | null; /** V2: hash of the key presented, its private label, and (for a key made for ONE game) the game, the kind (gm, ga, lh) and the game it was cloned from */ kh?: string; label?: string | null; scopeEid?: string | null; scopeKind?: "gm" | "ga" | "lh" | null; scopeSrc?: string | null; console?: boolean; viaLink?: boolean; eid?: string | null; /** A Host: the identity the key belongs to and whether the first-open setup (confirmed e-mail + mobile) is finished. */ hid?: string; hostReady?: boolean ; temp?: boolean ; /** The console's key for a game that is over: reads that game's results and nothing else. */ reportOnly?: boolean; /** The 30-minute key of the Help Desk one-tap publish approval (organizer_key.created_by = 'dp'): it publishes ONE game and does nothing else (see route()). */ pubOnly?: boolean; /** Help Desk Host (helpdesk.ts deskMayCall). */ desk?: boolean }
 async function authOf(req: Request, env: Env, now: number): Promise<Auth> {
   return authOfKey(env, req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""), now, true);
 }
@@ -1137,7 +1137,7 @@ async function route(req: Request, env: Env, now: number): Promise<Response> {
   if (req.method === "POST" && new URL(req.url).pathname === "/api/signout") return json({ ok: true, cancelled: a.kind ? await cancelSignIn(env.DB, await sha("key|" + (req.headers.get("x-organizer") || (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")))) : false });
   if (a.console && a.eid && !scopedKeyMayCall(a.eid, req.method, new URL(req.url).pathname)) return json({ error: "This sign-in is for one game only. Open the console to see your other games." }, 403);
   if (a.reportOnly && !reportKeyMayCall(a.eid as string, req.method, new URL(req.url).pathname)) return json({ error: "This game is over: this sign-in only shows its results.", code: "results-only" }, 403);
-  // Help Desk: a helper made Host by publishing is a Host of the games they prepared, not of the whole account
+  // Help Desk Hosts work on the games they prepared (helpdesk.ts).
   if (a.desk && !(await deskMayCall(env.DB, await deskGames(env.DB, a.hid!), req))) return json({ error: "Not allowed." }, 403);
   if (a.kind === "host" && req.headers.get("x-ct-link") === "1") a.viaLink = true; // a Host's AI work link keeps the narrow rights
   if (a.viaLink && /^\/api\/(payments\/|org\/(team|cohost))/.test(new URL(req.url).pathname)) return json({ error: "A Host's AI assistant cannot pay or manage the team. The Host does this in their own console.", code: "ai-not-allowed" }, 403); // paying and who is on the team are for people
@@ -1505,6 +1505,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       env.DB.prepare("UPDATE organizer_key SET hash=?, host_id=?, created_ms=? WHERE hash=?").bind(nh, nh, now, hr.hash),
       env.DB.prepare("INSERT INTO host_state(host_id,org,link_exp_ms,mobile_ok) VALUES(?,?,?,?) ON CONFLICT(host_id) DO NOTHING").bind(hr.hash, a.org, now + HOST_LINK_TTL_MS, hr.pii ? 1 : 0),
       env.DB.prepare("UPDATE host_state SET host_id=?, link_exp_ms=?, spent=0, pend_hash=NULL, pend_sealed=NULL WHERE host_id=?").bind(nh, now + HOST_LINK_TTL_MS, hr.hash),
+      env.DB.prepare("UPDATE helpdesk_link SET host_hash=? WHERE host_hash=?").bind(nh, hr.hash),
     ]);
     const lGame = await ownGameId(env, a.org, lb?.e);
     const lOrigin = (env as PayEnv).PUBLIC_ORIGIN ?? new URL(req.url).origin, lLink = `${lOrigin}/zc.html?k=${nk}${lGame ? "&e=" + encodeURIComponent(lGame) : ""}`;
@@ -1795,7 +1796,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       ? env.DB.prepare("SELECT e.id, e.created_ms, e.start_round, e.call_seconds, e.closed, (e.pack=0) AS draft, (e.pack=0 AND e.unplayed_ms IS NULL AND NOT EXISTS (SELECT 1 FROM kv WHERE k='pub/'||e.id)) AS deletable, (SELECT COUNT(*) FROM participant p WHERE p.eid=e.id) AS participants, CASE WHEN json_valid(e.config) THEN json_extract(e.config,'$.name') END AS name FROM engagement e WHERE e.is_test=? ORDER BY e.created_ms DESC LIMIT 50").bind(url.searchParams.get("mode") === "test" ? 1 : 0) // the owner's list shows real engagements unless the test ones are asked for
       : env.DB.prepare("SELECT e.id, e.created_ms, e.start_round, e.call_seconds, e.closed, (e.pack=0) AS draft, (e.pack=0 AND e.unplayed_ms IS NULL AND NOT EXISTS (SELECT 1 FROM kv WHERE k='pub/'||e.id)) AS deletable, (SELECT COUNT(*) FROM participant p WHERE p.eid=e.id) AS participants, CASE WHEN json_valid(e.config) THEN json_extract(e.config,'$.name') END AS name FROM engagement e WHERE e.org=? ORDER BY e.created_ms DESC LIMIT 50").bind(a.org);
     const r = await q.all<any>();
-    const only = a.desk ? await deskGames(env.DB, a.hid!) : null; // Help Desk: their own games only
+    const only = a.desk ? await deskGames(env.DB, a.hid!) : null; // Help Desk Hosts: their games
     return json({ engagements: (r.results ?? []).filter((x: any) => !only || only.includes(x.id)).map((x: any) => ({ ...x, startsAtIST: istTime(roundMs(x.start_round)) })), retentionDays: RETENTION_DAYS });
   }
   if (req.method === "POST" && p === "/api/inbound-email") { // the mail service forwards e-mail sent to our address; a deletion request counts only from the organizer's registered address
