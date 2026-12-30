@@ -18,7 +18,8 @@ const org = (key: string): Record<string, string> => ({ "x-organizer": key });
 const kv = (): KV => ({ get: async (k) => (one("SELECT v FROM kv WHERE k=?", k) as any)?.v ?? null, put: async () => {} });
 const row = (id: string) => one("SELECT * FROM engagement WHERE id=?", id);
 const people = (id: string) => (one("SELECT COUNT(*) AS n FROM participant WHERE eid=?", id) as any).n as number;
-const erase = (id: string, key: string, now: number) => call("POST", `/api/z/${id}/erase`, {}, org(key), now);
+// These tests are about WHEN a game counts as ended. A delete also waits for the report e-mail (s4-deletion.test.ts), so there is no address to wait for here.
+const erase = (id: string, key: string, now: number) => { W.raw.prepare("DELETE FROM kv WHERE k=?").run(`contact/${id}`); return call("POST", `/api/z/${id}/erase`, {}, org(key), now); };
 /** Every prize line of the game, in order, given the call index it was won at (the last one at `lastIdx`). `skip` leaves that many lines open. */
 function settleAll(id: string, firstIdx: number, lastIdx: number, skip = 0) {
   const cfg = cfgOfRow(row(id));
