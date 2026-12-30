@@ -365,11 +365,11 @@
     app.replaceChildren();
     app.append(el("p", { class: "zf-top", role: "note", text: COPY.top }));
     if (state.eid) app.append(idBar());
-    // G-02: a saved game is never shown with blank or default answers: nothing can be pressed until it has been read
-    if (state.view !== "dash" && (state.loading || state.loadError)) {
-      app.append(el("p", { class: "zf-msg", role: "status", id: "zf-loading", text: state.loadError ? "We could not read your saved game, so nothing is shown that could overwrite it. " + state.loadError : "Loading your saved game\u2026" }));
-      if (state.loadError) app.append(el("button", { type: "button", class: "zf-go", id: "zf-reload", onclick: () => openSaved(0) }, "Try again"));
-      return;
+    // G-02: while the saved game is read, a line says so and Save waits, so blanks are not written over it
+    const late = state.view !== "dash" && (state.loading || state.loadError);
+    if (late) {
+      app.append(el("p", { class: "zf-msg", role: "status", id: "zf-loading", text: state.loading ? "Loading your saved game\u2026" : "Your saved game could not be read. Check each answer before you save it." }));
+      if (state.loadError) app.append(el("button", { type: "button", class: "zf-add", id: "zf-reload", onclick: () => openSaved(RETRY_MS.length) }, "Try again"));
     }
     const bar = el("ol", { class: "zf-bar", "aria-label": "Steps" });
     for (const s of STEPS) {
@@ -391,6 +391,7 @@
       }
       app.append(sec);
     }
+    if (state.loading) for (const b of app.querySelectorAll(".zf-go")) b.disabled = true;
   }
   /** Called by a step when it has saved: mark it done and move on to the next step, scrolling to it. */
   function done(n) {
@@ -1104,7 +1105,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     const sized = Number(i.cap) > 10, inv = i.invites || {};
     if (sized) who.upTo = Number(i.cap);
     if (sized || inv.on) { const cats = inv.cats || []; who.card = !inv.on ? "people" : cats.indexOf("colleagues") >= 0 ? "extended" : "family"; if (inv.on && inv.per) who.per = Number(inv.per); }
-    if (G.tickets.indexOf(Number(i.tickets)) >= 0) holdTickets(Number(i.tickets));
+    if (!prizes.touched && G.tickets.indexOf(Number(i.tickets)) >= 0) holdTickets(Number(i.tickets));
     const rewards = i.rewards || [], breaks = i.breaks || [], lucky = breaks.find((b) => b.kind === "lucky");
     if (rewards.length) {
       const sel = defaultPrizes(housesOf(window.ZG)); for (const h of Object.keys(sel)) sel[h].on = false;
@@ -1123,27 +1124,25 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     if (links.length) brandForm.breaks = links.map((b) => ({ link: b.mediaUrl, title: b.title === "A message from your organizer" ? "" : b.title || "" }));
     for (const x of keepers) if (x.load) x.load(i);
     const done = kept.done || {};
-    state.done = { ...done, 1: true };
+    state.done = { ...done, ...state.done, 1: true };
     if (sized || inv.on) state.done[2] = true;
     if (i.prizePlan) state.done[3] = true;
     if (i.brand || links.length) state.done[4] = true;
-    const next = STEPS.find((s) => !state.done[s.n]);
-    state.open = next ? next.n : STEPS[STEPS.length - 1].n;
   }
   const RETRY_MS = [1000, 2000, 4000];
   function openSaved(tries) {
     const eid = state.eid;
-    state.loading = true; state.loadError = ""; draw();
+    state.loading = !state.loadError; draw();
     call("GET", `/api/z/${eid}/info`).then((i) => {
       if (eid !== state.eid) return;
-      state.loading = false;
+      state.loading = false; state.loadError = "";
       if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); return; }
       if (i) fromSaved(i);
       putKept(); ready = true; draw();
     }).catch((e) => {
       if (eid !== state.eid) return;
-      if (tries < RETRY_MS.length && !(e && e.status >= 400 && e.status < 500)) { setTimeout(() => openSaved(tries + 1), (window.ZFLOW_SYNC_DELAYS || RETRY_MS)[tries]); return; }
       state.loading = false; state.loadError = (e && e.message) || "Please try again."; draw();
+      if (tries < RETRY_MS.length && !(e && e.status >= 400 && e.status < 500)) setTimeout(() => { if (state.loadError && eid === state.eid) openSaved(tries + 1); }, (window.ZFLOW_SYNC_DELAYS || RETRY_MS)[tries]);
     });
   }
 
