@@ -22,6 +22,8 @@ Where things are set:
 | `ALLOW_UNKEYED_COUNTERS` | TESTS ONLY: "1" lets the claim, vote and game-over routes run without a counter key. Never set on the live Worker | Test runner env only (never a Worker secret or variable) | setting |
 | `VISIT_DAILY_WRITES` | Most visit-count writes per day (a cap) | Optional Pages variable | setting |
 | `REPORT_KEY` | Key to read the first-party error and speed reports (`/api/telemetry`) | Pages secret | secret |
+| `TURNSTILE_SITE_KEY` | Public key of the optional human check on sign-up and code requests (both settings, or no check) | Pages secret | setting |
+| `TURNSTILE_SECRET` | Secret of the same human check | Pages secret | secret |
 | `RESEND_API_KEY` | Sends e-mail through the mail service (sign-in codes, invoices, reports, notes to the owner) | Pages secret | secret |
 | `RESEND_WEBHOOK_SECRET` | Checks the signature of the mail service's bounce / complaint / delivery webhook (`POST /api/mail/events`); with no value that address answers 404 | Pages secret | secret |
 | `CF_EMAIL_TOKEN` | Cloudflare API token that may send e-mail (Email Service); the second mail path used when Resend answers a quota or server error. Same value as `CLOUDFLARE_EMAIL_TOKEN` in the owner's secrets file. With no value there is no second path | Pages secret | secret |
@@ -78,7 +80,3 @@ Where things are set:
 | `PAY_VIA_CONSOLE` | Set to 1, this game takes no payment itself: its own checkout, pay-link, credit and proforma routes answer 410, no Razorpay order is ever opened, the old credit and ledger jobs stop; the console (Moneypenny, IT Services) is the only door. Unset or "0": the old path. "0" together with `CONSOLE_PUBKEYS` is the declared free-only state (the console opens games; payment is not switched): the signed payable and paid routes show no payable item and refuse a paid notice. Only "1" lets the console take payment | wrangler var | setting |
 | `CONSOLE_PUBKEYS` | The master console's PUBLIC signing keys, written `k1:<key>,k2:<key>` (not a secret). Empty or missing means the console bridge is dark and every `/api/console/` address answers the ordinary 404 | wrangler var | setting |
 | `CONSOLE_ORIGIN` | The console's web address, used in the invitation mail for a Host or Co-host (default `https://console.corporatetambola.com`) | wrangler var | setting |
-
-## Optional human check (30 Dec 2026)
-
-- `TURNSTILE_SITE_KEY` (public key) and `TURNSTILE_SECRET` (secret), both as Pages settings of this site. Both set = the check is on; otherwise nothing changes.
