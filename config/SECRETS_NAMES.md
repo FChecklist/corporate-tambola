@@ -22,6 +22,8 @@ Where things are set:
 | `ALLOW_UNKEYED_COUNTERS` | TESTS ONLY: "1" lets the claim, vote and game-over routes run without a counter key. Never set on the live Worker | Test runner env only (never a Worker secret or variable) | setting |
 | `VISIT_DAILY_WRITES` | Most visit-count writes per day (a cap) | Optional Pages variable | setting |
 | `REPORT_KEY` | Key to read the first-party error and speed reports (`/api/telemetry`) | Pages secret | secret |
+| `TURNSTILE_SITE_KEY` | Public key of the optional human check on sign-up and code requests (both settings, or no check) | Pages secret | setting |
+| `TURNSTILE_SECRET` | Secret of the same human check | Pages secret | secret |
 | `RESEND_API_KEY` | Sends e-mail through the mail service (sign-in codes, invoices, reports, notes to the owner) | Pages secret | secret |
 | `RESEND_WEBHOOK_SECRET` | Checks the signature of the mail service's bounce / complaint / delivery webhook (`POST /api/mail/events`); with no value that address answers 404 | Pages secret | secret |
 | `CF_EMAIL_TOKEN` | Cloudflare API token that may send e-mail (Email Service); the second mail path used when Resend answers a quota or server error. Same value as `CLOUDFLARE_EMAIL_TOKEN` in the owner's secrets file. With no value there is no second path | Pages secret | secret |

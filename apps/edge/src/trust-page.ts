@@ -31,6 +31,7 @@ const IT_ADDRESSES: { head: string; rows: [string, string][] }[] = [
     ["console.corporatetambola.com", "Payment is made only in the console, kindly handled by Moneypenny, IT Services by Rajat Agarwal and Razorpay. Participants never pay."],
     ["itservices-rajat-agarwal.pages.dev", "The payment record page of IT Services by Rajat Agarwal, shown inside the payment page."],
     ["accounts.google.com", "Only if someone presses Continue with Google to sign in."],
+    ["challenges.cloudflare.com", "Only if the check that a person is filling in a sign-up, sign-in code or Refer and earn form is switched on."],
   ] },
 ];
 /** The "For IT" part of the Trust page. `n` defaults to the real lifecycle numbers; a test passes others to prove the text follows them. */
