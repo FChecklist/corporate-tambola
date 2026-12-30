@@ -78,3 +78,7 @@ Where things are set:
 | `PAY_VIA_CONSOLE` | Set to 1, this game takes no payment itself: its own checkout, pay-link, credit and proforma routes answer 410, no Razorpay order is ever opened, the old credit and ledger jobs stop; the console (Moneypenny, IT Services) is the only door. Unset or "0": the old path. "0" together with `CONSOLE_PUBKEYS` is the declared free-only state (the console opens games; payment is not switched): the signed payable and paid routes show no payable item and refuse a paid notice. Only "1" lets the console take payment | wrangler var | setting |
 | `CONSOLE_PUBKEYS` | The master console's PUBLIC signing keys, written `k1:<key>,k2:<key>` (not a secret). Empty or missing means the console bridge is dark and every `/api/console/` address answers the ordinary 404 | wrangler var | setting |
 | `CONSOLE_ORIGIN` | The console's web address, used in the invitation mail for a Host or Co-host (default `https://console.corporatetambola.com`) | wrangler var | setting |
+
+## Optional human check (30 Dec 2026)
+
+- `TURNSTILE_SITE_KEY` (public key) and `TURNSTILE_SECRET` (secret), both as Pages settings of this site. Both set = the check is on; otherwise nothing changes.
