@@ -90,7 +90,7 @@
   function deleteBlock() {
     const done = !!(st.raw && st.raw.completed) || st.demoStatus === "completed";
     if (!done) return null;
-    return el("p", {}, el("button", { type: "button", class: "zf-add zt-del green", id: "zt-delete", onclick: async () => { try { await call("POST", `/api/z/${eid()}/erase`, {}); dash.note = "Participant data deleted."; } catch (e) { dash.note = e.message; } Z.draw(); } }, "Delete all participant data"));
+    return el("p", {}, el("button", { type: "button", class: "zf-add zt-del green", id: "zt-delete", onclick: async () => { if (!window.confirm("Delete every participant's name and mobile number now? This cannot be undone. The winners record stays. Save the report PDF first: the report link stops working.")) return; try { await call("POST", `/api/z/${eid()}/erase`, {}); dash.note = "Participant data deleted."; } catch (e) { dash.note = e.message; } Z.draw(); } }, "Delete all participant data"));
   }
 
   /* ---- Step 1: how the game starts and who calls the numbers (the engine's own startMode / callMode, 1.5.0 wording) ---- */
