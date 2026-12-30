@@ -391,7 +391,7 @@
       }
       app.append(sec);
     }
-    if (state.loading) for (const b of app.querySelectorAll(".zf-go")) b.disabled = true;
+    if (state.loading) for (const b of app.querySelectorAll(".zf-go")) if (!b.disabled) { b.disabled = true; b.setAttribute("data-late", ""); }
   }
   /** Called by a step when it has saved: mark it done and move on to the next step, scrolling to it. */
   function done(n) {
@@ -1137,8 +1137,11 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
       if (eid !== state.eid) return;
       state.loading = false; state.loadError = "";
       if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); return; }
-      if (i) fromSaved(i);
-      putKept(); ready = true; draw();
+      ready = true;
+      if (i && i.draft) { fromSaved(i); putKept(); draw(); return; }
+      // nothing to fill in: take the notice away without redrawing, so the keyboard stays where the person is typing
+      for (const n of app.querySelectorAll("#zf-loading, #zf-reload")) n.remove();
+      for (const b of app.querySelectorAll(".zf-go[data-late]")) { b.disabled = false; b.removeAttribute("data-late"); }
     }).catch((e) => {
       if (eid !== state.eid) return;
       state.loading = false; state.loadError = (e && e.message) || "Please try again."; draw();
@@ -1154,5 +1157,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
   // the steps that add their own state are loaded after this file, so the saved game is read on the next turn
   if (state.eid && secret()) { state.loading = true; draw(); setTimeout(() => openSaved(0), 0); }
-  else setTimeout(() => { if (!state.eid) putKept(); ready = true; draw(); }, 0);
+  else setTimeout(() => { const had = !state.eid && !!read("sessionStorage", KEEP()); if (had) putKept(); ready = true; if (had) draw(); }, 0);
 })();
