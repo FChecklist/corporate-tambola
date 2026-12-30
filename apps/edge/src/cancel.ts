@@ -9,6 +9,7 @@ import { creditExpiryMs, creditFromPayment, creditLastDay, isConsolePayment, mai
 import type { PayEnv } from "./payments";
 import { HELD_CREDIT_LINE } from "./console-words";
 import type { D1 } from "./worker";
+import { deliverNotice, NOTICE_MARK, noticeStatement, type Notice } from "./deletion";
 import { payViaConsoleOn } from "./pay-flag";
 import { lowerAmPm } from "./ampm"; // lowercase am/pm: the runtime's locale data may print AM/PM in capitals
 
@@ -194,14 +195,28 @@ export async function cancelGame(env: PayEnv, e: any, now: number, by: string): 
  */
 export async function mailDataDeleted(env: PayEnv, e: { id: string; org: string | null; config?: string | null }, now: number, opts: { didNotStart?: boolean } = {}): Promise<void> {
   try {
+    await noticeStatement(env.DB, e.id, now, !!opts.didNotStart).run(); // no-op when the deletion already wrote it
+    const owed = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(NOTICE_MARK + e.id).first<{ v: string }>();
+    if (!owed) return;
+    const m = JSON.parse(owed.v) as Notice, at = m.at; // the e-mail always gives the time of the deletion, also on a later try
     let name = e.id; try { name = JSON.parse(e.config ?? "{}").name || e.id; } catch { /* the id */ }
-    if (opts.didNotStart) {
-      await mailTeam(env, e.org, e.id, `Your game did not start: ${name}`, [`Your game did not start. The guest list was auto-deleted at ${istStamp(now)}.`, `For the game "${name}" (${e.id}), every guest's name and mobile number was permanently deleted, as promised. The game is now closed: nobody can join or pay for it.`, "Your own details and your settings stay. Open the game and tap Create a new game like this one to start again with the same settings."].join("\n\n"), now);
+    if (m.dns) {
+      await deliverNotice(env, e, `Your game did not start: ${name}`, [`Your game did not start. The guest list was auto-deleted at ${istStamp(at)}.`, `For the game "${name}" (${e.id}), every guest's name and mobile number was permanently deleted, as promised. The game is now closed: nobody can join or pay for it.`, "Your own details and your settings stay. Open the game and tap Create a new game like this one to start again with the same settings."].join("\n\n"), now);
       return;
     }
-    const text = [`Your guests' personal data has been deleted.`, `For the game "${name}" (${e.id}), every guest's name and mobile number was permanently deleted on ${istStamp(now)}, as promised.`, "Nothing more is needed from you. The winners record (ticket number, prize, time) stays for your records, as explained in your Terms."].join("\n\n");
-    await mailTeam(env, e.org, e.id, `Your guests' personal data has been deleted: ${name}`, text, now);
-  } catch { /* the deletion already happened; a mail is a courtesy */ }
+    const text = [`Your guests' personal data has been deleted.`, `For the game "${name}" (${e.id}), every guest's name and mobile number was permanently deleted on ${istStamp(at)}, as promised.`, "Nothing more is needed from you. The winners record (ticket number, prize, time) stays for your records, as explained in your Terms."].join("\n\n");
+    await deliverNotice(env, e, `Your guests' personal data has been deleted: ${name}`, text, now);
+  } catch { /* the deletion already happened; the owed note stays and noticePass tries again */ }
+}
+
+/** Sends the deletion notices that are still owed and due (at most 25 a call). A note whose game is gone is dropped: there is no address left to write to. */
+export async function noticePass(env: PayEnv, now: number): Promise<void> {
+  const rows = (await env.DB.prepare("SELECT k, v FROM kv WHERE k >= ? AND k < ?").bind(NOTICE_MARK, NOTICE_MARK.slice(0, -1) + "0").all<{ k: string; v: string }>()).results ?? [];
+  for (const r of rows.filter((x) => (JSON.parse(x.v) as Notice).next <= now).slice(0, 25)) {
+    const e = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(r.k.slice(NOTICE_MARK.length)).first<any>();
+    if (e) await mailDataDeleted(env, e, now);
+    else await env.DB.prepare("DELETE FROM kv WHERE k=?").bind(r.k).run();
+  }
 }
 
 /** The heads-up, about 6 hours before the auto-deletion of a game that did not start ("Tap to reschedule and keep it."). */
