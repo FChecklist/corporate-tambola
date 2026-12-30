@@ -31,6 +31,7 @@ import { owner28On } from "./owner28";
 import { type PayEnv } from "./payments";
 import { eraseCohostsSql, mailDataDeleted, mailErasureHeadsUp, noticePass } from "./cancel";
 import { noticeStatement, recordErasure } from "./deletion";
+import { certStatements } from "./delcert";
 import { creditTick, teamEmails } from "./credit";
 import type { D1, Env } from "./worker";
 import { payViaConsoleOn } from "./pay-flag";
@@ -238,7 +239,9 @@ async function gameIsOver(env: Env, eid: string, now: number): Promise<boolean> 
 /** Deletes every participant's name, number, seat, invite record, ticket link and working copy of the report, and crypto-shreds the participants' personal part of the audit log (unless the owner set a legal hold). The winners record, the prize hand-over record, the organizer's details and the engagement itself stay. */
 export async function erasePersonal(env: Env, eid: string, now: number, by: string, notice?: { didNotStart: boolean }): Promise<void> {
   const over = (by !== "organizer" && by !== "email") || (await gameIsOver(env, eid, now)); // the job's own routes run only when the game is over
+  const cert = by === "retention" || by === "test-purge" ? [] : await certStatements(env, eid, now, by); // G-01: counted before, written with the deletion
   await env.DB.batch([
+    ...cert,
     env.DB.prepare("DELETE FROM claim WHERE eid=?").bind(eid), env.DB.prepare("UPDATE v2_claim_review SET reason=NULL WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM bogey WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM settled WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM rvote WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM rcand WHERE eid=?").bind(eid),
     env.DB.prepare("DELETE FROM participant WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM consent_log WHERE kind='K4' AND ref=?").bind(eid), env.DB.prepare("DELETE FROM seat WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM person WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM waiting WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM overvote WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM data_request WHERE eid=?").bind(eid), // players' data requests (rights.ts) go with the people they are about
     env.DB.prepare("DELETE FROM kv WHERE k=? OR k=? OR k=? OR k=? OR (k >= ? AND k < ?) OR k=?").bind(`seats-base/${eid}`, `rpt/${eid}`, `rptopen/${eid}`, `rptremind/${eid}`, `rptc/${eid}/`, prefixEnd(`rptc/${eid}/`), `seats-blk/${eid}`),
