@@ -1,18 +1,16 @@
 /**
- * Payments for CORPORATE TAMBOLA through Razorpay (public REST API), invoices brand-wise under one legal entity.
- *
- *   begin()     -> creates our payment row and a Razorpay Order (server side, amount in paise, brand in notes) -> the browser opens Razorpay Checkout
- *   verify()    -> checks the signature Razorpay returns (HMAC of order_id|payment_id) and the payment itself, then fulfils
- *   webhook()   -> same fulfilment when the buyer closed the tab (payment.captured / order.paid), signature checked
+ * Payments of the LOCAL stand-in server (never deployed; the live code is apps/edge).
+ * This server opens NO payment order (31 Dec 2026, REG-S0353 / REG-S0528): payment runs only product > console > Moneypenny Credits > payee > gateway.
+ *   begin()     -> with no gateway keys on a dev machine: a labelled test payment, fulfilled at once; otherwise refused
+ *   webhook()   -> Razorpay's signed notice for an order opened earlier (payment.captured / order.paid) is still recorded
  *   fulfil()    -> idempotent: creates the engagement (or applies the upgrade), issues the invoice, sends the email
- * Local test mode (no keys, dev only) fulfils immediately and says so. Without keys in production nothing can be bought.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Database } from "bun:sqlite";
 import {
-  BRANDS, DEFAULT_COMPANY, companyGaps, createOrder, fetchPayment, capturePayment, financialYear, formatInvoiceNumber, renderInvoiceHtml, renderInvoiceText, splitGst, toMinor,
-  verifyPaymentSignature, verifyWebhookSignature, type Company, type InvoiceData, type RazorpayConfig,
+  BRANDS, DEFAULT_COMPANY, companyGaps, financialYear, formatInvoiceNumber, renderInvoiceHtml, renderInvoiceText, splitGst,
+  verifyWebhookSignature, type Company, type InvoiceData, type RazorpayConfig,
 } from "@tambola/billing";
 
 export interface PayDeps {
@@ -61,40 +59,15 @@ export function createPayments(d: PayDeps) {
 
   const mode = () => (rzp ? "razorpay" : d.dev ? "test" : "off");
 
-  /** Create the payment row (+ Razorpay order). Returns what the browser needs, or, in local test mode, fulfils at once. */
+  /** A test payment on a dev machine only. No order is ever opened with the gateway: with keys, or outside dev, the purchase is refused here. */
   async function begin(o: { organizerId: string; email: string; org: string; country: string; taxId: string; pack: number; currency: "INR" | "USD"; origin: string; purpose: "new_engagement" | "upgrade"; engagementCode?: string; amountOverride?: { total: number; tax: number } }) {
-    if (mode() === "off") throw new PayError(503, "Payments are not switched on yet. Please try again later.");
-    if (o.currency === "USD" && rzp && !international) throw new PayError(400, "Payments in US dollars are not switched on yet. Please pay in Indian rupees or write to us.");
+    if (mode() !== "test") throw new PayError(410, "Payments are made in your console.");
     const pr = o.amountOverride ?? d.price(o.pack, o.currency);
     const id = "pay_" + rid(8);
     const meta = { email: o.email, org: o.org, country: o.country, taxId: o.taxId, origin: o.origin };
-    let rzpOrder: any = null;
-    if (rzp) {
-      try {
-        rzpOrder = await createOrder(rzp, { amountMinor: toMinor(pr.total), currency: o.currency, receipt: id,
-          notes: { brand: brand.name, product: "engagement", purpose: o.purpose, pack: String(o.pack), organization: o.org.slice(0, 80), payment_ref: id } });
-      } catch (e: any) { throw new PayError(502, `The payment service said: ${e.message}`); }
-    }
     db.query("INSERT INTO payments(id,organizer_id,purpose,engagement_code,pack,currency,amount,tax,brand,rzp_order_id,status,created_at,meta_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .run(id, o.organizerId, o.purpose, o.engagementCode ?? null, o.pack, o.currency, pr.total, pr.tax, brand.id, rzpOrder?.id ?? null, "created", now(), JSON.stringify(meta));
-    if (!rzp) return { mode: "test" as const, paymentId: id, result: await fulfil(id) };
-    return { mode: "razorpay" as const, paymentId: id, razorpay: { keyId: rzp.keyId, orderId: rzpOrder.id, amount: toMinor(pr.total), currency: o.currency, name: brand.name,
-      description: o.purpose === "upgrade" ? `Upgrade to up to ${o.pack} participants` : `Up to ${o.pack} participants`, prefill: { email: o.email }, notes: { brand: brand.name }, theme: { color: brand.theme } } };
-  }
-
-  /** Browser says it paid: check the signature AND ask Razorpay what really happened. */
-  async function verify(paymentId: string, resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) {
-    if (!rzp) throw new PayError(400, "Online payments are not switched on.");
-    const p = db.query("SELECT * FROM payments WHERE id=?").get(paymentId) as any;
-    if (!p || p.rzp_order_id !== resp.razorpay_order_id) throw new PayError(404, "We could not match this payment.");
-    if (p.status === "paid") return JSON.parse(p.result_json);
-    if (!verifyPaymentSignature(rzp.keySecret, resp.razorpay_order_id, resp.razorpay_payment_id, resp.razorpay_signature)) throw new PayError(400, "The payment could not be verified. If money was taken it will be refunded; write to us with this reference: " + paymentId);
-    const pay = await fetchPayment(rzp, resp.razorpay_payment_id).catch(() => null);
-    if (!pay || pay.order_id !== resp.razorpay_order_id || Number(pay.amount) !== toMinor(p.amount)) throw new PayError(400, "The payment details did not match the order.");
-    if (pay.status === "authorized") await capturePayment(rzp, pay.id, toMinor(p.amount), p.currency).catch(() => null);
-    else if (pay.status !== "captured") throw new PayError(402, `The payment is ${pay.status}. Nothing was charged to your order.`);
-    db.query("UPDATE payments SET rzp_payment_id=? WHERE id=?").run(resp.razorpay_payment_id, paymentId);
-    return fulfil(paymentId);
+      .run(id, o.organizerId, o.purpose, o.engagementCode ?? null, o.pack, o.currency, pr.total, pr.tax, brand.id, null, "created", now(), JSON.stringify(meta));
+    return { mode: "test" as const, paymentId: id, result: await fulfil(id) };
   }
 
   /** Razorpay calls us when a payment is captured (covers a closed browser tab). */
@@ -176,5 +149,5 @@ export function createPayments(d: PayDeps) {
   }
   const status = () => ({ mode: mode(), brand: brand.name, legalEntity: company.legalName, missingCompanyDetails: companyGaps(company), international });
 
-  return { begin, verify, webhook, fulfil, invoiceHtml, invoicesOf, status, mode };
+  return { begin, webhook, fulfil, invoiceHtml, invoicesOf, status, mode };
 }

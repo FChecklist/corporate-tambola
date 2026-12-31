@@ -61,7 +61,7 @@ bun run seed                                        # LEGACY: seeds the legacy s
 
 - `apps/edge/src/local.ts`: `startLocal({port, secret, dbFile, webDir, budget, mode})` serves `apps/web/public` + `/api` + `/ai` with `handle()`; `localOrganizerKey()` stores one organizer key beside the database (`<db>.organizer-key`).
 - A fresh `:memory:` DB is the default for `startLocal()` from tests; `DB_FILE` makes it persistent **for one run only**: a second start on the same file fails with `duplicate column name: jr` (verified; see `03-DATABASE.md`), so delete the file before restarting.
-- Ready-made local tools: `tools/sim/demo-server.ts` (a game in progress with invented people; port 8793), `tools/sim/local-e2e-server.ts` (TEST mode, free engagements, for Playwright), `tools/sim/crowd.ts` (N PhoneRuntimes against the real Worker code in virtual time), `tools/sim/live-*.ts` (real-time runs against the real drand), `tools/sim/payments.ts` (stand-in Razorpay).
+- Ready-made local tools: `tools/sim/demo-server.ts` (a game in progress with invented people; port 8793), `tools/sim/local-e2e-server.ts` (TEST mode, free engagements, for Playwright), `tools/sim/crowd.ts` (N PhoneRuntimes against the real Worker code in virtual time), `tools/sim/live-*.ts` (real-time runs against the real drand).
 
 ## 3. Tests: how to run, RAM rules, known failures
 

@@ -92,7 +92,7 @@ Helpers: `d1-sqlite.ts` (`makeD1()` applies `SCHEMA` to `bun:sqlite`, same prepa
 
 ### 1.5 Simulations (`tools/sim`, not run by `bun test`)
 
-`crowd.ts` (N phones in virtual time against the real Worker), `phones.ts`, `pause.ts` (signature/freshness with lying mirrors), `live-local.ts`, `live-paid.ts`, `live-unpaid.ts` (real time, real drand, local Worker), `payments.ts`, `ai-persona.ts`/`ai-control.ts` (an AI works the whole job), `browser-e2e.mjs`, `pwa-check.mjs`, `notice-check.mjs`, screenshot helpers.
+`crowd.ts` (N phones in virtual time against the real Worker), `phones.ts`, `pause.ts` (signature/freshness with lying mirrors), `live-local.ts`, `live-paid.ts`, `live-unpaid.ts` (real time, real drand, local Worker), `ai-persona.ts`/`ai-control.ts` (an AI works the whole job), `browser-e2e.mjs`, `pwa-check.mjs`, `notice-check.mjs`, screenshot helpers.
 
 ## 2. Use cases to tests (`docs/USE_CASES.md`)
 
