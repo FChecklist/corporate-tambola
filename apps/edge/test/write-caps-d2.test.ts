@@ -167,6 +167,7 @@ describe("vote: a paid pack and a pack-0 office both pass 308 counted POSTs (the
       const pid = (await j(await call("POST", "/api/z/" + id + "/join", { phone, name: "S" + i, device: dev }, { "cf-connecting-ip": "5.5.5.5" }))).pid as string;
       seats.push({ pid, dev });
     }
+    raw.run("UPDATE engagement SET start_round=? WHERE id=?", [roundAt(T) - 30000, id]); // the numbers have been called by now: a vote on a number not yet called is not counted (audit HSE-09)
     const keys = ["early5","top","mid","bot","corners","star","full"];
     const statuses: number[] = [];
     for (const key of keys) for (const s of seats) { // one new counted row per seat per house (valid default keys only)

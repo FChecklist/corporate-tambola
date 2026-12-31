@@ -241,7 +241,7 @@ export async function erasePersonal(env: Env, eid: string, now: number, by: stri
   await env.DB.batch([
     env.DB.prepare("DELETE FROM claim WHERE eid=?").bind(eid), env.DB.prepare("UPDATE v2_claim_review SET reason=NULL WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM bogey WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM settled WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM rvote WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM rcand WHERE eid=?").bind(eid),
     env.DB.prepare("DELETE FROM participant WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM consent_log WHERE kind='K4' AND ref=?").bind(eid), env.DB.prepare("DELETE FROM seat WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM person WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM waiting WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM overvote WHERE eid=?").bind(eid), env.DB.prepare("DELETE FROM data_request WHERE eid=?").bind(eid), // players' data requests (rights.ts) go with the people they are about
-    env.DB.prepare("DELETE FROM kv WHERE k=? OR k=? OR k=? OR k=? OR (k >= ? AND k < ?) OR k=?").bind(`seats-base/${eid}`, `rpt/${eid}`, `rptopen/${eid}`, `rptremind/${eid}`, `rptc/${eid}/`, prefixEnd(`rptc/${eid}/`), `seats-blk/${eid}`),
+    env.DB.prepare("DELETE FROM kv WHERE k=? OR k=? OR k=? OR k=? OR (k >= ? AND k < ?) OR k=? OR k=?").bind(`seats-base/${eid}`, `rpt/${eid}`, `rptopen/${eid}`, `rptremind/${eid}`, `rptc/${eid}/`, prefixEnd(`rptc/${eid}/`), `seats-blk/${eid}`, `rptsend/${eid}`),
     env.DB.prepare("DELETE FROM kv WHERE (k >= ? AND k < ?) OR (k >= ? AND k < ?) OR (k >= ? AND k < ?) OR (k >= ? AND k < ?) OR (k >= ? AND k < ?) OR (k >= ? AND k < ?)").bind(`present/${eid}/`, prefixEnd(`present/${eid}/`), `ckfail/${eid}/`, prefixEnd(`ckfail/${eid}/`), `idx/${eid}/`, prefixEnd(`idx/${eid}/`), `email/${eid}/`, prefixEnd(`email/${eid}/`), `emailmiss/${eid}/`, prefixEnd(`emailmiss/${eid}/`), `idmiss/${eid}/`, prefixEnd(`idmiss/${eid}/`)), // the check-in records of every participant go with their data (the winners' evidence, wev/, stays with the winners record for 365 days)
     env.DB.prepare(eraseCohostsSql).bind(eid), // the game's Co-hosts: name, mobile number and key go with the participants' data
     ...(over ? [env.DB.prepare("INSERT INTO life(eid,end_ms,end_src,purged_ms,report_state) VALUES(?,?, 'purge', ?, ?) ON CONFLICT(eid) DO UPDATE SET purged_ms=?, report_state=COALESCE(life.report_state, ?)").bind(eid, now, now, by, now, by)] : []),
@@ -336,8 +336,13 @@ async function reportStep(env: LifeEnv, e: any, life: { end_ms: number }, now: n
     const link = await reportLink(env, eid);
     const log = await readSavedGameLog(env, eid) ?? await buildGameLog(env, d1kv(env), e, cfg, now, { endMs, endReason: base.endReason, numbersCalled: base.numbersCalled, firstNumberMs: base.firstNumberMs });
     const bm = brandedReportMail({ log, gameName: cfg.name || eid, brand: cfg.brand ?? null, origin: (env as any).PUBLIC_ORIGIN ?? BRAND.defaultOrigin, link, keptUntilMs: reportLinkUntil(endMs), deleteAtMs: base.personalDeleteAtMs, organizerEmail: email, rehearsal: e.rehearsal_of ? e.run_no : null, dataNotes: dataNotesOf(bodyFor(eid, base, link)) });
-    const ok = await sendReportMail(env, email, bm.subject, bm.text, [], bm.html);
-    if (!ok) return false; // try again at the next call
+    // Claim before sending, so two ticks running at the same moment cannot both mail the report. The claim lapses after 10 minutes (a tick that died half way is retried).
+    const claim = await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE CAST(kv.v AS INTEGER) <= ?").bind(`rptsend/${eid}`, String(now), now - 600_000).run();
+    if (!(claim.meta?.changes ?? 0)) return false;
+    const release = () => env.DB.prepare("DELETE FROM kv WHERE k=?").bind(`rptsend/${eid}`).run();
+    let ok = false;
+    try { ok = await sendReportMail(env, email, bm.subject, bm.text, [], bm.html); } catch (err) { await release(); throw err; }
+    if (!ok) { await release(); return false; } // nothing went out: try again at the next call
     await mailReportToHosts(env, e, email, bm); // REG-S1347: the Hosts get the same report in the same step (never a Co-host)
     await noteReportSent(env, eid, now);
     st.stage = "done"; await save(); return true;
@@ -485,8 +490,8 @@ async function remindReport(env: LifeEnv, e: any, life: any, now: number) {
   if (await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k IN (?,?)").bind(`rptopen/${eid}`, `rptremind/${eid}`).first()) return;
   const contact = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`contact/${eid}`).first<{ v: string }>();
   const email = contact ? (JSON.parse(contact.v).email as string) : null;
-  await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`rptremind/${eid}`, String(now)).run();
-  if (!email) return;
+  const claim = await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`rptremind/${eid}`, String(now)).run(); // claim first: only the tick that wrote the flag sends
+  if (!email || !(claim.meta?.changes ?? 0)) return;
   await sendReportMail(env, email, `Reminder: open your Corporate Housie (Tambola) report ${eid} before ${istFull(reportLinkUntil(life.end_ms))}`, `Hello,\n\nYour game ${eid} report has not been opened yet. The link closes at ${istFull(reportLinkUntil(life.end_ms))} and the participants' details are permanently deleted at ${istFull(personalDeleteAt(life.end_ms))}, and the report cannot be made after that. Details of winners are the exception: they are kept 365 days.\n\nOpen it here and save the PDF:\n${await reportLink(env, eid)}\n\nCorporate Housie (Tambola)`, []);
 }
 
@@ -507,7 +512,7 @@ export async function unplayedPass(env: LifeEnv, now: number): Promise<number> {
       const published = !!(await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind(`pub/${e.id}`).first());
       if (published && now >= purgeAt - UNPLAYED_WARN_MS && now < purgeAt) { // one heads-up per erasure time (a reschedule is a new time, so it is a new heads-up)
         const flag = `unplayed-warn/${e.id}`, seen = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(flag).first<{ v: string }>();
-        if (seen?.v !== String(purgeAt)) { await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(flag, String(purgeAt)).run(); await mailErasureHeadsUp(env as any, e, purgeAt, now); }
+        if (seen?.v !== String(purgeAt)) { const claim = await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE kv.v <> excluded.v").bind(flag, String(purgeAt)).run(); if (claim.meta?.changes ?? 0) await mailErasureHeadsUp(env as any, e, purgeAt, now); } // the write is the claim: a second tick changes nothing and sends nothing
       }
       if (now >= purgeAt && !(await isHeld(env.DB, e.id))) {
         await erasePersonal(env, e.id, now, "unplayed", published ? { didNotStart: true } : undefined);

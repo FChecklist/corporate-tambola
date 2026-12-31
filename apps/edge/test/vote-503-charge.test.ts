@@ -38,6 +38,7 @@ async function seat(id: string, phone: string) {
   const dev = deviceOf(phone);
   const pid = (await j(await call("POST", "/api/z/" + id + "/join", { phone, name: "Vikram", device: dev }, { "cf-connecting-ip": "4.4.4.4" }))).pid as string;
   expect(typeof pid).toBe("string");
+  raw.run("UPDATE engagement SET start_round=? WHERE id=?", [roundAt(T) - 30000, id]); // the numbers have been called by now: a vote on a number not yet called is not counted (audit HSE-09)
   return { pid, dev };
 }
 

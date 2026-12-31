@@ -52,7 +52,7 @@ describe("REG-S0291 / D-25: the kept winner record of an ID game holds the ID on
     const jr = await call("POST", `/api/z/${g.id}/join`, { empId: "E1", device: dev(1) });
     expect(jr.status).toBe(200);
     const pid = (await j(jr)).pid as string; expect(pid).toBeTruthy();
-    const v = await j(await call("POST", `/api/z/${g.id}/vote`, { pid, device: dev(1), results: [{ pattern: "early5", ordinal: 1, round: 1, idx: 7, pids: [pid] }] }));
+    const v = await j(await call("POST", `/api/z/${g.id}/vote`, { pid, device: dev(1), results: [{ pattern: "early5", ordinal: 1, round: 1, idx: 7, pids: [pid] }] }, {}, T + 3 * 3_600_000)); // after that number has been called
     expect(v.accepted).toBe(1);
     const row = one("SELECT pii FROM prize WHERE eid=? AND seat=?", g.id, seatOf(pid));
     const kept = await openPii(W.env as any, row.pii);
@@ -192,7 +192,7 @@ describe("audit MED-2: in an ID game the organizer's report prints the ID, and t
     expect((await call("PATCH", `/api/z/${g.id}/settings`, { verify: "id" }, keyH(g.key))).status).toBe(200);
     expect((await call("POST", `/api/z/${g.id}/people`, { people: [{ empId: "E1", name: "Listed Person" }] }, keyH(g.key))).status).toBe(200);
     const pid = (await j(await call("POST", `/api/z/${g.id}/join`, { empId: "E1", device: dev(1) }))).pid as string;
-    expect((await j(await call("POST", `/api/z/${g.id}/vote`, { pid, device: dev(1), results: [{ pattern: "early5", ordinal: 1, round: 1, idx: 7, pids: [pid] }] }))).accepted).toBe(1);
+    expect((await j(await call("POST", `/api/z/${g.id}/vote`, { pid, device: dev(1), results: [{ pattern: "early5", ordinal: 1, round: 1, idx: 7, pids: [pid] }] }, {}, T + 3 * 3_600_000))).accepted).toBe(1); // after that number has been called
     const END = T + 3 * HOUR;
     sentReports.length = 0;
     W.raw.prepare("INSERT INTO life(eid,end_ms,end_src) VALUES(?,?,'phones') ON CONFLICT(eid) DO UPDATE SET end_ms=excluded.end_ms, end_src='phones'").run(g.id, END);

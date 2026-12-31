@@ -25,6 +25,7 @@ async function gameWithSeat(cap: number) {
   await call("POST", "/api/z/" + id + "/publish", { email: "boss" + id + "@acme.com", phone: "98765 43210" }, h);
   const phone = "9811111111", dev = deviceOf(phone);
   const pid = (await j(await call("POST", "/api/z/" + id + "/join", { phone, name: "Asha", device: dev }, { "cf-connecting-ip": "4.4.4.4" }))).pid as string;
+  d.raw.run("UPDATE engagement SET start_round=? WHERE id=?", [roundAt(T) - 30000, id]); // the numbers have been called by now: a vote on a number not yet called is not counted (audit HSE-09)
   const vote = () => call("POST", "/api/z/" + id + "/vote", { pid, device: dev, results: [{ pattern: "early5", ordinal: 1, round: 1, idx: 3, pids: [pid] }] }, { "cf-connecting-ip": "5.5.5.5" });
   // the counter for this network (one row, written by the first counted vote)
   const setCounter = (v: number) => d.raw.run("UPDATE kv SET v=? WHERE k LIKE 'wlim/vote/%'", [String(v)]);
