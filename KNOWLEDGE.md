@@ -2,6 +2,8 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.44** (31 Dec 2026, not deployed by this change): Reliability and safety fixes to winners, e-mails, the demo link and server secret checks; old checkout code removed.
+
 **Version 1.17.43** (31 Dec 2026, not deployed by this change): The More tools button no longer covers headings or other text on the page.
 
 **Version 1.17.42** (30 Dec 2026, not deployed by this change): The delete button on the new dashboard asks before it deletes. A finished game's report e-mail is sent before its participant data can be deleted by hand. The e-mail that says participant data was deleted is sent again if it does not go the first time. See `apps/edge/src/deletion.ts`.
