@@ -139,7 +139,7 @@
   }
   function start() {
     if (!key() || D.getElementById("ctv2btn")) return;
-    var b = el("button", { id: "ctv2btn", type: "button", style: "display:block;margin:24px auto calc(86px + env(safe-area-inset-bottom));min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:.9rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)", onclick: open, text: T("More tools") });
+    var b = el("button", { id: "ctv2btn", type: "button", style: "display:block;margin:24px auto 86px;min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:.9rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)", onclick: open, text: T("More tools") });
     D.body.appendChild(b);
   }
   // the key arrives after sign-in: look again for a while, then every few seconds (cheap: it only looks at the stored key)
