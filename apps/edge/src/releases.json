@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.17.44",
+    "date": "2026-12-31",
+    "commit": "unverified",
+    "title": "Reliability and safety",
+    "changes": [
+      "A winner reported on a number that has not been called yet is not counted.",
+      "When two results arrive at the same moment, the records follow the one marked as settled.",
+      "Stronger protection against reminder and report e-mails being sent twice, and against a demo link being used twice.",
+      "Removed old checkout code that was no longer used."
+    ]
+  },
+  {
     "version": "1.17.43",
     "date": "2026-12-31",
     "commit": "unverified",
