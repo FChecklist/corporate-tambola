@@ -131,7 +131,7 @@ describe("claims", () => {
 describe("winners are decided by the software", () => {
   let pids: string[] = [];
   beforeEach(async () => { await create(); pids = []; for (let i = 1; i <= 8; i++) pids.push(((await (await join(i)).json()) as any).pid); });
-  const vote = (pid: string, results: unknown[]) => call("POST", "/api/z/ENG1/vote", { pid, results });
+  const vote = (pid: string, results: unknown[]) => call("POST", "/api/z/ENG1/vote", { pid, results }, {}, T + 3 * 86_400_000); // after the numbers have been called: a vote on a number not yet called is not counted (audit HSE-09)
   const res = (idx: number, winners: string[]) => ({ pattern: "full", ordinal: 1, round: 1, idx, pids: winners });
   test("nobody can post a result: not the organizer, not the AI, not a stranger", async () => {
     const body = { results: [{ pattern: "top", idx: 20, pids: [pids[0]!] }] };
@@ -164,13 +164,13 @@ describe("winners are decided by the software", () => {
     expect(raw.query("SELECT COUNT(*) c FROM rvote").get()).toEqual({ c: 0 });
   });
   test("public results never show names or numbers; a game where tied people take turns names the winner of each position by its opaque ticket id only", async () => {
-    await settleByPhones(call, "ENG1", [{ pattern: "full", idx: 70, pids: [pids[1]!, pids[2]!] }], pids.slice(0, 3));
+    await settleByPhones(call, "ENG1", [{ pattern: "full", idx: 70, pids: [pids[1]!, pids[2]!] }], pids.slice(0, 3), T + 3 * 86_400_000);
     const txt = await (await call("GET", "/api/z/ENG1/results")).text();
     expect(/\b[6-9]\d{9}\b/.test(txt)).toBe(false); // no mobile number, no name
     expect(JSON.parse(txt).results[0]).toMatchObject({ pattern: "full", ordinal: 1, round: 1, idx: 70, count: 2, winners: [pids[1]!, pids[2]!].sort() }); // (the results also carry the public ticket numbers of the winners: tickets)
   });
   test("a winner confirms the details on their own phone; a change is kept with the original; the organizer ticks 'prize given'", async () => {
-    await settleByPhones(call, "ENG1", [{ pattern: "full", idx: 70, pids: [pids[1]!] }], pids.slice(0, 3));
+    await settleByPhones(call, "ENG1", [{ pattern: "full", idx: 70, pids: [pids[1]!] }], pids.slice(0, 3), T + 3 * 86_400_000);
     const dev = deviceOf(phone(2));
     const mine = await (await call("GET", `/api/z/ENG1/myprizes?pid=${pids[1]!}&device=${dev}`)).json() as any;
     expect(mine.prizes).toHaveLength(1); expect(mine.phone).toBe("91" + phone(2)); expect(mine.confirmed).toBe(false); // phone kept with its country code: 91 + 10 digits for India
@@ -291,7 +291,7 @@ describe("roster, history, erase and 365-day retention", () => {
   test("erase removes the people, claims and results of one engagement and leaves the others alone", async () => {
     const pid = ((await (await join(1)).json()) as any).pid;
     await call("POST", "/api/z/ENG1/claims", { pid, claims: [{ pattern: "top", idx: 4 }] });
-    await settleByPhones(call, "ENG1", [{ pattern: "top", idx: 4, pids: [pid] }], [pid]);
+    await settleByPhones(call, "ENG1", [{ pattern: "top", idx: 4, pids: [pid] }], [pid], T + 3 * 86_400_000);
     await create({ id: "ENG2" }); await join(9, "ENG2");
     const r = await (await call("POST", "/api/z/ENG1/erase", {}, org)).json() as any;
     expect(r.erased).toBe(1);
@@ -654,11 +654,11 @@ describe("tickets, reward lines and brand breaks", () => {
   test("results carry which reward line each outcome is for, and an accepted result is final", async () => {
     await mk({ tickets: 1, rewards: [{ pattern: "full", ordinal: 1 }, { pattern: "full", ordinal: 2 }] });
     const p1 = ((await (await join(1, "CFG01")).json()) as any).pid, p2 = ((await (await join(2, "CFG01")).json()) as any).pid;
-    await settleByPhones(call, "CFG01", [{ pattern: "full", ordinal: 1, idx: 50, pids: [p1] }, { pattern: "full", ordinal: 2, idx: 53, pids: [p1, p2] }], [p1]);
-    await settleByPhones(call, "CFG01", [{ pattern: "full", ordinal: 1, idx: 51, pids: [p2] }], [p2]); // a later, different report does not replace it
+    await settleByPhones(call, "CFG01", [{ pattern: "full", ordinal: 1, idx: 50, pids: [p1] }, { pattern: "full", ordinal: 2, idx: 53, pids: [p1, p2] }], [p1], T + 3 * 86_400_000);
+    await settleByPhones(call, "CFG01", [{ pattern: "full", ordinal: 1, idx: 51, pids: [p2] }], [p2], T + 3 * 86_400_000); // a later, different report does not replace it
     const r = await (await call("GET", "/api/z/CFG01/results")).json() as any;
     expect(r.results).toMatchObject([{ pattern: "full", ordinal: 1, round: 1, idx: 50, count: 1, winners: [p1] }, { pattern: "full", ordinal: 2, round: 1, idx: 53, count: 2, winners: [p1, p2].sort() }]);
-    await settleByPhones(call, "CFG01", [{ pattern: "full", ordinal: 6, idx: 1, pids: [p1] }, { pattern: "full2", ordinal: 1, idx: 1, pids: [p1] }], [p1]); // a line this engagement does not have is ignored
+    await settleByPhones(call, "CFG01", [{ pattern: "full", ordinal: 6, idx: 1, pids: [p1] }, { pattern: "full2", ordinal: 1, idx: 1, pids: [p1] }], [p1], T + 3 * 86_400_000); // a line this engagement does not have is ignored
     expect(((await (await call("GET", "/api/z/CFG01/results")).json()) as any).results).toHaveLength(2);
   });
 });
@@ -673,27 +673,27 @@ describe("lucky draw results", () => {
   const pub = async () => (await (await call("GET", "/api/z/LUCK1/results")).json()) as any;
   test("the winners are accepted when several phones agree, and are shown by opaque ids so each phone can tell if it won", async () => {
     expect((await call("POST", "/api/z/LUCK1/settle", { results: [{ pattern: "lucky", ordinal: 1, idx: 20, pids: [pids[0]!] }] }, org)).status).toBe(403);
-    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", idx: 20, pids: [pids[0]!, pids[1]!, pids[2]!] }], pids.slice(0, 3));
+    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", idx: 20, pids: [pids[0]!, pids[1]!, pids[2]!] }], pids.slice(0, 3), T + 3 * 86_400_000);
     expect((await pub()).results[0]).toMatchObject({ pattern: "lucky", ordinal: 1, round: 1, idx: 20, count: 3, winners: [pids[0]!, pids[1]!, pids[2]!].sort() });
   });
   test("house results carry only opaque ticket ids, never a name or a number", async () => {
-    await settleByPhones(call, "LUCK1", [{ pattern: "full", idx: 70, pids: [pids[0]!] }], pids);
+    await settleByPhones(call, "LUCK1", [{ pattern: "full", idx: 70, pids: [pids[0]!] }], pids, T + 3 * 86_400_000);
     expect(/\b[6-9]\d{9}\b/.test(JSON.stringify(await pub()))).toBe(false);
   });
   test("a draw that is not in the engagement's settings, or with too many winners, is ignored", async () => {
-    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", ordinal: 2, idx: 20, pids: [pids[0]!] }], pids);
-    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", idx: 20, pids: Array.from({ length: 11 }, (_, i) => `${i + 1}x${"0".repeat(11)}1`) }], pids);
+    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", ordinal: 2, idx: 20, pids: [pids[0]!] }], pids, T + 3 * 86_400_000);
+    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", idx: 20, pids: Array.from({ length: 11 }, (_, i) => `${i + 1}x${"0".repeat(11)}1`) }], pids, T + 3 * 86_400_000);
     expect((await pub()).results).toEqual([]);
   });
   test("an accepted draw is final: a later report does not add a second set of winners", async () => {
-    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", idx: 20, pids: [pids[0]!] }], pids.slice(0, 3));
-    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", idx: 20, pids: [pids[1]!] }], pids);
+    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", idx: 20, pids: [pids[0]!] }], pids.slice(0, 3), T + 3 * 86_400_000);
+    await settleByPhones(call, "LUCK1", [{ pattern: "lucky", idx: 20, pids: [pids[1]!] }], pids, T + 3 * 86_400_000);
     expect((await pub()).results.map((x: any) => x.winners)).toEqual([[pids[0]!]]);
   });
   test("an engagement with no lucky draw ignores lucky results", async () => {
     await call("POST", "/api/z", { id: "PLAIN1", startRound: FUT, callSeconds: 9, cap: 50 }, org);
     const q = ((await (await join(1, "PLAIN1")).json()) as any).pid;
-    await settleByPhones(call, "PLAIN1", [{ pattern: "lucky", idx: 20, pids: [q] }], [q]);
+    await settleByPhones(call, "PLAIN1", [{ pattern: "lucky", idx: 20, pids: [q] }], [q], T + 3 * 86_400_000);
     expect(raw.query("SELECT COUNT(*) c FROM settled WHERE eid='PLAIN1'").get()).toEqual({ c: 0 });
   });
 });
@@ -762,7 +762,7 @@ describe("rounds in the store", () => {
   test("results are kept per round; a round that does not exist, or a lucky draw in round 2, is ignored", async () => {
     await call("POST", "/api/z", { id: "RND04", startRound: FUT, callSeconds: 9, cap: 50, rounds: 2, breaks: [{ after: 20, seconds: 30, kind: "lucky", title: "Draw", winners: 3 }] }, org);
     const p = ((await (await join(1, "RND04")).json()) as any).pid;
-    const post = (results: { pattern: string; ordinal?: number; round?: number; idx: number; pids: string[] }[]) => settleByPhones(call, "RND04", results, [p]);
+    const post = (results: { pattern: string; ordinal?: number; round?: number; idx: number; pids: string[] }[]) => settleByPhones(call, "RND04", results, [p], T + 3 * 86_400_000);
     await post([{ pattern: "full", round: 1, idx: 60, pids: [p] }, { pattern: "full", round: 2, idx: 70, pids: [p] }]);
     await post([{ pattern: "full", round: 3, idx: 1, pids: [p] }, { pattern: "full", round: 0, idx: 1, pids: [p] }, { pattern: "lucky", round: 2, idx: 20, pids: [p] }]);
     const r = (await (await call("GET", "/api/z/RND04/results")).json() as any).results;
@@ -774,7 +774,7 @@ describe("rounds in the store", () => {
     await call("POST", "/api/z", { id: "RND05", startRound: FUT, callSeconds: 9, cap: 50, rounds: 2 }, org);
     const pid = ((await (await join(1, "RND05")).json()) as any).pid;
     await call("POST", "/api/z/RND05/claims", { pid, claims: [{ pattern: "top", idx: 20, round: 2 }] });
-    await settleByPhones(call, "RND05", [{ pattern: "top", round: 2, idx: 20, pids: [pid] }], [pid]);
+    await settleByPhones(call, "RND05", [{ pattern: "top", round: 2, idx: 20, pids: [pid] }], [pid], T + 3 * 86_400_000);
     await call("POST", "/api/z/RND05/erase", {}, org);
     for (const t of ["claim", "settled", "participant", "rvote", "rcand"]) expect((raw.query(`SELECT COUNT(*) c FROM ${t} WHERE eid='RND05'`).get() as any).c).toBe(0);
   });

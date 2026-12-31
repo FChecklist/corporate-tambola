@@ -2,7 +2,7 @@
 // seats the person exactly once, and if the database stays busy the guest gets a gentle busy answer (503 + retry-after), never a bare server error.
 // Found by the 250-player run on 5 Nov 2026: two joins of 250 answered 500 "Something went wrong".
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { W, call, dev, j, mob, one, paidGame, reset, restore, uid } from "./param-harness";
+import { T, W, call, dev, j, mob, one, paidGame, reset, restore, uid } from "./param-harness";
 import { joinRetry, retryKind, transientDb } from "../src/worker";
 
 const OVERLOAD = "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window";
@@ -167,7 +167,7 @@ describe("the winners' vote when the database hiccups in the middle (round 2 aud
   test("a hiccup while the winner record is written: 503 busy, the prize is NOT settled; the same phone's repeat finishes it with the winner record in place", async () => {
     const id = uid("BZ"); await paidGame({ id });
     const pids: string[] = []; for (let i = 1; i <= 8; i++) pids.push((await j(await join(id, i))).pid);
-    const rep = (pid: string) => call("POST", `/api/z/${id}/vote`, { pid, results: [{ pattern: "full", ordinal: 1, round: 1, idx: 70, pids: [pids[1], pids[2]] }] });
+    const rep = (pid: string) => call("POST", `/api/z/${id}/vote`, { pid, results: [{ pattern: "full", ordinal: 1, round: 1, idx: 70, pids: [pids[1], pids[2]] }] }, {}, T + 3 * 3_600_000); // after number 70 has been called (a vote for a number not yet called is not counted)
     await rep(pids[0]!); await rep(pids[1]!); expect(settledN(id)).toBe(0);
     let fails = 1; flaky((sql) => { if (fails > 0 && sql.startsWith("INSERT INTO winner")) { fails--; throw new Error(OVERLOAD); } });
     const bad = await rep(pids[2]!); expect(fails).toBe(0);
