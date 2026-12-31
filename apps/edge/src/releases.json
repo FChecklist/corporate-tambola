@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.43",
+    "date": "2026-12-31",
+    "commit": "unverified",
+    "title": "More tools button",
+    "changes": [
+      "The More tools button no longer covers headings or other text on the page."
+    ]
+  },
+  {
     "version": "1.17.42",
     "date": "2026-12-30",
     "commit": "unverified",
