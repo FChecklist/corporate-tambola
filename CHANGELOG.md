@@ -575,7 +575,7 @@ Owner order 1 Dec 2026 (P6): Bingo, Housie and Lucky Draw are reached only throu
 - Not verified: the bar on the live site (not deployed); the console's handling of `from=housie` (it is the same parameter style the home site uses).
 
 ## 1.16.0 - 2026-12-02
-Owner order 1 Dec 2026: everything in the games goes through the console, all with the same process (the one Lucky Draw uses). This release ADDS the console path to Housie. Branch `feat/console-path-2026-12-01`. Needs a different session's audit before deploy.
+Owner order 1 Dec 2026: everything in the games goes through the console, all with the same process (the one Lucky Draw uses). This release ADDS the console path to Housie. Branch `feat/console-path-2026-12-01`. Needs a different session's audit before deploy. (History: that line was true when written. 1.16.0 was released on 2 Dec 2026. Finding F11, REG-S1151.)
 ### Added / changed
 - `pages/wrangler.toml` `[vars]`: `CONSOLE_PUBKEYS` (the console's PUBLIC key, from its `/auth/pubkey`) and `PAY_VIA_CONSOLE = "0"` (free path only; no payment route changes).
 - `apps/web/public/signin.js`: the console hand-off for `e=_new_` no longer opens a game called `_new_`: it opens `/zc.html?flow=new` (or `?new=1` for a person who chose the previous screens), and with `free=1` it opens `/zc.html?new=1&demo=1`, which makes the free game for up to 10 people. An unpublished free game opens with `&demo=1`.
