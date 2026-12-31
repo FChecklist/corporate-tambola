@@ -2,6 +2,12 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.43 - 31 Dec 2026
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261231-REL1.
+
+- The More tools button no longer covers headings or other text on the page.
+
 ## 1.17.42 - 30 Dec 2026
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261230-S4ERASE.
@@ -575,7 +581,7 @@ Owner order 1 Dec 2026 (P6): Bingo, Housie and Lucky Draw are reached only throu
 - Not verified: the bar on the live site (not deployed); the console's handling of `from=housie` (it is the same parameter style the home site uses).
 
 ## 1.16.0 - 2026-12-02
-Owner order 1 Dec 2026: everything in the games goes through the console, all with the same process (the one Lucky Draw uses). This release ADDS the console path to Housie. Branch `feat/console-path-2026-12-01`. Needs a different session's audit before deploy.
+Owner order 1 Dec 2026: everything in the games goes through the console, all with the same process (the one Lucky Draw uses). This release ADDS the console path to Housie. Branch `feat/console-path-2026-12-01`. Needs a different session's audit before deploy. (History: that line was true when written. 1.16.0 was released on 2 Dec 2026. Finding F11, REG-S1151.)
 ### Added / changed
 - `pages/wrangler.toml` `[vars]`: `CONSOLE_PUBKEYS` (the console's PUBLIC key, from its `/auth/pubkey`) and `PAY_VIA_CONSOLE = "0"` (free path only; no payment route changes).
 - `apps/web/public/signin.js`: the console hand-off for `e=_new_` no longer opens a game called `_new_`: it opens `/zc.html?flow=new` (or `?new=1` for a person who chose the previous screens), and with `free=1` it opens `/zc.html?new=1&demo=1`, which makes the free game for up to 10 people. An unpublished free game opens with `&demo=1`.
