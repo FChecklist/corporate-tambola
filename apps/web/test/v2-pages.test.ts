@@ -78,7 +78,10 @@ describe("the organizer's More tools panel", () => {
     const w = newWorld(); const s = await w.json(await w.api("POST", "/api/start", { email: "boss@acme.com" })); const token = s.token as string;
     expect((await w.api("POST", "/api/z", { id: "PNL-1", startRound: roundAt(T) + 1200, callSeconds: 6, cap: 100 }, token)).status).toBe(200);
     const p = await openPage(w.world as any, { url: "http://localhost/zc.html?e=PNL-1", html: "zc.html", scripts: ["lang/ui.js", "v2.js"], session: { "ctz-org": token } }); open.push(p);
-    const btn = await waitForEl(p, "#ctv2btn"); expect(btn).toBeTruthy(); btn.click();
+    const btn = await waitForEl(p, "#ctv2btn"); expect(btn).toBeTruthy();
+    // audit of PR 126: it is in the page (not floating) and leaves room below for the previous screens' bottom tab bar on phones
+    expect(btn.style.position).not.toBe("fixed"); expect(btn.getAttribute("style")).toContain("86px");
+    btn.click();
     await waitFor(() => /Paid to: IT SERVICES BY RAJAT AGARWAL via Razorpay/.test(dlg(p)));
     for (const t of ["Receipts and payments", "Certificates", "Download data", "Game keys", "Claim review", "Host hand-over", "Support"]) expect(dlg(p)).toContain(t);
     tab(p, "certs"); await waitFor(() => /Make certificates for the winners/.test(dlg(p)));
