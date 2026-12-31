@@ -3,7 +3,7 @@
  *   - one Razorpay account; the seller on a receipt is "IT Services by Rajat Agarwal" (shown only at payment and on the receipt)
  *   - the BRAND is what the customer sees: invoice title, invoice number series
  *   - GST is OFF (the seller is not registered): invoices carry no tax lines. GST_ENABLED is the one switch; when it is true the same code issues GST invoices as before.
- * Pure functions + a thin Razorpay REST client (public API: https://razorpay.com/docs/api/). No secrets are stored here.
+ * Pure functions + a read-only Razorpay REST client (public API: https://razorpay.com/docs/api/). No secrets are stored here.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -200,14 +200,8 @@ export interface RazorpayConfig { keyId: string; keySecret: string; webhookSecre
 const basic = (c: RazorpayConfig) => "Basic " + Buffer.from(`${c.keyId}:${c.keySecret}`).toString("base64");
 const base = (c: RazorpayConfig) => c.baseUrl ?? "https://api.razorpay.com/v1";
 
-export interface CreatedOrder { id: string; amount: number; currency: string; receipt: string; status: string }
-/** Amount is in the currency's smallest unit (paise). Notes carry the brand so every payment in the dashboard shows which product it was for. */
-export async function createOrder(cfg: RazorpayConfig, o: { amountMinor: number; currency: "INR" | "USD"; receipt: string; notes: Record<string, string> }): Promise<CreatedOrder> {
-  const r = await fetch(`${base(cfg)}/orders`, { method: "POST", headers: { authorization: basic(cfg), "content-type": "application/json" }, body: JSON.stringify({ amount: o.amountMinor, currency: o.currency, receipt: o.receipt.slice(0, 40), notes: o.notes }) });
-  const data: any = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data?.error?.description ?? `Razorpay refused the order (${r.status})`);
-  return data;
-}
+// Removed as dead code (31 Dec 2026, REG-S0353 / REG-S0528): opening an order, capturing a payment and checking the checkout window's signature.
+// Payment runs only product > console > Moneypenny Credits > payee > gateway. What is left below serves money already paid: reading it back and checking Razorpay's signed notice.
 // There is deliberately NO refund call here: the service does not give refunds (a cancelled paid game becomes credit, docs/ROLES_AND_CONSOLE_SPEC_6.md).
 export async function fetchPayment(cfg: RazorpayConfig, paymentId: string): Promise<any> {
   const r = await fetch(`${base(cfg)}/payments/${encodeURIComponent(paymentId)}`, { headers: { authorization: basic(cfg) } });
@@ -215,18 +209,7 @@ export async function fetchPayment(cfg: RazorpayConfig, paymentId: string): Prom
   if (!r.ok) throw new Error(data?.error?.description ?? `Razorpay payment lookup failed (${r.status})`);
   return data;
 }
-/** If the account captures manually, the payment is only "authorized" until we capture exactly the order amount. */
-export async function capturePayment(cfg: RazorpayConfig, paymentId: string, amountMinor: number, currency: string): Promise<any> {
-  const r = await fetch(`${base(cfg)}/payments/${encodeURIComponent(paymentId)}/capture`, { method: "POST", headers: { authorization: basic(cfg), "content-type": "application/json" }, body: JSON.stringify({ amount: amountMinor, currency }) });
-  const data: any = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data?.error?.description ?? `Razorpay capture failed (${r.status})`);
-  return data;
-}
 const safeEq = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
-/** Checkout returns razorpay_payment_id and razorpay_signature = HMAC_SHA256(order_id|payment_id, key_secret). */
-export function verifyPaymentSignature(secret: string, orderId: string, paymentId: string, signature: string): boolean {
-  return safeEq(createHmac("sha256", secret).update(`${orderId}|${paymentId}`).digest("hex"), String(signature ?? ""));
-}
 /** Webhook header X-Razorpay-Signature = HMAC_SHA256(raw body, webhook secret). */
 export function verifyWebhookSignature(secret: string, rawBody: string, signature: string): boolean {
   return safeEq(createHmac("sha256", secret).update(rawBody).digest("hex"), String(signature ?? ""));

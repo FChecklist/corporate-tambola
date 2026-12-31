@@ -138,7 +138,7 @@ Counts: 333 files.
 | `apps/server/src/ai-link.ts` | LEGACY server AI work link `/ai/tbl_<64 hex>` and drafts | legacy `index.ts` |
 | `apps/server/src/db.ts` | LEGACY SQLite open/migrate for the server | legacy `index.ts` |
 | `apps/server/src/index.ts` | LEGACY dev server (Bun HTTP+WebSocket, in-memory engine per engagement, SQLite snapshots, timers); routes `/api/e/:code/...`, `/api/orgs/me/...`, `/ai/tbl_...` | `bun run dev` on :8787; NOT deployed; uses `packages/engine` |
-| `apps/server/src/payments.ts` | LEGACY Razorpay payments for the server | legacy `index.ts` |
+| `apps/server/src/payments.ts` | LEGACY local-server payment records: test payments and the signed notice only, opens no order | legacy `index.ts` |
 | `apps/server/test/ai-coverage.test.ts` | LEGACY: every console route must be reachable by the AI link or listed as exempt | `bun test apps/server` |
 | `apps/server/test/ai-link.test.ts` | LEGACY server AI link tests | `bun test apps/server` |
 
@@ -514,7 +514,6 @@ Counts: 333 files.
 | `tools/sim/notice-check.mjs` | Simulation/tool: Notification check in Chrome | run manually (see `10-OPERATIONS.md`) |
 | `tools/sim/package.json` | sim package |  |
 | `tools/sim/pause.ts` | Simulation/tool: Pause simulation with lying mirrors | run manually (see `10-OPERATIONS.md`) |
-| `tools/sim/payments.ts` | Simulation/tool: Razorpay stand-in integration test | run manually (see `10-OPERATIONS.md`) |
 | `tools/sim/pdf-shot.mjs` | Simulation/tool: PDF screenshot | run manually (see `10-OPERATIONS.md`) |
 | `tools/sim/phones.ts` | Simulation/tool: Phone-side simulation | run manually (see `10-OPERATIONS.md`) |
 | `tools/sim/pwa-check.mjs` | Simulation/tool: Offline PWA proof in Chrome | run manually (see `10-OPERATIONS.md`) |

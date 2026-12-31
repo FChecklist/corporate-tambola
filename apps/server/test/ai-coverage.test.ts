@@ -5,7 +5,6 @@ import { expect, test } from "bun:test";
 const EXEMPT: Record<string, string> = {
   "GET /api/health": "monitoring",
   "POST /api/checkout": "money: the organizer pays, never the AI",
-  "POST /api/payments/verify": "payment confirmation from the payment page",
   "POST /api/webhooks/razorpay": "payment provider callback",
   "GET /api/payments/status": "payment page polling",
   "POST /api/auth/email": "organizer sign-in",
