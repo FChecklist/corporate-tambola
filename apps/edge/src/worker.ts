@@ -14,6 +14,7 @@
 //   Winners: nobody posts them. Phones report what they worked out and a result is accepted when several different phones agree (winners.ts, quorumFor).
 //   nobody        - phones: join, send claims, read results counts, read the engagement info and the signed control file.
 
+import { certText, readCert } from "./delcert";
 import { DEMO_CAP, GRACE_ROUNDS, NEW_GAME_VERIFY, claimLateText, claimWindowOf, HOUSE_ORDER, PRIZE_HOUSES, NEW_GAME_HOUSES, addsUnlucky, UNLUCKY_GONE_MSG, earlyFiveOnTicketOne, brandMomentsFor, BRAND_COLORS, defaultCfg, validateCfg, type EngagementCfg } from "../../../packages/beacon/src/config";
 import { openPii, openText, sealPii, sealText } from "./pii";
 import { TEST_LOGINS, TEST_LOGIN_CODE, TEST_LOGINS_PER_IP_DAY } from "./testlogins";
@@ -1870,7 +1871,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
       });
     }
   }
-  const m = p.match(/^\/api\/z\/([A-Za-z0-9_-]{4,40})\/(join|logo|rehearsals|rehearsal|rehearsalclose|gamelog|changes|claims|bogey|settle|results|info|participants|erase|discard|reuse|roster|settings|publish|summary|announce|unbind|seats|names|mark|won|over|invites|life|vote|confirm|myname|prizes|prizegiven|myprizes|reportlink|person|forget|cohost|cancel-preview|cancel|reopen|clone|leave|datareq|checkin|checkins|presence|who|override)$/);
+  const m = p.match(/^\/api\/z\/([A-Za-z0-9_-]{4,40})\/(certificate|join|logo|rehearsals|rehearsal|rehearsalclose|gamelog|changes|claims|bogey|settle|results|info|participants|erase|discard|reuse|roster|settings|publish|summary|announce|unbind|seats|names|mark|won|over|invites|life|vote|confirm|myname|prizes|prizegiven|myprizes|reportlink|person|forget|cohost|cancel-preview|cancel|reopen|clone|leave|datareq|checkin|checkins|presence|who|override)$/);
   if (!m) return json({ error: "Not found", hint: "Read the list of what you can do at /api/z/ai-manifest. Game routes look like /api/z/{id}/summary, /settings, /roster, /participants, /results, /publish." }, 404);
   const [, eid, action] = m;
   const e = await env.DB.prepare("SELECT * FROM engagement WHERE id=?").bind(eid).first<any>();
@@ -2525,6 +2526,11 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   if (action === "prizes" && req.method === "GET") { if (!can(a, e)) return deny(a); const outside = a.kind === "ai" || a.scopeKind === "lh" || (a.kind === "host" && req.headers.get("x-ct-link") === "1"); return listPrizes(env as any, eid!, json, outside, !outside && !owner28On(e) && (a.plat || a.kind === "master" || a.kind === "host"), owner28On(e)); } // an AI (or a co-host's AI link) sees ticket numbers only
   if (action === "override" && req.method === "POST") { if (!can(a, e) || !(a.plat || a.kind === "master" || a.kind === "host")) return deny(a); if (owner28On(e)) return json({ error: WINNER_FIXED_MSG, code: "winner-fixed" }, 403); return overridePrize(env as any, eid!, await body(req), a.kind, now, json, spend); } // the organizer (or a Host) has the final say on who receives a prize
   if (action === "prizegiven" && req.method === "POST") { if (!can(a, e)) return deny(a); return markGiven(env, eid!, await body(req), a.kind, now, json, spend, owner28On(e)); }
+  if (action === "certificate" && req.method === "GET") { // G-01: the deletion certificate, organiser side only
+    if (!can(a, e, true)) return deny(a);
+    const c = await readCert(env, e.id);
+    return json({ certificate: c, ...(c ? { text: certText(c) } : {}) });
+  }
   if (action === "erase" && req.method === "POST") { // right to deletion: every name, number, seat and invite of this engagement's people. The winners record and the organizer's own details stay, as the report says.
     if (!can(a, e, true)) return deny(a);
     if (await isHeld(env.DB, eid!)) return json({ error: "This game is on hold for legal reasons. Nothing has been deleted. Please use the Contact page.", code: "legal-hold" }, 423); // legal hold: delete nothing
