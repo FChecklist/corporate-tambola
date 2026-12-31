@@ -1099,7 +1099,7 @@
     }
     CK.html = "";
     const fresh = syncPrizes(v); reportToStore(v); loadCf(v); pollMe(v);
-    { const af = document.activeElement; if (af && (af.id === "cfnm" || af.id === "cfph" || af.id === "mi-name" || af.id === "mi-phone" || af.id === "my-name")) return; } // never wipe a form someone is typing in
+    { const af = document.activeElement; if (af && (af.id === "cfnm" || af.id === "cfph" || af.id === "mi-name" || af.id === "mi-phone" || af.id === "cfph-cc" || af.id === "mi-phone-cc" || af.id === "my-name")) return; } // never wipe a form someone is typing in
     NEWCALL = v.log.length > lastLen && !firstPaint && MOTION() ? v.log[v.log.length - 1] : 0;
     KEEP($app, () => { $app.innerHTML = playView(v); });
     countUps(); showTapNote(); bindTicket(v);
