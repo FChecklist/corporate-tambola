@@ -2213,6 +2213,7 @@
     if ($("pubEmail")) $("pubEmail").oninput = (e) => { S.contact.email = e.target.value; };
     if ($("pubPhone")) $("pubPhone").oninput = (e) => { S.contact.phone = e.target.value; };
     if ($("pubgo")) $("pubgo").onclick = async () => {
+      if (window.PhoneField && $("pubPhone")) S.contact.phone = PhoneField.value($("pubPhone")); // step 11: the number with its country code
       if (!blankOk()) { S.pubOpen = false; S.blankAsk = true; return redraw(); } // never publish silently with a blank prize
       if (!CBConsent.all($app, "K1")) { S.pubNote = "Please press the button again."; return redraw(); }
       const consent = CBConsent.payload($app, "K1");
@@ -2249,7 +2250,7 @@
     // the team
     const person = async (kind) => { if (S.personBusy) return; S.personBusy = true; const bt = $(kind + "add"), lab = bt ? bt.textContent : ""; if (bt) { bt.disabled = true; bt.textContent = "Adding..."; } try { await personWork(kind); } finally { S.personBusy = false; if (bt) { bt.disabled = false; bt.textContent = lab; } } }; // one at a time: a second press made a second person and a second e-mail
     const personWork = async (kind) => {
-      const val = (id) => (($(id) || {}).value || "").trim(), name = val(kind + "label"), bad = (t) => { S.teamFoot = { k: kind, t }; S.teamNote = ""; return redraw(); }; S.teamFoot = null;
+      const val = (id) => (window.PhoneField && /phone$/.test(id) && $(id) ? PhoneField.value($(id)) : ($(id) || {}).value || "").trim(), name = val(kind + "label"), bad = (t) => { S.teamFoot = { k: kind, t }; S.teamNote = ""; return redraw(); }; S.teamFoot = null;
       S.tv = { [kind + "label"]: name, [kind + "phone"]: val(kind + "phone"), ...(kind === "host" ? { hostemail: val("hostemail") } : {}) }; // what was typed stays on the screen if something needs a correction
       let body;
       if (kind === "host") {
@@ -2290,7 +2291,7 @@
     all("[data-mode]", (b) => (b.onclick = () => { S.mode = b.dataset.mode; redraw(); }));
     if ($("copy")) $("copy").onclick = async () => { const ok = await copyText(role() === "cohost" ? cohInvite() : guestLink()); $("copy").textContent = ok ? "Copied" : "Select and copy it"; };
     if ($("copybig")) $("copybig").onclick = async () => { const ok = await copyText(bigLink()); $("copybig").textContent = ok ? "Copied" : "Select and copy it"; };
-    if ($("gadd")) $("gadd").onclick = () => { const n = $("gname").value.trim(), p = (($("gphone") || {}).value || "").trim(), e = (($("gemp") || {}).value || "").trim(), v = vetRows(n || p || e ? [{ name: n, phone: p, empId: e }] : []); S.pp.form = { n, p, e }; if (v.junk.length) { S.pp.sum = String(v.junk[0].why || "").replace(/ It was left out\.$/, "") + " Fix it and press Add again."; return redraw(); } addPeople(v.ok, false, true); };
+    if ($("gadd")) $("gadd").onclick = () => { const n = $("gname").value.trim(), p = (window.PhoneField && $("gphone") ? PhoneField.value($("gphone")) : ($("gphone") || {}).value || "").trim(), e = (($("gemp") || {}).value || "").trim(), v = vetRows(n || p || e ? [{ name: n, phone: p, empId: e }] : []); S.pp.form = { n, p, e }; if (v.junk.length) { S.pp.sum = String(v.junk[0].why || "").replace(/ It was left out\.$/, "") + " Fix it and press Add again."; return redraw(); } addPeople(v.ok, false, true); };
     all("[data-cols]", (b) => (b.onclick = () => { S.cols = b.dataset.cols; redraw(); }));
     if ($("rosterTxt") && $("idPrev") && window.ZIdList) { // the preview line, the column picker, and the counts
       let pick = 0; const paint = () => { const r = window.ZIdList.parse($("rosterTxt").value, pick), d = window.ZIdList.describe(r); $("idPrev").innerHTML = $("rosterTxt").value.trim() ? `${esc(d.line)}${r.columns > 1 ? ` <span role="group" aria-label="Which column holds the Employee, Associate, Vendor or Member ID?">${r.labels.map((l, i) => `<button type="button" class="zc-btn zc-btn-s" data-idcol="${i + 1}" aria-pressed="${i + 1 === r.idCol}">Column ${i + 1}: ${esc(l)}</button>`).join(" ")}</span>` : ""}<br>${esc(d.counts)}${d.preview ? `<br>First Employee, Associate, Vendor or Member IDs: ${esc(d.preview)}` : ""}${d.note ? `<br>${esc(d.note)}` : ""}` : ""; for (const bt of document.querySelectorAll("[data-idcol]")) bt.onclick = () => { pick = Number(bt.getAttribute("data-idcol")) || 0; paint(); }; };
@@ -2356,7 +2357,7 @@
     };
     if ($("myph")) $("myph").oninput = () => { S.myPhone = $("myph").value; };
     const mineErr = (e) => { if (e.status === 400 && (e.code === "need-phone" || /mobile/i.test(e.message))) { S.pp.meNeed = true; S.pp.mineNote = "Type your own mobile number, then press the button again."; } else S.pp.mineNote = friendly(e); };
-    const typedMine = () => { const t = $("myph") ? $("myph").value.trim() : ""; if (t) S.myPhone = t; return t; };
+    const typedMine = () => { const t = $("myph") ? (window.PhoneField ? PhoneField.value($("myph")) : $("myph").value).trim() : ""; if (t) S.myPhone = t; return t; };
     if ($("playnow")) $("playnow").onclick = async () => {
       let w = null; try { w = window.open("", "_blank"); if (w) w.opener = null; } catch { /* the pop-up was blocked */ }
       S.pp.mineNote = "";
@@ -2372,7 +2373,7 @@
     };
     /* REG-S1320: "#12" is a ticket number, a long run of digits is a mobile number, anything else is the person's ID */
     const moveBody = (v) => { const t = String(v || "").trim(), n = /^#\s*(\d{1,5})$/.exec(t); if (n) return { seat: Number(n[1]) }; const d = t.replace(/\D/g, "").length; if (/^\+?[\d\s()-]+$/.test(t) && d >= 10) return { phone: t }; if (/^\d+$/.test(t)) return { phone: t, empId: t }; if (/^\+?[\d\s()-]+$/.test(t) && !idGame()) return { phone: t }; return { empId: t }; };
-    const guestTool = async (k, path, box, doing, done, reload) => { if (S.gtBusy) return; const ph = (($(box) || {}).value || ""); if (k === "pd") S.gtPh = ph; else S.gtUb = ph; S.gtBusy = true; try { S.gtNote = { k, t: doing }; redraw(); const r = await call("POST", `/api/z/${eid}/${path}`, k === "ub" ? moveBody(ph) : { phone: ph }); S.gtNote = { k, t: done(r) }; if (reload) await loadPeople(); } catch (e) { S.gtNote = { k, t: e.message }; } S.gtBusy = false; redraw(); }; /* a note under the buttons at once ("Looking..."), one press at a time, and the number box keeps what was typed */ if ($("pdsee")) $("pdsee").onclick = () => guestTool("pd", "person", "pdph", "Looking...", (r) => `Ticket ${r.seat}${r.name ? ", " + r.name : ""}${r.role ? ", " + r.role : ""}. Only their name and number are held.`);
+    const guestTool = async (k, path, box, doing, done, reload) => { if (S.gtBusy) return; const ph = k === "pd" && window.PhoneField && $(box) ? PhoneField.value($(box)) : (($(box) || {}).value || ""); if (k === "pd") S.gtPh = ph; else S.gtUb = ph; S.gtBusy = true; try { S.gtNote = { k, t: doing }; redraw(); const r = await call("POST", `/api/z/${eid}/${path}`, k === "ub" ? moveBody(ph) : { phone: ph }); S.gtNote = { k, t: done(r) }; if (reload) await loadPeople(); } catch (e) { S.gtNote = { k, t: e.message }; } S.gtBusy = false; redraw(); }; /* a note under the buttons at once ("Looking..."), one press at a time, and the number box keeps what was typed */ if ($("pdsee")) $("pdsee").onclick = () => guestTool("pd", "person", "pdph", "Looking...", (r) => `Ticket ${r.seat}${r.name ? ", " + r.name : ""}${r.role ? ", " + r.role : ""}. Only their name and number are held.`);
     if ($("pddel")) $("pddel").onclick = async () => { if (!(await askSure("Delete this participant's data?", "Their name and number are deleted now. This cannot be undone.", "Yes, delete it", "No, keep it"))) return; guestTool("pd", "forget", "pdph", "Deleting...", () => "Done. Their data is deleted.", true); };
     if ($("unbind")) $("unbind").onclick = () => guestTool("ub", "unbind", "ubph", "Working...", () => "Done. The next phone they join with keeps their ticket.");
     // game day
@@ -2508,7 +2509,7 @@
     };
     for (const fid of ["setupemail", "setupcode", "setupmobile"]) { const el = $(fid); if (el) el.oninput = () => { (S.sv = S.sv || {})[fid] = el.value; }; } // what a Host has typed survives any redraw of the page (a tap on the button could land just after one)
     if ($("setupverify")) $("setupverify").onclick = () => { const v = $("setupcode").value.trim(); if (!/^\d{6}$/.test(v)) { S.setupMsg = "The code has 6 digits."; return redraw(); } setupStep("/api/host/setup/email/verify", { code: v }); };
-    if ($("setupmobilego")) $("setupmobilego").onclick = () => { const v = $("setupmobile").value.trim(); if (!cleanPhone(v)) { S.setupMsg = "Please check your mobile number."; return redraw(); } setupStep("/api/host/setup/mobile", { mobile: v }); };
+    if ($("setupmobilego")) $("setupmobilego").onclick = () => { const v = (window.PhoneField ? PhoneField.value($("setupmobile")) : $("setupmobile").value).trim(); if (!cleanPhone(v)) { S.setupMsg = "Please check your mobile number."; return redraw(); } setupStep("/api/host/setup/mobile", { mobile: v }); };
     if ($("gbtn")) mountGoogle(secret ? "host" : "signin");
   }
 

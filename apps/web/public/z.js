@@ -501,6 +501,7 @@
     if (nm) nm.oninput = () => { CF.name = nm.value; CF.edited = true; };
     if (ph) ph.oninput = () => { CF.phone = ph.value; CF.edited = true; };
     if (go) go.onclick = async () => {
+      if (ph && window.PhoneField) CF.phone = PhoneField.value(ph);
       CF.busy = true; CF.note = ""; paint();
       // an ID game sends the ticket only: no name, no number (D-25)
       try { const r = await api("POST", `/api/z/${EID}/confirm`, (INFO.verify || "mobile") === "id" ? { pid: v.pid, device: myDevice() } : { pid: v.pid, device: myDevice(), name: CF.name, phone: CF.phone }); CF.confirmed = true; CF.editing = false; CF.edited = false; CF.note = ""; CF.last = 0; }
@@ -741,7 +742,7 @@
     };
     if (add) CBConsent.wire(document, "K6", MI.k6); // the person who adds a name and number reads the K6 note; adding is going ahead
     if (add) add.onclick = () => {
-      const name = (nm.value || "").trim(), phone = (ph.value || "").trim();
+      const name = (nm.value || "").trim(), phone = (window.PhoneField ? PhoneField.value(ph) : ph.value || "").trim();
       if (!CBConsent.all(document, "K6")) { MI.bad = true; MI.note = "Please press the button again."; return paint(); }
       const consent = CBConsent.payload(document, "K6");
       if (name.length < 2) { MI.bad = true; MI.note = "Please type their name."; return paint(); }
@@ -1056,7 +1057,7 @@
       CK.busy = true; CK.err = ""; go.disabled = true;
       try {
         const body = { pid: rt.view().pid, device: myDevice(), code: x.code, confirmName: true, confirmMobile: true }; // pressing Submit under the "check your name and number" line is the confirmation
-        if (x.editN && x.name) body.name = x.name; if (x.editM && x.mobile) body.mobile = x.mobile;
+        if (x.editN && x.name) body.name = x.name; if (x.editM && x.mobile) body.mobile = window.PhoneField && $("ckmob") ? PhoneField.value($("ckmob")) : x.mobile;
         const r = await api("POST", `/api/z/${EID}/checkin`, body);
         if (r && r.present) { CK.present = true; CK.err = ""; try { store.set("ctz:" + EID + ":ck", ""); } catch { /* ignore */ } }
       } catch (e) { const m = e && e.message || ""; CK.err = !m ? "That did not work. Please try again." : RAW.test(m) ? "No signal. Your answers are kept. Press Submit again." : m; }
