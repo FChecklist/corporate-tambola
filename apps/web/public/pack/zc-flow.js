@@ -222,7 +222,8 @@
   const waitLabel = (w) => [w.ticket != null ? "Ticket " + w.ticket : "", w.name || w.firstName || "", w.empId || w.employeeId || "", w.email || "", w.last4 ? "ends " + w.last4 : ""].filter(Boolean).join(" \u00b7 ") || "A participant";
   /** Tickets claimed: real claims only (practice rows are left out). */
   const claimedCount = (claims) => (Array.isArray(claims) ? claims.filter((c) => !c.bogey).length : 0);
-  const REPORT_NOTE = "After the game, download your game report within 24 hours. All personal information of participants is deleted within 24 hours of the game. Details of winners are the exception: they are kept 365 days. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
+  // G-11 (CHG-CORP_TAMBOLA-20270102-G11, 2 Jan 2027): the report link stops 19 hours after the game ends (REPORT_LINK_MS in the server), so the screens say 19, not 24.
+  const REPORT_NOTE = "After the game, save your game report as a PDF within 19 hours: the report link stops working then. All personal information of participants is deleted within 24 hours of the game. Details of winners are the exception: they are kept 365 days. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
   /* ---- Game ID and the eleven statuses (pure) ---- */
   const STATUSES = {
     draft: { label: "Draft", tone: "grey" },
@@ -257,7 +258,7 @@
     overdue: "Payment is pending and the start time has passed, so the game has not started. Pay now, change the date, or cancel it.",
     live: "Your game is live now. Your participants are playing.",
     paused: "Your game is paused. It continues when it is resumed.",
-    completed: "Thank you for playing! The report was also sent to your email. Download it within 24 hours.",
+    completed: "Thank you for playing! The report was also sent to your email. The report link stops working 19 hours after the game, so save the PDF now.",
     cancelled: "This game was cancelled. Nothing is charged. You can make a copy of it any time.",
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
     deleted: "The information of this game has been deleted. Only the Game ID and the payment record remain.",
@@ -438,6 +439,11 @@
     box.append(el("p", { class: "zf-lead", text: "Choose when your game begins. People can join from any location." }));
     const occ = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Occasion" });
     for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { if (form.occ !== o) change("occ"); form.occ = o; redo(); } }, occLabel(o)));
+    // G-07 (CHG-CORP_TAMBOLA-20270102-G07, 2 Jan 2027): three common occasions first, the rest behind "More occasions", so a phone screen is not a wall of choices. The chosen one always stays visible.
+    if (!form.moreOcc && OCC.length > 4) {
+      Array.from(occ.children).slice(3).forEach((c) => { if (c.getAttribute("data-occ") !== form.occ) c.style.display = "none"; });
+      occ.append(el("button", { type: "button", class: "zf-add", id: "zf-occ-more", onclick: () => { form.moreOcc = true; redo(); } }, "More occasions"));
+    }
     const okNow = { occ: !!form.saved && state.done[1] && occPart(form) === form.saved.occ, when: !!form.saved && state.done[1] && whenPart(form) === form.saved.when };
     const mark = (id) => (form.bad[id] ? el("span", { class: "zc-qm zc-qm-bad", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✗" }), " Please recheck") : okNow[id] ? el("span", { class: "zc-qm zc-qm-ok", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✓" }), " Completed") : null);
     const head = (t, id) => { const h = el("h3", { class: "zf-qhead" }, t); const m = mark(id); if (m) h.append(m); return h; };
@@ -739,6 +745,7 @@
     const list = el("dl", { class: "zf-read", id: "zf-read" });
     for (const [k, v] of readBack({ name: gameName(form.occ, form.oname), when: state.when, card: who.card, upTo: who.upTo, choices: packChoices(state.packs), tix: prizes.tix, rewards, plan: prizes.plan, houses, brand: brandForm.brand, breaks: brandForm.breaks })) list.append(el("dt", { text: k }), el("dd", { text: v }));
     box.append(list);
+    box.append(el("p", { class: "zf-small", id: "zf-reportends", text: "After the game, save your report as a PDF. The report link stops working 19 hours after the game ends." })); // G-11: said before publishing
     { const w = startWarning(state.when ? state.when.ms : 0, Date.now()); if (w) box.append(el("div", { class: state.when.ms < Date.now() ? "zf-warn zf-passed" : "zf-warn", id: "zf-startwarn" }, w)); }
     if (G.sample) box.append(el("h3", { text: "What your participants will see" }), previewNode());
     box.append(el("h3", { text: "Your contact" }));
@@ -931,9 +938,20 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch { /* the address stays */ }
     draw();
   }
+  /* G-17 (CHG-CORP_TAMBOLA-20270102-G17, 2 Jan 2027): after a finished game the organizer can tell another HR team. The links only open the
+     organizer's own WhatsApp or e-mail with a ready message; the system sends nothing, and the message holds no game or participant details. */
+  function tellAnotherTeam() {
+    const text = "A team game worth trying: Corporate Housie (Tambola), played on phones with no app. https://corporatetambola.com/";
+    const wa = ["https:", "", "wa.me", ""].join("/") + "?text=" + encodeURIComponent(text);
+    const mail = "mailto:?subject=" + encodeURIComponent("A team game worth trying") + "&body=" + encodeURIComponent(text);
+    return el("div", { id: "zf-tell" }, el("p", { class: "zf-small", text: "Did your people enjoy it? Tell another HR team." }),
+      el("p", { class: "zf-btnrow" }, el("a", { class: "zf-add", id: "zf-tell-wa", href: wa, target: "_blank", rel: "noopener" }, "Share on WhatsApp"), " ",
+        el("a", { class: "zf-add", id: "zf-tell-mail", href: mail }, "Share by e-mail")));
+  }
   function completedBlock() {
     const sec = el("section", { class: "zf-completed", id: "zf-completed" }, el("h3", { text: "Your game is complete" }), el("p", { class: "zf-small", id: "zf-keepnote", text: COMPLETED_NOTE }));
     sec.append(el("p", {}, el("button", { type: "button", class: "zf-add", id: "zf-copygame", onclick: () => makeCopy() }, "Make a copy")));
+    sec.append(tellAnotherTeam());
     return sec;
   }
   /** The share card: Game ID, game link and the ways to send it. Hosts and Co-hosts use this same link. */
