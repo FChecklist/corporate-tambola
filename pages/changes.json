@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.17.50",
+    "date": "2 Jan 2027",
+    "changes": [
+      "On a phone, the full game name now shows at the top of the ticket page beside the Sound button."
+    ]
+  },
+  {
     "version": "1.17.49",
     "date": "2 Jan 2027",
     "changes": [

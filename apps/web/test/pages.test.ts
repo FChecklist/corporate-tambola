@@ -1825,3 +1825,8 @@ describe("console: no refunds (credit), games that wait or did not start, 'Creat
     expect(p.$(".zc-qa")!.textContent).toBe("A cancelled or unused amount stays with the game as credit for 365 days; a wrong or double charge is refunded in full.");
   });
 });
+
+test("1.17.50: beside the Sound button the game name wraps on a phone, it is not cut off", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(import.meta.dir, "../public/z.css"), "utf8");
+  expect(css).toContain(".zbar .zbrand.zdef b{white-space:normal}");
+});

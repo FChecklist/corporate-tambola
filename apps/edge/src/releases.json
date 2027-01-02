@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.50",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Game name on a phone",
+    "changes": [
+      "On a phone, the full game name now shows at the top of the ticket page beside the Sound button."
+    ]
+  },
+  {
     "version": "1.17.49",
     "date": "2027-01-02",
     "commit": "unverified",
