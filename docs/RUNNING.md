@@ -29,7 +29,7 @@ It runs the full cycle through the real HTTP and WebSocket interfaces: organizer
 | `PORT` | default 8787 |
 | `TAMBOLA_GAP` | milliseconds between AI-called numbers (default 10000) |
 | `TAMBOLA_FAST=1` | test speed: 120 ms gap, short claim windows (for the simulation) |
-| `TAMBOLA_DEV=0` | production-like: no login code returned in responses, free-mail addresses refused, no dev routes |
+| `TAMBOLA_DEV=0` | production-like: no login code returned in responses, no dev routes |
 | `TAMBOLA_DATA` | data folder |
 | `TAMBOLA_IP_LIMIT` | joins per network address per 10 minutes (default 1000 locally) |
 | `TAMBOLA_PURGE_MS` | when ended engagements are purged (default 24 hours) |

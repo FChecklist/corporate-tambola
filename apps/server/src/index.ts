@@ -31,7 +31,6 @@ mkdirSync(join(DATA_DIR, "outbox"), { recursive: true });
 const db = openDb(process.env.TAMBOLA_DB ?? join(DATA_DIR, "tambola.db"));
 const now = () => Date.now();
 const rid = (n = 8) => crypto.randomUUID().replace(/-/g, "").slice(0, n);
-const FREE_MAIL = /@(gmail|yahoo|outlook|hotmail|rediffmail|icloud|proton(mail)?|aol)\./i;
 
 // ---------- rooms ----------
 type WSData = { code: string; kind: "org" | "p" | "w" | "s"; pid?: string; console: boolean; device?: string };
@@ -328,7 +327,6 @@ route_("POST", "/api/checkout", async ({ req }) => {
   const b = await body(req);
   const email = String(b.email ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail(400, "Enter a valid e-mail address.");
-  if (!DEV && FREE_MAIL.test(email)) fail(400, "Please use a different e-mail address. Free mail addresses are not accepted for this step.");
   const org = String(b.org ?? "").trim();
   if (org.length < 2) fail(400, "Enter your organization name.");
   const pack = Number(b.pack);
