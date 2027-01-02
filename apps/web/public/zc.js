@@ -927,7 +927,7 @@
     return `<div class="zc-box" id="invitelog"><div class="zc-split"><b class="zc-bt">Who invited whom, and every approval</b><button type="button" class="zc-mini" id="logtoggle" aria-expanded="${!!P.logOpen}">${P.logOpen ? "Hide" : "Show"}</button></div>${body}</div>`;
   }
   function peopleBlock(listHidden) {
-    // listHidden (step 6, owner 2 Jan 2027): adding IDs and letting waiting guests in are shown; everything else here stays hidden by owner order.
+    // listHidden (step 6, 2 Jan 2027): adding IDs and letting waiting guests in are shown; everything else in this panel stays hidden.
     const held = (x) => (listHidden && x ? hiddenWrap(x) : x);
     if (S.shield) return `<div class="zc-block" id="shieldnote"><h3>Guest names and numbers are hidden</h3>${small("This browser tab hides guest names and mobile numbers, so this page does not show or take them: the people list, looking up a guest, moving a ticket to a new phone and the report. Open the console in a new browser tab to use them yourself.")}</div>`;
     const P = S.pp, list = P.list;
