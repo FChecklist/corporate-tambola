@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.54",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Claim warning",
+    "changes": [
+      "The warning in the box that opens when you press Claim with no prize is now dark and easy to read."
+    ]
+  },
+  {
     "version": "1.17.53",
     "date": "2027-01-02",
     "commit": "unverified",

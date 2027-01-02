@@ -2,6 +2,8 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.54** (2 Jan 2027, not deployed by this change): The warning in the box that opens when you press Claim with no prize is now dark and easy to read.
+
 **Version 1.17.53** (2 Jan 2027, not deployed by this change): The red Yes button in the confirm boxes (end the game, delete data) shows again.
 
 **Version 1.17.52** (2 Jan 2027, not deployed by this change): Sign in again now brings you back to your game.
