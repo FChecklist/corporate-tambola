@@ -485,6 +485,30 @@
   /** One ID per line (a comma or a tab also separates). The game cleans them: A-1101, A 1101 and A/1101 are the same ID. */
   const PASTE_PART = 200; // people.ts MAX_ADD_BATCH
   const idsOf = (text) => Array.from(new Set(String(text || "").split(/[\r\n,;\t]+/).map((x) => x.trim()).filter(Boolean)));
+  /* G-16 (CHG-CORP_TAMBOLA-20270102-G16, 2 Jan 2027): the ID list can also come from a CSV file (Excel: Save as CSV). The file is read in this browser only
+     and its IDs are put in the box, so the organizer checks them and presses "Add to your list" as before. Only the first column is taken, and a heading row is left out. */
+  const FILE_MAX = 2 * 1024 * 1024;
+  function idsFromFile(text) {
+    const rows = String(text || "").replace(/^\uFEFF/, "").split(/\r\n|\r|\n/).map((r) => r.split(/[,;\t]/)[0].trim().replace(/^"(.*)"$/, "$1").trim()).filter(Boolean);
+    if (rows.length && /^((employee|associate|vendor|member|emp)[\s_-]*)?(id|no|number|code)s?$|^employee, associate/i.test(rows[0])) rows.shift();
+    return rows;
+  }
+  api.idsFromFile = idsFromFile;
+  function fileParts(ta, said) {
+    const pick = el("input", { type: "file", id: "zf-file", accept: ".csv,.txt,text/csv,text/plain", "aria-label": "Choose a CSV file of IDs", onchange: (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > FILE_MAX || /\.xlsx?$/i.test(f.name)) { said.textContent = "Please choose a CSV file under 2 MB. In Excel, use Save as and pick CSV."; return; }
+      f.text().then((t) => {
+        const ids = idsFromFile(t);
+        if (!ids.length) { said.textContent = "No ID was found in that file."; return; }
+        ta.value = ids.join("\n"); who.pasted = ta.value;
+        said.textContent = ids.length + (ids.length === 1 ? " ID was" : " IDs were") + " read from the file. Please check, then press Add to your list.";
+      }).catch(() => { said.textContent = "That file could not be read."; });
+    } });
+    const sample = el("a", { class: "zf-link", id: "zf-sample", download: "id-list-sample.csv", href: "data:text/csv;charset=utf-8," + encodeURIComponent("ID\nA-1101\nA-1102\nA-1103\n") }, "Download a sample file");
+    return [el("p", { class: "zf-small", text: "Or choose a CSV file with one ID in each row of the first column." }), pick, sample];
+  }
   api.who = who;
   registry[2] = (box) => {
     if (!state.packs) { fetch(BASE + "/api/z/ai-manifest").then((r) => r.json()).then((j) => { state.packs = j.packs || []; draw(); }).catch(() => { state.packs = []; draw(); }); box.append(el("p", { text: "Loading the sizes…" })); return; }
@@ -504,7 +528,7 @@
       const ta = el("textarea", { id: "zf-paste", style: "display:block;width:100%;max-width:32rem;margin:8px 0;", rows: "6", "aria-label": "IDs, one on each line", placeholder: "One ID on each line" }); ta.value = who.pasted || ""; ta.oninput = (e) => { who.pasted = e.target.value; };
       // REG-S0429: only IDs are added here, so the sentence the server records is shown with the box
       if (window.CBConsent && window.CBConsent.listVersion) { const said = el("div", { id: "zf-paste-consent" }); said.innerHTML = window.CBConsent.html("K6ID"); box.append(said); }
-      box.append(ta, el("button", { type: "button", class: "zf-add", id: "zf-paste-go", style: "display:block;width:fit-content;margin:8px 0;", onclick: async () => {
+      box.append(ta, ...fileParts(ta, pasteMsg), el("button", { type: "button", class: "zf-add", id: "zf-paste-go", style: "display:block;width:fit-content;margin:8px 0;", onclick: async () => {
         const ids = idsOf(who.pasted); if (!ids.length) { pasteMsg.textContent = "Please paste at least one ID."; return; }
         if (!state.eid) { pasteMsg.textContent = "Please save step 1 first."; return; }
         pasteMsg.textContent = "Adding…";
