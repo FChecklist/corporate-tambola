@@ -10,6 +10,7 @@ Not deployed by this change. No price, key, payment setting, mode or TEST_MODE c
 - A reloaded page no longer saves older answers over a newer saved game, and the prize plan shows again after a refresh. (PR 148, G-02)
 - The set-up step offers only brand colours that can be saved. (PR 151)
 - The organizer can let waiting guests in and add an ID list on the set-up screen. (PR 150)
+- Opening Housie from the console no longer says the link has run out on the first open. (PR 153)
 
 ## 1.17.47 - 2 Jan 2027
 
