@@ -144,7 +144,7 @@
   /* ---- Step 4: Brand & Breaks (pure) ---- */
   const BREAK_MAX = { 1: 3, 2: 5, 3: 7 }; // message breaks: a 1-ticket game, a 2-ticket game, a 3-ticket game (only a game that offers 3 tickets reaches 3)
   const breakMax = (tix, luckyOn) => BREAK_MAX[Number(tix) === 3 ? 3 : Number(tix) === 2 ? 2 : 1] - (luckyOn ? 1 : 0); // a lucky draw takes one of the game's break places
-  const BRAND_COLORS = ["#0B3D91", "#1A7A46", "#B3261E", "#7A3EB1", "#C75B00", "#0F6E7A"];
+  const BRAND_COLORS = ["#0B3D91", "#1B7F5C", "#B3261E", "#6A1B9A", "#C26A00", "#00798C", "#37474F", "#AD1457"]; // the same list as BRAND_COLORS in packages/beacon/src/config.ts: the server refuses any other colour
   /** A ticket cannot show & or quote marks: the company name is made safe, and the organizer is told (same rule as the current console). */
   const brandNameClean = (s) => String(s || "").replace(/\s*&\s*/g, " and ").replace(/'/g, "\u2019").replace(/[<>`"\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 40).trim();
   const fixUrl = (u) => (/^(www\.|youtu\.be\/|(m\.|music\.)?youtube\.com\/)/i.test(u) ? "https:" + "//" + u : u);
@@ -176,7 +176,7 @@
   const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
   /** The organizer's own contact, needed to publish (the invoice and the game report go there). */
   function contactProblems(email, phone) {
-    if (!EMAIL.test(String(email || "").trim())) return ["Please type your email ID, for example name@company.com."];
+    if (!EMAIL.test(String(email || "").trim())) return ["Please type your email ID, for example name@gmail.com."];
     const d = String(phone || "").replace(/\D/g, "");
     if (d.length < 10 || d.length > 15) return ["Please type your mobile number, with 10 digits."];
     return [];
@@ -222,7 +222,8 @@
   const waitLabel = (w) => [w.ticket != null ? "Ticket " + w.ticket : "", w.name || w.firstName || "", w.empId || w.employeeId || "", w.email || "", w.last4 ? "ends " + w.last4 : ""].filter(Boolean).join(" \u00b7 ") || "A participant";
   /** Tickets claimed: real claims only (practice rows are left out). */
   const claimedCount = (claims) => (Array.isArray(claims) ? claims.filter((c) => !c.bogey).length : 0);
-  const REPORT_NOTE = "After the game, download your game report within 24 hours. All personal information of participants is deleted within 24 hours of the game. Details of winners are the exception: they are kept 365 days. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
+  // G-11 (CHG-CORP_TAMBOLA-20270102-G11, 2 Jan 2027): the report link stops 19 hours after the game ends (REPORT_LINK_MS in the server), so the screens say 19, not 24.
+  const REPORT_NOTE = "After the game, save your game report as a PDF within 19 hours: the report link stops working then. All personal information of participants is deleted within 24 hours of the game. Details of winners are the exception: they are kept 365 days. The game log (by ticket number only) and the records of the organizer, winners, Host and Co-host are kept 365 days.";
   /* ---- Game ID and the eleven statuses (pure) ---- */
   const STATUSES = {
     draft: { label: "Draft", tone: "grey" },
@@ -257,7 +258,7 @@
     overdue: "Payment is pending and the start time has passed, so the game has not started. Pay now, change the date, or cancel it.",
     live: "Your game is live now. Your participants are playing.",
     paused: "Your game is paused. It continues when it is resumed.",
-    completed: "Thank you for playing! The report was also sent to your email. Download it within 24 hours.",
+    completed: "Thank you for playing! The report was also sent to your email. The report link stops working 19 hours after the game, so save the PDF now.",
     cancelled: "This game was cancelled. Nothing is charged. You can make a copy of it any time.",
     refund: "This game was cancelled and a refund was requested. Please keep the Game ID for any question.",
     deleted: "The information of this game has been deleted. Only the Game ID and the payment record remain.",
@@ -387,15 +388,27 @@
       if (state.open === s.n) {
         const body = el("div", { class: "zf-body" });
         if (registry[s.n]) registry[s.n](body, { state, done, redraw: draw }); else body.append(el("p", { class: "zf-soon", text: COPY.soon }));
+        body.append(stepNav(s.n));
         sec.append(body);
       }
       app.append(sec);
     }
     if (state.loading) for (const b of app.querySelectorAll(".zf-go")) if (!b.disabled) { b.disabled = true; b.setAttribute("data-late", ""); }
   }
+  /* G-06 (CHG-CORP_TAMBOLA-20270102-G06, 2 Jan 2027): Back and Next in the same place under every step. They only move between steps: each step's own Save button
+     still saves, and what was typed stays on the page. Next opens only when this step has been saved (Brand & Breaks is optional), so nothing is skipped by mistake. */
+  function stepNav(n) {
+    const row = el("div", { class: "zf-stepnav", style: "display:flex;justify-content:space-between;gap:12px;margin-top:16px" });
+    const go = (to) => { state.view = "steps"; state.open = to; draw(); scrollTo("zf-sec" + to); };
+    const me = STEPS.find((x) => x.n === n), ready = (state.done[n] || (me && me.optional)) && canOpen(n + 1, state.done);
+    row.append(n > 1 ? el("button", { type: "button", class: "zf-add", id: "zf-back", onclick: () => go(n - 1) }, "Back") : el("span", {}));
+    if (n < STEPS.length) row.append(el("button", { type: "button", class: "zf-add", id: "zf-nextstep", ...(ready ? { onclick: () => go(n + 1) } : { disabled: "", title: "Save this step first" }) }, "Next"));
+    return row;
+  }
   /** Called by a step when it has saved: mark it done and move on to the next step, scrolling to it. */
-  function done(n) {
+  function done(n, skipped) {
     state.done[n] = true;
+    if (!skipped) rebase(n); // G-02: what was just saved is no longer an unsaved change
     rememberDone(); keepSoon();
     if (n === 5 && dashboardOpen(state.info)) { state.view = "dash"; draw(); refreshDash(); return; }
     const nx = nextAfter(n, state.done);
@@ -438,6 +451,11 @@
     box.append(el("p", { class: "zf-lead", text: "Choose when your game begins. People can join from any location." }));
     const occ = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Occasion" });
     for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { if (form.occ !== o) change("occ"); form.occ = o; redo(); } }, occLabel(o)));
+    // G-07 (CHG-CORP_TAMBOLA-20270102-G07, 2 Jan 2027): three common occasions first, the rest behind "More occasions", so a phone screen is not a wall of choices. The chosen one always stays visible.
+    if (!form.moreOcc && OCC.length > 4) {
+      Array.from(occ.children).slice(3).forEach((c) => { if (c.getAttribute("data-occ") !== form.occ) c.style.display = "none"; });
+      occ.append(el("button", { type: "button", class: "zf-add", id: "zf-occ-more", onclick: () => { form.moreOcc = true; redo(); } }, "More occasions"));
+    }
     const okNow = { occ: !!form.saved && state.done[1] && occPart(form) === form.saved.occ, when: !!form.saved && state.done[1] && whenPart(form) === form.saved.when };
     const mark = (id) => (form.bad[id] ? el("span", { class: "zc-qm zc-qm-bad", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✗" }), " Please recheck") : okNow[id] ? el("span", { class: "zc-qm zc-qm-ok", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✓" }), " Completed") : null);
     const head = (t, id) => { const h = el("h3", { class: "zf-qhead" }, t); const m = mark(id); if (m) h.append(m); return h; };
@@ -493,6 +511,73 @@
   /** One ID per line (a comma or a tab also separates). The game cleans them: A-1101, A 1101 and A/1101 are the same ID. */
   const PASTE_PART = 200; // people.ts MAX_ADD_BATCH
   const idsOf = (text) => Array.from(new Set(String(text || "").split(/[\r\n,;\t]+/).map((x) => x.trim()).filter(Boolean)));
+  /* G-16 (CHG-CORP_TAMBOLA-20270102-G16, 2 Jan 2027): the ID list can also come from a CSV file (Excel: Save as CSV). The file is read in this browser only
+     and its IDs are put in the box, so the organizer checks them and presses "Add to your list" as before. A file with one column is read as it is.
+     A file with more columns is read only when a heading says which column holds the IDs; otherwise nothing is loaded, so names or serial numbers
+     are never taken as IDs by guesswork. */
+  const FILE_MAX = 2 * 1024 * 1024;
+  const FILE_UNCLEAR = "The ID column is not clear in that file. Please give that column the heading Employee ID (or Associate ID, Vendor ID, Member ID or Customer ID), or keep only the ID column, then choose the file again.";
+  /** CSV rows with quoted cells kept whole ("Rao, Asha" is one cell). The first row decides the separator: tab, semicolon or comma. */
+  function fileRows(text) {
+    const t = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    const bare = t.replace(/"(?:[^"]|"")*"/g, "Q"), first = bare.split("\n").find((l) => l.trim()) || "";
+    const sepIn = (s) => ["\t", ";", ","].find((c) => s.includes(c));
+    const sep = sepIn(first) || sepIn(bare) || ",";
+    const rows = [[""]];
+    let quoted = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i], row = rows[rows.length - 1], k = row.length - 1;
+      if (quoted) { if (c !== '"') row[k] += c; else if (t[i + 1] === '"') { row[k] += c; i++; } else quoted = false; }
+      else if (c === '"' && !row[k].trim()) quoted = true;
+      else if (c === sep) row.push("");
+      else if (c === "\n") rows.push([""]);
+      else row[k] += c;
+    }
+    return rows.map((r) => r.map((c) => c.trim())).filter((r) => r.some(Boolean));
+  }
+  /** A heading in plain small letters: "Emp. ID *" and "Employee_ID (required)" both become a simple form. */
+  const plainHead = (h) => String(h || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  const NAMED_ID = /^((employee|emp|associate|vendor|member|customer|staff) ?(id|ids|no|number|numbers|code|codes|id no|id number)|employee associate vendor or member ids?)$/;
+  const BARE_ID = /^ids?$/;
+  const LONE_HEAD = /^(no|number|code|codes)$/; // a heading only when the file has one column
+  const NOT_ID = /^((employee |emp |associate |vendor |member |customer |staff |full |first |last )?name|e ?mail( id| address)?|(mobile|phone)( no| number)?|(s|sr|sl|serial)( ?no| number)?)$/;
+  /** The list of IDs in the file, or null when it is not clear which column holds them. */
+  function idsFromFile(text) {
+    const rows = fileRows(text);
+    if (!rows.length) return [];
+    const head = rows[0].map(plainHead);
+    const width = rows.reduce((w, r) => { let n = r.length; while (n && !r[n - 1]) n--; return Math.max(w, n); }, 0);
+    let col = 0, skip = 0;
+    if (width > 1) {
+      let found = head.map((h, i) => (NAMED_ID.test(h) ? i : -1)).filter((i) => i >= 0);
+      if (!found.length) found = head.map((h, i) => (BARE_ID.test(h) ? i : -1)).filter((i) => i >= 0);
+      if (found.length !== 1) return null;
+      col = found[0]; skip = 1;
+    } else {
+      const h = head.find(Boolean) || "";
+      if (NOT_ID.test(h)) return null;
+      if (NAMED_ID.test(h) || BARE_ID.test(h) || LONE_HEAD.test(h)) skip = 1;
+    }
+    return rows.slice(skip).map((r) => r[col] || "").filter(Boolean);
+  }
+  api.idsFromFile = idsFromFile;
+  function fileParts(ta, said) {
+    const pick = el("input", { type: "file", id: "zf-file", accept: ".csv,.txt,text/csv,text/plain", "aria-label": "Choose a CSV file of IDs", onchange: (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > FILE_MAX || /\.xlsx?$/i.test(f.name)) { said.textContent = "Please choose a CSV file under 2 MB. In Excel, use Save as and pick CSV."; return; }
+      f.text().then((t) => {
+        const ids = idsFromFile(t);
+        e.target.value = ""; // so that the same file, once corrected, can be chosen again
+        if (!ids) { said.textContent = FILE_UNCLEAR; return; }
+        if (!ids.length) { said.textContent = "No ID was found in that file."; return; }
+        ta.value = ids.join("\n"); who.pasted = ta.value;
+        said.textContent = ids.length + (ids.length === 1 ? " ID was" : " IDs were") + " read from the file. Please check, then press Add to your list.";
+      }).catch(() => { said.textContent = "That file could not be read."; });
+    } });
+    const sample = el("a", { class: "zf-link", id: "zf-sample", download: "id-list-sample.csv", href: "data:text/csv;charset=utf-8," + encodeURIComponent("ID\nA-1101\nA-1102\nA-1103\n") }, "Download a sample file");
+    return [el("p", { class: "zf-small", text: "Or choose a CSV file with the IDs in one column. If the file has more columns, give the ID column the heading Employee ID." }), pick, sample];
+  }
   api.who = who;
   registry[2] = (box) => {
     if (!state.packs) { fetch(BASE + "/api/z/ai-manifest").then((r) => r.json()).then((j) => { state.packs = j.packs || []; draw(); }).catch(() => { state.packs = []; draw(); }); box.append(el("p", { text: "Loading the sizes…" })); return; }
@@ -512,7 +597,7 @@
       const ta = el("textarea", { id: "zf-paste", style: "display:block;width:100%;max-width:32rem;margin:8px 0;", rows: "6", "aria-label": "IDs, one on each line", placeholder: "One ID on each line" }); ta.value = who.pasted || ""; ta.oninput = (e) => { who.pasted = e.target.value; };
       // REG-S0429: only IDs are added here, so the sentence the server records is shown with the box
       if (window.CBConsent && window.CBConsent.listVersion) { const said = el("div", { id: "zf-paste-consent" }); said.innerHTML = window.CBConsent.html("K6ID"); box.append(said); }
-      box.append(ta, el("button", { type: "button", class: "zf-add", id: "zf-paste-go", style: "display:block;width:fit-content;margin:8px 0;", onclick: async () => {
+      box.append(ta, ...fileParts(ta, pasteMsg), el("button", { type: "button", class: "zf-add", id: "zf-paste-go", style: "display:block;width:fit-content;margin:8px 0;", onclick: async () => {
         const ids = idsOf(who.pasted); if (!ids.length) { pasteMsg.textContent = "Please paste at least one ID."; return; }
         if (!state.eid) { pasteMsg.textContent = "Please save step 1 first."; return; }
         pasteMsg.textContent = "Adding…";
@@ -520,7 +605,7 @@
         const C = window.CBConsent, consent = C && typeof C.payload === "function" ? C.payload(null, C.listVersion ? "K6ID" : "K6") : { v: C && C.version, boxes: ["A"], notice: true };
         let added = 0, dup = 0, why = "";
         try {
-          await call("PATCH", `/api/z/${state.eid}/settings`, audienceSettings(who.card, who.upTo, who.per)); // a new game holds 10 people until a size is saved: the chosen size goes first, or a list over 10 is refused ("This game is for 10 people")
+          await call("PATCH", `/api/z/${state.eid}/settings`, audienceSettings(who.card, who.upTo, who.per)); rebase(2); // a new game holds 10 people until a size is saved: the chosen size goes first, or a list over 10 is refused ("This game is for 10 people")
           for (let i = 0; i < ids.length; i += PASTE_PART) { // the server takes up to 200 people in one call; a longer list goes in parts, as zc.js does
             const r = await call("POST", `/api/z/${state.eid}/people`, { consent, people: ids.slice(i, i + PASTE_PART).map((empId) => ({ empId })) });
             added += typeof r.added === "number" ? r.added : Math.min(PASTE_PART, ids.length - i); dup += Number(r.duplicates) || 0;
@@ -674,7 +759,7 @@
       try {
         if (!skip) { const now = await resolveTickets(), count = now || tix; /* never the number this step was drawn with */ const bad = breakProblems(brandForm.breaks, count, luckyOn); if (bad.length) { msg.textContent = bad[0]; return; } const patch = buildBrandPatch(brandForm, count); if (!now) delete patch.tickets; patch.breaks = patch.breaks.concat(luckyBreaks()); await call("PATCH", `/api/z/${state.eid}/settings`, patch); }
         if (!skip && cleaned !== String(b.name).trim()) b.name = cleaned;
-        done(4);
+        done(4, skip);
       } catch (e) { msg.textContent = e.message; }
     };
     box.append(msg, el("button", { type: "button", class: "zf-go", id: "zf-save4", onclick: () => save(false) }, "Save and continue"), " ", el("button", { type: "button", class: "zf-link", id: "zf-skip4", onclick: () => save(true) }, "Skip this step"));
@@ -739,6 +824,7 @@
     const list = el("dl", { class: "zf-read", id: "zf-read" });
     for (const [k, v] of readBack({ name: gameName(form.occ, form.oname), when: state.when, card: who.card, upTo: who.upTo, choices: packChoices(state.packs), tix: prizes.tix, rewards, plan: prizes.plan, houses, brand: brandForm.brand, breaks: brandForm.breaks })) list.append(el("dt", { text: k }), el("dd", { text: v }));
     box.append(list);
+    box.append(el("p", { class: "zf-small", id: "zf-reportends", text: "After the game, save your report as a PDF. The report link stops working 19 hours after the game ends." })); // G-11: said before publishing
     { const w = startWarning(state.when ? state.when.ms : 0, Date.now()); if (w) box.append(el("div", { class: state.when.ms < Date.now() ? "zf-warn zf-passed" : "zf-warn", id: "zf-startwarn" }, w)); }
     if (G.sample) box.append(el("h3", { text: "What your participants will see" }), previewNode());
     box.append(el("h3", { text: "Your contact" }));
@@ -931,9 +1017,20 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     try { window.history.replaceState(null, "", location.pathname + "?flow=new&e=" + id); } catch { /* the address stays */ }
     draw();
   }
+  /* G-17 (CHG-CORP_TAMBOLA-20270102-G17, 2 Jan 2027): after a finished game the organizer can tell another HR team. The links only open the
+     organizer's own WhatsApp or e-mail with a ready message; the system sends nothing, and the message holds no game or participant details. */
+  function tellAnotherTeam() {
+    const text = "A team game worth trying: Corporate Housie (Tambola), played on phones with no app. https://corporatetambola.com/";
+    const wa = ["https:", "", "wa.me", ""].join("/") + "?text=" + encodeURIComponent(text);
+    const mail = "mailto:?subject=" + encodeURIComponent("A team game worth trying") + "&body=" + encodeURIComponent(text);
+    return el("div", { id: "zf-tell" }, el("p", { class: "zf-small", text: "Did your people enjoy it? Tell another HR team." }),
+      el("p", { class: "zf-btnrow" }, el("a", { class: "zf-add", id: "zf-tell-wa", href: wa, target: "_blank", rel: "noopener" }, "Share on WhatsApp"), " ",
+        el("a", { class: "zf-add", id: "zf-tell-mail", href: mail }, "Share by e-mail")));
+  }
   function completedBlock() {
     const sec = el("section", { class: "zf-completed", id: "zf-completed" }, el("h3", { text: "Your game is complete" }), el("p", { class: "zf-small", id: "zf-keepnote", text: COMPLETED_NOTE }));
     sec.append(el("p", {}, el("button", { type: "button", class: "zf-add", id: "zf-copygame", onclick: () => makeCopy() }, "Make a copy")));
+    sec.append(tellAnotherTeam());
     return sec;
   }
   /** The share card: Game ID, game link and the ways to send it. Hosts and Co-hosts use this same link. */
@@ -1058,30 +1155,60 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   }
 
   /* ---- G-02: fill every step from the saved game, and keep answers not yet saved in this tab ---- */
+  // CHG-CORP_TAMBOLA-20270102-G02B (2 Jan 2027): only answers the person CHANGED are kept, each with the saved value it was changed from. A kept answer is put
+  // back only while the saved game still holds that value, so an old copy in a tab never overwrites a newer save made elsewhere.
   const KEEP = () => "zf-keep-" + (state.eid || "new");
-  const keepers = []; api.keepers = keepers; // a step with its own state (the prize planner) adds { name, get(), set(v) }
-  const read = (store, key) => { try { return JSON.parse(window[store].getItem(key) || "null"); } catch { return null; } };
-  const write = (store, key, v) => { try { window[store].setItem(key, JSON.stringify(v)); } catch { /* no room or not allowed: nothing is kept */ } };
+  const keepers = []; api.keepers = keepers; // a step with its own state (the prize planner) adds { name, get(), set(v), canon(v), untouched(v) }
+  const parsed = (text) => { try { return JSON.parse(text || "null"); } catch { return null; } };
+  const keptCopy = () => { try { return parsed(window.sessionStorage.getItem(KEEP())); } catch { return null; } };
+  const doneCopy = () => { try { return parsed(window.localStorage.getItem("zf-done-" + state.eid)); } catch { return null; } };
+  const copyOf = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
+  // canon = the answer as the game would hold it (so a save read back compares equal); untouched = the screen's own starting choice, not typing
+  const prizeCanon = (h) => (h && h.on ? [Number(h.n), prizeLine(h.gift, h.other, "", ""), String(h.worth || "").replace(/[^0-9.]/g, "")] : 0);
+  const selCanon = (v) => Object.keys(v).sort().filter((k) => v[k].on).map((k) => [k, prizeCanon(v[k])]);
+  const FIELDS = {
+    occ: { get: () => [form.occ, form.oname], set: (v) => { [form.occ, form.oname] = v; }, canon: (v) => [v[0], v[0] === "Other" ? String(v[1]).replace(/\s+/g, " ").trim() : ""] },
+    when: { get: () => [form.date, form.time, form.zone, form.zoneOther], set: (v) => { [form.date, form.time, form.zone, form.zoneOther] = v; }, canon: (v) => [v[0], v[1], v[2], v[2] === OTHER_ZONE ? v[3] : ""], untouched: (v) => !v[0] },
+    card: { get: () => who.card, set: (v) => { who.card = v; } },
+    upTo: { get: () => who.upTo, set: (v) => { who.upTo = v; }, untouched: (v) => !v || v === packChoices(state.packs)[0].upTo },
+    per: { get: () => who.per, set: (v) => { who.per = v; } },
+    tix: { get: () => [prizes.tix, !!prizes.touched], set: (v) => { prizes.tix = v[0]; if (v[1]) prizes.touched = true; }, canon: (v) => v[0], untouched: (v) => !v[1] },
+    cur: { get: () => prizes.cur, set: (v) => { prizes.cur = v; } },
+    sel: { get: () => prizes.sel, set: (v) => { prizes.sel = v; }, canon: selCanon, untouched: (v) => JSON.stringify(selCanon(v)) === JSON.stringify(selCanon(defaultPrizes(housesOf(window.ZG)))) },
+    bumper: { get: () => prizes.bumper, set: (v) => { Object.assign(prizes.bumper, v); }, canon: prizeCanon },
+    lucky: { get: () => prizes.lucky, set: (v) => { Object.assign(prizes.lucky, v); }, canon: prizeCanon },
+    bname: { get: () => brandForm.brand.name, set: (v) => { brandForm.brand.name = v; }, canon: brandNameClean },
+    color: { get: () => brandForm.brand.color, set: (v) => { brandForm.brand.color = v; }, canon: (v) => v || BRAND_COLORS[0] },
+    logo: { get: () => brandForm.brand.logo, set: (v) => { brandForm.brand.logo = v; } },
+    breaks: { get: () => brandForm.breaks, set: (v) => { brandForm.breaks = v; }, canon: (v) => v.filter((b) => b.link || b.title).map((b) => [fixUrl(String(b.link).trim()), String(b.title || "").trim()]) },
+  };
+  const allFields = () => Object.entries(FIELDS).concat(keepers.map((k) => ["x:" + k.name, k]));
+  const same = (f, a, b) => { const c = (v) => JSON.stringify(v === null || v === undefined ? null : f.canon ? f.canon(v) : v); return c(a) === c(b); };
+  const snap = () => Object.fromEntries(allFields().map(([n, f]) => [n, copyOf(f.get())]));
+  let base = snap(); // the answers as saved (before the saved game is read: as the screen starts)
+  /** The answers of one saved step are now what the game holds. */
+  const STEP_FIELDS = { 1: ["occ", "when"], 2: ["card", "upTo", "per"], 3: ["tix", "cur", "sel", "bumper", "lucky", "x:planner", ...(G.lucky ? ["breaks"] : [])], 4: ["tix", "bname", "color", "logo", "breaks"] };
+  const rebase = (n) => { for (const [name, f] of allFields()) if ((STEP_FIELDS[n] || []).includes(name)) base[name] = copyOf(f.get()); };
+  /** Every answer that differs from the saved one, as [name, field, saved, now]. */
+  const changes = () => allFields().map(([n, f]) => [n, f, base[n] === undefined ? null : base[n], copyOf(f.get())]).filter(([, f, was, now]) => now !== null && !same(f, was, now));
   let ready = false; // nothing is kept before the saved game has been read, or blanks would replace it
   function keep() {
     if (!ready) return;
-    const f = form, extra = {};
-    for (const k of keepers) extra[k.name] = k.get();
-    write("sessionStorage", KEEP(), { form: { occ: f.occ, oname: f.oname, date: f.date, time: f.time, zone: f.zone, zoneOther: f.zoneOther }, who: { card: who.card, upTo: who.upTo, per: who.per }, prizes: { tix: prizes.tix, touched: !!prizes.touched, cur: prizes.cur, sel: prizes.sel, bumper: prizes.bumper, lucky: prizes.lucky }, brand: brandForm, extra, open: state.open });
-    try { if (state.eid) window.sessionStorage.removeItem("zf-keep-new"); } catch { /* nothing */ }
+    const changed = Object.fromEntries(changes().map(([n, , was, now]) => [n, [was, now]]));
+    try {
+      window.sessionStorage.setItem(KEEP(), JSON.stringify({ v: 2, open: state.open, changed }));
+      if (state.eid) window.sessionStorage.removeItem("zf-keep-new");
+    } catch { /* no room or not allowed: nothing is kept */ }
   }
   const keepSoon = () => { setTimeout(keep, 0); };
   for (const t of ["input", "change", "click"]) app.addEventListener(t, keepSoon);
   window.addEventListener("pagehide", keep);
   /** The time zone and the steps already saved are not held by the game service, so this device remembers them. */
-  const rememberDone = () => { if (state.eid) write("localStorage", "zf-done-" + state.eid, { done: state.done, zone: form.zone, zoneOther: form.zoneOther }); };
+  const rememberDone = () => { if (!state.eid) return; try { window.localStorage.setItem("zf-done-" + state.eid, JSON.stringify({ done: state.done, zone: form.zone, zoneOther: form.zoneOther })); } catch { /* nothing is remembered */ } };
   function putKept() {
-    const k = read("sessionStorage", KEEP());
-    if (!k) return;
-    Object.assign(form, k.form || {}); Object.assign(who, k.who || {});
-    const p = k.prizes || {}; if (!p.sel) delete p.sel; if (p.touched) prizes.touched = true; Object.assign(prizes, p);
-    if (k.brand) { Object.assign(brandForm.brand, k.brand.brand || {}); brandForm.breaks = k.brand.breaks || brandForm.breaks; }
-    for (const x of keepers) if (k.extra && k.extra[x.name]) x.set(k.extra[x.name]);
+    const k = keptCopy();
+    if (!k || k.v !== 2) return; // an older copy held every answer, changed or not, so it is not used
+    for (const [n, f] of allFields()) { const e = (k.changed || {})[n]; if (e && same(f, e[0], base[n] === undefined ? null : base[n])) f.set(copyOf(e[1])); }
     if (k.open && canOpen(k.open, state.done)) state.open = k.open;
   }
   /** The stored prize words ("Gift hamper (worth up to \u20b91,000)") back into the choices on the screen. */
@@ -1091,7 +1218,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     return { cur: cur ? cur[0] : "", gift: known ? name : name ? OTHER_GIFT : GIFTS[0], other: known ? "" : name, worth: m && m[3] ? m[3].replace(/,/g, "") : "" };
   }
   function fromSaved(i) {
-    const kept = read("localStorage", "zf-done-" + state.eid) || {};
+    const kept = doneCopy() || {};
     const name = String(i.name || "");
     if (name) { if (OCC.indexOf(name) >= 0 && name !== "Other") { form.occ = name; form.oname = ""; } else { form.occ = "Other"; form.oname = name; } }
     if (i.startMs) {
@@ -1138,7 +1265,13 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
       state.loading = false; state.loadError = "";
       if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); return; }
       ready = true;
-      if (i && i.draft) { fromSaved(i); putKept(); draw(); return; }
+      if (i && i.draft) {
+        // what the person typed while the game could not be read (before a retry) stays on top of the saved answers
+        const typed = changes().filter(([, f, , now]) => !(f.untouched && f.untouched(now)));
+        fromSaved(i); base = snap(); putKept();
+        for (const [, f, , now] of typed) f.set(now);
+        draw(); return;
+      }
       // nothing to fill in: take the notice away without redrawing, so the keyboard stays where the person is typing
       for (const n of app.querySelectorAll("#zf-loading, #zf-reload")) n.remove();
       for (const b of app.querySelectorAll(".zf-go[data-late]")) { b.disabled = false; b.removeAttribute("data-late"); }
@@ -1157,5 +1290,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
   // the steps that add their own state are loaded after this file, so the saved game is read on the next turn
   if (state.eid && secret()) { state.loading = true; draw(); setTimeout(() => openSaved(0), 0); }
-  else setTimeout(() => { const had = !state.eid && !!read("sessionStorage", KEEP()); if (had) putKept(); ready = true; if (had) draw(); }, 0);
+  else setTimeout(() => { const had = !state.eid && !!keptCopy(); if (had) putKept(); ready = true; if (had) draw(); }, 0);
 })();

@@ -2,6 +2,63 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.49 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-WAITPHONE.
+
+- On a phone, the organizer can swipe the waiting list sideways to reach the Let in and Not now buttons.
+
+## 1.17.48 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL8.
+
+- Every set-up step has Back and Next. (PR 139, G-06)
+- A reloaded page no longer saves older answers over a newer saved game, and the prize plan shows again after a refresh. (PR 148, G-02)
+- The set-up step offers only brand colours that can be saved. (PR 151)
+- The organizer can let waiting guests in and add an ID list on the set-up screen. (PR 150)
+- Opening Housie from the console no longer says the link has run out on the first open. (PR 153)
+
+## 1.17.47 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL6.
+
+- The ID list can be loaded from a CSV file. (PR 140, G-16)
+- The example e-mail address in the ID list box is now a personal-style example. (PR 146)
+
+## 1.17.46 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL3.
+
+- A draft game opened again shows its saved details, so saving no longer replaces them with blank or default answers. (PR 123, G-02)
+- The public pages match the organizer and join screens of today. (PR 136, G-04)
+- The join screen shows the ID box first. (PR 137, G-09)
+- The report link is described correctly: it stops 19 hours after the game. (PR 138, G-11)
+- A prize line no longer starts with a stray colon. (PR 141, G-19 part)
+- Step 1 of setting up a game shows fewer occasion choices first, with More occasions for the rest. (PR 144, G-07 part)
+- Organizers can tell another HR team about the game from their own WhatsApp or e-mail. (PR 142, wording approved by the owner on 2 Jan 2027)
+
+## 1.17.45 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL1.
+
+- The public pages ask once, with OK or No, thanks, before navigation data is collected. Nothing is recorded before OK.
+- The hosting company's automatic bot check is no longer blocked by the page security rules.
+
+## 1.17.44 - 31 Dec 2026
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261231-REL2.
+
+- A winner reported on a number that has not been called yet is not counted.
+- When two results arrive at the same moment, the records follow the one marked as settled.
+- Stronger protection against reminder and report e-mails being sent twice, and against a demo link being used twice.
+- Removed old checkout code that was no longer used.
+
+## 1.17.43 - 31 Dec 2026
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261231-REL1.
+
+- The More tools button no longer covers headings or other text on the page.
+
 ## 1.17.42 - 30 Dec 2026
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20261230-S4ERASE.
@@ -575,7 +632,7 @@ Owner order 1 Dec 2026 (P6): Bingo, Housie and Lucky Draw are reached only throu
 - Not verified: the bar on the live site (not deployed); the console's handling of `from=housie` (it is the same parameter style the home site uses).
 
 ## 1.16.0 - 2026-12-02
-Owner order 1 Dec 2026: everything in the games goes through the console, all with the same process (the one Lucky Draw uses). This release ADDS the console path to Housie. Branch `feat/console-path-2026-12-01`. Needs a different session's audit before deploy.
+Owner order 1 Dec 2026: everything in the games goes through the console, all with the same process (the one Lucky Draw uses). This release ADDS the console path to Housie. Branch `feat/console-path-2026-12-01`. Needs a different session's audit before deploy. (History: that line was true when written. 1.16.0 was released on 2 Dec 2026. Finding F11, REG-S1151.)
 ### Added / changed
 - `pages/wrangler.toml` `[vars]`: `CONSOLE_PUBKEYS` (the console's PUBLIC key, from its `/auth/pubkey`) and `PAY_VIA_CONSOLE = "0"` (free path only; no payment route changes).
 - `apps/web/public/signin.js`: the console hand-off for `e=_new_` no longer opens a game called `_new_`: it opens `/zc.html?flow=new` (or `?new=1` for a person who chose the previous screens), and with `free=1` it opens `/zc.html?new=1&demo=1`, which makes the free game for up to 10 people. An unpublished free game opens with `&demo=1`.

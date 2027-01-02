@@ -338,16 +338,10 @@ route_("POST", "/api/checkout", async ({ req }) => {
   let o = db.query("SELECT * FROM organizers WHERE email=?").get(email) as any;
   if (!o) { const id = rid(10); db.query("INSERT INTO organizers(id,email,org_name,country,tax_id,created_at) VALUES(?,?,?,?,?,?)").run(id, email, org, b.country ?? "IN", b.taxId ?? "", now()); o = { id }; }
   const r = await payGuard(() => pay.begin({ organizerId: o.id, email, org, country: b.country ?? "IN", taxId: String(b.taxId ?? ""), pack, currency, origin: new URL(req.url).origin, purpose: "new_engagement" }));
-  // local test mode (no Razorpay keys, dev only) is fulfilled at once; with keys the browser opens Razorpay Checkout and then calls /api/payments/verify
-  if (r.mode === "test") return json({ ...r.result, mode: "test" });
-  return json({ ok: true, mode: "razorpay", paymentId: r.paymentId, razorpay: r.razorpay });
+  // only a dev-machine test payment can reach this line: begin() refuses everything else, and no order is opened with any gateway
+  return json({ ...r.result, mode: "test" });
 });
 
-route_("POST", "/api/payments/verify", async ({ req }) => {
-  const b = await body(req);
-  const r = await payGuard(() => pay.verify(String(b.paymentId ?? ""), { razorpay_order_id: String(b.razorpay_order_id ?? ""), razorpay_payment_id: String(b.razorpay_payment_id ?? ""), razorpay_signature: String(b.razorpay_signature ?? "") }));
-  return json(r);
-});
 route_("POST", "/api/webhooks/razorpay", async ({ req }) => {
   const raw = await req.text();
   const r = await payGuard(() => pay.webhook(raw, req.headers.get("x-razorpay-signature") ?? ""));
@@ -824,8 +818,7 @@ route_("POST", "/api/e/:code/raise-limit", async ({ req, m }) => {
   const diff = now_.total - before.total;
   const org = db.query("SELECT email, org_name, country, tax_id FROM organizers WHERE id=?").get(room.organizerId) as any;
   const r = await payGuard(() => pay.begin({ organizerId: room.organizerId, email: org.email, org: org.org_name, country: org.country ?? "IN", taxId: org.tax_id ?? "", pack, currency: room.currency, origin: new URL(req.url).origin, purpose: "upgrade", engagementCode: room.code, amountOverride: { total: diff, tax: Math.round((now_.tax - before.tax) * 100) / 100 } }));
-  if (r.mode === "test") return json({ ok: true, mode: "test", paid: diff, currency: room.currency, invoiceUrl: r.result.invoiceUrl });
-  return json({ ok: true, mode: "razorpay", paymentId: r.paymentId, razorpay: r.razorpay, note: "Open Razorpay Checkout with these details, then confirm the payment." });
+  return json({ ok: true, mode: "test", paid: diff, currency: room.currency, invoiceUrl: r.result.invoiceUrl });
 });
 
 route_("GET", "/api/e/:code/report", ({ req, m }) => {

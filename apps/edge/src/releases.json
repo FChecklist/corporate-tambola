@@ -1,5 +1,83 @@
 [
   {
+    "version": "1.17.49",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Waiting list on a phone",
+    "changes": [
+      "On a phone, the organizer can swipe the waiting list sideways to reach the Let in and Not now buttons."
+    ]
+  },
+  {
+    "version": "1.17.48",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Set-up screens",
+    "changes": [
+      "Every set-up step has Back and Next.",
+      "A reloaded page no longer saves older answers over a newer saved game, and the prize plan shows again after a refresh.",
+      "The set-up step offers only brand colours that can be saved.",
+      "The organizer can let waiting guests in and add an ID list on the set-up screen.",
+      "Opening Housie from the console no longer says the link has run out on the first open."
+    ]
+  },
+  {
+    "version": "1.17.47",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "ID list from a file",
+    "changes": [
+      "The ID list can be loaded from a CSV file.",
+      "The example e-mail address in the ID list box now reads name@gmail.com."
+    ]
+  },
+  {
+    "version": "1.17.46",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Draft games keep their answers",
+    "changes": [
+      "A draft game opened again shows its saved details, so saving no longer replaces them with blank or default answers.",
+      "The public pages match the organizer and join screens of today.",
+      "The join screen shows the ID box first.",
+      "The report link is described correctly: it stops 19 hours after the game.",
+      "A prize line no longer starts with a stray colon.",
+      "Step 1 of setting up a game shows fewer occasion choices first, with More occasions for the rest.",
+      "Organizers can tell another HR team about the game from their own WhatsApp or e-mail."
+    ]
+  },
+  {
+    "version": "1.17.45",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Visitor question and page security",
+    "changes": [
+      "The public pages ask once, with OK or No, thanks, before navigation data is collected. Nothing is recorded before OK.",
+      "The hosting company's automatic bot check is no longer blocked by the page security rules."
+    ]
+  },
+  {
+    "version": "1.17.44",
+    "date": "2026-12-31",
+    "commit": "unverified",
+    "title": "Reliability and safety",
+    "changes": [
+      "A winner reported on a number that has not been called yet is not counted.",
+      "When two results arrive at the same moment, the records follow the one marked as settled.",
+      "Stronger protection against reminder and report e-mails being sent twice, and against a demo link being used twice.",
+      "Removed old checkout code that was no longer used."
+    ]
+  },
+  {
+    "version": "1.17.43",
+    "date": "2026-12-31",
+    "commit": "unverified",
+    "title": "More tools button",
+    "changes": [
+      "The More tools button no longer covers headings or other text on the page."
+    ]
+  },
+  {
     "version": "1.17.42",
     "date": "2026-12-30",
     "commit": "unverified",

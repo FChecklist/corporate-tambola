@@ -95,6 +95,24 @@
       ]
     },
     {
+      "id": "setup-unsaved",
+      "store": "sessionStorage",
+      "say": "In an organizer's browser tab, until the tab is closed: answers changed on the set-up screens and not yet saved, including the company name, logo and message break links, so a refresh does not lose them.",
+      "keys": [
+        "zf-keep-*",
+        "zf-keep-new"
+      ]
+    },
+    {
+      "id": "setup-progress",
+      "store": "localStorage",
+      "say": "In an organizer's browser, for each game: which set-up steps are saved, the time zone chosen, and whether the game link was marked as shared.",
+      "keys": [
+        "zf-done-*",
+        "zf-shared-*"
+      ]
+    },
+    {
       "id": "signed-in",
       "store": "localStorage",
       "say": "On a phone or laptop that has signed in (Organizer, Host, Co-host): the sign-in, so the person stays signed in until they tap Sign out; the e-mail used to sign in; the game and step they had open last, so the same link or home address takes them back there; and, for a person who is both an Organizer and a Host, the other role's sign-in. Signing in again is by e-mail only.",
@@ -177,6 +195,14 @@
       "say": "Whether the phone was already asked about notifications.",
       "keys": [
         "ct-asked"
+      ]
+    },
+    {
+      "id": "visit-choice",
+      "store": "localStorage",
+      "say": "On the public pages only: the answer, OK or No, to the question about navigation data.",
+      "keys": [
+        "tb-visit-choice"
       ]
     },
     {

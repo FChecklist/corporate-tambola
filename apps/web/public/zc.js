@@ -926,27 +926,31 @@
     const body = P.logOpen ? (rows === null ? small("Loading…") : rows.length ? `<div id="invitelogrows">${rows.slice(0, 60).map((r) => `<div class="zc-small zc-nomargin">${esc(dmy(r.ms))} &middot; <b>${esc(r.id || "an ID")}</b> &middot; ${esc(r.kind)}${r.by ? " by " + esc(r.by) : ""} &middot; through ${esc(r.through)}</div>`).join("")}${rows.length > 60 ? small(`and ${rows.length - 60} more`) : ""}</div>` : small("Nothing yet.")) : "";
     return `<div class="zc-box" id="invitelog"><div class="zc-split"><b class="zc-bt">Who invited whom, and every approval</b><button type="button" class="zc-mini" id="logtoggle" aria-expanded="${!!P.logOpen}">${P.logOpen ? "Hide" : "Show"}</button></div>${body}</div>`;
   }
-  function peopleBlock() {
+  function peopleBlock(listHidden) {
+    // listHidden (step 6, 2 Jan 2027): adding IDs and letting waiting guests in are shown; everything else in this panel stays hidden.
+    const held = (x) => (listHidden && x ? hiddenWrap(x) : x);
     if (S.shield) return `<div class="zc-block" id="shieldnote"><h3>Guest names and numbers are hidden</h3>${small("This browser tab hides guest names and mobile numbers, so this page does not show or take them: the people list, looking up a guest, moving a ticket to a new phone and the report. Open the console in a new browser tab to use them yourself.")}</div>`;
     const P = S.pp, list = P.list;
     let h = `<div class="zc-block" id="mypeople"><h3>Your people</h3>${P.stale ? `<p class="zc-small zc-warnt" id="ppstale" role="status">${esc(P.stale)} Showing the last list. It refreshes by itself.</p>` : ""}`;
-    if (list === null) return h + (P.err ? `<p class="zc-small zc-warnt" id="ppnote" role="status">${esc(P.err)}</p>` : small("Loading…")) + `<p class="zc-small" id="emailrule2">${EMAIL_RULE}</p>${guestTools()}</div>`;
+    if (list === null) return h + (P.err ? `<p class="zc-small zc-warnt" id="ppnote" role="status">${esc(P.err)}</p>` : small("Loading…")) + held(`<p class="zc-small" id="emailrule2">${EMAIL_RULE}</p>${guestTools()}`) + `</div>`;
     const live = list.filter((p) => stLabel(p.status) !== "Removed"), full = !!P.limit && live.length >= P.limit;
     const nj = notJoined(list);
     h += `<p class="zc-small"><b id="gcount">${live.length}</b> ${live.length === 1 ? "person is" : "people are"} on your list${P.limit ? ` (up to ${P.limit})` : ""}.</p>`;
     if (canRun()) h += small(`Who can play: <b>${whoNow() === "anyone" ? "Anyone with the link" : "Only people on a list"}</b>. You can change this in step 2 (Who is this game for?) until the game starts.`);
     if (idGame()) h = h.replace(/(<h3>Your people<\/h3>)/, "$1" + ID_INVITE());
-    h += notJoinedBox(nj);
+    h += held(notJoinedBox(nj));
     h += waitingPanel();
-    h += logBox();
+    h += held(logBox());
     h += full ? small(`You have reached your limit of ${P.limit} people. Remove someone to add another.`) : addBox();
     if (P.sum) h += `<p class="zc-small" id="cleansum" role="status"><b>${esc(P.sum)}</b></p>`;
     if (P.wrong.length) h += `<div class="zc-box" id="wronglist"><b class="zc-bt">${P.wrong.every((w) => !String(w.raw || "").trim()) ? "These need a mobile number. Type it and press Fix and add." : "These look wrong. Fix the number and add them."}</b>${P.wrong.map((w, i) => `<div class="zc-inline"><span>${esc(w.name || "No name")}${w.empId ? ` <span class="zc-small zc-nomargin">(Employee, Associate, Vendor or Member ID ${esc(w.empId)})</span>` : ""}${w.why ? ` <span class="zc-small zc-nomargin">${esc(w.why)}</span>` : ""}${/step 2/.test(w.why || "") ? ` <button type="button" class="zc-mini" data-open="2">Open step 2</button>` : ""}</span><label class="zc-sr" for="fixin${i}">Mobile number for ${esc(w.name || "this person")}</label><input id="fixin${i}" class="zc-in" inputmode="tel" value="${esc(w.raw)}"><button type="button" class="zc-mini" data-fix="${i}">Fix and add</button></div>`).join("")}</div>`;
-    h += (P.onlyNot && nj.length ? nj : list).map(personRow).join("") + (list.length ? "" : small("Nobody yet. Add your first person above."));
-    h += `<div class="zc-chips zc-gap"><button type="button" class="zc-mini" id="copycommon">Copy common link</button>${P.canExport ? `<button type="button" class="zc-mini" id="dlpeople">Download your list</button>` : ""}</div>`;
-    h += idGame() ? small("The game link is for everyone you invite. Each person types their own ID.") : small("The common link is for groups. The person types their own mobile number. A personal link is made for one person only.");
-    h += idGame() ? "" : `${small("Names and numbers stay here, in your own console. For a number outside India start with + and the country code.")}<p class="zc-small" id="emailrule2">${EMAIL_RULE}</p>`;
-    h += guestTools();
+    let rest = "";
+    rest += (P.onlyNot && nj.length ? nj : list).map(personRow).join("") + (list.length ? "" : small("Nobody yet. Add your first person above."));
+    rest += `<div class="zc-chips zc-gap"><button type="button" class="zc-mini" id="copycommon">Copy common link</button>${P.canExport ? `<button type="button" class="zc-mini" id="dlpeople">Download your list</button>` : ""}</div>`;
+    rest += idGame() ? small("The game link is for everyone you invite. Each person types their own ID.") : small("The common link is for groups. The person types their own mobile number. A personal link is made for one person only.");
+    rest += idGame() ? "" : `${small("Names and numbers stay here, in your own console. For a number outside India start with + and the country code.")}<p class="zc-small" id="emailrule2">${EMAIL_RULE}</p>`;
+    rest += guestTools();
+    h += held(rest);
     return h + `</div>`;
   }
   const localCsv = () => ["Name,Mobile,Personal link,WhatsApp link,Status"].concat((S.pp.list || []).map((p) => [p.name, p.maskedPhone, p.link, waHref(p), stLabel(p.status)].map((x) => '"' + String(x == null ? "" : x).replace(/"/g, '""') + '"').join(","))).join("\n");
@@ -975,7 +979,7 @@
       <div hidden data-hidden="1" data-note="Hidden by owner order. Do not unhide until the owner approves."><div class="zc-block"><h3>Number screen for the room or a meeting</h3><div class="zc-linkrow"><span class="zlink" id="biglink">${esc(bigLink())}</span><button type="button" class="zc-mini" id="copybig">Copy the link</button></div>
         <a class="zc-chip zc-gap" href="${esc(bigLink())}" target="_blank" rel="noopener">Open the number screen</a>${small("Show it on a big screen, or share it in Google Meet, Zoom or Teams. It shows only the number just called and the prizes: participants never see the earlier numbers.")}<details class="zc-small" id="meetinghow"><summary>Optional: how to play it over Google Meet, Zoom or Teams</summary><ol style="margin:6px 0 0 18px;padding:0"><li>Start your Google Meet, Zoom or Teams call as usual. Everyone talks there, as always.</li><li>Paste the game link in the meeting chat (or send it on WhatsApp). Each person opens it on their own phone and gets their ticket. The phone shows only the number just called.</li><li>Share your screen in the meeting and show the <b>number screen</b> (console, step 6: &ldquo;Open the number screen&rdquo;). It shows the number just called and the prizes, never names or numbers.</li><li>Choose who calls the numbers before the start (step 2): the software at a steady speed, or you press <b>Next number</b> yourself while you talk. You cannot change this once the game has started.</li><li>Brand breaks and your speech play on every phone. The software finds the winners and shows them on the number screen, so you can announce them in the call.</li></ol><p>Nothing is installed in the meeting app; the game runs alongside the call.</p></details></div>
       <div class="zc-block"><h3>Your board (only for you)</h3>${small("The housie board with every number already called, like the real game. Only you, a Host or a Co-host can open it. Do not share this window.")}<a class="zc-chip zc-gap" id="myboard" href="${esc(location.origin + "/board.html?e=" + encodeURIComponent(eid) + "#k=" + encodeURIComponent(secret || ""))}" target="_blank" rel="noopener">Open your board</a></div></div>
-      <div hidden data-hidden="1" data-note="Hidden by owner order. Do not unhide until the owner approves.">${peopleBlock()}</div>
+      ${peopleBlock(true)}
       ${cont(6)}`;
   }
 

@@ -14,6 +14,7 @@
 //   Winners: nobody posts them. Phones report what they worked out and a result is accepted when several different phones agree (winners.ts, quorumFor).
 //   nobody        - phones: join, send claims, read results counts, read the engagement info and the signed control file.
 
+import { sameSecret } from "./secret-compare";
 import { DEMO_CAP, GRACE_ROUNDS, NEW_GAME_VERIFY, claimLateText, claimWindowOf, HOUSE_ORDER, PRIZE_HOUSES, NEW_GAME_HOUSES, addsUnlucky, UNLUCKY_GONE_MSG, earlyFiveOnTicketOne, brandMomentsFor, BRAND_COLORS, defaultCfg, validateCfg, type EngagementCfg } from "../../../packages/beacon/src/config";
 import { openPii, openText, sealPii, sealText } from "./pii";
 import { TEST_LOGINS, TEST_LOGIN_CODE, TEST_LOGINS_PER_IP_DAY } from "./testlogins";
@@ -368,7 +369,9 @@ async function nudge(env: Env, id: string, flag: string, now: number, subject: s
     if (await env.DB.prepare("SELECT 1 AS x FROM kv WHERE k=?").bind(`${flag}/${id}`).first()) return;
     const c = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`contact/${id}`).first<{ v: string }>();
     if (!c) return;
-    await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`${flag}/${id}`, String(now)).run();
+    // Claim before sending: of two requests that both passed the check above, only the one that wrote the flag sends the mail.
+    const claim = await env.DB.prepare("INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)").bind(`${flag}/${id}`, String(now)).run();
+    if (!(claim.meta?.changes ?? 0)) return;
     await sendMail(env as PayEnv, env.DB, JSON.parse(c.v).email, subject, text, now);
   } catch { /* never block a request on a nudge */ }
 }
@@ -435,14 +438,19 @@ async function redeemDemoPass(env: Env, org: string, rawToken: string, now: numb
   }
   if (!def) return bad;
   if (!(await spend(env, now, 4))) return { status: 503, body: {}, busy: true };
-  const first = await env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO NOTHING").bind(`dpass/${ph}`, JSON.stringify({ org, at: now, label: def.label })).run();
+  // One all-or-nothing step: the link is marked used and the free pack is given together, so a failure in between can never use up a link and give nothing.
+  // The random `n` makes this call's row unique, so the pack is added only when the row in the table is the one written here.
+  const mark = JSON.stringify({ org, at: now, label: def.label, n: randHex(6) });
+  const [first] = await env.DB.batch([
+    env.DB.prepare("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO NOTHING").bind(`dpass/${ph}`, mark),
+    env.DB.prepare("INSERT INTO entitlement(id,org,pack,payment_id,eid,created_ms) SELECT ?,?,?,'demo-pass',NULL,? WHERE EXISTS (SELECT 1 FROM kv WHERE k=? AND v=?)").bind("dp_" + randHex(6), org, def.cap, now, `dpass/${ph}`, mark),
+  ]);
   if (!(first as any)?.meta?.changes) { // used before: the same account may open it again (nothing more is given); anybody else is told it is taken
     const row = await env.DB.prepare("SELECT v FROM kv WHERE k=?").bind(`dpass/${ph}`).first<{ v: string }>();
     let who = ""; try { who = JSON.parse(row?.v ?? "{}").org ?? ""; } catch { /* unreadable */ }
     if (who === org) return { status: 200, body: { ok: true, again: true, cap: def.cap } };
     return { status: 409, body: { error: "This demo link has already been used. Please ask for a new one.", code: "pass-used" } };
   }
-  await env.DB.prepare("INSERT INTO entitlement(id,org,pack,payment_id,eid,created_ms) VALUES(?,?,?,'demo-pass',NULL,?)").bind("dp_" + randHex(6), org, def.cap, now).run();
   return { status: 200, body: { ok: true, cap: def.cap } };
 }
 /** The link's secret is kept with the e-mail address while the person signs in, so it is used whichever browser finishes the sign-in (for example the one-click link in the e-mail opening in a mail app). Only a secret that belongs to a real pass is kept. */
@@ -1011,7 +1019,7 @@ async function authOf(req: Request, env: Env, now: number): Promise<Auth> {
 /** THE one place a presented key becomes an identity. `gated` = the call comes through the scope gate (the x-organizer / Bearer header, or the /ai/<key> path that is rewritten into that header). A key made for ONE game (scope_eid set, V2) is accepted ONLY when gated: any other way of presenting a key (a request body, as the Google sign-in does; a query string; a helper flow) sees it as no key at all, so it can never be exchanged for a longer-lived or wider key. */
 export async function authOfKey(env: Env, presented: string, now: number, gated = false): Promise<Auth> {
   if (!presented) return { plat: false, org: null, kind: null };
-  if (env.ORGANIZER_SECRET && presented === env.ORGANIZER_SECRET) return { plat: true, org: null, kind: "platform" };
+  if (env.ORGANIZER_SECRET && sameSecret(presented, env.ORGANIZER_SECRET)) return { plat: true, org: null, kind: "platform" };
   const kh = await sha("key|" + presented);
   const row = await env.DB.prepare("SELECT org, kind, eid, host_id, expires_ms, created_by, label, scope_eid, scope_kind, scope_src FROM organizer_key WHERE hash=? AND revoked=0 AND (expires_ms IS NULL OR expires_ms>?)").bind(kh, now).first<{ org: string; kind: "master" | "ai" | "host" | "cohost"; eid: string | null; host_id: string | null; expires_ms: number | null; created_by: string | null; label: string | null; scope_eid: string | null; scope_kind: "gm" | "ga" | "lh" | null; scope_src: string | null }>();
   if (!row || (row.scope_eid && !gated)) return { plat: false, org: null, kind: null };
@@ -1802,7 +1810,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ engagements: (r.results ?? []).filter((x: any) => !only || only.includes(x.id)).map((x: any) => ({ ...x, startsAtIST: istTime(roundMs(x.start_round)) })), retentionDays: RETENTION_DAYS });
   }
   if (req.method === "POST" && p === "/api/inbound-email") { // the mail service forwards e-mail sent to our address; a deletion request counts only from the organizer's registered address
-    if (!(env.INBOUND_SECRET ?? "").trim() || (req.headers.get("x-inbound-secret") ?? "").trim() !== (env.INBOUND_SECRET ?? "").trim()) return deny(a);
+    if (!(env.INBOUND_SECRET ?? "").trim() || !sameSecret((req.headers.get("x-inbound-secret") ?? "").trim(), (env.INBOUND_SECRET ?? "").trim())) return deny(a);
     const b = await body(req, 200_000);
     const from = String(b?.from ?? "").toLowerCase().match(/[^\s<>"',;]+@[^\s<>"',;]+/)?.[0];
     const text = `${b?.subject ?? ""}\n${b?.text ?? ""}`;
@@ -1848,7 +1856,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
   if (req.method === "POST" && p === "/api/lifecycle/tick") { // run every minute by the scheduled job: reports, deletions, reminders. Idempotent and bounded per call.
     const jobKey = req.headers.get("x-cron-key") ?? "";
     const jobSecret = (env.CRON_KEY ?? "").trim(); // a secret pasted in with a trailing line break still matches
-    if (!a.plat && !(jobSecret.length >= 16 && jobKey.trim() === jobSecret)) return deny(a);
+    if (!a.plat && !(jobSecret.length >= 16 && sameSecret(jobKey.trim(), jobSecret))) return deny(a);
     return json({ ok: true, ...(await runTick(env, now)) });
   }
   if (req.method === "POST" && p === "/api/purge") { // run daily (Cron trigger) or by hand: removes everything older than the retention period
@@ -2305,7 +2313,7 @@ async function route0(req: Request, env: Env, now: number, a: Auth): Promise<Res
     return json({ results: (r.results ?? []).map((x: any) => ({ pattern: x.pattern, ordinal: x.ordinal, round: x.round, idx: x.idx, count: JSON.parse(x.pids).length, tickets: (JSON.parse(x.pids) as string[]).slice(0, 5).map((p) => Number(seatOfPidText(p))).filter((n) => Number.isInteger(n) && n > 0), ...(x.pattern === "lucky" || x.pattern === "unlucky" || turns ? { winners: JSON.parse(x.pids) } : {}) })) });
   }
   if (action === "info" && req.method === "GET") return json({ ...(await rehearsalFacts(env, e, now)), ...(await endedAtOf(env, e, now)), ...(cancelled ? { cancelled: true, message: "This game was cancelled by the organizer.", cancelledMs: e.cancelled_ms } : {}), ...(didNotStart ? { message: DNS_MSG } : {}), ...(isDraft ? { draft: true } : {}), ...(unpaid && !isDraft ? { ...(can(a, e) ? { unpaid: true } : {}), locked } : {}), ...(!unpaid && can(a, e) ? { paid: true } : {}), /* 1.17.11 (F4): the info answer SAYS paid:true to the organizer side; the page counts a game as paid only on this word, never on a missing unpaid flag */
-    waitingFor: locked ? "organizer" : null, didNotStart, erasureMs: await erasureOf(env, e, now), ...(await creditFields(env, a, e, unpaid && !cancelled && !didNotStart, now)), ...(!unpaid && !cancelled && can(a, e) ? { moveUntilMs: await paidWindowEndMs(env.DB, e.id) } : {}), startMs: roundMs(e.start_round), cap: e.cap, startRound: e.start_round, callSeconds: e.call_seconds, trackClaims: tracks(e), controlUrl: controlUrl(env, e.id), whoCanJoin: e.closed ? "list" : "anyone", ...pub(e, true) });
+    waitingFor: locked ? "organizer" : null, didNotStart, erasureMs: await erasureOf(env, e, now), ...(await creditFields(env, a, e, unpaid && !cancelled && !didNotStart, now)), ...(!unpaid && !cancelled && can(a, e) ? { moveUntilMs: await paidWindowEndMs(env.DB, e.id) } : {}), startMs: roundMs(e.start_round), cap: e.cap, startRound: e.start_round, callSeconds: e.call_seconds, trackClaims: tracks(e), controlUrl: controlUrl(env, e.id), whoCanJoin: e.closed ? "list" : "anyone", ...pub(e, true), /* the prize plan (amounts, gift names) goes to the organizer side only, so a draft opened again shows it (G-02); players never get it */ ...(can(a, e) && cfgOf(e).prizePlan ? { prizePlan: cfgOf(e).prizePlan } : {}) });
 
   // everything below is for the organizer (or their AI, where allowed)
   if (action === "announce" && req.method === "POST") { // a message to every phone and the big screen. Organizer, their AI or a co-host; never a stranger

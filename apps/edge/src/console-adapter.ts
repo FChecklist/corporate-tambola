@@ -1,5 +1,6 @@
 // Corporate Housie (Tambola)'s side of the master console bridge: the only game-specific file. The bridge itself (console-bridge/, copied from the console repo) never reads Bingo's tables;
 // everything it needs goes through this adapter. Dark by default: with no CONSOLE_PUBKEYS the bridge answers nothing (the game's ordinary 404).
+import { sameSecret } from "./secret-compare";
 import type { Env } from "./worker";
 import type { Adapter, KeyAuth, RoleRow } from "./console-bridge/bridge";
 import type { D1 as BridgeD1 } from "./console-bridge/d1";
@@ -133,7 +134,7 @@ export function consoleAdapter(clock: number = Date.now()): Adapter<Env> {
     // the console routes accept ONLY a key the console itself made: a Host's, Co-host's, Help Desk or approval key can never be turned into a console key (which would be wider, and would outlive its retirement)
     authOfKey: async (env, key, now): Promise<KeyAuth | null> => {
       if (!key) return null;
-      if (env.ORGANIZER_SECRET && key === env.ORGANIZER_SECRET) return { org: null, kind: "platform", eid: null };
+      if (env.ORGANIZER_SECRET && sameSecret(key, env.ORGANIZER_SECRET)) return { org: null, kind: "platform", eid: null };
       const r = await env.DB.prepare("SELECT org, kind, eid, label, created_by FROM organizer_key WHERE hash=? AND revoked=0 AND scope_eid IS NULL AND (expires_ms IS NULL OR expires_ms>?)").bind(await sha("key|" + key), now).first<any>(); // a key the game made for ONE game (scope_eid) is not a console key
       if (!r || r.label !== CONSOLE_KEY_LABEL || !consoleMade(r.created_by, r.org)) return null;
       if (r.eid && (await keyGameEnded(env, r.eid, now))) return null;

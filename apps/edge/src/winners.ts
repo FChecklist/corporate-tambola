@@ -57,6 +57,8 @@ export async function acceptVotes(env: Env & PiiEnv, e: any, eid: string, b: any
     const mine = await env.DB.prepare("SELECT digest FROM rvote WHERE eid=? AND round=? AND pattern=? AND ordinal=? AND seat=?").bind(eid, x.round, x.pattern, x.ordinal, seat).first<{ digest: string }>();
     const repeat = !!mine; if (mine && mine.digest !== digest) continue; // F-03: this phone already reported this prize: a repeat costs nothing (reads only), so one phone cannot use up the shared daily write allowance by repeating itself; the SAME report repeated may still finish a settlement a passing database hiccup left open
     if (!repeat) {
+      // Plausibility (audit HSE-09): nobody can have won on a number that the server's own clock and saved schedule say is not called yet. Checked only for a new report, so repeats stay cheap.
+      if (!lucky) { const at = await callTimeMs(env, e, x.round, x.idx); if (at === null || at > now) continue; }
       if (!(await spend(env, now, 3))) return json({ error: "Busy day. Your report is kept on your phone and will be sent again.", counted }, 503);
       const v = await env.DB.prepare("INSERT OR IGNORE INTO rvote(eid,round,pattern,ordinal,seat,digest) VALUES(?,?,?,?,?,?)").bind(eid, x.round, x.pattern, x.ordinal, seat, digest).run();
       if (!(v.meta?.changes ?? 0)) continue; // this phone already reported this prize
@@ -69,10 +71,22 @@ export async function acceptVotes(env: Env & PiiEnv, e: any, eid: string, b: any
     await recordWinners(env, e, eid, [{ pattern: x.pattern, ordinal: x.ordinal, round: x.round, idx: x.idx, pids }], now, "phones", true);
     await makePrizeRows(env, eid, x.round, x.pattern, x.ordinal, pids.slice(0, 100), true);
     const ins = await env.DB.prepare("INSERT OR IGNORE INTO settled(eid,pattern,ordinal,round,idx,pids) VALUES(?,?,?,?,?,?)").bind(eid, x.pattern, x.ordinal, x.round, x.idx, JSON.stringify(pids.slice(0, 500))).run();
-    if (!(ins.meta?.changes ?? 0)) continue;
+    // Audit HSE-10: two different results can reach the quorum at once. Only one is marked settled; the loser writes the settled one back over the records it had just written.
+    if (!(ins.meta?.changes ?? 0)) { await restoreSettled(env, e, eid, x.round, x.pattern, x.ordinal, now); continue; }
     accepted++;
   }
   return json({ ok: true, counted, accepted, done, need });
+}
+
+/** Makes the winners record and the prize rows agree with the result marked settled. Rows the organizer or winner has already acted on are never removed. */
+async function restoreSettled(env: Env & PiiEnv, e: any, eid: string, round: number, pattern: string, ordinal: number, now: number): Promise<void> {
+  const s = await env.DB.prepare("SELECT idx, pids FROM settled WHERE eid=? AND round=? AND pattern=? AND ordinal=?").bind(eid, round, pattern, ordinal).first<{ idx: number; pids: string }>();
+  if (!s) return;
+  const pids: string[] = JSON.parse(s.pids);
+  await recordWinners(env, e, eid, [{ pattern, ordinal, round, idx: s.idx, pids }], now, "phones", true);
+  const seats = pids.slice(0, 100).map((p) => seatOfPid(p)).filter((n): n is number => n !== null);
+  await env.DB.prepare(`DELETE FROM prize WHERE eid=? AND round=? AND pattern=? AND ordinal=? AND confirmed_ms IS NULL AND given_ms IS NULL AND seat NOT IN (${seats.map(() => "?").join(",") || "-1"})`).bind(eid, round, pattern, ordinal, ...seats).run();
+  await makePrizeRows(env, eid, round, pattern, ordinal, pids.slice(0, 100), true);
 }
 
 /** D-25: is this a game joined by ID only? Then nothing but the ID is asked of, or kept about, a winner. */

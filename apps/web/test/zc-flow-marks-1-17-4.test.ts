@@ -97,3 +97,7 @@ test("dark mode: the maroon line under a question has a light tint (contrast at 
   const ratio = (a: string, b: string) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   expect(ratio(m![1]!, "#101a30")).toBeGreaterThanOrEqual(4.5); // .zf-sec background in dark mode
 });
+
+test("1.17.49: the waiting list swipes sideways on a phone, so Let in and Not now can be reached", () => {
+  expect(read("pack/zc-flow.css")).toContain("#zf-waitsec .zf-tablewrap { overflow-x: auto; }");
+});

@@ -2,6 +2,20 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.49** (2 Jan 2027, not deployed by this change): The waiting list swipes sideways on a phone.
+
+**Version 1.17.48** (2 Jan 2027, not deployed by this change): Set-up steps have Back and Next; a saved draft is no longer overwritten by older answers.
+
+**Version 1.17.47** (2 Jan 2027, not deployed by this change): The ID list can be loaded from a CSV file.
+
+**Version 1.17.46** (2 Jan 2027, not deployed by this change): A draft game opened again shows its saved details, so saving no longer replaces them with blank or default answers.
+
+**Version 1.17.45** (2 Jan 2027, not deployed by this change): The public pages ask before navigation data is collected; the bot check script is allowed by the page policy.
+
+**Version 1.17.44** (31 Dec 2026, not deployed by this change): Reliability and safety fixes to winners, e-mails, the demo link and server secret checks; old checkout code removed.
+
+**Version 1.17.43** (31 Dec 2026, not deployed by this change): The More tools button no longer covers headings or other text on the page.
+
 **Version 1.17.42** (30 Dec 2026, not deployed by this change): The delete button on the new dashboard asks before it deletes. A finished game's report e-mail is sent before its participant data can be deleted by hand. The e-mail that says participant data was deleted is sent again if it does not go the first time. See `apps/edge/src/deletion.ts`.
 
 **Version 1.17.41** (29 Dec 2026, not deployed by this change): Narrower access to participant details.

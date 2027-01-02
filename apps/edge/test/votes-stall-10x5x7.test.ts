@@ -28,6 +28,7 @@ test("10 phones on one address, 5 rounds, 7 houses: 350 counted vote rows all pa
     const pid = (await j(await call(env, "POST", "/api/z/STL-1/join", { phone, name: "P" + i, device: dev }, { "cf-connecting-ip": "6.6.0." + i }))).pid as string;
     expect(typeof pid).toBe("string"); seats.push({ pid, dev });
   }
+  d.raw.run("UPDATE engagement SET start_round=? WHERE id=?", [roundAt(T) - 30000, "STL-1"]); // the numbers have been called by now: a vote on a number not yet called is not counted (audit HSE-09)
   const houses = ["early5", "top", "mid", "bot", "corners", "star", "full"];
   const statuses: number[] = [];
   for (let round = 1; round <= 5; round++) for (const key of houses) for (const s of seats) {
