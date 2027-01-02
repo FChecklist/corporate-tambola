@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.17.47",
+    "date": "2 Jan 2027",
+    "changes": [
+      "The ID list can be loaded from a CSV file.",
+      "The example e-mail address in the ID list box now reads name@gmail.com."
+    ]
+  },
+  {
     "version": "1.17.46",
     "date": "2 Jan 2027",
     "changes": [
