@@ -80,7 +80,7 @@ a.zc-chip::before,.zc-chips .zc-chip[data-mode]::before{display:none}
 .zc-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border:0;border-radius:11px;background:var(--wine,#5A1426);color:#fff;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer}
 .zc-btn-s{min-height:44px;padding:0 16px;font-size:14px}
 .zc-btn-alt{background:#fff;color:var(--wine,#5A1426);border:1px solid var(--wine,#5A1426)}
-.zc-btn-bad{background:var(--zc-bad)}
+.zc-btn-bad{background:var(--zc-bad,#a3231c)} /* the confirm box hangs outside .zc, where --zc-bad is not set: without the fallback the red button is white on white */
 .zc-btn[disabled],.zc-mini[disabled]{opacity:.5;cursor:not-allowed}
 .zc-mini{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #8a8372;background:#fff;color:var(--zc-ink);font-size:12px;cursor:pointer;text-decoration:none}
 .zc-danger{color:var(--zc-bad);border-color:var(--zc-bad)}
