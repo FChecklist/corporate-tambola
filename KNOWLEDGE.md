@@ -2,6 +2,8 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.50** (2 Jan 2027, not deployed by this change): The game name at the top of the ticket page is no longer cut off on a phone.
+
 **Version 1.17.49** (2 Jan 2027, not deployed by this change): The waiting list swipes sideways on a phone.
 
 **Version 1.17.48** (2 Jan 2027, not deployed by this change): Set-up steps have Back and Next; a saved draft is no longer overwritten by older answers.
