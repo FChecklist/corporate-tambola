@@ -176,7 +176,7 @@
   const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
   /** The organizer's own contact, needed to publish (the invoice and the game report go there). */
   function contactProblems(email, phone) {
-    if (!EMAIL.test(String(email || "").trim())) return ["Please type your email ID, for example name@company.com."];
+    if (!EMAIL.test(String(email || "").trim())) return ["Please type your email ID, for example name@gmail.com."];
     const d = String(phone || "").replace(/\D/g, "");
     if (d.length < 10 || d.length > 15) return ["Please type your mobile number, with 10 digits."];
     return [];
@@ -500,6 +500,73 @@
   /** One ID per line (a comma or a tab also separates). The game cleans them: A-1101, A 1101 and A/1101 are the same ID. */
   const PASTE_PART = 200; // people.ts MAX_ADD_BATCH
   const idsOf = (text) => Array.from(new Set(String(text || "").split(/[\r\n,;\t]+/).map((x) => x.trim()).filter(Boolean)));
+  /* G-16 (CHG-CORP_TAMBOLA-20270102-G16, 2 Jan 2027): the ID list can also come from a CSV file (Excel: Save as CSV). The file is read in this browser only
+     and its IDs are put in the box, so the organizer checks them and presses "Add to your list" as before. A file with one column is read as it is.
+     A file with more columns is read only when a heading says which column holds the IDs; otherwise nothing is loaded, so names or serial numbers
+     are never taken as IDs by guesswork. */
+  const FILE_MAX = 2 * 1024 * 1024;
+  const FILE_UNCLEAR = "The ID column is not clear in that file. Please give that column the heading Employee ID (or Associate ID, Vendor ID, Member ID or Customer ID), or keep only the ID column, then choose the file again.";
+  /** CSV rows with quoted cells kept whole ("Rao, Asha" is one cell). The first row decides the separator: tab, semicolon or comma. */
+  function fileRows(text) {
+    const t = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    const bare = t.replace(/"(?:[^"]|"")*"/g, "Q"), first = bare.split("\n").find((l) => l.trim()) || "";
+    const sepIn = (s) => ["\t", ";", ","].find((c) => s.includes(c));
+    const sep = sepIn(first) || sepIn(bare) || ",";
+    const rows = [[""]];
+    let quoted = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i], row = rows[rows.length - 1], k = row.length - 1;
+      if (quoted) { if (c !== '"') row[k] += c; else if (t[i + 1] === '"') { row[k] += c; i++; } else quoted = false; }
+      else if (c === '"' && !row[k].trim()) quoted = true;
+      else if (c === sep) row.push("");
+      else if (c === "\n") rows.push([""]);
+      else row[k] += c;
+    }
+    return rows.map((r) => r.map((c) => c.trim())).filter((r) => r.some(Boolean));
+  }
+  /** A heading in plain small letters: "Emp. ID *" and "Employee_ID (required)" both become a simple form. */
+  const plainHead = (h) => String(h || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  const NAMED_ID = /^((employee|emp|associate|vendor|member|customer|staff) ?(id|ids|no|number|numbers|code|codes|id no|id number)|employee associate vendor or member ids?)$/;
+  const BARE_ID = /^ids?$/;
+  const LONE_HEAD = /^(no|number|code|codes)$/; // a heading only when the file has one column
+  const NOT_ID = /^((employee |emp |associate |vendor |member |customer |staff |full |first |last )?name|e ?mail( id| address)?|(mobile|phone)( no| number)?|(s|sr|sl|serial)( ?no| number)?)$/;
+  /** The list of IDs in the file, or null when it is not clear which column holds them. */
+  function idsFromFile(text) {
+    const rows = fileRows(text);
+    if (!rows.length) return [];
+    const head = rows[0].map(plainHead);
+    const width = rows.reduce((w, r) => { let n = r.length; while (n && !r[n - 1]) n--; return Math.max(w, n); }, 0);
+    let col = 0, skip = 0;
+    if (width > 1) {
+      let found = head.map((h, i) => (NAMED_ID.test(h) ? i : -1)).filter((i) => i >= 0);
+      if (!found.length) found = head.map((h, i) => (BARE_ID.test(h) ? i : -1)).filter((i) => i >= 0);
+      if (found.length !== 1) return null;
+      col = found[0]; skip = 1;
+    } else {
+      const h = head.find(Boolean) || "";
+      if (NOT_ID.test(h)) return null;
+      if (NAMED_ID.test(h) || BARE_ID.test(h) || LONE_HEAD.test(h)) skip = 1;
+    }
+    return rows.slice(skip).map((r) => r[col] || "").filter(Boolean);
+  }
+  api.idsFromFile = idsFromFile;
+  function fileParts(ta, said) {
+    const pick = el("input", { type: "file", id: "zf-file", accept: ".csv,.txt,text/csv,text/plain", "aria-label": "Choose a CSV file of IDs", onchange: (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > FILE_MAX || /\.xlsx?$/i.test(f.name)) { said.textContent = "Please choose a CSV file under 2 MB. In Excel, use Save as and pick CSV."; return; }
+      f.text().then((t) => {
+        const ids = idsFromFile(t);
+        e.target.value = ""; // so that the same file, once corrected, can be chosen again
+        if (!ids) { said.textContent = FILE_UNCLEAR; return; }
+        if (!ids.length) { said.textContent = "No ID was found in that file."; return; }
+        ta.value = ids.join("\n"); who.pasted = ta.value;
+        said.textContent = ids.length + (ids.length === 1 ? " ID was" : " IDs were") + " read from the file. Please check, then press Add to your list.";
+      }).catch(() => { said.textContent = "That file could not be read."; });
+    } });
+    const sample = el("a", { class: "zf-link", id: "zf-sample", download: "id-list-sample.csv", href: "data:text/csv;charset=utf-8," + encodeURIComponent("ID\nA-1101\nA-1102\nA-1103\n") }, "Download a sample file");
+    return [el("p", { class: "zf-small", text: "Or choose a CSV file with the IDs in one column. If the file has more columns, give the ID column the heading Employee ID." }), pick, sample];
+  }
   api.who = who;
   registry[2] = (box) => {
     if (!state.packs) { fetch(BASE + "/api/z/ai-manifest").then((r) => r.json()).then((j) => { state.packs = j.packs || []; draw(); }).catch(() => { state.packs = []; draw(); }); box.append(el("p", { text: "Loading the sizes…" })); return; }
@@ -519,7 +586,7 @@
       const ta = el("textarea", { id: "zf-paste", style: "display:block;width:100%;max-width:32rem;margin:8px 0;", rows: "6", "aria-label": "IDs, one on each line", placeholder: "One ID on each line" }); ta.value = who.pasted || ""; ta.oninput = (e) => { who.pasted = e.target.value; };
       // REG-S0429: only IDs are added here, so the sentence the server records is shown with the box
       if (window.CBConsent && window.CBConsent.listVersion) { const said = el("div", { id: "zf-paste-consent" }); said.innerHTML = window.CBConsent.html("K6ID"); box.append(said); }
-      box.append(ta, el("button", { type: "button", class: "zf-add", id: "zf-paste-go", style: "display:block;width:fit-content;margin:8px 0;", onclick: async () => {
+      box.append(ta, ...fileParts(ta, pasteMsg), el("button", { type: "button", class: "zf-add", id: "zf-paste-go", style: "display:block;width:fit-content;margin:8px 0;", onclick: async () => {
         const ids = idsOf(who.pasted); if (!ids.length) { pasteMsg.textContent = "Please paste at least one ID."; return; }
         if (!state.eid) { pasteMsg.textContent = "Please save step 1 first."; return; }
         pasteMsg.textContent = "Adding…";
