@@ -2,6 +2,18 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.46 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL3.
+
+- A draft game opened again shows its saved details, so saving no longer replaces them with blank or default answers. (PR 123, G-02)
+- The public pages match the organizer and join screens of today. (PR 136, G-04)
+- The join screen shows the ID box first. (PR 137, G-09)
+- The report link is described correctly: it stops 19 hours after the game. (PR 138, G-11)
+- A prize line no longer starts with a stray colon. (PR 141, G-19 part)
+- Step 1 of setting up a game shows fewer occasion choices first, with More occasions for the rest. (PR 144, G-07 part)
+- Organizers can tell another HR team about the game from their own WhatsApp or e-mail. (PR 142, wording approved by the owner on 2 Jan 2027)
+
 ## 1.17.45 - 2 Jan 2027
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL1.
