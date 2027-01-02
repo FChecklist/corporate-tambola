@@ -7,7 +7,7 @@ Newest first. The owner-only release list the site reads is `apps/edge/src/relea
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL6.
 
 - The ID list can be loaded from a CSV file. (PR 140, G-16)
-- The example e-mail address in the ID list box now reads name@gmail.com. (PR 146)
+- The example e-mail address in the ID list box is now a personal-style example. (PR 146)
 
 ## 1.17.46 - 2 Jan 2027
 
