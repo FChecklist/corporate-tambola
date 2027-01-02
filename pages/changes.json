@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.17.46",
+    "date": "2 Jan 2027",
+    "changes": [
+      "A draft game opened again shows its saved details, so saving no longer replaces them with blank or default answers."
+    ]
+  },
+  {
     "version": "1.17.45",
     "date": "2 Jan 2027",
     "changes": [
