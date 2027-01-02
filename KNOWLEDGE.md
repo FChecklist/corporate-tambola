@@ -2,6 +2,8 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.48** (2 Jan 2027, not deployed by this change): Set-up steps have Back and Next; a saved draft is no longer overwritten by older answers.
+
 **Version 1.17.47** (2 Jan 2027, not deployed by this change): The ID list can be loaded from a CSV file.
 
 **Version 1.17.46** (2 Jan 2027, not deployed by this change): A draft game opened again shows its saved details, so saving no longer replaces them with blank or default answers.

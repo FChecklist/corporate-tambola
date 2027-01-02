@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.17.48",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Set-up screens",
+    "changes": [
+      "Every set-up step has Back and Next.",
+      "A reloaded page no longer saves older answers over a newer saved game, and the prize plan shows again after a refresh.",
+      "The set-up step offers only brand colours that can be saved."
+    ]
+  },
+  {
     "version": "1.17.47",
     "date": "2027-01-02",
     "commit": "unverified",
