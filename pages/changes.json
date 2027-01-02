@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.17.45",
+    "date": "2 Jan 2027",
+    "changes": [
+      "The public pages ask once, with OK or No, thanks, before navigation data is collected. Nothing is recorded before OK.",
+      "The hosting company's automatic bot check is no longer blocked by the page security rules."
+    ]
+  },
+  {
     "version": "1.17.44",
     "date": "31 Dec 2026",
     "changes": [

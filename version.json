@@ -1,7 +1,7 @@
 {
   "game": "corporate-tambola",
-  "version": "1.17.44",
-  "date": "2026-12-31",
-  "releasedAtIST": "2026-12-31T21:29:21+05:30",
+  "version": "1.17.45",
+  "date": "2027-01-02",
+  "releasedAtIST": "2027-01-02T10:02:00+05:30",
   "note": "Keep equal to package.json, apps/edge/src/releases.json (top entry), pages/changes.json (top entry) and CHANGELOG.md; apps/edge/test/s4-p1-version.test.ts fails if they differ."
 }
