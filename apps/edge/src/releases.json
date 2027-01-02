@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.52",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Sign in again",
+    "changes": [
+      "Sign in again now brings you back to your game."
+    ]
+  },
+  {
     "version": "1.17.51",
     "date": "2027-01-02",
     "commit": "unverified",
