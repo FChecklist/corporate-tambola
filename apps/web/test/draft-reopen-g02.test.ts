@@ -1,5 +1,6 @@
 // G-02: a saved draft, reopened on the new organizer screens, shows what was saved (never blanks or defaults), and unsaved answers survive a refresh in the same tab.
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import { PRIZES_FROM_MS } from "../../edge/src/approvals";
 import { newWorld, openPage, roundAt, T, type Page } from "./harness";
 
 setDefaultTimeout(60_000);
@@ -42,10 +43,11 @@ test("a saved draft opens with its saved answers, and saving step 2 without an e
 });
 
 // The fault of 1.17.46: the tab kept EVERY answer and laid it over the saved game, so an old tab overwrote a newer save made elsewhere.
-const setUp = async (eid: string) => {
+const setUp = async (eid: string, now = T) => {
   const w = newWorld();
+  w.world.now = now;
   const s = await w.json(await w.api("POST", "/api/start", { email: "boss@acme.com" }));
-  expect((await w.api("POST", "/api/z", { id: eid, name: "Founders evening", startRound: roundAt(T) + 1200, callSeconds: 12, cap: 10, verify: "id" }, s.token)).status).toBe(200);
+  expect((await w.api("POST", "/api/z", { id: eid, name: "Founders evening", startRound: roundAt(now) + 1200, callSeconds: 12, cap: 10, verify: "id" }, s.token)).status).toBe(200);
   const patch = (body: unknown) => w.api("PATCH", `/api/z/${eid}/settings`, body, s.token);
   const tab = async (kept?: Record<string, string>, afterLoad?: (win: any, file: string) => void) => {
     const p = await openPage(w.world as any, { url: `http://localhost/zc.html?flow=new&e=${eid}`, html: "zc.html", scripts: SCRIPTS, session: { "ctz-org": s.token, ...(kept || {}) }, afterLoad });
@@ -104,4 +106,36 @@ test("a retry after a failed load keeps what was typed and fills the rest from t
   expect(F.form.oname).toBe("Typed while offline");
   expect(F.who.upTo).toBe(250);
   expect(F.form.date).toMatch(/^\d{4}-\d\d-\d\d$/);
+});
+
+test("a saved prize plan comes back after a reload with its budget and gift, and only to the organizer side", async () => {
+  const { w, s, patch, tab } = await setUp("EG02005", PRIZES_FROM_MS + 86_400_000); // the prize planner is for games made from this moment
+  expect((await patch({ cap: 250 })).status).toBe(200);
+  const a = await tab();
+  await until(() => a.win.ZFLOW.state.loading === false);
+  const step3 = async (p: Page) => { p.win.ZFLOW.state.open = 3; p.win.ZFLOW.draw(); await until(() => !!p.$("#zp-budget")); };
+  const type = (p: Page, el: any, value: string) => { el.value = value; el.dispatchEvent(new p.win.Event("input", { bubbles: true })); };
+  await step3(a);
+  type(a, a.$("#zp-budget"), "5000");
+  const gift = (p: Page) => p.$('#zp-table input[aria-label^="Gift name for"]') as any;
+  type(a, gift(a), "Coffee mug");
+  a.click("#zp-save");
+  await until(() => a.win.ZFLOW.state.open !== 3);
+  expect(a.win.ZFLOW.state.done[3]).toBe(true);
+  const b = await tab();
+  await until(() => b.win.ZFLOW.state.loading === false);
+  await step3(b);
+  expect((b.$("#zp-budget") as any).value).toBe("5000");
+  expect(gift(b).value).toBe("Coffee mug");
+  b.click("#zp-save"); // saving again without an edit keeps the gift
+  await until(() => b.win.ZFLOW.state.open !== 3);
+  const mine = await w.json(await w.api("GET", "/api/z/EG02005/info", undefined, s.token));
+  expect(mine.prizePlan.budget).toBe(5000);
+  expect(mine.prizePlan.prizes[0].gift).toBe("Coffee mug");
+  expect((await w.api("POST", "/api/z/EG02005/publish", { email: "boss@acme.com", phone: "9876543210" }, s.token)).status).toBe(200);
+  const open_ = await w.api("GET", "/api/z/EG02005/info");
+  expect(open_.status).toBe(200);
+  const text = await open_.text();
+  expect(text).not.toContain("prizePlan");
+  expect(text).not.toContain("Coffee mug");
 });
