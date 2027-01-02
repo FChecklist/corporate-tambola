@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.17.53",
+    "date": "2 Jan 2027",
+    "changes": [
+      "The red Yes button in the confirm boxes (end the game, delete data) shows again."
+    ]
+  },
+  {
     "version": "1.17.52",
     "date": "2 Jan 2027",
     "changes": [

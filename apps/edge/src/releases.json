@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.53",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Confirm button",
+    "changes": [
+      "The red Yes button in the confirm boxes (end the game, delete data) shows again."
+    ]
+  },
+  {
     "version": "1.17.52",
     "date": "2027-01-02",
     "commit": "unverified",
