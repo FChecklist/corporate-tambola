@@ -406,8 +406,9 @@
     return row;
   }
   /** Called by a step when it has saved: mark it done and move on to the next step, scrolling to it. */
-  function done(n) {
+  function done(n, skipped) {
     state.done[n] = true;
+    if (!skipped) rebase(n); // G-02: what was just saved is no longer an unsaved change
     rememberDone(); keepSoon();
     if (n === 5 && dashboardOpen(state.info)) { state.view = "dash"; draw(); refreshDash(); return; }
     const nx = nextAfter(n, state.done);
@@ -604,7 +605,7 @@
         const C = window.CBConsent, consent = C && typeof C.payload === "function" ? C.payload(null, C.listVersion ? "K6ID" : "K6") : { v: C && C.version, boxes: ["A"], notice: true };
         let added = 0, dup = 0, why = "";
         try {
-          await call("PATCH", `/api/z/${state.eid}/settings`, audienceSettings(who.card, who.upTo, who.per)); // a new game holds 10 people until a size is saved: the chosen size goes first, or a list over 10 is refused ("This game is for 10 people")
+          await call("PATCH", `/api/z/${state.eid}/settings`, audienceSettings(who.card, who.upTo, who.per)); rebase(2); // a new game holds 10 people until a size is saved: the chosen size goes first, or a list over 10 is refused ("This game is for 10 people")
           for (let i = 0; i < ids.length; i += PASTE_PART) { // the server takes up to 200 people in one call; a longer list goes in parts, as zc.js does
             const r = await call("POST", `/api/z/${state.eid}/people`, { consent, people: ids.slice(i, i + PASTE_PART).map((empId) => ({ empId })) });
             added += typeof r.added === "number" ? r.added : Math.min(PASTE_PART, ids.length - i); dup += Number(r.duplicates) || 0;
@@ -758,7 +759,7 @@
       try {
         if (!skip) { const now = await resolveTickets(), count = now || tix; /* never the number this step was drawn with */ const bad = breakProblems(brandForm.breaks, count, luckyOn); if (bad.length) { msg.textContent = bad[0]; return; } const patch = buildBrandPatch(brandForm, count); if (!now) delete patch.tickets; patch.breaks = patch.breaks.concat(luckyBreaks()); await call("PATCH", `/api/z/${state.eid}/settings`, patch); }
         if (!skip && cleaned !== String(b.name).trim()) b.name = cleaned;
-        done(4);
+        done(4, skip);
       } catch (e) { msg.textContent = e.message; }
     };
     box.append(msg, el("button", { type: "button", class: "zf-go", id: "zf-save4", onclick: () => save(false) }, "Save and continue"), " ", el("button", { type: "button", class: "zf-link", id: "zf-skip4", onclick: () => save(true) }, "Skip this step"));
@@ -1154,30 +1155,60 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   }
 
   /* ---- G-02: fill every step from the saved game, and keep answers not yet saved in this tab ---- */
+  // CHG-CORP_TAMBOLA-20270102-G02B (2 Jan 2027): only answers the person CHANGED are kept, each with the saved value it was changed from. A kept answer is put
+  // back only while the saved game still holds that value, so an old copy in a tab never overwrites a newer save made elsewhere.
   const KEEP = () => "zf-keep-" + (state.eid || "new");
-  const keepers = []; api.keepers = keepers; // a step with its own state (the prize planner) adds { name, get(), set(v) }
-  const read = (store, key) => { try { return JSON.parse(window[store].getItem(key) || "null"); } catch { return null; } };
-  const write = (store, key, v) => { try { window[store].setItem(key, JSON.stringify(v)); } catch { /* no room or not allowed: nothing is kept */ } };
+  const keepers = []; api.keepers = keepers; // a step with its own state (the prize planner) adds { name, get(), set(v), canon(v), untouched(v) }
+  const parsed = (text) => { try { return JSON.parse(text || "null"); } catch { return null; } };
+  const keptCopy = () => { try { return parsed(window.sessionStorage.getItem(KEEP())); } catch { return null; } };
+  const doneCopy = () => { try { return parsed(window.localStorage.getItem("zf-done-" + state.eid)); } catch { return null; } };
+  const copyOf = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
+  // canon = the answer as the game would hold it (so a save read back compares equal); untouched = the screen's own starting choice, not typing
+  const prizeCanon = (h) => (h && h.on ? [Number(h.n), prizeLine(h.gift, h.other, "", ""), String(h.worth || "").replace(/[^0-9.]/g, "")] : 0);
+  const selCanon = (v) => Object.keys(v).sort().filter((k) => v[k].on).map((k) => [k, prizeCanon(v[k])]);
+  const FIELDS = {
+    occ: { get: () => [form.occ, form.oname], set: (v) => { [form.occ, form.oname] = v; }, canon: (v) => [v[0], v[0] === "Other" ? String(v[1]).replace(/\s+/g, " ").trim() : ""] },
+    when: { get: () => [form.date, form.time, form.zone, form.zoneOther], set: (v) => { [form.date, form.time, form.zone, form.zoneOther] = v; }, canon: (v) => [v[0], v[1], v[2], v[2] === OTHER_ZONE ? v[3] : ""], untouched: (v) => !v[0] },
+    card: { get: () => who.card, set: (v) => { who.card = v; } },
+    upTo: { get: () => who.upTo, set: (v) => { who.upTo = v; }, untouched: (v) => !v || v === packChoices(state.packs)[0].upTo },
+    per: { get: () => who.per, set: (v) => { who.per = v; } },
+    tix: { get: () => [prizes.tix, !!prizes.touched], set: (v) => { prizes.tix = v[0]; if (v[1]) prizes.touched = true; }, canon: (v) => v[0], untouched: (v) => !v[1] },
+    cur: { get: () => prizes.cur, set: (v) => { prizes.cur = v; } },
+    sel: { get: () => prizes.sel, set: (v) => { prizes.sel = v; }, canon: selCanon, untouched: (v) => JSON.stringify(selCanon(v)) === JSON.stringify(selCanon(defaultPrizes(housesOf(window.ZG)))) },
+    bumper: { get: () => prizes.bumper, set: (v) => { Object.assign(prizes.bumper, v); }, canon: prizeCanon },
+    lucky: { get: () => prizes.lucky, set: (v) => { Object.assign(prizes.lucky, v); }, canon: prizeCanon },
+    bname: { get: () => brandForm.brand.name, set: (v) => { brandForm.brand.name = v; }, canon: brandNameClean },
+    color: { get: () => brandForm.brand.color, set: (v) => { brandForm.brand.color = v; }, canon: (v) => v || BRAND_COLORS[0] },
+    logo: { get: () => brandForm.brand.logo, set: (v) => { brandForm.brand.logo = v; } },
+    breaks: { get: () => brandForm.breaks, set: (v) => { brandForm.breaks = v; }, canon: (v) => v.filter((b) => b.link || b.title).map((b) => [fixUrl(String(b.link).trim()), String(b.title || "").trim()]) },
+  };
+  const allFields = () => Object.entries(FIELDS).concat(keepers.map((k) => ["x:" + k.name, k]));
+  const same = (f, a, b) => { const c = (v) => JSON.stringify(v === null || v === undefined ? null : f.canon ? f.canon(v) : v); return c(a) === c(b); };
+  const snap = () => Object.fromEntries(allFields().map(([n, f]) => [n, copyOf(f.get())]));
+  let base = snap(); // the answers as saved (before the saved game is read: as the screen starts)
+  /** The answers of one saved step are now what the game holds. */
+  const STEP_FIELDS = { 1: ["occ", "when"], 2: ["card", "upTo", "per"], 3: ["tix", "cur", "sel", "bumper", "lucky", "x:planner", ...(G.lucky ? ["breaks"] : [])], 4: ["tix", "bname", "color", "logo", "breaks"] };
+  const rebase = (n) => { for (const [name, f] of allFields()) if ((STEP_FIELDS[n] || []).includes(name)) base[name] = copyOf(f.get()); };
+  /** Every answer that differs from the saved one, as [name, field, saved, now]. */
+  const changes = () => allFields().map(([n, f]) => [n, f, base[n] === undefined ? null : base[n], copyOf(f.get())]).filter(([, f, was, now]) => now !== null && !same(f, was, now));
   let ready = false; // nothing is kept before the saved game has been read, or blanks would replace it
   function keep() {
     if (!ready) return;
-    const f = form, extra = {};
-    for (const k of keepers) extra[k.name] = k.get();
-    write("sessionStorage", KEEP(), { form: { occ: f.occ, oname: f.oname, date: f.date, time: f.time, zone: f.zone, zoneOther: f.zoneOther }, who: { card: who.card, upTo: who.upTo, per: who.per }, prizes: { tix: prizes.tix, touched: !!prizes.touched, cur: prizes.cur, sel: prizes.sel, bumper: prizes.bumper, lucky: prizes.lucky }, brand: brandForm, extra, open: state.open });
-    try { if (state.eid) window.sessionStorage.removeItem("zf-keep-new"); } catch { /* nothing */ }
+    const changed = Object.fromEntries(changes().map(([n, , was, now]) => [n, [was, now]]));
+    try {
+      window.sessionStorage.setItem(KEEP(), JSON.stringify({ v: 2, open: state.open, changed }));
+      if (state.eid) window.sessionStorage.removeItem("zf-keep-new");
+    } catch { /* no room or not allowed: nothing is kept */ }
   }
   const keepSoon = () => { setTimeout(keep, 0); };
   for (const t of ["input", "change", "click"]) app.addEventListener(t, keepSoon);
   window.addEventListener("pagehide", keep);
   /** The time zone and the steps already saved are not held by the game service, so this device remembers them. */
-  const rememberDone = () => { if (state.eid) write("localStorage", "zf-done-" + state.eid, { done: state.done, zone: form.zone, zoneOther: form.zoneOther }); };
+  const rememberDone = () => { if (!state.eid) return; try { window.localStorage.setItem("zf-done-" + state.eid, JSON.stringify({ done: state.done, zone: form.zone, zoneOther: form.zoneOther })); } catch { /* nothing is remembered */ } };
   function putKept() {
-    const k = read("sessionStorage", KEEP());
-    if (!k) return;
-    Object.assign(form, k.form || {}); Object.assign(who, k.who || {});
-    const p = k.prizes || {}; if (!p.sel) delete p.sel; if (p.touched) prizes.touched = true; Object.assign(prizes, p);
-    if (k.brand) { Object.assign(brandForm.brand, k.brand.brand || {}); brandForm.breaks = k.brand.breaks || brandForm.breaks; }
-    for (const x of keepers) if (k.extra && k.extra[x.name]) x.set(k.extra[x.name]);
+    const k = keptCopy();
+    if (!k || k.v !== 2) return; // an older copy held every answer, changed or not, so it is not used
+    for (const [n, f] of allFields()) { const e = (k.changed || {})[n]; if (e && same(f, e[0], base[n] === undefined ? null : base[n])) f.set(copyOf(e[1])); }
     if (k.open && canOpen(k.open, state.done)) state.open = k.open;
   }
   /** The stored prize words ("Gift hamper (worth up to \u20b91,000)") back into the choices on the screen. */
@@ -1187,7 +1218,7 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     return { cur: cur ? cur[0] : "", gift: known ? name : name ? OTHER_GIFT : GIFTS[0], other: known ? "" : name, worth: m && m[3] ? m[3].replace(/,/g, "") : "" };
   }
   function fromSaved(i) {
-    const kept = read("localStorage", "zf-done-" + state.eid) || {};
+    const kept = doneCopy() || {};
     const name = String(i.name || "");
     if (name) { if (OCC.indexOf(name) >= 0 && name !== "Other") { form.occ = name; form.oname = ""; } else { form.occ = "Other"; form.oname = name; } }
     if (i.startMs) {
@@ -1234,7 +1265,13 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
       state.loading = false; state.loadError = "";
       if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); return; }
       ready = true;
-      if (i && i.draft) { fromSaved(i); putKept(); draw(); return; }
+      if (i && i.draft) {
+        // what the person typed while the game could not be read (before a retry) stays on top of the saved answers
+        const typed = changes().filter(([, f, , now]) => !(f.untouched && f.untouched(now)));
+        fromSaved(i); base = snap(); putKept();
+        for (const [, f, , now] of typed) f.set(now);
+        draw(); return;
+      }
       // nothing to fill in: take the notice away without redrawing, so the keyboard stays where the person is typing
       for (const n of app.querySelectorAll("#zf-loading, #zf-reload")) n.remove();
       for (const b of app.querySelectorAll(".zf-go[data-late]")) { b.disabled = false; b.removeAttribute("data-late"); }
@@ -1253,5 +1290,5 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
   // the steps that add their own state are loaded after this file, so the saved game is read on the next turn
   if (state.eid && secret()) { state.loading = true; draw(); setTimeout(() => openSaved(0), 0); }
-  else setTimeout(() => { const had = !state.eid && !!read("sessionStorage", KEEP()); if (had) putKept(); ready = true; if (had) draw(); }, 0);
+  else setTimeout(() => { const had = !state.eid && !!keptCopy(); if (had) putKept(); ready = true; if (had) draw(); }, 0);
 })();

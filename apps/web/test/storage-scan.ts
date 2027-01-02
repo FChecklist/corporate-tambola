@@ -81,11 +81,13 @@ export function scanText(file: string, src: string, uses: Use[] = [], cookies: C
 /** The pages and scripts the build really ships (pages/build.mjs FILES): a prototype page that is never uploaded keeps nothing on anybody's device. */
 export function shippedFiles(): string[] {
   const all = readdirSync(PUB).filter((f) => /\.(js|html)$/.test(f)).sort();
+  // pages/build.mjs also ships everything in pack/ except gamelog.html
+  const pack = readdirSync(join(PUB, "pack")).filter((f) => /\.(js|html)$/.test(f) && f !== "gamelog.html").sort().map((f) => "pack/" + f);
   try {
     const m = /const FILES = \[([\s\S]*?)\];/.exec(readFileSync(join(PUB, "../../../pages/build.mjs"), "utf8"));
     const list = m ? [...m[1]!.matchAll(/"([^"]+)"/g)].map((x) => x[1]!) : [];
-    return list.length ? all.filter((f) => list.includes(f)) : all;
-  } catch { return all; }
+    return (list.length ? all.filter((f) => list.includes(f)) : all).concat(pack);
+  } catch { return all.concat(pack); }
 }
 
 export function scan(): { uses: Use[]; cookies: Cookie[] } {
