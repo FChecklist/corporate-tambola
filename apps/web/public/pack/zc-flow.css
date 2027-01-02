@@ -178,3 +178,5 @@ input#zf-shared { width: 24px; height: 24px; flex: none; margin: 0; }
 @media (prefers-color-scheme: dark) { .zf-sec .zc-qbad { color: #F4B6BF; } } /* the maroon line on the dark step background: a light maroon tint, contrast above 4.5:1 */
 /* REG-S1421: amber while the start is near, red once it has passed */
 .zf-warn.zf-passed { background: #fde2e1; color: #8a1c1c; }
+/* 1.17.49: the waiting list is wider than a phone; it must swipe sideways so "Let in" and "Not now" can be reached (the phone rules above hide sideways overflow for the prize table) */
+#zf-waitsec .zf-tablewrap { overflow-x: auto; }
