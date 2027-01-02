@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.51",
+    "date": "2 Jan 2027",
+    "changes": [
+      "The mobile number box at Publish now says it is required.",
+      "If your sign-in has run out, a message says so with a Sign in again button.",
+      "A button that is saving shows Working and cannot be pressed twice."
+    ]
+  },
+  {
     "version": "1.17.50",
     "date": "2 Jan 2027",
     "changes": [
