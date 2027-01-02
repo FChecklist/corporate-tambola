@@ -59,12 +59,12 @@ test("Save sends the strip and the breaks; the opening and closing are left empt
   calls.length = 0;
   const win = page(1), d = win.document; win.ZFLOW.prizes.known = true; // 1.15.0: the saved count is sent only when it was loaded or chosen; here it counts as loaded (1)
   type(win, "zf-bname", "Acme & Sons");
-  d.querySelector('[data-color="#1A7A46"]').click();
+  d.querySelector('[data-color="#1B7F5C"]').click();
   d.getElementById("zf-badd").click();
   type(win, "zf-bt0", "Thank you"); type(win, "zf-bl0", "www.youtube.com/watch?v=abc123");
   d.getElementById("zf-save4").click(); await wait();
   const put = calls.find((c) => c.method === "PATCH");
-  expect(put.body.brand).toEqual({ name: "Acme and Sons", color: "#1A7A46" });
+  expect(put.body.brand).toEqual({ name: "Acme and Sons", color: "#1B7F5C" });
   expect(put.body.breaks).toEqual([{ kind: "youtube", title: "Thank you", mediaUrl: "https://www.youtube.com/watch?v=abc123" }]);
   expect(put.body.opening).toEqual([]); expect(put.body.closing).toEqual([]); expect(put.body.tickets).toBe(1);
   expect(win.ZFLOW.state.open).toBe(5);

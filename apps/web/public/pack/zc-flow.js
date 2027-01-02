@@ -144,7 +144,7 @@
   /* ---- Step 4: Brand & Breaks (pure) ---- */
   const BREAK_MAX = { 1: 3, 2: 5, 3: 7 }; // message breaks: a 1-ticket game, a 2-ticket game, a 3-ticket game (only a game that offers 3 tickets reaches 3)
   const breakMax = (tix, luckyOn) => BREAK_MAX[Number(tix) === 3 ? 3 : Number(tix) === 2 ? 2 : 1] - (luckyOn ? 1 : 0); // a lucky draw takes one of the game's break places
-  const BRAND_COLORS = ["#0B3D91", "#1A7A46", "#B3261E", "#7A3EB1", "#C75B00", "#0F6E7A"];
+  const BRAND_COLORS = ["#0B3D91", "#1B7F5C", "#B3261E", "#6A1B9A", "#C26A00", "#00798C", "#37474F", "#AD1457"]; // the same list as BRAND_COLORS in packages/beacon/src/config.ts: the server refuses any other colour
   /** A ticket cannot show & or quote marks: the company name is made safe, and the organizer is told (same rule as the current console). */
   const brandNameClean = (s) => String(s || "").replace(/\s*&\s*/g, " and ").replace(/'/g, "\u2019").replace(/[<>`"\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 40).trim();
   const fixUrl = (u) => (/^(www\.|youtu\.be\/|(m\.|music\.)?youtube\.com\/)/i.test(u) ? "https:" + "//" + u : u);
