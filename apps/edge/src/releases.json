@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.17.55",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Phone fixes",
+    "changes": [
+      "On a phone, the game name in the top bar is no longer cut off. On the demo page the word Video shows once, and no start time shows before you press Run Demo."
+    ]
+  },
+  {
     "version": "1.17.54",
     "date": "2027-01-02",
     "commit": "unverified",

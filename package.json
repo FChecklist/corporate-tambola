@@ -1,6 +1,6 @@
 {
   "name": "corporate-tambola",
-  "version": "1.17.54",
+  "version": "1.17.55",
   "private": true,
   "workspaces": [
     "packages/*",
