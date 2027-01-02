@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.17.49",
+    "date": "2 Jan 2027",
+    "changes": [
+      "On a phone, the organizer can swipe the waiting list sideways to reach the Let in and Not now buttons."
+    ]
+  },
+  {
     "version": "1.17.48",
     "date": "2 Jan 2027",
     "changes": [
