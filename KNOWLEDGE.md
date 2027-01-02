@@ -2,6 +2,8 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.45** (2 Jan 2027, not deployed by this change): The public pages ask before navigation data is collected; the bot check script is allowed by the page policy.
+
 **Version 1.17.44** (31 Dec 2026, not deployed by this change): Reliability and safety fixes to winners, e-mails, the demo link and server secret checks; old checkout code removed.
 
 **Version 1.17.43** (31 Dec 2026, not deployed by this change): The More tools button no longer covers headings or other text on the page.

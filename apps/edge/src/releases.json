@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.17.45",
+    "date": "2027-01-02",
+    "commit": "unverified",
+    "title": "Visitor question and page security",
+    "changes": [
+      "The public pages ask once, with OK or No, thanks, before navigation data is collected. Nothing is recorded before OK.",
+      "The hosting company's automatic bot check is no longer blocked by the page security rules."
+    ]
+  },
+  {
     "version": "1.17.44",
     "date": "2026-12-31",
     "commit": "unverified",
