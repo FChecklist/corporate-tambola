@@ -430,6 +430,11 @@
     box.append(el("p", { class: "zf-lead", text: "Choose when your game begins. People can join from any location." }));
     const occ = el("div", { class: "zf-chips", role: "radiogroup", "aria-label": "Occasion" });
     for (const o of OCC) occ.append(el("button", { type: "button", role: "radio", class: "zf-chip" + (form.occ === o ? " on" : ""), "aria-checked": String(form.occ === o), "data-occ": o, onclick: () => { if (form.occ !== o) change("occ"); form.occ = o; redo(); } }, occLabel(o)));
+    // G-07 (CHG-CORP_TAMBOLA-20270102-G07, 2 Jan 2027): three common occasions first, the rest behind "More occasions", so a phone screen is not a wall of choices. The chosen one always stays visible.
+    if (!form.moreOcc && OCC.length > 4) {
+      Array.from(occ.children).slice(3).forEach((c) => { if (c.getAttribute("data-occ") !== form.occ) c.style.display = "none"; });
+      occ.append(el("button", { type: "button", class: "zf-add", id: "zf-occ-more", onclick: () => { form.moreOcc = true; redo(); } }, "More occasions"));
+    }
     const okNow = { occ: !!form.saved && state.done[1] && occPart(form) === form.saved.occ, when: !!form.saved && state.done[1] && whenPart(form) === form.saved.when };
     const mark = (id) => (form.bad[id] ? el("span", { class: "zc-qm zc-qm-bad", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✗" }), " Please recheck") : okNow[id] ? el("span", { class: "zc-qm zc-qm-ok", "data-qm": id }, el("span", { "aria-hidden": "true", text: "✓" }), " Completed") : null);
     const head = (t, id) => { const h = el("h3", { class: "zf-qhead" }, t); const m = mark(id); if (m) h.append(m); return h; };
