@@ -2,6 +2,16 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.48 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL8.
+
+- Every set-up step has Back and Next. (PR 139, G-06)
+- A reloaded page no longer saves older answers over a newer saved game, and the prize plan shows again after a refresh. (PR 148, G-02)
+- The set-up step offers only brand colours that can be saved. (PR 151)
+- The organizer can let waiting guests in and add an ID list on the set-up screen. (PR 150)
+- Opening Housie from the console no longer says the link has run out on the first open. (PR 153)
+
 ## 1.17.47 - 2 Jan 2027
 
 Not deployed by this change. No price, key, payment setting, mode or TEST_MODE change. No D1 migration. Change id CHG-CORP_TAMBOLA-20270102-REL6.
