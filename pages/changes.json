@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.17.54",
+    "date": "2 Jan 2027",
+    "changes": [
+      "The warning in the box that opens when you press Claim with no prize is now dark and easy to read."
+    ]
+  },
+  {
     "version": "1.17.53",
     "date": "2 Jan 2027",
     "changes": [

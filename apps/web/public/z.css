@@ -448,6 +448,7 @@ html[data-pt] .zball{padding:2px 0}
 .zshare{margin:6px 0;padding:8px 12px;border:1px solid var(--line);border-radius:999px;text-align:center;font-size:14px}
 html[data-pt] .zapp{color:var(--ink)}
 html[data-pt] .zsmall,html[data-pt] .zapp p{color:var(--muted)}
+html[data-pt] .zapp .zmbox p{color:#1a1a1a} /* the claim box is white in both looks: without this its warning takes the pale page colour above */
 html[data-pt] .zapp label{color:var(--ink2)}
 html[data-pt] .rt-bar a,html[data-pt] .rt-link,html[data-pt] .rfoot a{color:var(--golddt)}
 html[data-pt] .zcount,html[data-pt] .zwait .zcount{color:var(--golddt);background:transparent}

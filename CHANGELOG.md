@@ -2,6 +2,12 @@
 
 Newest first. The owner-only release list the site reads is `apps/edge/src/releases.json`; this file adds the PR and audit lines the version standard asks for (marketing-ledger/plans/VERSION-AND-KNOWLEDGE-STANDARD-2026-11-20.md). Earlier releases (1.0.0 to 1.9.0) are in `releases.json`.
 
+## 1.17.54 - 2 Jan 2027
+
+Not deployed by this change. No price, key, payment setting, mode or database change.
+
+- The warning in the box that opens when you press Claim with no prize is now dark and easy to read.
+
 ## 1.17.53 - 2 Jan 2027
 
 Not deployed by this change. No price, key, payment setting, mode or database change.
