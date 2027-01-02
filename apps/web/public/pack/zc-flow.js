@@ -365,6 +365,12 @@
     app.replaceChildren();
     app.append(el("p", { class: "zf-top", role: "note", text: COPY.top }));
     if (state.eid) app.append(idBar());
+    // G-02: while the saved game is read, a line says so and Save waits, so blanks are not written over it
+    const late = state.view !== "dash" && (state.loading || state.loadError);
+    if (late) {
+      app.append(el("p", { class: "zf-msg", role: "status", id: "zf-loading", text: state.loading ? "Loading your saved game\u2026" : "Your saved game could not be read. Check each answer before you save it." }));
+      if (state.loadError) app.append(el("button", { type: "button", class: "zf-add", id: "zf-reload", onclick: () => openSaved(RETRY_MS.length) }, "Try again"));
+    }
     const bar = el("ol", { class: "zf-bar", "aria-label": "Steps" });
     for (const s of STEPS) {
       const ok = canOpen(s.n, state.done), cur = state.open === s.n;
@@ -385,10 +391,12 @@
       }
       app.append(sec);
     }
+    if (state.loading) for (const b of app.querySelectorAll(".zf-go")) if (!b.disabled) { b.disabled = true; b.setAttribute("data-late", ""); }
   }
   /** Called by a step when it has saved: mark it done and move on to the next step, scrolling to it. */
   function done(n) {
     state.done[n] = true;
+    rememberDone(); keepSoon();
     if (n === 5 && dashboardOpen(state.info)) { state.view = "dash"; draw(); refreshDash(); return; }
     const nx = nextAfter(n, state.done);
     if (nx) state.open = nx;
@@ -1049,11 +1057,105 @@ el("span", { class: "zf-pillstatus " + S.tone, id: "zf-status", "data-status": s
     return sec;
   }
 
+  /* ---- G-02: fill every step from the saved game, and keep answers not yet saved in this tab ---- */
+  const KEEP = () => "zf-keep-" + (state.eid || "new");
+  const keepers = []; api.keepers = keepers; // a step with its own state (the prize planner) adds { name, get(), set(v) }
+  const read = (store, key) => { try { return JSON.parse(window[store].getItem(key) || "null"); } catch { return null; } };
+  const write = (store, key, v) => { try { window[store].setItem(key, JSON.stringify(v)); } catch { /* no room or not allowed: nothing is kept */ } };
+  let ready = false; // nothing is kept before the saved game has been read, or blanks would replace it
+  function keep() {
+    if (!ready) return;
+    const f = form, extra = {};
+    for (const k of keepers) extra[k.name] = k.get();
+    write("sessionStorage", KEEP(), { form: { occ: f.occ, oname: f.oname, date: f.date, time: f.time, zone: f.zone, zoneOther: f.zoneOther }, who: { card: who.card, upTo: who.upTo, per: who.per }, prizes: { tix: prizes.tix, touched: !!prizes.touched, cur: prizes.cur, sel: prizes.sel, bumper: prizes.bumper, lucky: prizes.lucky }, brand: brandForm, extra, open: state.open });
+    try { if (state.eid) window.sessionStorage.removeItem("zf-keep-new"); } catch { /* nothing */ }
+  }
+  const keepSoon = () => { setTimeout(keep, 0); };
+  for (const t of ["input", "change", "click"]) app.addEventListener(t, keepSoon);
+  window.addEventListener("pagehide", keep);
+  /** The time zone and the steps already saved are not held by the game service, so this device remembers them. */
+  const rememberDone = () => { if (state.eid) write("localStorage", "zf-done-" + state.eid, { done: state.done, zone: form.zone, zoneOther: form.zoneOther }); };
+  function putKept() {
+    const k = read("sessionStorage", KEEP());
+    if (!k) return;
+    Object.assign(form, k.form || {}); Object.assign(who, k.who || {});
+    const p = k.prizes || {}; if (!p.sel) delete p.sel; if (p.touched) prizes.touched = true; Object.assign(prizes, p);
+    if (k.brand) { Object.assign(brandForm.brand, k.brand.brand || {}); brandForm.breaks = k.brand.breaks || brandForm.breaks; }
+    for (const x of keepers) if (k.extra && k.extra[x.name]) x.set(k.extra[x.name]);
+    if (k.open && canOpen(k.open, state.done)) state.open = k.open;
+  }
+  /** The stored prize words ("Gift hamper (worth up to \u20b91,000)") back into the choices on the screen. */
+  function prizeParts(text) {
+    const m = /^(.*?)(?: \(worth up to (\D*?)([\d,.]+)\))?$/.exec(String(text || "")), name = (m && m[1]) || "";
+    const cur = m && m[2] ? CURRENCIES.find((c) => c[1] === m[2]) : null, known = GIFTS.indexOf(name) >= 0;
+    return { cur: cur ? cur[0] : "", gift: known ? name : name ? OTHER_GIFT : GIFTS[0], other: known ? "" : name, worth: m && m[3] ? m[3].replace(/,/g, "") : "" };
+  }
+  function fromSaved(i) {
+    const kept = read("localStorage", "zf-done-" + state.eid) || {};
+    const name = String(i.name || "");
+    if (name) { if (OCC.indexOf(name) >= 0 && name !== "Other") { form.occ = name; form.oname = ""; } else { form.occ = "Other"; form.oname = name; } }
+    if (i.startMs) {
+      let zone = kept.zone === OTHER_ZONE ? kept.zoneOther : kept.zone;
+      if (zone && validZone(zone)) { form.zone = kept.zone; form.zoneOther = kept.zoneOther || ""; } else zone = form.zone;
+      const at = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(i.startMs)).map((x) => [x.type, x.value]));
+      form.date = at.year + "-" + at.month + "-" + at.day; form.time = at.hour + ":" + at.minute;
+      state.when = { ms: i.startMs, zone };
+      form.saved = { occ: occPart(form), when: whenPart(form) };
+    }
+    const sized = Number(i.cap) > 10, inv = i.invites || {};
+    if (sized) who.upTo = Number(i.cap);
+    if (sized || inv.on) { const cats = inv.cats || []; who.card = !inv.on ? "people" : cats.indexOf("colleagues") >= 0 ? "extended" : "family"; if (inv.on && inv.per) who.per = Number(inv.per); }
+    if (!prizes.touched && G.tickets.indexOf(Number(i.tickets)) >= 0) holdTickets(Number(i.tickets));
+    const rewards = i.rewards || [], breaks = i.breaks || [], lucky = breaks.find((b) => b.kind === "lucky");
+    if (rewards.length) {
+      const sel = defaultPrizes(housesOf(window.ZG)); for (const h of Object.keys(sel)) sel[h].on = false;
+      const bumper = defaultBumper();
+      for (const r of rewards) {
+        const two = r.pattern === "full" && r.scope === "two_ticket", h = two ? bumper : sel[r.pattern] || (sel[r.pattern] = { on: false, n: 1, gift: GIFTS[0], other: "", worth: "" });
+        const p = prizeParts(r.text); if (p.cur) prizes.cur = p.cur;
+        if (!h.on) Object.assign(h, { on: true, n: 1, gift: p.gift, other: p.other, worth: p.worth });
+        h.n = Math.max(h.n, Number(r.ordinal) || 1);
+      }
+      prizes.sel = sel; Object.assign(prizes.bumper, bumper);
+    }
+    if (lucky) { const p = prizeParts(lucky.title); Object.assign(prizes.lucky, { on: true, n: Number(lucky.winners) || 1, gift: p.gift, other: p.other, worth: p.worth }); }
+    if (i.brand) Object.assign(brandForm.brand, { name: i.brand.name || "", color: i.brand.color || "", logo: i.brand.logo || "" });
+    const links = breaks.filter((b) => b.kind !== "lucky" && b.mediaUrl);
+    if (links.length) brandForm.breaks = links.map((b) => ({ link: b.mediaUrl, title: b.title === "A message from your organizer" ? "" : b.title || "" }));
+    for (const x of keepers) if (x.load) x.load(i);
+    const done = kept.done || {};
+    state.done = { ...done, ...state.done, 1: true };
+    if (sized || inv.on) state.done[2] = true;
+    if (i.prizePlan) state.done[3] = true;
+    if (i.brand || links.length) state.done[4] = true;
+  }
+  const RETRY_MS = [1000, 2000, 4000];
+  function openSaved(tries) {
+    const eid = state.eid;
+    state.loading = !state.loadError; draw();
+    call("GET", `/api/z/${eid}/info`).then((i) => {
+      if (eid !== state.eid) return;
+      state.loading = false; state.loadError = "";
+      if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); return; }
+      ready = true;
+      if (i && i.draft) { fromSaved(i); putKept(); draw(); return; }
+      // nothing to fill in: take the notice away without redrawing, so the keyboard stays where the person is typing
+      for (const n of app.querySelectorAll("#zf-loading, #zf-reload")) n.remove();
+      for (const b of app.querySelectorAll(".zf-go[data-late]")) { b.disabled = false; b.removeAttribute("data-late"); }
+    }).catch((e) => {
+      if (eid !== state.eid) return;
+      state.loading = false; state.loadError = (e && e.message) || "Please try again."; draw();
+      if (tries < RETRY_MS.length && !(e && e.status >= 400 && e.status < 500)) setTimeout(() => { if (state.loadError && eid === state.eid) openSaved(tries + 1); }, (window.ZFLOW_SYNC_DELAYS || RETRY_MS)[tries]);
+    });
+  }
+
   api.pressNext = pressNext;
   api.state = state; api.draw = draw; api.done = done; api.el = el;
   document.title = "Organizer console | " + G.brand;
   draw();
   /* A game that offers 3 tickets opens a saved game at the number it holds, so saving a step never changes the ticket count by itself. Other games make no extra call and behave as before. */
   if (G.tickets.indexOf(3) >= 0 && state.eid && secret()) { const drawn = prizes.tix; loadTickets().then(() => { if (state.view === "steps" && (state.open === 3 || (state.open === 4 && prizes.tix !== drawn))) draw(); }).catch(() => {}); }
-  if (state.eid && secret()) { call("GET", `/api/z/${state.eid}/info`).then((i) => { if (i && !i.draft && i.startMs) { state.raw = i; state.info = { published: true, paid: !i.unpaid, startMs: i.startMs }; for (const s of STEPS) state.done[s.n] = true; state.view = "dash"; draw(); refreshDash(); } }).catch(() => {}); }
+  // the steps that add their own state are loaded after this file, so the saved game is read on the next turn
+  if (state.eid && secret()) { state.loading = true; draw(); setTimeout(() => openSaved(0), 0); }
+  else setTimeout(() => { const had = !state.eid && !!read("sessionStorage", KEEP()); if (had) putKept(); ready = true; if (had) draw(); }, 0);
 })();

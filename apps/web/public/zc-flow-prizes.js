@@ -13,6 +13,20 @@
   const BLANK = "Enter your budget, or choose Manual to set your prizes yourself.";
   window.ZPRIZES_UI = { FOOT, BLANK };
 
+  // G-02: the planner's answers come back from the saved game (load) and from this tab (get, set)
+  const PLAN_KEYS = ["tickets", "mode", "count", "currency", "budget", "gifts", "manual", "picked", "ties", "tiesPicked"];
+  if (Z.keepers) Z.keepers.push({
+    name: "planner",
+    get: () => (S.game === st.eid ? Object.fromEntries(PLAN_KEYS.map((k) => [k, S[k]])) : null),
+    set: (v) => { Object.assign(S, v, { game: st.eid }); },
+    load: (i) => {
+      const p = i.prizePlan; if (!p || !Array.isArray(p.prizes)) return;
+      const tickets = Number(i.tickets) || 1, gifts = {};
+      for (const r of p.prizes) if (r.gift) gifts[r.id] = r.gift;
+      Object.assign(S, { game: st.eid, picked: false, tickets, mode: p.mode === "manual" ? "manual" : "auto", count: p.prizes.length, currency: p.currency || S.currency, budget: p.budget ? String(p.budget) : "", gifts, manual: p.mode === "manual" ? p.prizes.map((r) => ({ id: r.id, amount: r.amount, gift: r.gift || "" })) : [], ties: i.ties || "", note: "" });
+      Z.prizes.plan = { currency: S.currency, rows: p.prizes.map((r) => ({ label: labelOf(r.id, tickets), amount: r.amount, gift: r.gift || "" })) };
+    },
+  });
   /** Every prize a Manual list can hold for this ticket count, as {id, label}. */
   const catalogue = (tickets) => {
     const out = [], add = (ticket, pattern, n, of) => { for (let o = 1; o <= n; o++) out.push({ id: ticket + ":" + pattern + ":" + o, label: P.label(pattern, o, of, ticket) }); };
