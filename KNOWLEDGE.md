@@ -2,6 +2,8 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.55** (2 Jan 2027, not deployed by this change): On a phone, the game name in the top bar is no longer cut off. On the demo page the word Video shows once, and no start time shows before you press Run Demo.
+
 **Version 1.17.54** (2 Jan 2027, not deployed by this change): The warning in the box that opens when you press Claim with no prize is now dark and easy to read.
 
 **Version 1.17.53** (2 Jan 2027, not deployed by this change): The red Yes button in the confirm boxes (end the game, delete data) shows again.

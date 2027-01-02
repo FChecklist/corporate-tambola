@@ -35,3 +35,5 @@ html[data-theme] .ct-top{background:linear-gradient(180deg,var(--wine2,#7A1C33),
 @media (max-width:599px){.ct-menu ul{grid-template-columns:1fr}.ct-word b{font-size:23px}.ct-badge{width:42px;height:42px;flex-basis:42px}}
 @media (max-width:380px){.ct-word b{font-size:21px}.ct-word i{letter-spacing:.18em}.ct-burger{padding:0 12px}}
 @media (prefers-reduced-motion:no-preference){.ct-menu a{transition:background .15s,border-color .15s}}
+/* 1.17.55: on a narrow phone the Corporate Games bar cut off the last bracket of "Housie (Tambola)": less side space gives the name its full width (gamesbar.css is the shared copy, so it is not edited) */
+@media (max-width:479.98px){.cgb.cgb-has-cur .cgb-all{padding:0 10px}.cgb.cgb-has-cur .cgb-cur{padding-right:6px}}

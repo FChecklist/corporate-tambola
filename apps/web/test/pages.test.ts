@@ -921,6 +921,7 @@ describe("the free demo game", () => {
     let copied = ""; Object.defineProperty(p.win.navigator, "clipboard", { value: { writeText: async (x: string) => { copied = x; } }, configurable: true });
     p.click("#dcopy"); await until(() => copied !== "", 3000); expect(copied).toMatch(/^http:\/\/localhost\/demo\.html$/); // the plain address, no time in it: anyone who opens it runs their own demo
     expect(t).not.toMatch(/Starting in|Join the game|Your mobile number|\d\d:\d\d:\d\d/);
+    expect(doc.getElementById("storyline")?.textContent ?? "").toBe(""); expect(t).not.toMatch(/The game starts at|Video\s*VIDEO/); // 1.17.55
     await new Promise((r) => setTimeout(r, 2500)); // many demo-seconds pass: still nothing runs by itself
     expect(rt.view().log).toEqual([]); expect(doc.querySelectorAll(".zticket div.m").length).toBe(0);
   }, 60_000);
