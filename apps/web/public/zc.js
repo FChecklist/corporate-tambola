@@ -926,7 +926,7 @@
     const body = P.logOpen ? (rows === null ? small("Loading…") : rows.length ? `<div id="invitelogrows">${rows.slice(0, 60).map((r) => `<div class="zc-small zc-nomargin">${esc(dmy(r.ms))} &middot; <b>${esc(r.id || "an ID")}</b> &middot; ${esc(r.kind)}${r.by ? " by " + esc(r.by) : ""} &middot; through ${esc(r.through)}</div>`).join("")}${rows.length > 60 ? small(`and ${rows.length - 60} more`) : ""}</div>` : small("Nothing yet.")) : "";
     return `<div class="zc-box" id="invitelog"><div class="zc-split"><b class="zc-bt">Who invited whom, and every approval</b><button type="button" class="zc-mini" id="logtoggle" aria-expanded="${!!P.logOpen}">${P.logOpen ? "Hide" : "Show"}</button></div>${body}</div>`;
   }
-  function peopleBlock() {
+  function peopleBlock(waitingShownAbove) {
     if (S.shield) return `<div class="zc-block" id="shieldnote"><h3>Guest names and numbers are hidden</h3>${small("This browser tab hides guest names and mobile numbers, so this page does not show or take them: the people list, looking up a guest, moving a ticket to a new phone and the report. Open the console in a new browser tab to use them yourself.")}</div>`;
     const P = S.pp, list = P.list;
     let h = `<div class="zc-block" id="mypeople"><h3>Your people</h3>${P.stale ? `<p class="zc-small zc-warnt" id="ppstale" role="status">${esc(P.stale)} Showing the last list. It refreshes by itself.</p>` : ""}`;
@@ -937,7 +937,7 @@
     if (canRun()) h += small(`Who can play: <b>${whoNow() === "anyone" ? "Anyone with the link" : "Only people on a list"}</b>. You can change this in step 2 (Who is this game for?) until the game starts.`);
     if (idGame()) h = h.replace(/(<h3>Your people<\/h3>)/, "$1" + ID_INVITE());
     h += notJoinedBox(nj);
-    h += waitingPanel();
+    h += waitingShownAbove ? "" : waitingPanel();
     h += logBox();
     h += full ? small(`You have reached your limit of ${P.limit} people. Remove someone to add another.`) : addBox();
     if (P.sum) h += `<p class="zc-small" id="cleansum" role="status"><b>${esc(P.sum)}</b></p>`;
@@ -975,7 +975,8 @@
       <div hidden data-hidden="1" data-note="Hidden by owner order. Do not unhide until the owner approves."><div class="zc-block"><h3>Number screen for the room or a meeting</h3><div class="zc-linkrow"><span class="zlink" id="biglink">${esc(bigLink())}</span><button type="button" class="zc-mini" id="copybig">Copy the link</button></div>
         <a class="zc-chip zc-gap" href="${esc(bigLink())}" target="_blank" rel="noopener">Open the number screen</a>${small("Show it on a big screen, or share it in Google Meet, Zoom or Teams. It shows only the number just called and the prizes: participants never see the earlier numbers.")}<details class="zc-small" id="meetinghow"><summary>Optional: how to play it over Google Meet, Zoom or Teams</summary><ol style="margin:6px 0 0 18px;padding:0"><li>Start your Google Meet, Zoom or Teams call as usual. Everyone talks there, as always.</li><li>Paste the game link in the meeting chat (or send it on WhatsApp). Each person opens it on their own phone and gets their ticket. The phone shows only the number just called.</li><li>Share your screen in the meeting and show the <b>number screen</b> (console, step 6: &ldquo;Open the number screen&rdquo;). It shows the number just called and the prizes, never names or numbers.</li><li>Choose who calls the numbers before the start (step 2): the software at a steady speed, or you press <b>Next number</b> yourself while you talk. You cannot change this once the game has started.</li><li>Brand breaks and your speech play on every phone. The software finds the winners and shows them on the number screen, so you can announce them in the call.</li></ol><p>Nothing is installed in the meeting app; the game runs alongside the call.</p></details></div>
       <div class="zc-block"><h3>Your board (only for you)</h3>${small("The housie board with every number already called, like the real game. Only you, a Host or a Co-host can open it. Do not share this window.")}<a class="zc-chip zc-gap" id="myboard" href="${esc(location.origin + "/board.html?e=" + encodeURIComponent(eid) + "#k=" + encodeURIComponent(secret || ""))}" target="_blank" rel="noopener">Open your board</a></div></div>
-      <div hidden data-hidden="1" data-note="Hidden by owner order. Do not unhide until the owner approves.">${peopleBlock()}</div>
+      ${S.shield ? "" : waitingPanel() /* the waiting list is shown (owner, 2 Jan 2027: a waiting guest could not be let in); the rest of the people list stays hidden below */}
+      <div hidden data-hidden="1" data-note="Hidden by owner order. Do not unhide until the owner approves.">${peopleBlock(true)}</div>
       ${cont(6)}`;
   }
 
