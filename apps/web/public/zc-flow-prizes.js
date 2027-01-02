@@ -19,6 +19,9 @@
     name: "planner",
     get: () => (S.game === st.eid ? Object.fromEntries(PLAN_KEYS.map((k) => [k, S[k]])) : null),
     set: (v) => { Object.assign(S, v, { game: st.eid }); },
+    // the plan as the game would hold it, and whether it is only the screen's own starting plan (see keep() in pack/zc-flow.js)
+    canon: (v) => [v.tickets, v.mode, v.count || P.DEFAULT_COUNT[v.tickets], v.currency, v.mode === "auto" ? String(v.budget || "").replace(/[,\s]/g, "") : "", v.mode === "auto" ? Object.entries(v.gifts || {}).filter((g) => g[1]).sort() : (v.manual || []).map((r) => [r.id, String(r.amount || ""), r.gift || ""]), v.ties || "next"],
+    untouched: (v) => v.mode === "auto" && !v.budget && !v.picked && !v.tiesPicked && !Object.values(v.gifts || {}).some(Boolean),
     load: (i) => {
       const p = i.prizePlan; if (!p || !Array.isArray(p.prizes)) return;
       const tickets = Number(i.tickets) || 1, gifts = {};
