@@ -2,6 +2,8 @@
 
 **1.17.33** (29 Dec 2026, not deployed by this change): The list of people waiting to come in now says "Nobody is left out." An invoice now says "GST is not applicable".
 
+**Version 1.17.51** (2 Jan 2027, not deployed by this change): The mobile number box at Publish now says it is required. If your sign-in has run out, a message says so with a Sign in again button. A button that is saving shows Working and cannot be pressed twice.
+
 **Version 1.17.50** (2 Jan 2027, not deployed by this change): The game name at the top of the ticket page is no longer cut off on a phone.
 
 **Version 1.17.49** (2 Jan 2027, not deployed by this change): The waiting list swipes sideways on a phone.
